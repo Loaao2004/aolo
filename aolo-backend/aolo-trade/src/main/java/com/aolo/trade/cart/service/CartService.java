@@ -1,6 +1,8 @@
 package com.aolo.trade.cart.service;
 
+import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.account.member.service.MemberAddressService;
 import com.aolo.account.member.vo.AddressVO;
@@ -46,6 +48,7 @@ public class CartService {
     private final ProductMapper productMapper;
     private final ProductSkuMapper productSkuMapper;
     private final StoreMapper storeMapper;
+    private final MerchantMapper merchantMapper;
     private final MemberAddressService memberAddressService;
     private final ObjectMapper objectMapper;
 
@@ -53,12 +56,14 @@ public class CartService {
                        ProductMapper productMapper,
                        ProductSkuMapper productSkuMapper,
                        StoreMapper storeMapper,
+                       MerchantMapper merchantMapper,
                        MemberAddressService memberAddressService,
                        ObjectMapper objectMapper) {
         this.cartItemMapper = cartItemMapper;
         this.productMapper = productMapper;
         this.productSkuMapper = productSkuMapper;
         this.storeMapper = storeMapper;
+        this.merchantMapper = merchantMapper;
         this.memberAddressService = memberAddressService;
         this.objectMapper = objectMapper;
     }
@@ -150,10 +155,13 @@ public class CartService {
     }
 
     public CheckoutPreviewVO preview(Long memberId, List<Long> cartItemIds) {
+        List<Long> itemIds = cartItemIds == null
+                ? List.of()
+                : cartItemIds.stream().distinct().toList();
         LambdaQueryWrapper<CartItem> wrapper = new LambdaQueryWrapper<CartItem>()
                 .eq(CartItem::getMemberId, memberId);
-        if (cartItemIds != null && !cartItemIds.isEmpty()) {
-            wrapper.in(CartItem::getId, cartItemIds);
+        if (!itemIds.isEmpty()) {
+            wrapper.in(CartItem::getId, itemIds);
         } else {
             wrapper.eq(CartItem::getChecked, true);
         }
@@ -161,7 +169,7 @@ public class CartService {
         if (items.isEmpty()) {
             throw new BizException(ErrorCode.BAD_REQUEST, "请选择要结算的商品");
         }
-        if (cartItemIds != null && !cartItemIds.isEmpty() && items.size() != cartItemIds.size()) {
+        if (!itemIds.isEmpty() && items.size() != itemIds.size()) {
             throw new BizException(ErrorCode.NOT_FOUND, "部分购物车项不存在");
         }
 
@@ -405,6 +413,10 @@ public class CartService {
         }
         if (store == null || !"OPEN".equals(store.getStatus())) {
             return "店铺已关闭";
+        }
+        Merchant merchant = merchantMapper.selectById(store.getMerchantId());
+        if (merchant == null || !"APPROVED".equals(merchant.getStatus())) {
+            return "商家已被禁用";
         }
         if (availableStock(sku) < quantity) {
             return "库存不足";

@@ -27,6 +27,7 @@ public class MerchantOrderVO {
     private LocalDateTime createTime;
     private LocalDateTime payTime;
     private LocalDateTime shipTime;
+    private LocalDateTime receiveTime;
     private String logisticsCompany;
     private String logisticsNo;
     private List<OrderItemVO> items;

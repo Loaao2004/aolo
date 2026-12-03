@@ -29,4 +29,10 @@ public interface ProductSkuMapper extends BaseMapper<ProductSku> {
     @Update("UPDATE product_sku SET stock = stock - #{quantity}, locked_stock = locked_stock - #{quantity} "
             + "WHERE id = #{skuId} AND locked_stock >= #{quantity} AND stock >= #{quantity}")
     int confirmStock(@Param("skuId") Long skuId, @Param("quantity") int quantity);
+
+    /**
+     * 平台强制关闭已支付订单时回补库存。
+     */
+    @Update("UPDATE product_sku SET stock = stock + #{quantity} WHERE id = #{skuId}")
+    int restoreStock(@Param("skuId") Long skuId, @Param("quantity") int quantity);
 }

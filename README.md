@@ -69,17 +69,17 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 | 商家订单 | ✅ | 商家子订单列表/详情、按状态筛选、子订单号搜索、发货（物流公司/单号） |
 | 确认收货 | ✅ | 买家按子订单确认收货；子订单 `SHIPPED → COMPLETED`，全部子订单完成后主订单 `PAID → COMPLETED` |
 | 佣金 | ✅ | 平台佣金规则读写（默认 5%）、支付成功按子订单生成佣金记录、商家查看、平台查看与结算 |
-| 平台订单监管 | ✅ | 平台只读订单列表/详情，支持状态、订单号、店铺筛选，不参与发货和状态变更 |
-| 平台商家管理 | ✅ | 商家账号分页、启用/禁用；禁用后旧 Token 调用商家接口立即返回 403 |
+| 平台订单监管 | ✅ | 平台只读订单列表/详情，支持状态、订单号、店铺筛选；支持强制关闭已支付未发货子订单（回补库存、作废未结算佣金） |
+| 平台商家管理 | ✅ | 商家账号分页、启用/禁用；禁用后商品实时隐藏、禁止加购下单支付，并强制下线该商家全部账号 |
 | 商家子账号 | ✅ | 预设角色、子账号分页/新增/启停/重置密码，仅 `MERCHANT_ADMIN` 可管理 |
 | 文件上传 | ✅ | 商家上传 jpg/png/webp 图片（5MB），本地存储并可通过 `/uploads/**` 访问 |
 | 买家体验补全 | ✅ | 结算预览、支付信息查询、首页聚合（有效分类树 + 最新商品） |
 | 公开店铺 | ✅ | 店铺搜索、店铺详情、店铺商品列表 |
-| 基础设施 | ✅ | 统一响应 `R<T>`、分页、全局异常、参数校验、三端权限隔离、OpenAPI 73 个路径、Apifox 同步脚本 |
+| 基础设施 | ✅ | 统一响应 `R<T>`、分页、全局异常、参数校验、三端权限隔离、OpenAPI 74 个路径、Apifox 同步脚本 |
 
 ### 第一版后端状态
 
-第一版后端功能已全部完成，当前 OpenAPI 共 73 个路径。
+第一版后端功能已全部完成，当前 OpenAPI 共 74 个路径。
 
 #### 后续增强（非第一版）
 
@@ -98,7 +98,7 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 
 - [ ] 买家端 `aolo-web`：注册/登录、首页聚合、分类与店铺、商品列表/搜索、商品详情、购物车、收货地址、结算预览、下单、Mock 支付与支付信息、订单列表/详情/取消/确认收货。
 - [ ] 商家端 `aolo-merchant`：商家登录、入驻申请、店铺、商品管理（含图片上传、审核状态/上下架）、订单列表/详情/发货、佣金查看、子账号与角色管理。
-- [x] 平台端 `aolo-platform`：平台登录、商家入驻审核、商家账号启用/禁用、商品审核、分类管理、订单监管、佣金规则与记录；Cisco 风格深色控制台（可切浅色），全部走真实接口。启动：`cd aolo-platform && npm install && npm run dev`（http://localhost:5175）。详见 `docs/frontend-platform-analysis.md`。
+- [x] 平台端 `aolo-platform`：平台登录、商家入驻审核、商家账号启用/禁用、商品审核、分类管理、订单监管（含强制关闭未发货订单）、佣金规则与记录；Cisco 风格深色控制台（可切浅色），全部走真实接口。启动：`cd aolo-platform && npm install && npm run dev`（http://localhost:5175）。详见 `docs/frontend-platform-analysis.md`。
 
 ---
 
@@ -117,9 +117,11 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 11. **商家订单搜索**：`GET /api/merchant/orders?status=&keyword=`，`keyword` 匹配子订单号（文档里的 `orderNo` 参数未实现）。
 12. **商品图片**：可以传外部 URL，也可以调用 `POST /api/merchant/files/upload`（multipart `file`、`bizType=product`）上传后使用返回的 `url`。
 13. **佣金**：平台规则 `GET/PUT /api/platform/commission-rule`；商家记录 `GET /api/merchant/commissions`；平台记录与结算 `GET /api/platform/commission-records`、`POST /api/platform/commission-records/{id}/settle`。
-14. **平台监管**：订单 `GET /api/platform/orders`、`GET /api/platform/orders/{orderNo}`；商家账号 `GET /api/platform/merchant-accounts`、`PUT /api/platform/merchant-accounts/{id}/status`。
-15. **跨域**：后端仅放行 `http://localhost:5173/5174/5175`，前端开发请使用 `localhost` 而不是 `127.0.0.1`。
-16. **Sa-Token 会话**：目前保存在内存，后端重启后旧 Token 失效，前端需要重新登录。
+14. **平台监管**：订单 `GET /api/platform/orders`、`GET /api/platform/orders/{orderNo}`、`POST /api/platform/orders/{orderNo}/subs/{subOrderNo}/close`；商家账号 `GET /api/platform/merchant-accounts`、`PUT /api/platform/merchant-accounts/{id}/status`。
+15. **商家禁用**：禁用后该商家商品从公开列表/详情/店铺中隐藏，购物车标记失效，禁止加购、下单和支付；重新启用后自动恢复售卖。平台可对禁用前已支付未发货的子订单执行强制关闭。
+16. **强制关闭**：仅 `TO_SHIP` 子订单可关闭；子订单改 `CANCELLED`、回补 SKU 库存、删除未结算佣金记录；支付记录保持 `PAID`，退款由平台线下处理；全部子订单关闭后主订单改 `CLOSED`。
+17. **跨域**：后端仅放行 `http://localhost:5173/5174/5175`，前端开发请使用 `localhost` 而不是 `127.0.0.1`。
+18. **Sa-Token 会话**：目前保存在内存，后端重启后旧 Token 失效；禁用商家/子账号、重置子账号密码会立即踢出对应账号，需重新登录。接入 Redis 后该逻辑自动支持多实例。
 
 ## 文档与工具
 
@@ -133,6 +135,7 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 - 运费固定为 0；一商家一店铺。
 - 多商家拆单逻辑已实现，但当前测试数据只有单个店铺，多店链路未实测。
 - 佣金记录仅对功能上线后的新支付订单生成，历史已支付订单没有佣金记录。
+- 平台强制关闭已支付订单不产生退款流水，支付记录仍为 `PAID`，退款由平台线下处理。
 - 上传文件默认保存在后端运行目录的 `uploads/`，生产环境需调整 `app.file.upload-dir` 和 `app.file.public-base`。
 - 定时任务每 60 秒扫描一次超时订单，关闭时间可能有约 1 分钟延迟；超时订单在支付接口处已被拒绝支付。
 - 商品详情 `detailHtml` 为商家富文本，前端渲染时必须做 XSS 清洗。

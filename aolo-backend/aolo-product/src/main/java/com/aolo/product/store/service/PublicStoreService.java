@@ -1,6 +1,8 @@
 package com.aolo.product.store.service;
 
+import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.account.merchant.vo.StoreVO;
 import com.aolo.common.enums.ErrorCode;
@@ -25,13 +27,16 @@ import java.util.List;
 public class PublicStoreService {
 
     private final StoreMapper storeMapper;
+    private final MerchantMapper merchantMapper;
     private final ProductMapper productMapper;
     private final ProductAssembler productAssembler;
 
     public PublicStoreService(StoreMapper storeMapper,
+                              MerchantMapper merchantMapper,
                               ProductMapper productMapper,
                               ProductAssembler productAssembler) {
         this.storeMapper = storeMapper;
+        this.merchantMapper = merchantMapper;
         this.productMapper = productMapper;
         this.productAssembler = productAssembler;
     }
@@ -44,12 +49,15 @@ public class PublicStoreService {
             wrapper.like(Store::getStoreName, keyword);
         }
         wrapper.orderByDesc(Store::getCreateTime).last("LIMIT " + size);
-        return storeMapper.selectList(wrapper).stream().map(StoreVO::from).toList();
+        return storeMapper.selectList(wrapper).stream()
+                .filter(store -> merchantApproved(store.getMerchantId()))
+                .map(StoreVO::from)
+                .toList();
     }
 
     public StoreVO detail(Long id) {
         Store store = storeMapper.selectById(id);
-        if (store == null || !"OPEN".equals(store.getStatus())) {
+        if (store == null || !"OPEN".equals(store.getStatus()) || !merchantApproved(store.getMerchantId())) {
             throw new BizException(ErrorCode.NOT_FOUND, "店铺不存在或已关闭");
         }
         return StoreVO.from(store);
@@ -57,7 +65,7 @@ public class PublicStoreService {
 
     public PageResult<ProductCardVO> products(Long storeId, String sort, PageQuery pageQuery) {
         Store store = storeMapper.selectById(storeId);
-        if (store == null || !"OPEN".equals(store.getStatus())) {
+        if (store == null || !"OPEN".equals(store.getStatus()) || !merchantApproved(store.getMerchantId())) {
             throw new BizException(ErrorCode.NOT_FOUND, "店铺不存在或已关闭");
         }
 
@@ -79,5 +87,10 @@ public class PublicStoreService {
                 .map(product -> productAssembler.card(product, store))
                 .toList();
         return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
+    }
+
+    private boolean merchantApproved(Long merchantId) {
+        Merchant merchant = merchantMapper.selectById(merchantId);
+        return merchant != null && "APPROVED".equals(merchant.getStatus());
     }
 }

@@ -1,6 +1,8 @@
 package com.aolo.trade.order.service;
 
+import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.account.member.entity.MemberAddress;
 import com.aolo.account.member.mapper.MemberAddressMapper;
@@ -69,6 +71,7 @@ public class OrderService {
     private final ProductMapper productMapper;
     private final ProductSkuMapper productSkuMapper;
     private final StoreMapper storeMapper;
+    private final MerchantMapper merchantMapper;
     private final CommissionService commissionService;
 
     public OrderService(OrderMainMapper orderMainMapper,
@@ -81,6 +84,7 @@ public class OrderService {
                         ProductMapper productMapper,
                         ProductSkuMapper productSkuMapper,
                         StoreMapper storeMapper,
+                        MerchantMapper merchantMapper,
                         CommissionService commissionService) {
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
@@ -92,6 +96,7 @@ public class OrderService {
         this.productMapper = productMapper;
         this.productSkuMapper = productSkuMapper;
         this.storeMapper = storeMapper;
+        this.merchantMapper = merchantMapper;
         this.commissionService = commissionService;
     }
 
@@ -311,6 +316,14 @@ public class OrderService {
                 && !order.getCreateTime().plusMinutes(ORDER_EXPIRE_MINUTES).isAfter(now)) {
             throw new BizException(ErrorCode.CONFLICT, "订单已超过支付时限，无法支付");
         }
+        List<OrderSub> orderSubs = orderSubMapper.selectList(new LambdaQueryWrapper<OrderSub>()
+                .eq(OrderSub::getMainOrderId, order.getId()));
+        for (OrderSub sub : orderSubs) {
+            Merchant merchant = merchantMapper.selectById(sub.getMerchantId());
+            if (merchant == null || !"APPROVED".equals(merchant.getStatus())) {
+                throw new BizException(ErrorCode.CONFLICT, "商家已被禁用，订单无法支付");
+            }
+        }
 
         Payment payment = new Payment();
         payment.setPaymentNo(generateNo("P"));
@@ -382,7 +395,7 @@ public class OrderService {
 
         Long unfinished = orderSubMapper.selectCount(new LambdaQueryWrapper<OrderSub>()
                 .eq(OrderSub::getMainOrderId, order.getId())
-                .ne(OrderSub::getStatus, "COMPLETED"));
+                .notIn(OrderSub::getStatus, "COMPLETED", "CANCELLED"));
         if (unfinished == null || unfinished == 0) {
             orderMainMapper.update(null, new LambdaUpdateWrapper<OrderMain>()
                     .eq(OrderMain::getId, order.getId())
@@ -487,6 +500,10 @@ public class OrderService {
         }
         if (store == null || !"OPEN".equals(store.getStatus())) {
             return "店铺已关闭";
+        }
+        Merchant merchant = merchantMapper.selectById(store.getMerchantId());
+        if (merchant == null || !"APPROVED".equals(merchant.getStatus())) {
+            return "商家已被禁用";
         }
         if (availableStock(sku) < quantity) {
             return "库存不足";

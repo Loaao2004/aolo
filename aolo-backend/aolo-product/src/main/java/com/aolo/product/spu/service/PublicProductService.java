@@ -1,6 +1,8 @@
 package com.aolo.product.spu.service;
 
+import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
@@ -20,6 +22,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -31,15 +34,18 @@ public class PublicProductService {
 
     private final ProductMapper productMapper;
     private final StoreMapper storeMapper;
+    private final MerchantMapper merchantMapper;
     private final CategoryMapper categoryMapper;
     private final ProductAssembler productAssembler;
 
     public PublicProductService(ProductMapper productMapper,
                                 StoreMapper storeMapper,
+                                MerchantMapper merchantMapper,
                                 CategoryMapper categoryMapper,
                                 ProductAssembler productAssembler) {
         this.productMapper = productMapper;
         this.storeMapper = storeMapper;
+        this.merchantMapper = merchantMapper;
         this.categoryMapper = categoryMapper;
         this.productAssembler = productAssembler;
     }
@@ -50,8 +56,7 @@ public class PublicProductService {
                                           BigDecimal maxPrice,
                                           String sort,
                                           PageQuery pageQuery) {
-        List<Store> openStores = storeMapper.selectList(new LambdaQueryWrapper<Store>()
-                .eq(Store::getStatus, "OPEN"));
+        List<Store> openStores = approvedOpenStores();
         if (openStores.isEmpty()) {
             return PageResult.of(pageQuery.getPageNum(), pageQuery.getPageSize(), 0, List.of());
         }
@@ -133,7 +138,37 @@ public class PublicProductService {
         if (store == null || !"OPEN".equals(store.getStatus())) {
             throw new BizException(ErrorCode.NOT_FOUND, "店铺不存在或已关闭");
         }
-        return productAssembler.detail(product);
+        if (!merchantApproved(store.getMerchantId())) {
+            throw new BizException(ErrorCode.NOT_FOUND, "商品不存在或已下架");
+        }
+        ProductDetailVO detail = productAssembler.detail(product);
+        detail.setAuditStatus(null);
+        detail.setAuditRemark(null);
+        detail.setAuditTime(null);
+        return detail;
+    }
+
+    private List<Store> approvedOpenStores() {
+        List<Store> stores = storeMapper.selectList(new LambdaQueryWrapper<Store>()
+                .eq(Store::getStatus, "OPEN"));
+        if (stores.isEmpty()) {
+            return stores;
+        }
+        List<Long> merchantIds = stores.stream().map(Store::getMerchantId).distinct().toList();
+        Set<Long> approvedIds = merchantMapper.selectList(new LambdaQueryWrapper<Merchant>()
+                        .in(Merchant::getId, merchantIds)
+                        .eq(Merchant::getStatus, "APPROVED"))
+                .stream()
+                .map(Merchant::getId)
+                .collect(Collectors.toSet());
+        return stores.stream()
+                .filter(store -> approvedIds.contains(store.getMerchantId()))
+                .toList();
+    }
+
+    private boolean merchantApproved(Long merchantId) {
+        Merchant merchant = merchantMapper.selectById(merchantId);
+        return merchant != null && "APPROVED".equals(merchant.getStatus());
     }
 
     private List<Long> categoryIds(Long categoryId) {

@@ -1,18 +1,28 @@
 package com.aolo.trade.order.service;
 
+import com.aolo.common.enums.ErrorCode;
+import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
+import com.aolo.product.spu.mapper.ProductSkuMapper;
+import com.aolo.trade.commission.entity.CommissionRecord;
+import com.aolo.trade.commission.mapper.CommissionRecordMapper;
+import com.aolo.trade.order.entity.OrderItem;
 import com.aolo.trade.order.entity.OrderMain;
 import com.aolo.trade.order.entity.OrderSub;
+import com.aolo.trade.order.mapper.OrderItemMapper;
 import com.aolo.trade.order.mapper.OrderMainMapper;
 import com.aolo.trade.order.mapper.OrderSubMapper;
 import com.aolo.trade.order.vo.OrderMainVO;
 import com.aolo.trade.order.vo.PlatformOrderVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -23,13 +33,22 @@ public class PlatformOrderService {
 
     private final OrderMainMapper orderMainMapper;
     private final OrderSubMapper orderSubMapper;
+    private final OrderItemMapper orderItemMapper;
+    private final ProductSkuMapper productSkuMapper;
+    private final CommissionRecordMapper commissionRecordMapper;
     private final OrderService orderService;
 
     public PlatformOrderService(OrderMainMapper orderMainMapper,
                                 OrderSubMapper orderSubMapper,
+                                OrderItemMapper orderItemMapper,
+                                ProductSkuMapper productSkuMapper,
+                                CommissionRecordMapper commissionRecordMapper,
                                 OrderService orderService) {
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
+        this.orderItemMapper = orderItemMapper;
+        this.productSkuMapper = productSkuMapper;
+        this.commissionRecordMapper = commissionRecordMapper;
         this.orderService = orderService;
     }
 
@@ -67,6 +86,81 @@ public class PlatformOrderService {
 
     public OrderMainVO detail(String orderNo) {
         return orderService.detailByOrderNo(orderNo);
+    }
+
+    /**
+     * 平台强制关闭已支付未发货的子订单：关单、回补库存、作废未结算佣金。
+     */
+    @Transactional
+    public void closeSubOrder(String orderNo, String subOrderNo, String reason) {
+        OrderMain main = orderMainMapper.selectOne(new LambdaQueryWrapper<OrderMain>()
+                .eq(OrderMain::getOrderNo, orderNo));
+        if (main == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "订单不存在");
+        }
+        OrderSub sub = orderSubMapper.selectOne(new LambdaQueryWrapper<OrderSub>()
+                .eq(OrderSub::getSubOrderNo, subOrderNo)
+                .eq(OrderSub::getMainOrderId, main.getId()));
+        if (sub == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "子订单不存在");
+        }
+        if (!"TO_SHIP".equals(sub.getStatus())) {
+            throw new BizException(ErrorCode.CONFLICT, "只有已支付未发货的子订单可以强制关闭");
+        }
+
+        CommissionRecord record = commissionRecordMapper.selectOne(new LambdaQueryWrapper<CommissionRecord>()
+                .eq(CommissionRecord::getOrderSubId, sub.getId()));
+        if (record != null && "SETTLED".equals(record.getStatus())) {
+            throw new BizException(ErrorCode.CONFLICT, "佣金已结算，不能强制关闭");
+        }
+
+        String closeReason = StringUtils.hasText(reason) ? reason : "平台强制关闭";
+        int updated = orderSubMapper.update(null, new LambdaUpdateWrapper<OrderSub>()
+                .eq(OrderSub::getId, sub.getId())
+                .eq(OrderSub::getStatus, "TO_SHIP")
+                .set(OrderSub::getStatus, "CANCELLED")
+                .set(OrderSub::getCancelReason, closeReason));
+        if (updated == 0) {
+            throw new BizException(ErrorCode.CONFLICT, "订单状态已变化，关闭失败");
+        }
+
+        List<OrderItem> items = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
+                .eq(OrderItem::getOrderSubId, sub.getId()));
+        for (OrderItem item : items) {
+            productSkuMapper.restoreStock(item.getSkuId(), item.getQuantity());
+        }
+
+        if (record != null && "PENDING".equals(record.getStatus())) {
+            commissionRecordMapper.deleteById(record.getId());
+        }
+
+        Long notCancelled = orderSubMapper.selectCount(new LambdaQueryWrapper<OrderSub>()
+                .eq(OrderSub::getMainOrderId, main.getId())
+                .ne(OrderSub::getStatus, "CANCELLED"));
+        if (notCancelled == null || notCancelled == 0) {
+            orderMainMapper.update(null, new LambdaUpdateWrapper<OrderMain>()
+                    .eq(OrderMain::getId, main.getId())
+                    .eq(OrderMain::getStatus, "PAID")
+                    .set(OrderMain::getStatus, "CLOSED")
+                    .set(OrderMain::getCloseTime, LocalDateTime.now())
+                    .set(OrderMain::getCancelReason, closeReason));
+            return;
+        }
+
+        Long unfinished = orderSubMapper.selectCount(new LambdaQueryWrapper<OrderSub>()
+                .eq(OrderSub::getMainOrderId, main.getId())
+                .notIn(OrderSub::getStatus, "COMPLETED", "CANCELLED"));
+        if (unfinished == null || unfinished == 0) {
+            Long completed = orderSubMapper.selectCount(new LambdaQueryWrapper<OrderSub>()
+                    .eq(OrderSub::getMainOrderId, main.getId())
+                    .eq(OrderSub::getStatus, "COMPLETED"));
+            if (completed != null && completed > 0) {
+                orderMainMapper.update(null, new LambdaUpdateWrapper<OrderMain>()
+                        .eq(OrderMain::getId, main.getId())
+                        .eq(OrderMain::getStatus, "PAID")
+                        .set(OrderMain::getStatus, "COMPLETED"));
+            }
+        }
     }
 
     private PlatformOrderVO toVO(OrderMain order) {

@@ -1,8 +1,11 @@
 package com.aolo.account.merchant.service;
 
+import cn.dev33.satoken.stp.StpLogic;
 import com.aolo.account.merchant.entity.Merchant;
+import com.aolo.account.merchant.entity.MerchantUser;
 import com.aolo.account.merchant.entity.Store;
 import com.aolo.account.merchant.mapper.MerchantMapper;
+import com.aolo.account.merchant.mapper.MerchantUserMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.account.merchant.vo.MerchantAccountVO;
 import com.aolo.common.enums.ErrorCode;
@@ -12,6 +15,7 @@ import com.aolo.common.response.PageResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -25,11 +29,18 @@ import java.util.List;
 public class MerchantService {
 
     private final MerchantMapper merchantMapper;
+    private final MerchantUserMapper merchantUserMapper;
     private final StoreMapper storeMapper;
+    private final StpLogic merchantStpLogic;
 
-    public MerchantService(MerchantMapper merchantMapper, StoreMapper storeMapper) {
+    public MerchantService(MerchantMapper merchantMapper,
+                           MerchantUserMapper merchantUserMapper,
+                           StoreMapper storeMapper,
+                           @Qualifier("merchantStpLogic") StpLogic merchantStpLogic) {
         this.merchantMapper = merchantMapper;
+        this.merchantUserMapper = merchantUserMapper;
         this.storeMapper = storeMapper;
+        this.merchantStpLogic = merchantStpLogic;
     }
 
     public PageResult<MerchantAccountVO> page(String status, String keyword, PageQuery pageQuery) {
@@ -71,6 +82,13 @@ public class MerchantService {
                 .set(Merchant::getStatus, status));
         if (updated == 0) {
             throw new BizException(ErrorCode.CONFLICT, "商家状态已变化，请重试");
+        }
+        if ("DISABLED".equals(status)) {
+            List<MerchantUser> users = merchantUserMapper.selectList(new LambdaQueryWrapper<MerchantUser>()
+                    .eq(MerchantUser::getMerchantId, id));
+            for (MerchantUser user : users) {
+                merchantStpLogic.logout(user.getId());
+            }
         }
     }
 

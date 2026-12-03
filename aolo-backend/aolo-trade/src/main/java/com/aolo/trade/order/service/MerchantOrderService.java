@@ -151,6 +151,7 @@ public class MerchantOrderService {
         }
         vo.setCreateTime(sub.getCreateTime());
         vo.setShipTime(sub.getShipTime());
+        vo.setReceiveTime(sub.getReceiveTime());
         vo.setLogisticsCompany(sub.getLogisticsCompany());
         vo.setLogisticsNo(sub.getLogisticsNo());
 

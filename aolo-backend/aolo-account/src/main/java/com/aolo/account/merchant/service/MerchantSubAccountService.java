@@ -1,5 +1,6 @@
 package com.aolo.account.merchant.service;
 
+import cn.dev33.satoken.stp.StpLogic;
 import com.aolo.account.merchant.dto.SubAccountCreateDTO;
 import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.MerchantUser;
@@ -14,6 +15,7 @@ import com.aolo.common.response.PageResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,13 +36,16 @@ public class MerchantSubAccountService {
     private final MerchantUserMapper merchantUserMapper;
     private final MerchantMapper merchantMapper;
     private final PasswordEncoder passwordEncoder;
+    private final StpLogic merchantStpLogic;
 
     public MerchantSubAccountService(MerchantUserMapper merchantUserMapper,
                                      MerchantMapper merchantMapper,
-                                     PasswordEncoder passwordEncoder) {
+                                     PasswordEncoder passwordEncoder,
+                                     @Qualifier("merchantStpLogic") StpLogic merchantStpLogic) {
         this.merchantUserMapper = merchantUserMapper;
         this.merchantMapper = merchantMapper;
         this.passwordEncoder = passwordEncoder;
+        this.merchantStpLogic = merchantStpLogic;
     }
 
     public List<MerchantRoleVO> roles() {
@@ -91,6 +96,9 @@ public class MerchantSubAccountService {
         if (updated == 0) {
             throw new BizException(ErrorCode.CONFLICT, "子账号状态更新失败");
         }
+        if ("DISABLED".equals(status)) {
+            merchantStpLogic.logout(target.getId());
+        }
     }
 
     @Transactional
@@ -101,6 +109,7 @@ public class MerchantSubAccountService {
                 .eq(MerchantUser::getId, target.getId())
                 .ne(MerchantUser::getRoleKey, "MERCHANT_ADMIN")
                 .set(MerchantUser::getPassword, passwordEncoder.encode(newPassword)));
+        merchantStpLogic.logout(target.getId());
     }
 
     private MerchantUser getTarget(Merchant operator, Long id) {
