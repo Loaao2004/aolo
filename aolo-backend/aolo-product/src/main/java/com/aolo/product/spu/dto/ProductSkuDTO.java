@@ -11,9 +11,12 @@ import java.util.Map;
 
 /**
  * 商品 SKU 保存参数。
+ * id 为空表示新增 SKU；id 不为空表示更新已有 SKU。
  */
 @Data
 public class ProductSkuDTO {
+
+    private Long id;
 
     @NotBlank(message = "SKU 编码不能为空")
     private String skuCode;

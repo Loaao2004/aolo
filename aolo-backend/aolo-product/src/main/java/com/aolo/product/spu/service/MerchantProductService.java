@@ -24,6 +24,7 @@ import com.aolo.product.spu.vo.ProductMerchantVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,10 +33,13 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * 商家商品管理服务。
@@ -146,7 +150,7 @@ public class MerchantProductService {
                 || !Objects.equals(product.getCategoryId(), dto.getCategoryId())
                 || !Objects.equals(product.getMainImage(), mainImage)
                 || !Objects.equals(product.getDetailHtml(), detailHtml)
-                || !Objects.equals(specTexts(oldSkus), newSpecTexts(dto.getSkus()));
+                || !Objects.equals(skuSignatures(oldSkus), newSkuSignatures(dto.getSkus()));
 
         String auditStatus = product.getAuditStatus();
         String saleStatus = product.getSaleStatus();
@@ -179,10 +183,8 @@ public class MerchantProductService {
 
         productImageMapper.delete(new LambdaQueryWrapper<ProductImage>()
                 .eq(ProductImage::getProductId, productId));
-        productSkuMapper.delete(new LambdaQueryWrapper<ProductSku>()
-                .eq(ProductSku::getProductId, productId));
         saveImages(productId, dto.getImages());
-        saveSkus(productId, dto.getSkus());
+        syncSkus(productId, dto.getSkus(), oldSkus);
     }
 
     @Transactional
@@ -350,22 +352,112 @@ public class MerchantProductService {
         }
     }
 
-    private List<String> specTexts(List<ProductSku> skus) {
+    private void syncSkus(Long productId, List<ProductSkuDTO> skus, List<ProductSku> existing) {
+        Map<Long, ProductSku> byId = new HashMap<>();
+        Map<String, ProductSku> byCode = new HashMap<>();
+        for (ProductSku sku : existing) {
+            byId.put(sku.getId(), sku);
+            if (sku.getSkuCode() != null) {
+                byCode.put(sku.getSkuCode(), sku);
+            }
+        }
+
+        Set<Long> matchedIds = new HashSet<>();
+        for (ProductSkuDTO dto : skus) {
+            ProductSku target = null;
+            if (dto.getId() != null) {
+                target = byId.get(dto.getId());
+                if (target == null) {
+                    throw new BizException(ErrorCode.BAD_REQUEST, "SKU 不属于当前商品");
+                }
+            } else if (dto.getSkuCode() != null) {
+                target = byCode.get(dto.getSkuCode());
+            }
+
+            if (target == null) {
+                ProductSku sku = new ProductSku();
+                sku.setProductId(productId);
+                sku.setSkuCode(dto.getSkuCode());
+                sku.setSpecJson(toJson(dto.getSpecJson()));
+                sku.setSpecText(dto.getSpecText() == null ? "" : dto.getSpecText());
+                sku.setPrice(dto.getPrice());
+                sku.setStock(dto.getStock());
+                sku.setLockedStock(0);
+                sku.setStatus("NORMAL");
+                productSkuMapper.insert(sku);
+                continue;
+            }
+
+            if (!matchedIds.add(target.getId())) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "SKU 不能重复提交");
+            }
+
+            int lockedStock = target.getLockedStock() == null ? 0 : target.getLockedStock();
+            if (dto.getStock() < lockedStock) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "SKU 库存不能低于已预占库存");
+            }
+
+            target.setSkuCode(dto.getSkuCode());
+            target.setSpecJson(toJson(dto.getSpecJson()));
+            target.setSpecText(dto.getSpecText() == null ? "" : dto.getSpecText());
+            target.setPrice(dto.getPrice());
+            target.setStock(dto.getStock());
+            target.setStatus("NORMAL");
+            productSkuMapper.updateById(target);
+        }
+
+        for (ProductSku sku : existing) {
+            if (matchedIds.contains(sku.getId()) || "DISABLED".equals(sku.getStatus())) {
+                continue;
+            }
+            int lockedStock = sku.getLockedStock() == null ? 0 : sku.getLockedStock();
+            if (lockedStock > 0) {
+                throw new BizException(ErrorCode.CONFLICT, "SKU 有未支付订单预占库存，不能移除");
+            }
+            sku.setStatus("DISABLED");
+            productSkuMapper.updateById(sku);
+        }
+    }
+
+    private List<String> skuSignatures(List<ProductSku> skus) {
         List<String> result = new ArrayList<>();
         for (ProductSku sku : skus) {
-            result.add(sku.getSpecText() == null ? "" : sku.getSpecText());
+            if (!"NORMAL".equals(sku.getStatus())) {
+                continue;
+            }
+            result.add(sku.getSkuCode() + "|" + specSignature(sku.getSpecJson()) + "|"
+                    + (sku.getSpecText() == null ? "" : sku.getSpecText()));
         }
         result.sort(String::compareTo);
         return result;
     }
 
-    private List<String> newSpecTexts(List<ProductSkuDTO> skus) {
+    private List<String> newSkuSignatures(List<ProductSkuDTO> skus) {
         List<String> result = new ArrayList<>();
         for (ProductSkuDTO sku : skus) {
-            result.add(sku.getSpecText() == null ? "" : sku.getSpecText());
+            result.add(sku.getSkuCode() + "|" + specSignature(sku.getSpecJson()) + "|"
+                    + (sku.getSpecText() == null ? "" : sku.getSpecText()));
         }
         result.sort(String::compareTo);
         return result;
+    }
+
+    private String specSignature(String json) {
+        if (json == null || json.isBlank()) {
+            return "{}";
+        }
+        try {
+            Map<String, String> map = objectMapper.readValue(json, new TypeReference<Map<String, String>>() {
+            });
+            return toJson(new TreeMap<>(map));
+        } catch (Exception e) {
+            return json.trim();
+        }
+    }
+
+    private String specSignature(Map<String, String> spec) {
+        Map<String, String> normalized = spec == null ? new TreeMap<>() : new TreeMap<>(spec);
+        return toJson(normalized);
     }
 
     private record MerchantContext(MerchantUser user, Store store) {
