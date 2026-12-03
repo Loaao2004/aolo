@@ -1,0 +1,149 @@
+package com.aolo.product.spu.service;
+
+import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.common.enums.ErrorCode;
+import com.aolo.common.exception.BizException;
+import com.aolo.common.request.PageQuery;
+import com.aolo.common.response.PageResult;
+import com.aolo.product.category.entity.Category;
+import com.aolo.product.category.mapper.CategoryMapper;
+import com.aolo.product.spu.entity.Product;
+import com.aolo.product.spu.mapper.ProductMapper;
+import com.aolo.product.spu.vo.ProductCardVO;
+import com.aolo.product.spu.vo.ProductDetailVO;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+/**
+ * 买家端公开商品查询服务。
+ */
+@Service
+public class PublicProductService {
+
+    private final ProductMapper productMapper;
+    private final StoreMapper storeMapper;
+    private final CategoryMapper categoryMapper;
+    private final ProductAssembler productAssembler;
+
+    public PublicProductService(ProductMapper productMapper,
+                                StoreMapper storeMapper,
+                                CategoryMapper categoryMapper,
+                                ProductAssembler productAssembler) {
+        this.productMapper = productMapper;
+        this.storeMapper = storeMapper;
+        this.categoryMapper = categoryMapper;
+        this.productAssembler = productAssembler;
+    }
+
+    public PageResult<ProductCardVO> page(String keyword,
+                                          Long categoryId,
+                                          BigDecimal minPrice,
+                                          BigDecimal maxPrice,
+                                          String sort,
+                                          PageQuery pageQuery) {
+        List<Store> openStores = storeMapper.selectList(new LambdaQueryWrapper<Store>()
+                .eq(Store::getStatus, "OPEN"));
+        if (openStores.isEmpty()) {
+            return PageResult.of(pageQuery.getPageNum(), pageQuery.getPageSize(), 0, List.of());
+        }
+
+        Map<Long, Store> storeMap = openStores.stream()
+                .collect(Collectors.toMap(Store::getId, Function.identity()));
+        List<Long> openStoreIds = openStores.stream().map(Store::getId).toList();
+
+        List<Long> matchedStoreIds = List.of();
+        if (StringUtils.hasText(keyword)) {
+            String lower = keyword.toLowerCase();
+            matchedStoreIds = openStores.stream()
+                    .filter(store -> store.getStoreName() != null
+                            && store.getStoreName().toLowerCase().contains(lower))
+                    .map(Store::getId)
+                    .toList();
+        }
+
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<Product>()
+                .eq(Product::getAuditStatus, "APPROVED")
+                .eq(Product::getSaleStatus, "ON_SALE")
+                .in(Product::getStoreId, openStoreIds);
+
+        if (StringUtils.hasText(keyword)) {
+            List<Long> storeIds = matchedStoreIds;
+            wrapper.and(w -> {
+                w.like(Product::getName, keyword).or().like(Product::getSubtitle, keyword);
+                if (!storeIds.isEmpty()) {
+                    w.or().in(Product::getStoreId, storeIds);
+                }
+            });
+        }
+
+        if (categoryId != null) {
+            List<Long> categoryIds = categoryIds(categoryId);
+            if (categoryIds.isEmpty()) {
+                return PageResult.of(pageQuery.getPageNum(), pageQuery.getPageSize(), 0, List.of());
+            }
+            wrapper.in(Product::getCategoryId, categoryIds);
+        }
+        if (minPrice != null) {
+            wrapper.ge(Product::getMaxPrice, minPrice);
+        }
+        if (maxPrice != null) {
+            wrapper.le(Product::getMinPrice, maxPrice);
+        }
+
+        if ("priceAsc".equals(sort)) {
+            wrapper.orderByAsc(Product::getMinPrice).orderByDesc(Product::getId);
+        } else if ("priceDesc".equals(sort)) {
+            wrapper.orderByDesc(Product::getMinPrice).orderByDesc(Product::getId);
+        } else {
+            wrapper.orderByDesc(Product::getOnSaleTime).orderByDesc(Product::getId);
+        }
+
+        Page<Product> page = new Page<>(pageQuery.getPageNum(), pageQuery.getPageSize());
+        Page<Product> result = productMapper.selectPage(page, wrapper);
+        List<ProductCardVO> list = result.getRecords().stream()
+                .map(product -> productAssembler.card(product, storeMap.get(product.getStoreId())))
+                .toList();
+        return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
+    }
+
+    public List<ProductCardVO> latest(int limit) {
+        PageQuery pageQuery = new PageQuery();
+        pageQuery.setPageNum(1);
+        pageQuery.setPageSize(Math.min(Math.max(limit, 1), 50));
+        return page(null, null, null, null, "latest", pageQuery).getList();
+    }
+
+    public ProductDetailVO detail(Long productId) {
+        Product product = productMapper.selectById(productId);
+        if (product == null
+                || !"APPROVED".equals(product.getAuditStatus())
+                || !"ON_SALE".equals(product.getSaleStatus())) {
+            throw new BizException(ErrorCode.NOT_FOUND, "商品不存在或已下架");
+        }
+        Store store = storeMapper.selectById(product.getStoreId());
+        if (store == null || !"OPEN".equals(store.getStatus())) {
+            throw new BizException(ErrorCode.NOT_FOUND, "店铺不存在或已关闭");
+        }
+        return productAssembler.detail(product);
+    }
+
+    private List<Long> categoryIds(Long categoryId) {
+        Category current = categoryMapper.selectById(categoryId);
+        if (current == null) {
+            return List.of();
+        }
+        List<Category> categories = categoryMapper.selectList(new LambdaQueryWrapper<Category>()
+                .and(w -> w.eq(Category::getId, categoryId)
+                        .or().likeRight(Category::getPath, current.getPath() + "/")));
+        return categories.stream().map(Category::getId).toList();
+    }
+}

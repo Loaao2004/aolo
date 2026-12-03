@@ -1,0 +1,100 @@
+package com.aolo.product.spu.service;
+
+import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.common.enums.ErrorCode;
+import com.aolo.common.exception.BizException;
+import com.aolo.common.request.PageQuery;
+import com.aolo.common.response.PageResult;
+import com.aolo.product.spu.entity.Product;
+import com.aolo.product.spu.mapper.ProductMapper;
+import com.aolo.product.spu.vo.ProductDetailVO;
+import com.aolo.product.spu.vo.ProductMerchantVO;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.time.LocalDateTime;
+import java.util.List;
+
+/**
+ * 平台商品审核服务。
+ */
+@Service
+public class PlatformProductService {
+
+    private final ProductMapper productMapper;
+    private final StoreMapper storeMapper;
+    private final ProductAssembler productAssembler;
+
+    public PlatformProductService(ProductMapper productMapper,
+                                  StoreMapper storeMapper,
+                                  ProductAssembler productAssembler) {
+        this.productMapper = productMapper;
+        this.storeMapper = storeMapper;
+        this.productAssembler = productAssembler;
+    }
+
+    public PageResult<ProductMerchantVO> page(String auditStatus, String keyword, PageQuery pageQuery) {
+        Page<Product> page = new Page<>(pageQuery.getPageNum(), pageQuery.getPageSize());
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<>();
+        if (StringUtils.hasText(auditStatus)) {
+            wrapper.eq(Product::getAuditStatus, auditStatus);
+        }
+        if (StringUtils.hasText(keyword)) {
+            wrapper.and(w -> w.like(Product::getName, keyword).or().like(Product::getSubtitle, keyword));
+        }
+        wrapper.orderByDesc(Product::getCreateTime);
+
+        Page<Product> result = productMapper.selectPage(page, wrapper);
+        List<ProductMerchantVO> list = result.getRecords().stream()
+                .map(product -> {
+                    Store store = storeMapper.selectById(product.getStoreId());
+                    return productAssembler.merchantCard(product, store);
+                })
+                .toList();
+        return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
+    }
+
+    public ProductDetailVO detail(Long productId) {
+        return productAssembler.detail(getProduct(productId));
+    }
+
+    @Transactional
+    public void approve(Long productId) {
+        Product product = getProduct(productId);
+        if (!"PENDING".equals(product.getAuditStatus())) {
+            throw new BizException(ErrorCode.CONFLICT, "当前商品不在待审核状态");
+        }
+        productMapper.update(null, new LambdaUpdateWrapper<Product>()
+                .eq(Product::getId, productId)
+                .set(Product::getAuditStatus, "APPROVED")
+                .set(Product::getAuditRemark, "")
+                .set(Product::getAuditTime, LocalDateTime.now()));
+    }
+
+    @Transactional
+    public void reject(Long productId, String remark) {
+        Product product = getProduct(productId);
+        if (!"PENDING".equals(product.getAuditStatus())) {
+            throw new BizException(ErrorCode.CONFLICT, "当前商品不在待审核状态");
+        }
+        productMapper.update(null, new LambdaUpdateWrapper<Product>()
+                .eq(Product::getId, productId)
+                .set(Product::getAuditStatus, "REJECTED")
+                .set(Product::getAuditRemark, remark == null ? "" : remark)
+                .set(Product::getAuditTime, LocalDateTime.now())
+                .set(Product::getSaleStatus, "OFF_SHELF"));
+    }
+
+    private Product getProduct(Long productId) {
+        Product product = productMapper.selectById(productId);
+        if (product == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "商品不存在");
+        }
+        return product;
+    }
+}
