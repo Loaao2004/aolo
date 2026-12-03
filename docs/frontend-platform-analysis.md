@@ -8,7 +8,7 @@
 | # | 路由 | 页面 | 支撑接口 | 状态 |
 |---|---|---|---|---|
 | 1 | `/login` | 平台登录 | `POST /api/platform/auth/login` | ✅ 可做 |
-| 2 | `/dashboard` | 工作台/首页 | 无统计接口 | ⚠️ 占位（或不做） |
+| 2 | `/dashboard` | 工作台/首页 | 无统计接口 | ⏸ 本期不做（已确认，后续按需求补） |
 | 3 | `/merchants` | 商家入驻审核列表 | `GET /api/platform/merchants` | ✅ 可做 |
 | 4 | `/merchants/:id` | 入驻申请详情 + 审核 | `GET /api/platform/merchants/{id}`、`POST .../approve`、`POST .../reject` | ✅ 可做 |
 | 5 | `/product-audits` | 商品审核列表 | `GET /api/platform/product-audits` | ✅ 可做 |
@@ -126,15 +126,25 @@ DTO 校验（前端表单照此约束）：
 | 平台账号管理 | 文档明确第一版不做 | 不做 |
 | 商家/店铺管理 | 仅有商家审核，无店铺列表接口 | 不做独立页面；详情里带店铺信息即可 |
 
-## 7. 待确认（需你拍板）
+## 7. 已拍板 / 默认约定
 
-1. **首页**：做静态占位看板，还是 V1 干脆不要首页（登录后直达商家审核）？
-2. **驳回备注**：后端 `remark` 可选，前端我打算强制必填（更符合审核留痕），是否同意？
-3. **分类层级**：是否严格要求三级（一级→二级→三级），还是允许任意层级（后端按 parentId 动态算 level）？我倾向按后端能力放开，但表单提示"建议三级"。
+- **首页**：不做（2026-12-03 确认），登录后直达商家审核；后续有统计接口再补。
+- **驳回备注**：默认前端强制必填（后端可选），符合审核留痕习惯；如需放开告诉我。
+- **分类层级**：按后端能力放开（parentId 动态算 level），表单提示"建议三级"。
 
-## 8. 下一步
+## 8. 进度与下一步
 
-1. 你装好 draw2code / dsh-design-board 后，在画板里画 1–2 张关键页（列表页、详情审核页）即可，不必全套。
-2. 我先搭工程骨架（Vite/TS/Element Plus/请求层/登录/布局/路由守卫）——这部分与草图无关，可立即开始。
-3. 草图确认后逐页生成，优先 `/merchants` → `/merchants/:id` → `/product-audits` → `/categories` → `/profile`。
-4. 每页完成后用 `agent-compare` 或本地 dev server 截图给你看，再迭代。
+已完成（2026-12-03）：
+
+- 工程骨架 `aolo-platform/`：Vite 5 + Vue 3.5 + TS + Element Plus + Pinia + Vue Router + Axios，端口 5175，`/api` 代理到 8082。
+- 请求层 `src/api/request.ts`：统一解包 `{code,msg,data}`、Bearer token、401 清理跳登录、错误 Toast。
+- 登录页（真实接口打通）、BasicLayout（侧边菜单/面包屑/用户下拉）、路由守卫、鉴权 store。
+- 各业务页占位（等待草图），`npm run build` 通过。
+- 验证：`admin/admin123` 登录 → 跳转 `/merchants`；接口经 Vite 代理返回真实分页数据。
+
+下一步：
+
+1. 你在 draw2code 画板画 1–2 张关键页（列表页、详情审核页）即可，不必全套。
+2. 我按草图逐页实现：`/merchants` → `/merchants/:id` → `/product-audits` → `/product-audits/:id` → `/categories` → `/profile`。
+3. 每页完成后跑 `npm run build` + 截图给你确认，再迭代。
+4. 后端接口仍在演进（Trae 在补订单/库存），页面只依赖 `src/api/*.ts`，接口变动只改这一层。
