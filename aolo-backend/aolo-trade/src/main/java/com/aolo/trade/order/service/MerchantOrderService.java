@@ -1,0 +1,178 @@
+package com.aolo.trade.order.service;
+
+import com.aolo.account.merchant.entity.MerchantUser;
+import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.MerchantUserMapper;
+import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.common.enums.ErrorCode;
+import com.aolo.common.exception.BizException;
+import com.aolo.common.request.PageQuery;
+import com.aolo.common.response.PageResult;
+import com.aolo.trade.order.dto.OrderShipDTO;
+import com.aolo.trade.order.entity.OrderItem;
+import com.aolo.trade.order.entity.OrderMain;
+import com.aolo.trade.order.entity.OrderSub;
+import com.aolo.trade.order.mapper.OrderItemMapper;
+import com.aolo.trade.order.mapper.OrderMainMapper;
+import com.aolo.trade.order.mapper.OrderSubMapper;
+import com.aolo.trade.order.vo.MerchantOrderVO;
+import com.aolo.trade.order.vo.OrderItemVO;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 商家订单服务。
+ */
+@Service
+public class MerchantOrderService {
+
+    private final OrderSubMapper orderSubMapper;
+    private final OrderMainMapper orderMainMapper;
+    private final OrderItemMapper orderItemMapper;
+    private final StoreMapper storeMapper;
+    private final MerchantUserMapper merchantUserMapper;
+
+    public MerchantOrderService(OrderSubMapper orderSubMapper,
+                                OrderMainMapper orderMainMapper,
+                                OrderItemMapper orderItemMapper,
+                                StoreMapper storeMapper,
+                                MerchantUserMapper merchantUserMapper) {
+        this.orderSubMapper = orderSubMapper;
+        this.orderMainMapper = orderMainMapper;
+        this.orderItemMapper = orderItemMapper;
+        this.storeMapper = storeMapper;
+        this.merchantUserMapper = merchantUserMapper;
+    }
+
+    public PageResult<MerchantOrderVO> page(Long merchantUserId, String status, String keyword, PageQuery pageQuery) {
+        Long merchantId = getMerchantId(merchantUserId);
+        Page<OrderSub> page = new Page<>(pageQuery.getPageNum(), pageQuery.getPageSize());
+        LambdaQueryWrapper<OrderSub> wrapper = new LambdaQueryWrapper<OrderSub>()
+                .eq(OrderSub::getMerchantId, merchantId);
+        if (StringUtils.hasText(status)) {
+            wrapper.eq(OrderSub::getStatus, status);
+        }
+        if (StringUtils.hasText(keyword)) {
+            wrapper.like(OrderSub::getSubOrderNo, keyword);
+        }
+        wrapper.orderByDesc(OrderSub::getCreateTime);
+
+        Page<OrderSub> result = orderSubMapper.selectPage(page, wrapper);
+        List<MerchantOrderVO> list = result.getRecords().stream().map(this::toVO).toList();
+        return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
+    }
+
+    public MerchantOrderVO detail(Long merchantUserId, String subOrderNo) {
+        Long merchantId = getMerchantId(merchantUserId);
+        return toVO(getSubOrder(merchantId, subOrderNo));
+    }
+
+    @Transactional
+    public void ship(Long merchantUserId, String subOrderNo, OrderShipDTO dto) {
+        Long merchantId = getMerchantId(merchantUserId);
+        OrderSub sub = getSubOrder(merchantId, subOrderNo);
+        if (!"TO_SHIP".equals(sub.getStatus())) {
+            throw new BizException(ErrorCode.CONFLICT, "当前子订单不能发货");
+        }
+        OrderMain main = orderMainMapper.selectById(sub.getMainOrderId());
+        if (main == null || !"PAID".equals(main.getStatus())) {
+            throw new BizException(ErrorCode.CONFLICT, "主订单未支付，不能发货");
+        }
+
+        OrderSub update = new OrderSub();
+        update.setId(sub.getId());
+        update.setStatus("SHIPPED");
+        update.setLogisticsCompany(dto.getLogisticsCompany());
+        update.setLogisticsNo(dto.getLogisticsNo());
+        update.setShipTime(LocalDateTime.now());
+        orderSubMapper.updateById(update);
+    }
+
+    private OrderSub getSubOrder(Long merchantId, String subOrderNo) {
+        OrderSub sub = orderSubMapper.selectOne(new LambdaQueryWrapper<OrderSub>()
+                .eq(OrderSub::getSubOrderNo, subOrderNo)
+                .eq(OrderSub::getMerchantId, merchantId));
+        if (sub == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "子订单不存在");
+        }
+        return sub;
+    }
+
+    private Long getMerchantId(Long merchantUserId) {
+        MerchantUser user = merchantUserMapper.selectById(merchantUserId);
+        if (user == null) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+        if (!"NORMAL".equals(user.getStatus())) {
+            throw new BizException(ErrorCode.FORBIDDEN, "商家账号已被禁用");
+        }
+        return user.getMerchantId();
+    }
+
+    private MerchantOrderVO toVO(OrderSub sub) {
+        OrderMain main = orderMainMapper.selectById(sub.getMainOrderId());
+        Store store = storeMapper.selectById(sub.getStoreId());
+
+        MerchantOrderVO vo = new MerchantOrderVO();
+        vo.setId(sub.getId());
+        vo.setSubOrderNo(sub.getSubOrderNo());
+        vo.setMainOrderNo(main == null ? null : main.getOrderNo());
+        vo.setStoreId(sub.getStoreId());
+        vo.setStoreName(store == null ? null : store.getStoreName());
+        vo.setStatus(sub.getStatus());
+        vo.setTotalAmount(sub.getTotalAmount());
+        vo.setPayAmount(sub.getPayAmount());
+        if (main != null) {
+            vo.setReceiverName(main.getReceiverName());
+            vo.setReceiverPhone(main.getReceiverPhone());
+            vo.setReceiverAddress(joinAddress(main));
+            vo.setRemark(main.getRemark());
+            vo.setPayTime(main.getPayTime());
+        }
+        vo.setCreateTime(sub.getCreateTime());
+        vo.setShipTime(sub.getShipTime());
+        vo.setLogisticsCompany(sub.getLogisticsCompany());
+        vo.setLogisticsNo(sub.getLogisticsNo());
+
+        List<OrderItem> items = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
+                .eq(OrderItem::getOrderSubId, sub.getId())
+                .orderByAsc(OrderItem::getId));
+        List<OrderItemVO> itemVOs = new ArrayList<>();
+        for (OrderItem item : items) {
+            OrderItemVO itemVO = new OrderItemVO();
+            itemVO.setProductId(item.getProductId());
+            itemVO.setSkuId(item.getSkuId());
+            itemVO.setProductName(item.getProductName());
+            itemVO.setSkuSpec(item.getSkuSpec());
+            itemVO.setProductImage(item.getProductImage());
+            itemVO.setPrice(item.getPrice());
+            itemVO.setQuantity(item.getQuantity());
+            itemVO.setTotalAmount(item.getTotalAmount());
+            itemVOs.add(itemVO);
+        }
+        vo.setItems(itemVOs);
+        return vo;
+    }
+
+    private String joinAddress(OrderMain main) {
+        StringBuilder sb = new StringBuilder();
+        append(sb, main.getReceiverProvince());
+        append(sb, main.getReceiverCity());
+        append(sb, main.getReceiverDistrict());
+        append(sb, main.getReceiverDetail());
+        return sb.toString();
+    }
+
+    private void append(StringBuilder sb, String value) {
+        if (StringUtils.hasText(value)) {
+            sb.append(value);
+        }
+    }
+}
