@@ -1,0 +1,164 @@
+package com.aolo.product.category.service;
+
+import com.aolo.common.enums.ErrorCode;
+import com.aolo.common.exception.BizException;
+import com.aolo.product.category.dto.CategoryCreateDTO;
+import com.aolo.product.category.dto.CategoryUpdateDTO;
+import com.aolo.product.category.entity.Category;
+import com.aolo.product.category.mapper.CategoryMapper;
+import com.aolo.product.category.vo.CategoryVO;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * 商品分类服务。
+ */
+@Service
+public class CategoryService {
+
+    private static final Set<String> STATUS_SET = Set.of("NORMAL", "DISABLED");
+
+    private final CategoryMapper categoryMapper;
+
+    public CategoryService(CategoryMapper categoryMapper) {
+        this.categoryMapper = categoryMapper;
+    }
+
+    public List<CategoryVO> tree(boolean onlyEnabled) {
+        LambdaQueryWrapper<Category> wrapper = new LambdaQueryWrapper<Category>()
+                .orderByAsc(Category::getLevel, Category::getSort, Category::getId);
+        if (onlyEnabled) {
+            wrapper.eq(Category::getStatus, "NORMAL");
+        }
+
+        List<Category> categories = categoryMapper.selectList(wrapper);
+        Map<Long, CategoryVO> nodeMap = new LinkedHashMap<>();
+        for (Category category : categories) {
+            nodeMap.put(category.getId(), CategoryVO.from(category));
+        }
+
+        List<CategoryVO> roots = new ArrayList<>();
+        for (Category category : categories) {
+            CategoryVO node = nodeMap.get(category.getId());
+            Long parentId = category.getParentId();
+            if (parentId == null || parentId == 0L) {
+                roots.add(node);
+                continue;
+            }
+            CategoryVO parent = nodeMap.get(parentId);
+            if (parent != null) {
+                parent.getChildren().add(node);
+            }
+        }
+        return roots;
+    }
+
+    @Transactional
+    public Long create(CategoryCreateDTO dto) {
+        long parentId = dto.getParentId() == null ? 0L : dto.getParentId();
+        int level = 1;
+        String parentPath = "";
+
+        if (parentId > 0) {
+            Category parent = categoryMapper.selectById(parentId);
+            if (parent == null) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "父分类不存在");
+            }
+            if (!"NORMAL".equals(parent.getStatus())) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "父分类已禁用");
+            }
+            if (parent.getLevel() >= 3) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "最多支持三级分类");
+            }
+            level = parent.getLevel() + 1;
+            parentPath = parent.getPath();
+        }
+
+        Long sameNameCount = categoryMapper.selectCount(new LambdaQueryWrapper<Category>()
+                .eq(Category::getParentId, parentId)
+                .eq(Category::getName, dto.getName()));
+        if (sameNameCount != null && sameNameCount > 0) {
+            throw new BizException(ErrorCode.CONFLICT, "同级分类名称已存在");
+        }
+
+        Category category = new Category();
+        category.setParentId(parentId);
+        category.setName(dto.getName());
+        category.setLevel(level);
+        category.setPath("");
+        category.setIcon(dto.getIcon() == null ? "" : dto.getIcon());
+        category.setSort(dto.getSort() == null ? 0 : dto.getSort());
+        category.setStatus("NORMAL");
+        categoryMapper.insert(category);
+
+        String path = parentPath.isEmpty()
+                ? String.valueOf(category.getId())
+                : parentPath + "/" + category.getId();
+        category.setPath(path);
+        categoryMapper.updateById(category);
+        return category.getId();
+    }
+
+    @Transactional
+    public void update(Long id, CategoryUpdateDTO dto) {
+        Category category = categoryMapper.selectById(id);
+        if (category == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "分类不存在");
+        }
+        if (dto.getStatus() != null && !STATUS_SET.contains(dto.getStatus())) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "分类状态不合法");
+        }
+
+        Category update = new Category();
+        update.setId(id);
+        update.setName(dto.getName());
+        update.setIcon(dto.getIcon());
+        update.setSort(dto.getSort());
+        update.setStatus(dto.getStatus());
+        categoryMapper.updateById(update);
+    }
+
+    @Transactional
+    public void delete(Long id) {
+        Category category = categoryMapper.selectById(id);
+        if (category == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "分类不存在");
+        }
+
+        Long children = categoryMapper.selectCount(new LambdaQueryWrapper<Category>()
+                .eq(Category::getParentId, id));
+        if (children != null && children > 0) {
+            throw new BizException(ErrorCode.CONFLICT, "存在子分类，不能删除");
+        }
+
+        long products = categoryMapper.countProducts(id);
+        if (products > 0) {
+            throw new BizException(ErrorCode.CONFLICT, "分类下存在商品，不能删除");
+        }
+
+        categoryMapper.deleteById(id);
+    }
+
+    @Transactional
+    public void updateStatus(Long id, String status) {
+        if (!STATUS_SET.contains(status)) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "分类状态不合法");
+        }
+        Category category = categoryMapper.selectById(id);
+        if (category == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "分类不存在");
+        }
+
+        Category update = new Category();
+        update.setId(id);
+        update.setStatus(status);
+        categoryMapper.updateById(update);
+    }
+}
