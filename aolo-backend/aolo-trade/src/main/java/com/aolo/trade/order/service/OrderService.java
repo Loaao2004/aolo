@@ -33,6 +33,7 @@ import com.aolo.trade.order.vo.OrderSubVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -140,7 +141,22 @@ public class OrderService {
         order.setReceiverDistrict(address.getDistrict());
         order.setReceiverDetail(address.getDetailAddress());
         order.setRemark(dto.getRemark() == null ? "" : dto.getRemark());
-        orderMainMapper.insert(order);
+        try {
+            orderMainMapper.insert(order);
+        } catch (DuplicateKeyException e) {
+            // 并发提交同一个 requestId 时，数据库唯一索引会拦截，返回已生成的订单
+            OrderMain concurrent = orderMainMapper.selectOne(new LambdaQueryWrapper<OrderMain>()
+                    .eq(OrderMain::getRequestId, dto.getRequestId())
+                    .last("FOR UPDATE"));
+            if (concurrent != null) {
+                if (!memberId.equals(concurrent.getMemberId())) {
+                    throw new BizException(ErrorCode.CONFLICT, "requestId 已被使用");
+                }
+                return new OrderCreateVO(concurrent.getOrderNo(), concurrent.getPayAmount(),
+                        concurrent.getCreateTime().plusMinutes(ORDER_EXPIRE_MINUTES));
+            }
+            throw new BizException(ErrorCode.CONFLICT, "请求正在处理中，请稍后重试");
+        }
 
         Map<Long, List<CheckoutLine>> groups = new LinkedHashMap<>();
         for (CheckoutLine line : lines) {
@@ -251,6 +267,11 @@ public class OrderService {
         }
 
         LocalDateTime now = LocalDateTime.now();
+        if (order.getCreateTime() != null
+                && !order.getCreateTime().plusMinutes(ORDER_EXPIRE_MINUTES).isAfter(now)) {
+            throw new BizException(ErrorCode.CONFLICT, "订单已超过支付时限，无法支付");
+        }
+
         Payment payment = new Payment();
         payment.setPaymentNo(generateNo("P"));
         payment.setMainOrderId(order.getId());
@@ -262,6 +283,7 @@ public class OrderService {
         int updated = orderMainMapper.update(null, new LambdaUpdateWrapper<OrderMain>()
                 .eq(OrderMain::getId, order.getId())
                 .eq(OrderMain::getStatus, "UNPAID")
+                .ge(OrderMain::getCreateTime, now.minusMinutes(ORDER_EXPIRE_MINUTES))
                 .set(OrderMain::getStatus, "PAID")
                 .set(OrderMain::getPayTime, now));
         if (updated == 0) {

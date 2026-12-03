@@ -14,6 +14,7 @@ import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -141,21 +142,31 @@ public class MerchantApplyService {
         merchant.setOwnerUserId(user.getId());
         merchantMapper.updateById(merchant);
 
-        apply.setStatus("APPROVED");
-        apply.setAuditRemark(remark == null ? "" : remark);
-        apply.setAuditTime(now);
-        apply.setReviewerId(reviewerId);
-        merchantApplyMapper.updateById(apply);
+        int updated = merchantApplyMapper.update(null, new LambdaUpdateWrapper<MerchantApply>()
+                .eq(MerchantApply::getId, id)
+                .eq(MerchantApply::getStatus, "PENDING")
+                .set(MerchantApply::getStatus, "APPROVED")
+                .set(MerchantApply::getAuditRemark, remark == null ? "" : remark)
+                .set(MerchantApply::getAuditTime, now)
+                .set(MerchantApply::getReviewerId, reviewerId));
+        if (updated == 0) {
+            throw new BizException(ErrorCode.CONFLICT, "申请状态已变化，审核失败");
+        }
     }
 
     @Transactional
     public void reject(Long id, Long reviewerId, String remark) {
-        MerchantApply apply = getPendingApply(id);
-        apply.setStatus("REJECTED");
-        apply.setAuditRemark(remark == null ? "" : remark);
-        apply.setAuditTime(LocalDateTime.now());
-        apply.setReviewerId(reviewerId);
-        merchantApplyMapper.updateById(apply);
+        getPendingApply(id);
+        int updated = merchantApplyMapper.update(null, new LambdaUpdateWrapper<MerchantApply>()
+                .eq(MerchantApply::getId, id)
+                .eq(MerchantApply::getStatus, "PENDING")
+                .set(MerchantApply::getStatus, "REJECTED")
+                .set(MerchantApply::getAuditRemark, remark == null ? "" : remark)
+                .set(MerchantApply::getAuditTime, LocalDateTime.now())
+                .set(MerchantApply::getReviewerId, reviewerId));
+        if (updated == 0) {
+            throw new BizException(ErrorCode.CONFLICT, "申请状态已变化，审核失败");
+        }
     }
 
     private MerchantApply getPendingApply(Long id) {

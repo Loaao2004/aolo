@@ -362,6 +362,33 @@ public class MerchantProductService {
             }
         }
 
+        Set<Long> targetIds = new HashSet<>();
+        for (ProductSkuDTO dto : skus) {
+            ProductSku target = null;
+            if (dto.getId() != null) {
+                target = byId.get(dto.getId());
+                if (target == null) {
+                    throw new BizException(ErrorCode.BAD_REQUEST, "SKU 不属于当前商品");
+                }
+            } else if (dto.getSkuCode() != null) {
+                target = byCode.get(dto.getSkuCode());
+            }
+            if (target != null) {
+                targetIds.add(target.getId());
+            }
+        }
+        Set<String> reservedCodes = new HashSet<>();
+        for (ProductSku sku : existing) {
+            if (!targetIds.contains(sku.getId()) && sku.getSkuCode() != null) {
+                reservedCodes.add(sku.getSkuCode());
+            }
+        }
+        for (ProductSkuDTO dto : skus) {
+            if (reservedCodes.contains(dto.getSkuCode())) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "SKU 编码已被其他 SKU 使用：" + dto.getSkuCode());
+            }
+        }
+
         Set<Long> matchedIds = new HashSet<>();
         for (ProductSkuDTO dto : skus) {
             ProductSku target = null;
@@ -392,18 +419,18 @@ public class MerchantProductService {
                 throw new BizException(ErrorCode.BAD_REQUEST, "SKU 不能重复提交");
             }
 
-            int lockedStock = target.getLockedStock() == null ? 0 : target.getLockedStock();
-            if (dto.getStock() < lockedStock) {
-                throw new BizException(ErrorCode.BAD_REQUEST, "SKU 库存不能低于已预占库存");
+            int updated = productSkuMapper.update(null, new LambdaUpdateWrapper<ProductSku>()
+                    .eq(ProductSku::getId, target.getId())
+                    .le(ProductSku::getLockedStock, dto.getStock())
+                    .set(ProductSku::getSkuCode, dto.getSkuCode())
+                    .set(ProductSku::getSpecJson, toJson(dto.getSpecJson()))
+                    .set(ProductSku::getSpecText, dto.getSpecText() == null ? "" : dto.getSpecText())
+                    .set(ProductSku::getPrice, dto.getPrice())
+                    .set(ProductSku::getStock, dto.getStock())
+                    .set(ProductSku::getStatus, "NORMAL"));
+            if (updated == 0) {
+                throw new BizException(ErrorCode.CONFLICT, "SKU 库存不能低于已预占库存，请重试");
             }
-
-            target.setSkuCode(dto.getSkuCode());
-            target.setSpecJson(toJson(dto.getSpecJson()));
-            target.setSpecText(dto.getSpecText() == null ? "" : dto.getSpecText());
-            target.setPrice(dto.getPrice());
-            target.setStock(dto.getStock());
-            target.setStatus("NORMAL");
-            productSkuMapper.updateById(target);
         }
 
         for (ProductSku sku : existing) {

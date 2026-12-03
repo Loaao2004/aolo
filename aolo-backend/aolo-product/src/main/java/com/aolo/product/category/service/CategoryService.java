@@ -10,6 +10,7 @@ import com.aolo.product.category.vo.CategoryVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -114,6 +115,15 @@ public class CategoryService {
         }
         if (dto.getStatus() != null && !STATUS_SET.contains(dto.getStatus())) {
             throw new BizException(ErrorCode.BAD_REQUEST, "分类状态不合法");
+        }
+        if (StringUtils.hasText(dto.getName()) && !dto.getName().equals(category.getName())) {
+            Long sameNameCount = categoryMapper.selectCount(new LambdaQueryWrapper<Category>()
+                    .eq(Category::getParentId, category.getParentId())
+                    .eq(Category::getName, dto.getName())
+                    .ne(Category::getId, id));
+            if (sameNameCount != null && sameNameCount > 0) {
+                throw new BizException(ErrorCode.CONFLICT, "同级分类名称已存在");
+            }
         }
 
         Category update = new Category();

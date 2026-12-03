@@ -18,6 +18,7 @@ import com.aolo.trade.order.mapper.OrderSubMapper;
 import com.aolo.trade.order.vo.MerchantOrderVO;
 import com.aolo.trade.order.vo.OrderItemVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -86,13 +87,16 @@ public class MerchantOrderService {
             throw new BizException(ErrorCode.CONFLICT, "主订单未支付，不能发货");
         }
 
-        OrderSub update = new OrderSub();
-        update.setId(sub.getId());
-        update.setStatus("SHIPPED");
-        update.setLogisticsCompany(dto.getLogisticsCompany());
-        update.setLogisticsNo(dto.getLogisticsNo());
-        update.setShipTime(LocalDateTime.now());
-        orderSubMapper.updateById(update);
+        int updated = orderSubMapper.update(null, new LambdaUpdateWrapper<OrderSub>()
+                .eq(OrderSub::getId, sub.getId())
+                .eq(OrderSub::getStatus, "TO_SHIP")
+                .set(OrderSub::getStatus, "SHIPPED")
+                .set(OrderSub::getLogisticsCompany, dto.getLogisticsCompany())
+                .set(OrderSub::getLogisticsNo, dto.getLogisticsNo())
+                .set(OrderSub::getShipTime, LocalDateTime.now()));
+        if (updated == 0) {
+            throw new BizException(ErrorCode.CONFLICT, "订单状态已变化，发货失败");
+        }
     }
 
     private OrderSub getSubOrder(Long merchantId, String subOrderNo) {
