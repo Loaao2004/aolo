@@ -1,0 +1,489 @@
+package com.aolo.trade.order.service;
+
+import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.account.member.entity.MemberAddress;
+import com.aolo.account.member.mapper.MemberAddressMapper;
+import com.aolo.common.enums.ErrorCode;
+import com.aolo.common.exception.BizException;
+import com.aolo.common.request.PageQuery;
+import com.aolo.common.response.PageResult;
+import com.aolo.product.spu.entity.Product;
+import com.aolo.product.spu.entity.ProductSku;
+import com.aolo.product.spu.mapper.ProductMapper;
+import com.aolo.product.spu.mapper.ProductSkuMapper;
+import com.aolo.trade.cart.entity.CartItem;
+import com.aolo.trade.cart.mapper.CartItemMapper;
+import com.aolo.trade.order.dto.OrderCreateDTO;
+import com.aolo.trade.order.entity.OrderItem;
+import com.aolo.trade.order.entity.OrderMain;
+import com.aolo.trade.order.entity.OrderSub;
+import com.aolo.trade.order.entity.Payment;
+import com.aolo.trade.order.entity.StockReservation;
+import com.aolo.trade.order.mapper.OrderItemMapper;
+import com.aolo.trade.order.mapper.OrderMainMapper;
+import com.aolo.trade.order.mapper.OrderSubMapper;
+import com.aolo.trade.order.mapper.PaymentMapper;
+import com.aolo.trade.order.mapper.StockReservationMapper;
+import com.aolo.trade.order.vo.OrderCreateVO;
+import com.aolo.trade.order.vo.OrderItemVO;
+import com.aolo.trade.order.vo.OrderMainVO;
+import com.aolo.trade.order.vo.OrderPayVO;
+import com.aolo.trade.order.vo.OrderSubVO;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
+
+/**
+ * 买家订单服务。
+ */
+@Service
+public class OrderService {
+
+    private static final int ORDER_EXPIRE_MINUTES = 30;
+    private static final DateTimeFormatter NO_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS");
+
+    private final OrderMainMapper orderMainMapper;
+    private final OrderSubMapper orderSubMapper;
+    private final OrderItemMapper orderItemMapper;
+    private final StockReservationMapper stockReservationMapper;
+    private final PaymentMapper paymentMapper;
+    private final CartItemMapper cartItemMapper;
+    private final MemberAddressMapper memberAddressMapper;
+    private final ProductMapper productMapper;
+    private final ProductSkuMapper productSkuMapper;
+    private final StoreMapper storeMapper;
+
+    public OrderService(OrderMainMapper orderMainMapper,
+                        OrderSubMapper orderSubMapper,
+                        OrderItemMapper orderItemMapper,
+                        StockReservationMapper stockReservationMapper,
+                        PaymentMapper paymentMapper,
+                        CartItemMapper cartItemMapper,
+                        MemberAddressMapper memberAddressMapper,
+                        ProductMapper productMapper,
+                        ProductSkuMapper productSkuMapper,
+                        StoreMapper storeMapper) {
+        this.orderMainMapper = orderMainMapper;
+        this.orderSubMapper = orderSubMapper;
+        this.orderItemMapper = orderItemMapper;
+        this.stockReservationMapper = stockReservationMapper;
+        this.paymentMapper = paymentMapper;
+        this.cartItemMapper = cartItemMapper;
+        this.memberAddressMapper = memberAddressMapper;
+        this.productMapper = productMapper;
+        this.productSkuMapper = productSkuMapper;
+        this.storeMapper = storeMapper;
+    }
+
+    @Transactional
+    public OrderCreateVO create(Long memberId, OrderCreateDTO dto) {
+        OrderMain existing = orderMainMapper.selectOne(new LambdaQueryWrapper<OrderMain>()
+                .eq(OrderMain::getRequestId, dto.getRequestId()));
+        if (existing != null) {
+            if (!memberId.equals(existing.getMemberId())) {
+                throw new BizException(ErrorCode.CONFLICT, "requestId 已被使用");
+            }
+            return new OrderCreateVO(existing.getOrderNo(), existing.getPayAmount(),
+                    existing.getCreateTime().plusMinutes(ORDER_EXPIRE_MINUTES));
+        }
+
+        List<CartItem> cartItems = cartItemMapper.selectList(new LambdaQueryWrapper<CartItem>()
+                .eq(CartItem::getMemberId, memberId)
+                .eq(CartItem::getChecked, true));
+        if (cartItems.isEmpty()) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "请选择要结算的商品");
+        }
+
+        MemberAddress address = resolveAddress(memberId, dto.getAddressId());
+        List<CheckoutLine> lines = new ArrayList<>();
+        for (CartItem cartItem : cartItems) {
+            Product product = productMapper.selectById(cartItem.getProductId());
+            ProductSku sku = productSkuMapper.selectById(cartItem.getSkuId());
+            Store store = product == null ? null : storeMapper.selectById(product.getStoreId());
+            int quantity = cartItem.getQuantity() == null ? 0 : cartItem.getQuantity();
+            String reason = invalidReason(product, sku, store, quantity);
+            if (reason != null) {
+                throw new BizException(ErrorCode.CONFLICT, reason);
+            }
+            lines.add(new CheckoutLine(cartItem, product, sku, store, quantity, sku.getPrice()));
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime expireTime = now.plusMinutes(ORDER_EXPIRE_MINUTES);
+
+        OrderMain order = new OrderMain();
+        order.setOrderNo(generateNo("O"));
+        order.setRequestId(dto.getRequestId());
+        order.setMemberId(memberId);
+        order.setTotalAmount(BigDecimal.ZERO);
+        order.setShippingFee(BigDecimal.ZERO);
+        order.setPayAmount(BigDecimal.ZERO);
+        order.setStatus("UNPAID");
+        order.setCancelReason("");
+        order.setReceiverName(address.getReceiverName());
+        order.setReceiverPhone(address.getReceiverPhone());
+        order.setReceiverProvince(address.getProvince());
+        order.setReceiverCity(address.getCity());
+        order.setReceiverDistrict(address.getDistrict());
+        order.setReceiverDetail(address.getDetailAddress());
+        order.setRemark(dto.getRemark() == null ? "" : dto.getRemark());
+        orderMainMapper.insert(order);
+
+        Map<Long, List<CheckoutLine>> groups = new LinkedHashMap<>();
+        for (CheckoutLine line : lines) {
+            groups.computeIfAbsent(line.product().getStoreId(), key -> new ArrayList<>()).add(line);
+        }
+
+        BigDecimal total = BigDecimal.ZERO;
+        List<Long> cartIds = new ArrayList<>();
+        for (Map.Entry<Long, List<CheckoutLine>> entry : groups.entrySet()) {
+            List<CheckoutLine> storeLines = entry.getValue();
+            Store store = storeLines.get(0).store();
+
+            OrderSub sub = new OrderSub();
+            sub.setSubOrderNo(generateNo("S"));
+            sub.setMainOrderId(order.getId());
+            sub.setStoreId(entry.getKey());
+            sub.setMerchantId(store.getMerchantId());
+            sub.setTotalAmount(BigDecimal.ZERO);
+            sub.setShippingFee(BigDecimal.ZERO);
+            sub.setPayAmount(BigDecimal.ZERO);
+            sub.setStatus("UNPAID");
+            sub.setLogisticsCompany("");
+            sub.setLogisticsNo("");
+            sub.setCancelReason("");
+            orderSubMapper.insert(sub);
+
+            BigDecimal storeTotal = BigDecimal.ZERO;
+            for (CheckoutLine line : storeLines) {
+                int locked = productSkuMapper.lockStock(line.sku().getId(), line.quantity());
+                if (locked == 0) {
+                    throw new BizException(ErrorCode.CONFLICT, "商品库存不足：" + line.product().getName());
+                }
+
+                BigDecimal lineTotal = line.price().multiply(BigDecimal.valueOf(line.quantity()));
+                OrderItem item = new OrderItem();
+                item.setOrderSubId(sub.getId());
+                item.setMainOrderId(order.getId());
+                item.setProductId(line.product().getId());
+                item.setSkuId(line.sku().getId());
+                item.setProductName(line.product().getName());
+                item.setSkuSpec(line.sku().getSpecText() == null ? "" : line.sku().getSpecText());
+                item.setProductImage(line.product().getMainImage() == null ? "" : line.product().getMainImage());
+                item.setPrice(line.price());
+                item.setQuantity(line.quantity());
+                item.setTotalAmount(lineTotal);
+                orderItemMapper.insert(item);
+
+                StockReservation reservation = new StockReservation();
+                reservation.setReservationNo(generateNo("R"));
+                reservation.setMainOrderId(order.getId());
+                reservation.setSubOrderId(sub.getId());
+                reservation.setOrderItemId(item.getId());
+                reservation.setSkuId(line.sku().getId());
+                reservation.setQuantity(line.quantity());
+                reservation.setStatus("LOCKED");
+                reservation.setExpireTime(expireTime);
+                stockReservationMapper.insert(reservation);
+
+                storeTotal = storeTotal.add(lineTotal);
+                cartIds.add(line.cartItem().getId());
+            }
+
+            sub.setTotalAmount(storeTotal);
+            sub.setPayAmount(storeTotal);
+            orderSubMapper.updateById(sub);
+            total = total.add(storeTotal);
+        }
+
+        order.setTotalAmount(total);
+        order.setPayAmount(total);
+        orderMainMapper.updateById(order);
+        cartItemMapper.deleteBatchIds(cartIds);
+        return new OrderCreateVO(order.getOrderNo(), total, expireTime);
+    }
+
+    public PageResult<OrderMainVO> page(Long memberId, String status, PageQuery pageQuery) {
+        Page<OrderMain> page = new Page<>(pageQuery.getPageNum(), pageQuery.getPageSize());
+        LambdaQueryWrapper<OrderMain> wrapper = new LambdaQueryWrapper<OrderMain>()
+                .eq(OrderMain::getMemberId, memberId);
+        if (StringUtils.hasText(status)) {
+            wrapper.eq(OrderMain::getStatus, status);
+        }
+        wrapper.orderByDesc(OrderMain::getCreateTime);
+
+        Page<OrderMain> result = orderMainMapper.selectPage(page, wrapper);
+        List<OrderMainVO> list = result.getRecords().stream().map(this::toVO).toList();
+        return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
+    }
+
+    public OrderMainVO detail(Long memberId, String orderNo) {
+        return toVO(getByOrderNo(memberId, orderNo));
+    }
+
+    @Transactional
+    public OrderPayVO pay(Long memberId, String orderNo) {
+        OrderMain order = getByOrderNo(memberId, orderNo);
+        if ("PAID".equals(order.getStatus())) {
+            Payment paid = paymentMapper.selectOne(new LambdaQueryWrapper<Payment>()
+                    .eq(Payment::getMainOrderId, order.getId())
+                    .eq(Payment::getStatus, "PAID")
+                    .orderByDesc(Payment::getId)
+                    .last("LIMIT 1"));
+            return new OrderPayVO(paid == null ? "" : paid.getPaymentNo(),
+                    paid == null ? order.getPayTime() : paid.getPayTime());
+        }
+        if (!"UNPAID".equals(order.getStatus())) {
+            throw new BizException(ErrorCode.CONFLICT, "当前订单不能支付");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        Payment payment = new Payment();
+        payment.setPaymentNo(generateNo("P"));
+        payment.setMainOrderId(order.getId());
+        payment.setAmount(order.getPayAmount());
+        payment.setChannel("MOCK");
+        payment.setStatus("UNPAID");
+        paymentMapper.insert(payment);
+
+        int updated = orderMainMapper.update(null, new LambdaUpdateWrapper<OrderMain>()
+                .eq(OrderMain::getId, order.getId())
+                .eq(OrderMain::getStatus, "UNPAID")
+                .set(OrderMain::getStatus, "PAID")
+                .set(OrderMain::getPayTime, now));
+        if (updated == 0) {
+            throw new BizException(ErrorCode.CONFLICT, "订单状态已变化，支付失败");
+        }
+
+        orderSubMapper.update(null, new LambdaUpdateWrapper<OrderSub>()
+                .eq(OrderSub::getMainOrderId, order.getId())
+                .eq(OrderSub::getStatus, "UNPAID")
+                .set(OrderSub::getStatus, "TO_SHIP"));
+
+        List<StockReservation> reservations = stockReservationMapper.selectList(
+                new LambdaQueryWrapper<StockReservation>()
+                        .eq(StockReservation::getMainOrderId, order.getId())
+                        .eq(StockReservation::getStatus, "LOCKED"));
+        for (StockReservation reservation : reservations) {
+            int confirmed = productSkuMapper.confirmStock(reservation.getSkuId(), reservation.getQuantity());
+            if (confirmed == 0) {
+                throw new BizException(ErrorCode.CONFLICT, "库存扣减失败");
+            }
+            reservation.setStatus("DEDUCTED");
+            stockReservationMapper.updateById(reservation);
+        }
+
+        payment.setStatus("PAID");
+        payment.setPayTime(now);
+        payment.setCallbackTime(now);
+        paymentMapper.updateById(payment);
+        return new OrderPayVO(payment.getPaymentNo(), now);
+    }
+
+    @Transactional
+    public void cancel(Long memberId, String orderNo) {
+        OrderMain order = getByOrderNo(memberId, orderNo);
+        if ("CLOSED".equals(order.getStatus())) {
+            return;
+        }
+        if (!"UNPAID".equals(order.getStatus())) {
+            throw new BizException(ErrorCode.CONFLICT, "当前订单不能取消");
+        }
+        if (!cancelInternal(order, "买家取消")) {
+            throw new BizException(ErrorCode.CONFLICT, "订单状态已变化，取消失败");
+        }
+    }
+
+    @Transactional
+    public void cancelTimeout(OrderMain order) {
+        if (!"UNPAID".equals(order.getStatus())) {
+            return;
+        }
+        cancelInternal(order, "超时未支付");
+    }
+
+    private boolean cancelInternal(OrderMain order, String reason) {
+        LocalDateTime now = LocalDateTime.now();
+        int updated = orderMainMapper.update(null, new LambdaUpdateWrapper<OrderMain>()
+                .eq(OrderMain::getId, order.getId())
+                .eq(OrderMain::getStatus, "UNPAID")
+                .set(OrderMain::getStatus, "CLOSED")
+                .set(OrderMain::getCloseTime, now)
+                .set(OrderMain::getCancelReason, reason));
+        if (updated == 0) {
+            return false;
+        }
+
+        orderSubMapper.update(null, new LambdaUpdateWrapper<OrderSub>()
+                .eq(OrderSub::getMainOrderId, order.getId())
+                .eq(OrderSub::getStatus, "UNPAID")
+                .set(OrderSub::getStatus, "CANCELLED")
+                .set(OrderSub::getCancelReason, reason));
+
+        List<StockReservation> reservations = stockReservationMapper.selectList(
+                new LambdaQueryWrapper<StockReservation>()
+                        .eq(StockReservation::getMainOrderId, order.getId())
+                        .eq(StockReservation::getStatus, "LOCKED"));
+        for (StockReservation reservation : reservations) {
+            int released = productSkuMapper.releaseStock(reservation.getSkuId(), reservation.getQuantity());
+            if (released == 0) {
+                throw new BizException(ErrorCode.CONFLICT, "库存释放失败");
+            }
+            reservation.setStatus("RELEASED");
+            stockReservationMapper.updateById(reservation);
+        }
+        return true;
+    }
+
+    private OrderMain getByOrderNo(Long memberId, String orderNo) {
+        OrderMain order = orderMainMapper.selectOne(new LambdaQueryWrapper<OrderMain>()
+                .eq(OrderMain::getOrderNo, orderNo)
+                .eq(OrderMain::getMemberId, memberId));
+        if (order == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "订单不存在");
+        }
+        return order;
+    }
+
+    private MemberAddress resolveAddress(Long memberId, Long addressId) {
+        MemberAddress address;
+        if (addressId != null) {
+            address = memberAddressMapper.selectById(addressId);
+            if (address == null || !memberId.equals(address.getMemberId())) {
+                throw new BizException(ErrorCode.NOT_FOUND, "收货地址不存在");
+            }
+        } else {
+            address = memberAddressMapper.selectOne(new LambdaQueryWrapper<MemberAddress>()
+                    .eq(MemberAddress::getMemberId, memberId)
+                    .eq(MemberAddress::getIsDefault, true)
+                    .last("LIMIT 1"));
+            if (address == null) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "请先选择收货地址");
+            }
+        }
+        return address;
+    }
+
+    private String invalidReason(Product product, ProductSku sku, Store store, int quantity) {
+        if (product == null) {
+            return "商品已删除";
+        }
+        if (!"APPROVED".equals(product.getAuditStatus()) || !"ON_SALE".equals(product.getSaleStatus())) {
+            return "商品已下架";
+        }
+        if (sku == null || !"NORMAL".equals(sku.getStatus())) {
+            return "SKU 已停用";
+        }
+        if (store == null || !"OPEN".equals(store.getStatus())) {
+            return "店铺已关闭";
+        }
+        if (availableStock(sku) < quantity) {
+            return "库存不足";
+        }
+        return null;
+    }
+
+    private int availableStock(ProductSku sku) {
+        if (sku == null || sku.getStock() == null) {
+            return 0;
+        }
+        int locked = sku.getLockedStock() == null ? 0 : sku.getLockedStock();
+        return Math.max(0, sku.getStock() - locked);
+    }
+
+    private OrderMainVO toVO(OrderMain order) {
+        OrderMainVO vo = new OrderMainVO();
+        vo.setId(order.getId());
+        vo.setOrderNo(order.getOrderNo());
+        vo.setStatus(order.getStatus());
+        vo.setTotalAmount(order.getTotalAmount());
+        vo.setShippingFee(order.getShippingFee());
+        vo.setPayAmount(order.getPayAmount());
+        vo.setReceiverName(order.getReceiverName());
+        vo.setReceiverPhone(order.getReceiverPhone());
+        vo.setReceiverAddress(joinAddress(order));
+        vo.setRemark(order.getRemark());
+        vo.setCreateTime(order.getCreateTime());
+        vo.setPayTime(order.getPayTime());
+        vo.setCloseTime(order.getCloseTime());
+        if ("UNPAID".equals(order.getStatus()) && order.getCreateTime() != null) {
+            vo.setExpireTime(order.getCreateTime().plusMinutes(ORDER_EXPIRE_MINUTES));
+        }
+
+        List<OrderSub> subs = orderSubMapper.selectList(new LambdaQueryWrapper<OrderSub>()
+                .eq(OrderSub::getMainOrderId, order.getId())
+                .orderByAsc(OrderSub::getId));
+        List<OrderSubVO> subVOs = new ArrayList<>();
+        for (OrderSub sub : subs) {
+            OrderSubVO subVO = new OrderSubVO();
+            subVO.setId(sub.getId());
+            subVO.setSubOrderNo(sub.getSubOrderNo());
+            subVO.setStoreId(sub.getStoreId());
+            Store store = storeMapper.selectById(sub.getStoreId());
+            subVO.setStoreName(store == null ? null : store.getStoreName());
+            subVO.setStatus(sub.getStatus());
+            subVO.setTotalAmount(sub.getTotalAmount());
+            subVO.setPayAmount(sub.getPayAmount());
+            subVO.setLogisticsCompany(sub.getLogisticsCompany());
+            subVO.setLogisticsNo(sub.getLogisticsNo());
+
+            List<OrderItem> items = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
+                    .eq(OrderItem::getOrderSubId, sub.getId())
+                    .orderByAsc(OrderItem::getId));
+            List<OrderItemVO> itemVOs = new ArrayList<>();
+            for (OrderItem item : items) {
+                OrderItemVO itemVO = new OrderItemVO();
+                itemVO.setProductId(item.getProductId());
+                itemVO.setSkuId(item.getSkuId());
+                itemVO.setProductName(item.getProductName());
+                itemVO.setSkuSpec(item.getSkuSpec());
+                itemVO.setProductImage(item.getProductImage());
+                itemVO.setPrice(item.getPrice());
+                itemVO.setQuantity(item.getQuantity());
+                itemVO.setTotalAmount(item.getTotalAmount());
+                itemVOs.add(itemVO);
+            }
+            subVO.setItems(itemVOs);
+            subVOs.add(subVO);
+        }
+        vo.setSubs(subVOs);
+        return vo;
+    }
+
+    private String joinAddress(OrderMain order) {
+        StringBuilder sb = new StringBuilder();
+        append(sb, order.getReceiverProvince());
+        append(sb, order.getReceiverCity());
+        append(sb, order.getReceiverDistrict());
+        append(sb, order.getReceiverDetail());
+        return sb.toString();
+    }
+
+    private void append(StringBuilder sb, String value) {
+        if (StringUtils.hasText(value)) {
+            sb.append(value);
+        }
+    }
+
+    private String generateNo(String prefix) {
+        return prefix + NO_FORMATTER.format(LocalDateTime.now())
+                + String.format("%04d", ThreadLocalRandom.current().nextInt(10000));
+    }
+
+    private record CheckoutLine(CartItem cartItem, Product product, ProductSku sku,
+                                Store store, int quantity, BigDecimal price) {
+    }
+}

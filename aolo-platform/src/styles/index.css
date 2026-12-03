@@ -1,0 +1,84 @@
+:root {
+  --aolo-brand: #2f6bff;
+  --aolo-brand-dark: #1e4fd6;
+  --aolo-text: #1f2329;
+  --aolo-text-secondary: #646a73;
+  --aolo-border: #e5e6eb;
+  --aolo-bg: #f5f7fa;
+  --aolo-sider-bg: #101828;
+  --aolo-sider-text: #c7cdd8;
+  --aolo-radius: 10px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--aolo-text);
+  background: var(--aolo-bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 通用页面容器 */
+.page {
+  padding: 20px 24px 32px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.page-header h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.page-header p {
+  margin: 0;
+  color: var(--aolo-text-secondary);
+  font-size: 13px;
+}
+
+.page-card {
+  background: #fff;
+  border: 1px solid var(--aolo-border);
+  border-radius: var(--aolo-radius);
+  padding: 20px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.toolbar .spacer {
+  flex: 1;
+}
+
+.table-footer {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
