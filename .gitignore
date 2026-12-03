@@ -1,0 +1,26 @@
+# Java / Maven
+**/target/
+*.class
+*.jar
+*.war
+*.log
+logs/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local configuration / secrets
+**/application-dev.yml
+**/application-local.yml
+.env
+.env.*
+
+# Frontend
+node_modules/
+dist/
