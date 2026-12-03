@@ -2,6 +2,13 @@
   "title": "平台管理",
   "frames": [
     {
+      "id": "login",
+      "title": "平台登录",
+      "file": "login.html",
+      "width": 1280,
+      "height": 800
+    },
+    {
       "id": "merchant-audit",
       "title": "商家审核列表",
       "file": "merchant-audit.html",
@@ -9,9 +16,37 @@
       "height": 800
     },
     {
+      "id": "product-audits",
+      "title": "商品审核",
+      "file": "product-audits.html",
+      "width": 1280,
+      "height": 800
+    },
+    {
       "id": "category-management",
       "title": "分类管理",
       "file": "category-management.html",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "id": "merchant-accounts",
+      "title": "商家账号",
+      "file": "merchant-accounts.html",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "id": "platform-orders",
+      "title": "订单监管",
+      "file": "platform-orders.html",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "id": "commission",
+      "title": "佣金管理",
+      "file": "commission.html",
       "width": 1280,
       "height": 800
     }

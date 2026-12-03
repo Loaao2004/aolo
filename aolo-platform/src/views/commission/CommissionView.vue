@@ -131,7 +131,7 @@ onMounted(async () => {
       </section>
 
       <section class="table-card">
-        <div class="chip-row" style="padding: 16px 16px 0">
+        <div class="chip-row">
           <button
             v-for="tab in tabs"
             :key="tab.key"
@@ -202,7 +202,21 @@ onMounted(async () => {
   grid-template-columns: 340px minmax(0, 1fr);
   gap: 16px;
   margin-top: 20px;
-  align-items: start;
+  align-items: stretch;
+}
+
+.grid .table-card {
+  margin-top: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.chip-row {
+  height: 56px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  flex: none;
 }
 
 .card {

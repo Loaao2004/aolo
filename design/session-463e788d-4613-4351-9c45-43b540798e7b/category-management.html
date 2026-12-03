@@ -94,7 +94,12 @@ thead th{position:sticky;top:0;z-index:1;padding:12px var(--space-4);text-align:
 tbody td{padding:12px var(--space-4);border-top:1px solid var(--border);background:var(--row);font-size:var(--text-sm);vertical-align:middle;text-align:center;color:var(--fg)}
 tbody td:first-child{text-align:left}
 tbody tr:hover td{background:var(--accent-soft)}
-.name-cell{display:flex;align-items:center;gap:6px}
+.name-cell{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding-right:8px}
+.cat-thumb{width:44px;height:44px;flex:0 0 44px;border-radius:8px;border:1px solid var(--border);object-fit:cover;background:var(--bg)}
+.name-stack{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cat-sub{max-width:280px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;color:var(--meta)}
+.cat-meta{margin-left:auto;display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:11px;color:var(--muted)}
+.cat-meta i{color:var(--meta);font-style:normal}
 .chev{width:24px;height:24px;flex:0 0 24px;border:none;background:none;border-radius:6px;display:grid;place-items:center;cursor:pointer;color:var(--meta)}
 .chev:hover{background:rgba(255,255,255,.06);color:var(--fg)}
 .chev svg{width:13px;height:13px;transition:transform .18s ease}
@@ -151,19 +156,13 @@ tbody tr:hover td{background:var(--accent-soft)}
       </button>
     </div>
     <div class="nav-label">管理</div>
-    <div class="nav-item" role="link" tabindex="0">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>
-      商家审核
-    </div>
-    <div class="nav-item" role="link" tabindex="0">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8v8l9 5 9-5V8l-9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
-      商品审核
-    </div>
-    <div class="nav-item active" role="link" tabindex="0">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-      分类管理
-    </div>
-    <div class="sidebar-foot">v0.1</div>
+    <div class="nav-item" role="link" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>商家审核</div>
+    <div class="nav-item" role="link" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8v8l9 5 9-5V8l-9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>商品审核</div>
+    <div class="nav-item active" role="link" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>分类管理</div>
+    <div class="nav-item" role="link" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6"/></svg>商家账号</div>
+    <div class="nav-item" role="link" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>订单监管</div>
+    <div class="nav-item" role="link" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.6 10.2h4.2a1.8 1.8 0 0 1 0 3.6H9.6"/></svg>佣金管理</div>
+    <div class="sidebar-foot">v0.1 · Cisco Console</div>
   </aside>
 
   <main class="main">
@@ -186,9 +185,9 @@ tbody tr:hover td{background:var(--accent-soft)}
 
     <div class="bar">
       <div class="chips" role="tablist" aria-label="按状态筛选">
-        <button class="chip" data-filter="all" aria-selected="true">全部 <span class="n" id="nAll">8</span></button>
-        <button class="chip" data-filter="on" aria-selected="false">启用 <span class="n" id="nOn">7</span></button>
-        <button class="chip" data-filter="off" aria-selected="false">停用 <span class="n" id="nOff">1</span></button>
+        <button class="chip" data-filter="all" aria-selected="true">全部 <span class="n" id="nAll">4</span></button>
+        <button class="chip" data-filter="on" aria-selected="false">启用 <span class="n" id="nOn">4</span></button>
+        <button class="chip" data-filter="off" aria-selected="false">停用 <span class="n" id="nOff">0</span></button>
       </div>
       <span class="hint">最多三级；停用后该分类下的商品不再被前台检索</span>
     </div>
@@ -196,7 +195,7 @@ tbody tr:hover td{background:var(--accent-soft)}
     <div class="table-wrap">
       <div class="table-scroll">
         <table>
-          <thead><tr><th style="width:40%">分类名称</th><th style="width:10%">商品数</th><th style="width:12%">状态</th><th style="width:16%">更新时间</th><th style="width:22%">操作</th></tr></thead>
+          <thead><tr><th style="width:50%">分类名称</th><th style="width:20%">状态</th><th style="width:30%">操作</th></tr></thead>
           <tbody id="tbody"></tbody>
         </table>
         <div class="empty" id="empty" hidden>没有匹配的分类</div>
@@ -230,23 +229,15 @@ tbody tr:hover td{background:var(--accent-soft)}
 <script>
 let uid = 100;
 const cats = [
-  { id: 1, name: '食品饮料', sort: 10, status: 'on', products: 128, updated: '2026-12-02 14:20', children: [
-    { id: 11, name: '咖啡冲调', sort: 10, status: 'on', products: 46, updated: '2026-12-03 09:12', children: [
-      { id: 111, name: '速溶咖啡', sort: 10, status: 'on', products: 21, updated: '2026-12-01 18:40', children: [] },
-      { id: 112, name: '挂耳咖啡', sort: 20, status: 'on', products: 17, updated: '2026-12-02 11:05', children: [] }
-    ]},
-    { id: 12, name: '休闲零食', sort: 20, status: 'on', products: 82, updated: '2026-11-30 16:33', children: [] }
-  ]},
-  { id: 2, name: '家居日用', sort: 20, status: 'on', products: 64, updated: '2026-12-01 10:08', children: [
-    { id: 21, name: '清洁用品', sort: 10, status: 'on', products: 64, updated: '2026-12-01 10:08', children: [] }
-  ]},
-  { id: 3, name: '美妆个护', sort: 30, status: 'on', products: 39, updated: '2026-11-28 15:22', children: [] },
-  { id: 4, name: '数码配件', sort: 40, status: 'on', products: 57, updated: '2026-11-27 09:45', children: [] },
-  { id: 5, name: '服饰鞋包', sort: 50, status: 'on', products: 91, updated: '2026-11-26 20:11', children: [] },
-  { id: 6, name: '图书文创', sort: 60, status: 'off', products: 12, updated: '2026-11-20 11:37', children: [] }
+  { id: 1, name: '数码', sort: 10, status: 'on', children: [
+    { id: 2, name: '手机', sort: 10, status: 'on', children: [
+      { id: 3, name: '智能手机', sort: 10, status: 'on', children: [],
+        sample: { name: '奥洛 X Pro Max 智能手机', store: '奥洛数码旗舰店', merchant: '奥洛数码', img: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MDAiIGhlaWdodD0iNjAwIiB2aWV3Qm94PSIwIDAgNjAwIDYwMCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNlZWYyZjgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjY2ZkOGU2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJib2R5IiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMyYjMwMzgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMTExMzE4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzY3JlZW4iIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzFmNGI3YSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwYzFjMzMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2MDAiIGhlaWdodD0iNjAwIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxlbGxpcHNlIGN4PSIzMDAiIGN5PSI1MjUiIHJ4PSIxNzAiIHJ5PSIxOCIgZmlsbD0iIzlhYTdiOCIgb3BhY2l0eT0iMC4zNSIvPgogIDxyZWN0IHg9IjE4NSIgeT0iNzAiIHdpZHRoPSIyMzAiIGhlaWdodD0iNDUwIiByeD0iNDIiIGZpbGw9InVybCgjYm9keSkiLz4KICA8cmVjdCB4PSIxOTciIHk9Ijg0IiB3aWR0aD0iMjA2IiBoZWlnaHQ9IjQyMiIgcng9IjM0IiBmaWxsPSJ1cmwoI3NjcmVlbikiLz4KICA8cmVjdCB4PSIyNDUiIHk9Ijk2IiB3aWR0aD0iMTEwIiBoZWlnaHQ9IjE2IiByeD0iOCIgZmlsbD0iIzBhMGQxMiIvPgogIDxyZWN0IHg9IjIyMiIgeT0iMTUwIiB3aWR0aD0iOTAiIGhlaWdodD0iOTAiIHJ4PSIyMCIgZmlsbD0iIzE2MWEyMCIgc3Ryb2tlPSIjM2E0MzUwIi8+CiAgPGNpcmNsZSBjeD0iMjQ3IiBjeT0iMTc1IiByPSIxMyIgZmlsbD0iIzBhMGQxMiIgc3Ryb2tlPSIjNGE1ODZiIi8+CiAgPGNpcmNsZSBjeD0iMjg3IiBjeT0iMTc1IiByPSIxMyIgZmlsbD0iIzBhMGQxMiIgc3Ryb2tlPSIjNGE1ODZiIi8+CiAgPGNpcmNsZSBjeD0iMjQ3IiBjeT0iMjE1IiByPSIxMyIgZmlsbD0iIzBhMGQxMiIgc3Ryb2tlPSIjNGE1ODZiIi8+CiAgPHJlY3QgeD0iMjIyIiB5PSIyNzAiIHdpZHRoPSIxNTYiIGhlaWdodD0iOCIgcng9IjQiIGZpbGw9IiM1Zjc4OTYiIG9wYWNpdHk9IjAuNiIvPgogIDxyZWN0IHg9IjIyMiIgeT0iMjkyIiB3aWR0aD0iMTEwIiBoZWlnaHQ9IjgiIHJ4PSI0IiBmaWxsPSIjNWY3ODk2IiBvcGFjaXR5PSIwLjQiLz4KICA8dGV4dCB4PSIzMDAiIHk9IjQ3MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjYiIGZpbGw9IiNkYmU3ZjciIGxldHRlci1zcGFjaW5nPSIyIj5Bb2xvIFggUHJvIE1heDwvdGV4dD4KICA8dGV4dCB4PSIzMDAiIHk9IjU2MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM2YjdhOGYiPuaXl+iIsOW9seWDj+aJi+acujwvdGV4dD4KPC9zdmc+Cg==' } }
+    ]}
+  ]}
 ];
 
-const state = { filter: 'all', q: '', open: new Set(['1', '11']), editing: null, parentId: null };
+const state = { filter: 'all', q: '', open: new Set(['1', '2']), editing: null, parentId: null };
 const $ = id => document.getElementById(id);
 const tbody = $('tbody');
 const toastEl = $('toast');
@@ -298,11 +289,13 @@ function render() {
     return '<tr data-id="' + node.id + '">' +
       '<td><div class="name-cell" style="padding-left:' + ((depth - 1) * 22) + 'px">' +
         '<button class="chev ' + (hasKids ? (open ? 'open' : '') : 'leaf') + '" data-toggle="' + node.id + '" aria-label="展开"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>' +
-        '<div class="cat-name">' + node.name + '</div>' +
+        (node.sample ? '<img class="cat-thumb" src="' + node.sample.img + '" alt="">' : '') +
+        '<div class="name-stack"><div class="cat-name">' + node.name + '</div>' +
+          (node.sample ? '<div class="cat-sub">' + node.sample.name + '</div>' : '') +
+        '</div>' +
+        (node.sample ? '<div class="cat-meta">' + node.sample.store + ' <i>·</i> ' + node.sample.merchant + '</div>' : '') +
       '</div></td>' +
-      '<td class="num">' + node.products + '</td>' +
       '<td><span class="status ' + (node.status === 'on' ? 'on' : 'off') + '"><span class="dot"></span>' + (node.status === 'on' ? '启用' : '停用') + '</span></td>' +
-      '<td style="font-family:var(--font-mono);font-size:12px;color:var(--muted);white-space:nowrap">' + node.updated + '</td>' +
       '<td><div class="ops">' +
         (depth < 3 ? '<button class="op" data-add="' + node.id + '">新增子类</button>' : '') +
         '<button class="op" data-edit="' + node.id + '">编辑</button>' +

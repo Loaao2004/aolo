@@ -8,7 +8,9 @@ import {
   updateCategory,
   updateCategoryStatus,
 } from '@/api/category'
-import type { Category } from '@/api/types'
+import type { Category, MerchantAccount, ProductMerchant } from '@/api/types'
+import { listProductAudits } from '@/api/product'
+import { listMerchantAccounts } from '@/api/accounts'
 import { CATEGORY_STATUS, statusTone } from '@/utils/format'
 
 type StatusFilter = 'ALL' | 'NORMAL' | 'DISABLED'
@@ -18,6 +20,8 @@ const tree = ref<Category[]>([])
 const keyword = ref('')
 const statusFilter = ref<StatusFilter>('ALL')
 const expanded = ref<Set<number>>(new Set())
+const samples = ref<Map<number, ProductMerchant>>(new Map())
+const merchantByStore = ref<Map<number, string>>(new Map())
 
 const modal = reactive({
   open: false,
@@ -97,11 +101,42 @@ function setStatusFilter(key: StatusFilter) {
   statusFilter.value = key
 }
 
+function sampleOf(id: number) {
+  return samples.value.get(id)
+}
+
+function merchantOf(storeId: number) {
+  return merchantByStore.value.get(storeId) ?? ''
+}
+
+/** 每个末级分类取一件商品做样例；商家名用 storeId 从商家账号列表映射 */
+async function loadSamples() {
+  try {
+    const [products, accounts] = await Promise.all([
+      listProductAudits({ pageNum: 1, pageSize: 100 }),
+      listMerchantAccounts({ pageNum: 1, pageSize: 100 }),
+    ])
+    const byStore = new Map<number, string>()
+    accounts.list.forEach((a: MerchantAccount) => {
+      if (a.storeId) byStore.set(a.storeId, a.merchantName)
+    })
+    merchantByStore.value = byStore
+    const map = new Map<number, ProductMerchant>()
+    products.list.forEach((p) => {
+      if (p.categoryId && !map.has(p.categoryId)) map.set(p.categoryId, p)
+    })
+    samples.value = map
+  } catch {
+    // 样例信息失败不影响分类树本身
+  }
+}
+
 async function load() {
   loading.value = true
   try {
     tree.value = await getCategoryTree()
     expandAll()
+    void loadSamples()
   } finally {
     loading.value = false
   }
@@ -252,7 +287,23 @@ onMounted(load)
                   <path d="m9 5 7 7-7 7" />
                 </svg>
               </button>
-              <span class="cat-name">{{ row.node.name }}</span>
+              <el-image
+                v-if="sampleOf(row.node.id)"
+                class="cat-thumb"
+                :src="sampleOf(row.node.id)?.mainImage"
+                fit="cover"
+              >
+                <template #error><div class="thumb-none">无图</div></template>
+              </el-image>
+              <div class="name-stack">
+                <span class="cat-name">{{ row.node.name }}</span>
+                <span v-if="sampleOf(row.node.id)" class="cat-sub">{{ sampleOf(row.node.id)?.name }}</span>
+              </div>
+              <div v-if="sampleOf(row.node.id)" class="cat-meta">
+                <span>{{ sampleOf(row.node.id)?.storeName }}</span>
+                <span class="cat-dot">·</span>
+                <span>{{ merchantOf(sampleOf(row.node.id)?.storeId ?? 0) || '商家未知' }}</span>
+              </div>
             </div>
           </template>
         </el-table-column>
@@ -306,7 +357,62 @@ onMounted(load)
 .name-cell {
   display: flex;
   align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding-right: 8px;
+}
+
+.cat-thumb {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.thumb-none {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  color: var(--meta);
+  border: 1px dashed var(--border-strong);
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.name-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cat-sub {
+  max-width: 280px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: var(--meta);
+}
+
+.cat-meta {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
   gap: 6px;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.cat-dot {
+  color: var(--meta);
 }
 
 .chev {

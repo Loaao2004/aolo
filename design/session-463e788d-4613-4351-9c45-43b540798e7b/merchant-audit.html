@@ -65,6 +65,9 @@ h1{font-size:var(--text-2xl)}
 .search input::placeholder{color:var(--meta)}
 .search input:hover{border-color:var(--muted)}
 .search input:focus-visible{border-color:var(--accent);box-shadow:var(--focus)}
+.icon-btn{width:40px;height:40px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:color .18s,border-color .18s}
+.icon-btn:hover{color:var(--fg);border-color:var(--muted)}
+.icon-btn svg{width:17px;height:17px}
 
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);height:42px;padding:0 22px;border-radius:var(--radius-pill);border:1px solid transparent;font-family:var(--font-display);font-weight:600;font-size:var(--text-base);cursor:pointer;transition:background .18s,border-color .18s,color .18s}
 .btn:focus-visible{outline:none;box-shadow:var(--focus)}
@@ -170,19 +173,13 @@ tbody tr{cursor:pointer}
       </button>
     </div>
     <div class="nav-label">管理</div>
-    <div class="nav-item active" role="link" tabindex="0">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>
-      商家审核
-    </div>
-    <div class="nav-item" role="link" tabindex="0">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8v8l9 5 9-5V8l-9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
-      商品审核
-    </div>
-    <div class="nav-item" role="link" tabindex="0">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-      分类管理
-    </div>
-    <div class="sidebar-foot">v0.1</div>
+    <div class="nav-item active" role="link" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>商家审核</div>
+    <div class="nav-item" role="link" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8v8l9 5 9-5V8l-9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>商品审核</div>
+    <div class="nav-item" role="link" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>分类管理</div>
+    <div class="nav-item" role="link" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20c.9-3.6 3.9-5.6 7.5-5.6s6.6 2 7.5 5.6"/></svg>商家账号</div>
+    <div class="nav-item" role="link" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 12h6M9 16h6"/></svg>订单监管</div>
+    <div class="nav-item" role="link" tabindex="0"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5v9M9.6 10.2h4.2a1.8 1.8 0 0 1 0 3.6H9.6"/></svg>佣金管理</div>
+    <div class="sidebar-foot">v0.1 · Cisco Console</div>
   </aside>
 
   <main class="main">
@@ -196,21 +193,21 @@ tbody tr{cursor:pointer}
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
           <input id="q" type="search" placeholder="搜索店铺或联系人" autocomplete="off">
         </label>
-        <button class="btn btn-ghost" id="helpBtn">审核规则</button>
+        <button class="icon-btn" id="helpBtn" aria-label="刷新"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 6"/><path d="M20 5v6h-6"/></svg></button>
       </div>
     </header>
 
     <div class="stats">
-      <div class="stat is-no"><div class="stat-label">待审核</div><div class="stat-value" id="sPending">4</div><div class="stat-foot">最早提交 12-01 09:10</div></div>
-      <div class="stat is-ok"><div class="stat-label">本月通过</div><div class="stat-value" id="sApproved">2</div><div class="stat-foot">平均处理 2.4 小时</div></div>
-      <div class="stat"><div class="stat-label">已驳回</div><div class="stat-value" id="sRejected">1</div><div class="stat-foot">原因以资质不全为主</div></div>
+      <div class="stat is-no"><div class="stat-label">待审核</div><div class="stat-value" id="sPending">0</div><div class="stat-foot">入驻申请等待处理</div></div>
+      <div class="stat is-ok"><div class="stat-label">已通过</div><div class="stat-value" id="sApproved">1</div><div class="stat-foot">已创建商家与管理员账号</div></div>
+      <div class="stat"><div class="stat-label">已驳回</div><div class="stat-value" id="sRejected">1</div><div class="stat-foot">驳回原因对商家可见</div></div>
     </div>
 
     <div class="bar">
       <div class="chips" role="tablist" aria-label="按状态筛选">
-        <button class="chip" data-filter="all" aria-selected="true">全部 <span class="n" id="nAll">7</span></button>
-        <button class="chip" data-filter="pending" aria-selected="false">待审核 <span class="n" id="nPending">4</span></button>
-        <button class="chip" data-filter="approved" aria-selected="false">已通过 <span class="n" id="nApproved">2</span></button>
+        <button class="chip" data-filter="all" aria-selected="true">全部 <span class="n" id="nAll">2</span></button>
+        <button class="chip" data-filter="pending" aria-selected="false">待审核 <span class="n" id="nPending">0</span></button>
+        <button class="chip" data-filter="approved" aria-selected="false">已通过 <span class="n" id="nApproved">1</span></button>
         <button class="chip" data-filter="rejected" aria-selected="false">已驳回 <span class="n" id="nRejected">1</span></button>
       </div>
       <span class="hint">点击行查看入驻材料</span>
@@ -219,7 +216,7 @@ tbody tr{cursor:pointer}
     <div class="table-wrap">
       <div class="table-scroll">
         <table>
-          <thead><tr><th style="width:32%">商家</th><th style="width:16%">经营类目</th><th style="width:16%">联系人</th><th style="width:17%">提交时间</th><th style="width:11%">状态</th><th style="width:8%">操作</th></tr></thead>
+          <thead><tr><th style="width:30%">商家</th><th style="width:16%">联系人</th><th style="width:16%">登录账号</th><th style="width:18%">提交时间</th><th style="width:12%">状态</th><th style="width:8%">操作</th></tr></thead>
           <tbody id="tbody"></tbody>
         </table>
         <div class="empty" id="empty" hidden>没有匹配的商家</div>
@@ -243,7 +240,7 @@ tbody tr{cursor:pointer}
       <div class="section-label">主体信息</div>
       <div class="grid">
         <div><div class="field-k">店铺名称</div><div class="field-v" id="vShop">好物集合店</div></div>
-        <div><div class="field-k">经营类目</div><div class="field-v" id="vCat">家居日用</div></div>
+        <div><div class="field-k">登录账号</div><div class="field-v mono" id="vLogin">merchant01</div></div>
         <div><div class="field-k">联系人</div><div class="field-v" id="vContact">王琳</div></div>
         <div><div class="field-k">联系电话</div><div class="field-v mono" id="vPhone">138****6721</div></div>
         <div><div class="field-k">统一社会信用代码</div><div class="field-v mono" id="vCode">91330106MA2K3X7Q1B</div></div>
@@ -287,13 +284,8 @@ tbody tr{cursor:pointer}
 
 <script>
 const merchants = [
-  { id: 'APPLY-2026-0001', name: '好物集合店', cat: '家居日用', contact: '王琳', phone: '138****6721', time: '2026-12-01 09:10', status: 'pending' },
-  { id: 'APPLY-2026-0002', name: '山野咖啡', cat: '食品饮料', contact: '陈默', phone: '139****8802', time: '2026-12-01 16:42', status: 'pending' },
-  { id: 'APPLY-2026-0003', name: '极简办公', cat: '数码配件', contact: '刘一', phone: '137****4415', time: '2026-12-02 10:05', status: 'pending' },
-  { id: 'APPLY-2026-0004', name: '橘色服饰', cat: '服饰鞋包', contact: '赵青', phone: '186****9033', time: '2026-12-02 15:28', status: 'pending' },
-  { id: 'APPLY-2026-0005', name: '木白文具', cat: '图书文创', contact: '周野', phone: '135****2789', time: '2026-11-29 11:16', status: 'approved' },
-  { id: 'APPLY-2026-0006', name: '清屿洗护', cat: '美妆个护', contact: '吴桐', phone: '188****6520', time: '2026-11-30 14:53', status: 'approved' },
-  { id: 'APPLY-2026-0007', name: '甜野烘焙', cat: '食品饮料', contact: '林夏', phone: '150****3376', time: '2026-11-28 08:47', status: 'rejected' }
+  { id: 'A20261203156471745', name: 'Review Test Shop', contact: 'Tester', phone: '13800000000', login: 'reviewshop01', time: '2026-12-03 15:56', status: 'rejected', reason: 'review test' },
+  { id: 'A202612031309017519', name: 'Aolo Digital', contact: 'Merchant One', phone: '13800000000', login: 'merchant01', time: '2026-12-03 13:09', status: 'approved' }
 ];
 const state = { filter: 'all', q: '', current: null };
 const $ = id => document.getElementById(id);
@@ -304,7 +296,7 @@ const mask = $('mask');
 function showToast(t) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(showToast.t); showToast.t = setTimeout(() => toastEl.classList.remove('show'), 1800); }
 function render() {
   const q = state.q.trim().toLowerCase();
-  const rows = merchants.filter(m => (state.filter === 'all' || m.status === state.filter) && (!q || (m.name + m.contact + m.cat).toLowerCase().includes(q)));
+  const rows = merchants.filter(m => (state.filter === 'all' || m.status === state.filter) && (!q || (m.name + m.contact + m.login).toLowerCase().includes(q)));
   const c = { all: merchants.length, pending: 0, approved: 0, rejected: 0 };
   merchants.forEach(m => c[m.status]++);
   $('nAll').textContent = c.all; $('nPending').textContent = c.pending; $('nApproved').textContent = c.approved; $('nRejected').textContent = c.rejected;
@@ -312,8 +304,8 @@ function render() {
   $('empty').hidden = rows.length > 0;
   $('tbody').innerHTML = rows.map(m => '<tr data-id="' + m.id + '">' +
     '<td><div class="shop-cell"><span class="avatar">' + m.name.slice(0, 1) + '</span><div><div class="shop-name">' + m.name + '</div><div class="shop-id">' + m.id + '</div></div></div></td>' +
-    '<td class="cat">' + m.cat + '</td>' +
     '<td><div class="contact">' + m.contact + '</div><div class="phone">' + m.phone + '</div></td>' +
+    '<td class="mono" style="color:var(--muted)">' + m.login + '</td>' +
     '<td class="time">' + m.time + '</td>' +
     '<td><span class="status ' + m.status + '"><span class="dot"></span>' + LABEL[m.status] + '</span></td>' +
     '<td><div class="ops"><button class="op" data-open="' + m.id + '">查看</button></div></td>' +
@@ -324,7 +316,7 @@ function openDrawer(id) {
   state.current = merchants.find(m => m.id === id);
   const m = state.current;
   $('dName').textContent = m.name; $('dId').textContent = m.id;
-  $('vShop').textContent = m.name; $('vCat').textContent = m.cat; $('vContact').textContent = m.contact; $('vPhone').textContent = m.phone;
+  $('vShop').textContent = m.name; $('vLogin').textContent = m.login; $('vContact').textContent = m.contact; $('vPhone').textContent = m.phone;
   $('rejectBox').classList.remove('open');
   mask.classList.add('open');
 }
@@ -351,7 +343,7 @@ $('dClose').onclick = closeDrawer;
 $('dApprove').onclick = () => decide(true);
 $('dReject').onclick = () => decide(false);
 $('q').addEventListener('input', e => { state.q = e.target.value; render(); });
-$('helpBtn').onclick = () => showToast('审核规则：主体真实、资质完整、类目匹配');
+$('helpBtn').onclick = () => showToast('已刷新');
 
 const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
 const MOON = '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/>';

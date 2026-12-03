@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>平台登录</title>
+<meta name="viewport" content="width=1280,height=800">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#eef1f5; --surface:#ffffff; --fg:#1b2530; --muted:#58585b; --meta:#8a97a3;
+  --border:#d7dee6; --border-strong:#b9c4cf;
+  --accent:#049fd9; --accent-hover:#2b5592; --accent-deep:#005073; --accent-soft:rgba(4,159,217,.1);
+  --left-bg:radial-gradient(900px 520px at 12% 8%,rgba(4,159,217,.14),transparent 60%),linear-gradient(160deg,#f8fbfd,#eaf2f8 55%,#f8fbfd);
+  --left-border:var(--border); --grid-line:rgba(4,60,90,.07);
+  --brand-fg:#1b2530; --on-accent:#ffffff; --point-fg:#33424f; --idx-border:#c3d3df; --foot:#8a97a3;
+  --focus:0 0 0 3px rgba(4,159,217,.28);
+  --font-display:"CiscoSansTT",Inter,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-body:Inter,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-mono:"IBM Plex Mono","SF Mono",Consolas,ui-monospace,monospace;
+  --radius-sm:10px; --radius-pill:999px;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1720; --surface:#17222d; --fg:#e8ebf1; --muted:#9e9ea2; --meta:#6b7a86;
+  --border:#2b3a47; --border-strong:#3d4d5c;
+  --accent:#049fd9; --accent-hover:#64bbe3; --accent-deep:#005073; --accent-soft:rgba(4,159,217,.13);
+  --left-bg:radial-gradient(900px 520px at 12% 8%,rgba(4,159,217,.2),transparent 60%),linear-gradient(160deg,#0b1219,#0f1c27 55%,#0b1219);
+  --left-border:#1d2a36; --grid-line:rgba(160,180,200,.05);
+  --brand-fg:#ffffff; --on-accent:#ffffff; --point-fg:#c9d4de; --idx-border:#2f4252; --foot:#6b7a86;
+  --focus:0 0 0 3px rgba(100,187,227,.35);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:800px;margin:0;overflow:hidden}
+body{display:grid;grid-template-columns:1.05fr .95fr;background:var(--bg);color:var(--fg);font-family:var(--font-body);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+.left{position:relative;display:flex;flex-direction:column;justify-content:center;padding:0 84px;background:var(--left-bg);border-right:1px solid var(--left-border);overflow:hidden}
+.left::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--grid-line) 1px,transparent 1px),linear-gradient(90deg,var(--grid-line) 1px,transparent 1px);background-size:44px 44px;mask-image:radial-gradient(70% 70% at 30% 30%,#000 30%,transparent 100%);opacity:.6}
+.brand{position:relative;display:flex;align-items:center;gap:12px;margin-bottom:56px}
+.mark{width:36px;height:36px;border-radius:9px;background:var(--accent);display:grid;place-items:center;font-weight:700;font-size:19px;color:var(--on-accent)}
+.brand-name{font-family:var(--font-display);font-size:20px;font-weight:600;color:var(--brand-fg)}
+.brand-sub{font-size:10px;letter-spacing:.14em;color:var(--muted);text-transform:uppercase}
+.eyebrow{position:relative;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-weight:700}
+h1{position:relative;margin:12px 0 14px;font-family:var(--font-display);font-size:46px;line-height:1.12;font-weight:600;color:var(--brand-fg)}
+.lede{position:relative;color:var(--muted);font-size:15px;max-width:420px;line-height:1.7}
+.points{position:relative;margin-top:40px;display:flex;flex-direction:column;gap:16px;list-style:none;padding:0}
+.points li{display:flex;align-items:center;gap:14px;color:var(--point-fg);font-size:14px}
+.idx{width:26px;height:26px;border-radius:50%;border:1px solid var(--idx-border);display:grid;place-items:center;font-size:11px;color:var(--accent);font-family:var(--font-mono)}
+.foot{position:absolute;left:84px;bottom:44px;color:var(--foot);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.right{position:relative;display:flex;align-items:center;justify-content:center;padding:0 80px;background:var(--bg)}
+.panel{width:100%;max-width:380px}
+.panel h2{font-family:var(--font-display);font-size:30px;font-weight:600;margin:0 0 8px;color:var(--fg)}
+.panel p.sub{margin:0 0 32px;color:var(--muted);font-size:13px}
+.field{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.field label{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--meta);font-weight:600}
+.field input{height:46px;padding:0 14px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font-size:14px;outline:none;transition:border-color .18s,box-shadow .18s}
+.field input::placeholder{color:var(--meta)}
+.field input:focus{border-color:var(--accent);box-shadow:var(--focus)}
+.submit{width:100%;height:46px;margin-top:6px;border:none;border-radius:var(--radius-pill);background:var(--accent-deep);color:var(--on-accent);font-family:var(--font-display);font-weight:600;font-size:15px;cursor:pointer;transition:background .18s}
+.submit:hover{background:var(--accent-hover)}
+.submit:focus-visible{outline:none;box-shadow:var(--focus)}
+.hint{margin-top:18px;color:var(--meta);font-size:12px;text-align:center}
+.hint b{color:var(--muted);font-weight:600}
+.theme-btn{position:absolute;top:28px;right:32px;width:34px;height:34px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:border-color .18s,color .18s}
+.theme-btn:hover{color:var(--fg);border-color:var(--accent)}
+.theme-btn:focus-visible{outline:none;box-shadow:var(--focus)}
+.theme-btn svg{width:15px;height:15px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);opacity:0;padding:10px 20px;border-radius:var(--radius-pill);background:var(--fg);color:var(--bg);font-weight:600;font-size:13px;pointer-events:none;transition:opacity .18s,transform .18s;z-index:30}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<section class="left">
+  <div class="brand"><span class="mark">A</span><div><div class="brand-name">Aolo</div><div class="brand-sub">Platform Console</div></div></div>
+  <span class="eyebrow">Aolo Platform</span>
+  <h1>平台管理控制台</h1>
+  <p class="lede">商家入驻审核、商品合规审核、分类体系维护，一个入口完成。</p>
+  <ul class="points">
+    <li><span class="idx">01</span>入驻材料一站式审核，状态全程留痕</li>
+    <li><span class="idx">02</span>商品审核与销售状态分离，权责清晰</li>
+    <li><span class="idx">03</span>三级分类树维护，支持启停与排序</li>
+  </ul>
+  <div class="foot">Aolo Platform · v0.1 · Cisco Console</div>
+</section>
+<section class="right">
+  <button class="theme-btn" id="themeBtn" aria-label="切换明暗主题">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></svg>
+  </button>
+  <form class="panel" onsubmit="event.preventDefault();toast('登录成功，进入商家审核')">
+    <h2>账号登录</h2>
+    <p class="sub">请使用平台管理员账号登录</p>
+    <div class="field"><label for="u">账号</label><input id="u" placeholder="请输入账号" autocomplete="username"></div>
+    <div class="field"><label for="p">密码</label><input id="p" type="password" placeholder="请输入密码" autocomplete="current-password"></div>
+    <button class="submit" type="submit">登 录</button>
+    <p class="hint">开发环境种子账号：<b>admin / admin123</b></p>
+  </form>
+</section>
+<div class="toast" id="toast"></div>
+<script>
+const root = document.documentElement;
+document.getElementById('themeBtn').addEventListener('click', () => {
+  root.dataset.theme = root.dataset.theme === 'dark' ? '' : 'dark';
+});
+const toastEl = document.getElementById('toast');
+function toast(m) {
+  toastEl.textContent = m;
+  toastEl.classList.add('show');
+  clearTimeout(toastEl._h);
+  toastEl._h = setTimeout(() => toastEl.classList.remove('show'), 1800);
+}
+</script>
+</body>
+</html>
