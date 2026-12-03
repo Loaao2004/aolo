@@ -1,13 +1,50 @@
+/* Cisco 控制台主题：暗色为默认，html.dark 控制，浅色为可选项 */
 :root {
-  --aolo-brand: #2f6bff;
-  --aolo-brand-dark: #1e4fd6;
-  --aolo-text: #1f2329;
-  --aolo-text-secondary: #646a73;
-  --aolo-border: #e5e6eb;
-  --aolo-bg: #f5f7fa;
-  --aolo-sider-bg: #101828;
-  --aolo-sider-text: #c7cdd8;
-  --aolo-radius: 10px;
+  --bg: #0f1720;
+  --shell: #0b1219;
+  --surface: #17222d;
+  --surface-2: #141e28;
+  --head: #111a23;
+  --border: #2b3a47;
+  --border-strong: #3d4d5c;
+  --fg: #e8ebf1;
+  --muted: #9e9ea2;
+  --meta: #6b7a86;
+  --accent: #049fd9;
+  --accent-hover: #64bbe3;
+  --accent-strong: #005073;
+  --accent-strong-hover: #2b5592;
+  --accent-soft: rgba(4, 159, 217, 0.13);
+  --success: #6cc04a;
+  --warn: #ffcc00;
+  --danger: #cf2030;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+  --focus: 0 0 0 3px rgba(100, 187, 227, 0.45);
+  --font-display: 'CiscoSansTT', Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-body: Inter, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  --font-mono: 'IBM Plex Mono', 'SF Mono', Consolas, ui-monospace, monospace;
+}
+
+html:not(.dark) {
+  --bg: #eef1f5;
+  --shell: #0f1720;
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --head: #e8ebf1;
+  --border: #d7dee6;
+  --border-strong: #b9c4cf;
+  --fg: #1b2530;
+  --muted: #58585b;
+  --meta: #8a97a3;
+  --accent-hover: #0073a8;
+  --accent-soft: rgba(4, 159, 217, 0.1);
+  --focus: 0 0 0 3px rgba(4, 159, 217, 0.28);
+  --success: #4e9e33;
+  --warn: #b58900;
+  --danger: #cf2030;
 }
 
 * {
@@ -22,10 +59,12 @@ body,
 }
 
 body {
-  font-family: 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
-  color: var(--aolo-text);
-  background: var(--aolo-bg);
+  font-family: var(--font-body);
+  color: var(--fg);
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
+  font-size: 14px;
+  line-height: 1.55;
 }
 
 a {
@@ -33,52 +72,474 @@ a {
   text-decoration: none;
 }
 
-/* 通用页面容器 */
-.page {
-  padding: 20px 24px 32px;
+h1, h2, h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
-.page-header {
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.meta {
+  color: var(--meta);
+}
+
+/* ---------- 页面骨架 ---------- */
+.page {
+  padding: 24px 28px 28px;
+}
+
+.page-head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 16px;
 }
 
-.page-header h2 {
-  margin: 0 0 6px;
-  font-size: 20px;
+.eyebrow {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--accent);
   font-weight: 600;
 }
 
-.page-header p {
-  margin: 0;
-  color: var(--aolo-text-secondary);
+.page-title {
+  font-size: 28px;
+  line-height: 1.2;
+}
+
+.page-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* ---------- 统计卡 ---------- */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.stat {
+  position: relative;
+  padding: 16px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.stat::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--accent);
+}
+
+.stat.is-ok::before { background: var(--success); }
+.stat.is-no::before { background: var(--danger); }
+
+.stat-label {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--meta);
+  font-weight: 600;
+}
+
+.stat-value {
+  margin-top: 4px;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 28px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-foot {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---------- 筛选 chips ---------- */
+.chip-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.f-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border-strong);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-weight: 500;
+  font-size: 13px;
+  cursor: pointer;
+  transition: color 0.18s, border-color 0.18s, background 0.18s;
+}
+
+.f-chip:hover {
+  color: var(--fg);
+  border-color: var(--muted);
+}
+
+.f-chip.is-active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent-hover);
+}
+
+.f-chip .n {
+  font-size: 11px;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
+.f-chip:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+/* ---------- 表格卡 ---------- */
+.table-card {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.table-card .el-table {
+  --el-table-bg-color: var(--surface);
+  --el-table-tr-bg-color: var(--surface-2);
+  --el-table-header-bg-color: var(--head);
+  --el-table-border-color: var(--border);
+  --el-table-row-hover-bg-color: var(--accent-soft);
+  --el-table-text-color: var(--fg);
+  --el-table-header-text-color: var(--meta);
   font-size: 13px;
 }
 
-.page-card {
-  background: #fff;
-  border: 1px solid var(--aolo-border);
-  border-radius: var(--aolo-radius);
+.table-card .el-table th.el-table__cell {
+  background: var(--head);
+  color: var(--meta);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border);
+  padding: 12px 0;
+}
+
+.table-card .el-table td.el-table__cell {
+  border-top: 1px solid var(--border);
+  border-bottom: none;
+  padding: 12px 0;
+}
+
+.table-card .el-table__inner-wrapper::before {
+  display: none;
+}
+
+.table-card .cell {
+  padding: 0 16px;
+}
+
+.table-card .el-table__body tr {
+  cursor: pointer;
+}
+
+.table-card .el-table__empty-block {
+  background: var(--surface);
+}
+
+.toolbar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.toolbar-hint {
+  color: var(--meta);
+  font-size: 12px;
+}
+
+/* ---------- 状态胶囊 ---------- */
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: var(--radius-pill);
+  font-weight: 600;
+  font-size: 11px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.status-pill .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-pill.pending {
+  background: rgba(255, 204, 0, 0.12);
+  color: var(--warn);
+  border-color: rgba(255, 204, 0, 0.3);
+}
+
+.status-pill.approved,
+.status-pill.normal,
+.status-pill.on-sale {
+  background: rgba(108, 192, 74, 0.12);
+  color: var(--success);
+  border-color: rgba(108, 192, 74, 0.3);
+}
+
+.status-pill.rejected,
+.status-pill.disabled,
+.status-pill.off-sale {
+  background: rgba(207, 32, 48, 0.12);
+  color: #ff7b83;
+  border-color: rgba(207, 32, 48, 0.35);
+}
+
+html:not(.dark) .status-pill.pending { color: #8a6a00; }
+html:not(.dark) .status-pill.rejected { color: #b3162a; }
+
+/* ---------- Element Plus 暗色适配 ---------- */
+html.dark {
+  --el-bg-color: var(--surface);
+  --el-bg-color-overlay: var(--surface);
+  --el-bg-color-page: var(--bg);
+  --el-text-color-primary: var(--fg);
+  --el-text-color-regular: #c9d1da;
+  --el-text-color-secondary: var(--muted);
+  --el-text-color-placeholder: var(--meta);
+  --el-border-color: var(--border);
+  --el-border-color-light: var(--border);
+  --el-border-color-lighter: var(--border);
+  --el-border-color-extra-light: var(--border);
+  --el-fill-color-blank: var(--surface-2);
+  --el-fill-color-light: #1b2836;
+  --el-fill-color-lighter: #1a2532;
+  --el-fill-color-dark: #0d151d;
+  --el-mask-color: rgba(5, 10, 15, 0.66);
+  --el-color-primary: var(--accent);
+  --el-color-primary-light-3: #3fb7e4;
+  --el-color-primary-light-5: #64bbe3;
+  --el-color-primary-light-7: rgba(4, 159, 217, 0.35);
+  --el-color-primary-light-8: rgba(4, 159, 217, 0.22);
+  --el-color-primary-light-9: rgba(4, 159, 217, 0.13);
+  --el-color-success: var(--success);
+  --el-color-warning: var(--warn);
+  --el-color-danger: var(--danger);
+  --el-color-error: var(--danger);
+}
+
+html:not(.dark) {
+  --el-color-primary: var(--accent);
+  --el-color-primary-light-3: #3fb7e4;
+  --el-color-primary-light-5: #64bbe3;
+  --el-color-primary-light-7: rgba(4, 159, 217, 0.35);
+  --el-color-primary-light-8: rgba(4, 159, 217, 0.22);
+  --el-color-primary-light-9: rgba(4, 159, 217, 0.1);
+  --el-color-success: var(--success);
+  --el-color-warning: var(--warn);
+  --el-color-danger: var(--danger);
+  --el-color-error: var(--danger);
+}
+
+.el-button {
+  border-radius: var(--radius-pill);
+  font-family: var(--font-display);
+  font-weight: 600;
+}
+
+.el-button--primary {
+  --el-button-bg-color: var(--accent-strong);
+  --el-button-border-color: var(--accent-strong);
+  --el-button-hover-bg-color: var(--accent-strong-hover);
+  --el-button-hover-border-color: var(--accent-strong-hover);
+  --el-button-active-bg-color: #00364d;
+  --el-button-active-border-color: #00364d;
+}
+
+.el-button--default {
+  --el-button-bg-color: transparent;
+  --el-button-border-color: var(--border-strong);
+  --el-button-text-color: var(--muted);
+  --el-button-hover-bg-color: var(--accent-soft);
+  --el-button-hover-border-color: var(--accent);
+  --el-button-hover-text-color: var(--accent-hover);
+}
+
+.el-input__wrapper,
+.el-select__wrapper,
+.el-textarea__inner {
+  background-color: var(--surface-2);
+  box-shadow: 0 0 0 1px var(--border-strong) inset;
+  border-radius: var(--radius-sm);
+}
+
+.el-input__wrapper.is-focus,
+.el-select__wrapper.is-focused,
+.el-textarea__inner:focus {
+  box-shadow: 0 0 0 1px var(--accent) inset, var(--focus);
+}
+
+.el-input__inner,
+.el-textarea__inner {
+  color: var(--fg);
+}
+
+.el-drawer {
+  background: var(--surface);
+}
+
+.el-drawer__header {
+  margin-bottom: 0;
+  padding: 20px;
+  border-bottom: 1px solid var(--border);
+  color: var(--fg);
+}
+
+.el-drawer__body {
   padding: 20px;
 }
 
-.toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 16px;
+.el-dialog,
+.el-message-box {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
 }
 
-.toolbar .spacer {
-  flex: 1;
+.el-dialog__title,
+.el-message-box__title {
+  color: var(--fg);
+  font-family: var(--font-display);
+  font-weight: 600;
 }
 
-.table-footer {
+.el-overlay {
+  background-color: rgba(5, 10, 15, 0.66);
+}
+
+.el-pagination {
+  --el-pagination-bg-color: transparent;
+  --el-pagination-button-bg-color: transparent;
+  --el-pagination-text-color: var(--muted);
+  --el-pagination-button-color: var(--muted);
+  --el-pagination-hover-color: var(--accent);
+  justify-content: flex-end;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+
+.el-pagination .el-pager li {
+  border-radius: 8px;
+}
+
+.el-pagination .el-pager li.is-active {
+  background: var(--accent-soft);
+  color: var(--accent-hover);
+}
+
+.el-empty__description p {
+  color: var(--meta);
+}
+
+.el-message {
+  border-radius: var(--radius-pill);
+}
+
+/* 表单分组标题 */
+.section-label {
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--meta);
+  font-weight: 600;
+  margin: 0 0 12px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 18px;
+}
+
+.form-grid .field-k {
+  font-size: 11px;
+  color: var(--meta);
+  margin-bottom: 2px;
+}
+
+.form-grid .field-v {
+  font-size: 13px;
+  color: var(--fg);
+  word-break: break-all;
+}
+
+.status-pill.order-unpaid,
+.status-pill.sub-to_ship {
+  color: var(--warn);
+  background: rgba(255, 204, 0, 0.12);
+  border-color: rgba(255, 204, 0, 0.3);
+}
+
+.status-pill.order-paid,
+.status-pill.sub-shipped {
+  color: var(--accent-hover);
+  background: rgba(4, 159, 217, 0.12);
+  border-color: rgba(4, 159, 217, 0.3);
+}
+
+.status-pill.order-completed,
+.status-pill.sub-completed,
+.status-pill.settled {
+  color: var(--success);
+  background: rgba(108, 192, 74, 0.12);
+  border-color: rgba(108, 192, 74, 0.3);
+}
+
+.status-pill.order-closed,
+.status-pill.sub-cancelled {
+  color: var(--meta);
+  background: rgba(158, 158, 162, 0.1);
+  border-color: rgba(158, 158, 162, 0.25);
+}
+
+.pager {
   display: flex;
   justify-content: flex-end;
-  margin-top: 16px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
 }

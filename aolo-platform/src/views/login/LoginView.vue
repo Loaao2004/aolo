@@ -2,7 +2,6 @@
 import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, type FormInstance, type FormRules } from 'element-plus'
-import { Lock, User } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 
 const route = useRoute()
@@ -44,16 +43,23 @@ async function submit() {
     <section class="intro">
       <div class="intro-brand">
         <span class="brand-mark">A</span>
-        <span class="brand-text">Aolo</span>
+        <div class="brand-text">
+          <span class="brand-name">Aolo</span>
+          <span class="brand-sub">Platform Console</span>
+        </div>
       </div>
+
+      <span class="eyebrow">Aolo Platform</span>
       <h1>平台管理控制台</h1>
-      <p class="intro-desc">商家入驻审核、商品合规审核、分类体系维护，一个入口完成。</p>
+      <p class="intro-desc">商家入驻审核、商品合规审核、三级分类维护，一个入口完成。</p>
+
       <ul class="intro-list">
-        <li>入驻材料一站式审核，状态全程留痕</li>
-        <li>商品审核与销售状态分离，权责清晰</li>
-        <li>三级分类树维护，支持启停与排序</li>
+        <li><span class="idx">01</span>入驻材料一站式审核，状态全程留痕</li>
+        <li><span class="idx">02</span>商品审核与销售状态分离，权责清晰</li>
+        <li><span class="idx">03</span>三级分类树维护，支持启停与排序</li>
       </ul>
-      <div class="intro-foot">Aolo Platform · v0.1</div>
+
+      <div class="intro-foot">Aolo Platform · v0.1 · Cisco console</div>
     </section>
 
     <section class="panel">
@@ -63,14 +69,13 @@ async function submit() {
 
         <el-form ref="formRef" :model="form" :rules="rules" size="large" @submit.prevent="submit">
           <el-form-item prop="username">
-            <el-input v-model="form.username" placeholder="账号" :prefix-icon="User" autocomplete="username" />
+            <el-input v-model="form.username" placeholder="账号" autocomplete="username" />
           </el-form-item>
           <el-form-item prop="password">
             <el-input
               v-model="form.password"
               type="password"
               placeholder="密码"
-              :prefix-icon="Lock"
               show-password
               autocomplete="current-password"
               @keyup.enter="submit"
@@ -88,9 +93,9 @@ async function submit() {
 <style scoped>
 .login {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(420px, 0.9fr);
+  grid-template-columns: minmax(0, 1.05fr) minmax(440px, 0.95fr);
   min-height: 100%;
-  background: #fff;
+  background: var(--bg);
 }
 
 .intro {
@@ -98,50 +103,84 @@ async function submit() {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 64px clamp(40px, 7vw, 96px);
-  color: #eaf0ff;
+  padding: 64px clamp(40px, 6vw, 88px);
+  color: var(--fg);
   background:
-    radial-gradient(circle at 15% 20%, rgba(79, 139, 255, 0.35), transparent 45%),
-    radial-gradient(circle at 80% 85%, rgba(47, 107, 255, 0.25), transparent 40%),
-    #0d1526;
+    radial-gradient(circle at 18% 16%, rgba(4, 159, 217, 0.22), transparent 46%),
+    radial-gradient(circle at 84% 88%, rgba(0, 80, 115, 0.35), transparent 42%),
+    var(--shell);
+  border-right: 1px solid var(--border);
   overflow: hidden;
+}
+
+.intro::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(circle at 30% 40%, #000, transparent 72%);
+  pointer-events: none;
 }
 
 .intro-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: 40px;
+  gap: 12px;
+  margin-bottom: 56px;
 }
 
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #5b93ff, #2f6bff);
+  background: var(--accent);
+  font-family: var(--font-display);
   font-weight: 700;
+  font-size: 19px;
   color: #fff;
 }
 
 .brand-text {
-  font-size: 18px;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.brand-name {
+  font-family: var(--font-display);
   font-weight: 600;
-  letter-spacing: 1px;
+  font-size: 19px;
+  color: #fff;
+  letter-spacing: 0.02em;
+}
+
+.brand-sub {
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.intro .eyebrow {
+  margin-bottom: 10px;
 }
 
 .intro h1 {
   margin: 0 0 14px;
-  font-size: clamp(26px, 3vw, 38px);
-  line-height: 1.25;
+  font-size: clamp(30px, 3.4vw, 42px);
+  line-height: 1.15;
   color: #fff;
+  max-width: 520px;
 }
 
 .intro-desc {
   max-width: 460px;
-  margin: 0 0 28px;
-  color: #9fb0cc;
+  margin: 0 0 32px;
+  color: var(--muted);
   line-height: 1.7;
 }
 
@@ -150,37 +189,41 @@ async function submit() {
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 12px;
-  color: #c7d4ea;
+  gap: 14px;
+  color: #c9d1da;
+  font-size: 13px;
 }
 
 .intro-list li {
-  position: relative;
-  padding-left: 20px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.intro-list li::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 8px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #4f8bff;
+.intro-list .idx {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  border: 1px solid rgba(4, 159, 217, 0.35);
+  background: var(--accent-soft);
+  border-radius: 999px;
+  padding: 2px 8px;
 }
 
 .intro-foot {
-  margin-top: 56px;
-  font-size: 12px;
-  color: #5f708c;
+  margin-top: 64px;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--meta);
 }
 
 .panel {
   display: grid;
   place-items: center;
   padding: 48px 24px;
-  background: #fff;
+  background: var(--bg);
 }
 
 .panel-inner {
@@ -190,27 +233,31 @@ async function submit() {
 .panel h2 {
   margin: 0 0 8px;
   font-size: 24px;
+  color: var(--fg);
 }
 
 .panel-sub {
   margin: 0 0 28px;
-  color: var(--aolo-text-secondary);
+  color: var(--muted);
   font-size: 13px;
 }
 
 .submit {
   width: 100%;
+  height: 42px;
   margin-top: 4px;
+  letter-spacing: 0.2em;
 }
 
 .hint {
-  margin-top: 18px;
-  font-size: 12px;
-  color: #9aa3af;
+  margin: 20px 0 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--meta);
   text-align: center;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 960px) {
   .login {
     grid-template-columns: 1fr;
   }

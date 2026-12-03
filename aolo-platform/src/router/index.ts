@@ -30,28 +30,34 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '商家审核' },
       },
       {
-        path: 'merchants/:id',
-        name: 'merchant-detail',
-        component: () => import('@/views/merchant/MerchantDetailView.vue'),
-        meta: { title: '商家详情', activeMenu: '/merchants' },
-      },
-      {
         path: 'product-audits',
         name: 'product-audit-list',
         component: () => import('@/views/product/ProductAuditListView.vue'),
         meta: { title: '商品审核' },
       },
       {
-        path: 'product-audits/:id',
-        name: 'product-audit-detail',
-        component: () => import('@/views/product/ProductAuditDetailView.vue'),
-        meta: { title: '商品详情', activeMenu: '/product-audits' },
-      },
-      {
         path: 'categories',
         name: 'categories',
         component: () => import('@/views/category/CategoryView.vue'),
         meta: { title: '分类管理' },
+      },
+      {
+        path: 'merchant-accounts',
+        name: 'merchant-accounts',
+        component: () => import('@/views/account/MerchantAccountsView.vue'),
+        meta: { title: '商家账号' },
+      },
+      {
+        path: 'orders',
+        name: 'platform-orders',
+        component: () => import('@/views/order/PlatformOrdersView.vue'),
+        meta: { title: '订单监管' },
+      },
+      {
+        path: 'commissions',
+        name: 'commissions',
+        component: () => import('@/views/commission/CommissionView.vue'),
+        meta: { title: '佣金管理' },
       },
       {
         path: 'profile',

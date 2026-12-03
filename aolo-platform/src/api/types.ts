@@ -108,3 +108,93 @@ export interface Category {
   status: string
   children: Category[]
 }
+
+/** 平台商家账号 */
+export interface MerchantAccount {
+  id: number
+  merchantNo: string
+  merchantName: string
+  contactName: string
+  contactPhone: string
+  licenseNo: string
+  licenseImage: string
+  status: string
+  auditRemark: string
+  auditTime: string | null
+  storeId: number | null
+  storeName: string | null
+  createTime: string
+}
+
+/** 平台订单（列表行） */
+export interface PlatformOrder {
+  id: number
+  orderNo: string
+  memberId: number
+  totalAmount: number
+  shippingFee: number
+  payAmount: number
+  status: string
+  payTime: string | null
+  closeTime: string | null
+  receiverName: string
+  receiverPhone: string
+  receiverAddress: string
+  remark: string
+  createTime: string
+}
+
+export interface OrderItemLine {
+  productId: number
+  skuId: number
+  productName: string
+  skuSpec: string
+  productImage: string
+  price: number
+  quantity: number
+  totalAmount: number
+}
+
+export interface PlatformSubOrder {
+  id: number
+  subOrderNo: string
+  storeId: number
+  storeName: string
+  status: string
+  totalAmount: number
+  payAmount: number
+  logisticsCompany: string
+  logisticsNo: string
+  shipTime: string | null
+  receiveTime: string | null
+  items: OrderItemLine[]
+}
+
+/** 平台订单详情 */
+export interface PlatformOrderDetail extends PlatformOrder {
+  expireTime: string | null
+  subs: PlatformSubOrder[]
+}
+
+/** 佣金规则 */
+export interface CommissionRule {
+  rate: number
+  status: string
+  effectiveTime: string
+}
+
+/** 佣金记录 */
+export interface CommissionRecord {
+  id: number
+  orderSubId: number
+  orderSubNo: string
+  merchantId: number
+  storeId: number
+  storeName: string
+  orderAmount: number
+  rate: number
+  commissionAmount: number
+  status: string
+  settleTime: string | null
+  createTime: string
+}

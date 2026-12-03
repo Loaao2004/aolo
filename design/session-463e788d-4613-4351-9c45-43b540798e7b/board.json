@@ -1,0 +1,19 @@
+{
+  "title": "平台管理",
+  "frames": [
+    {
+      "id": "merchant-audit",
+      "title": "商家审核列表",
+      "file": "merchant-audit.html",
+      "width": 1280,
+      "height": 800
+    },
+    {
+      "id": "category-management",
+      "title": "分类管理",
+      "file": "category-management.html",
+      "width": 1280,
+      "height": 800
+    }
+  ]
+}

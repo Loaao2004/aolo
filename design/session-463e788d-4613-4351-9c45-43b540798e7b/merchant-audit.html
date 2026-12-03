@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>商家审核</title>
+<meta name="viewport" content="width=1280,height=800">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0f1720; --shell:#0b1219; --surface:#17222d; --row:#141e28; --head:#111a23;
+  --fg:#e8ebf1; --muted:#9e9ea2; --meta:#6b7a86;
+  --border:#2b3a47; --border-strong:#3d4d5c;
+  --accent:#049fd9; --accent-hover:#64bbe3; --accent-deep:#005073; --accent-deeper:#00364d;
+  --accent-soft:rgba(4,159,217,.13);
+  --success:#6cc04a; --warn:#ffcc00; --danger:#cf2030;
+  --font-display:"CiscoSansTT",Inter,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-body:Inter,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --font-mono:"IBM Plex Mono","SF Mono",Consolas,ui-monospace,monospace;
+  --text-xs:12px; --text-sm:13px; --text-base:14px; --text-lg:17px; --text-xl:22px; --text-2xl:28px;
+  --space-1:4px; --space-2:8px; --space-3:12px; --space-4:16px; --space-5:20px; --space-6:24px; --space-8:32px;
+  --radius-sm:10px; --radius-md:14px; --radius-lg:18px; --radius-pill:999px;
+  --focus:0 0 0 3px rgba(100,187,227,.45);
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#eef1f5; --shell:#0f1720; --surface:#ffffff; --row:#f6f8fa; --head:#e8ebf1;
+  --fg:#1b2530; --muted:#58585b; --meta:#8a97a3;
+  --border:#d7dee6; --border-strong:#b9c4cf;
+  --accent:#049fd9; --accent-hover:#2b5592; --accent-deep:#005073; --accent-deeper:#00364d;
+  --accent-soft:rgba(4,159,217,.1);
+  --success:#4e9e33; --warn:#b58900; --danger:#cf2030;
+  --focus:0 0 0 3px rgba(4,159,217,.28);
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{height:800px;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--fg);font-family:var(--font-body);font-size:var(--text-base);line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{margin:0;font-family:var(--font-display);font-weight:600;line-height:1.2;letter-spacing:-.01em}
+button{font:inherit;color:inherit}
+.app{display:flex;height:800px}
+
+.sidebar{width:232px;flex:0 0 232px;display:flex;flex-direction:column;gap:2px;padding:var(--space-5) var(--space-3);background:var(--shell);border-right:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:var(--space-3);padding:0 var(--space-2) var(--space-6)}
+.brand-mark{width:34px;height:34px;border-radius:8px;background:var(--accent);display:grid;place-items:center;font-family:var(--font-display);font-weight:700;font-size:18px;color:#fff}
+.brand-name{font-family:var(--font-display);font-weight:600;font-size:var(--text-lg);color:#fff;letter-spacing:.01em}
+.brand-sub{font-size:10px;color:var(--muted);font-weight:500;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap}
+.theme-btn{margin-left:auto;width:30px;height:30px;flex:0 0 30px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;transition:border-color .18s,color .18s}
+.theme-btn:hover{color:#fff;border-color:var(--accent)}
+.theme-btn:focus-visible{outline:none;box-shadow:var(--focus)}
+.theme-btn svg{width:15px;height:15px}
+.nav-label{padding:0 var(--space-3) var(--space-2);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--meta);font-weight:600}
+.nav-item{display:flex;align-items:center;gap:var(--space-3);padding:10px var(--space-3);border-radius:var(--radius-sm);color:var(--muted);font-weight:500;font-size:var(--text-base);cursor:pointer;user-select:none;border-left:2px solid transparent;transition:background .18s,color .18s}
+.nav-item:hover{background:rgba(255,255,255,.04);color:#fff}
+.nav-item.active{background:var(--accent-soft);color:#fff;border-left-color:var(--accent)}
+.nav-item svg{width:17px;height:17px;flex:0 0 17px;opacity:.9}
+.sidebar-foot{margin-top:auto;padding:0 var(--space-3);color:var(--meta);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.topbar{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-4);padding:var(--space-6) var(--space-6) 0}
+.eyebrow{display:block;margin-bottom:6px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:600}
+h1{font-size:var(--text-2xl)}
+.top-actions{display:flex;align-items:center;gap:var(--space-3)}
+.search{position:relative;display:flex;align-items:center}
+.search svg{position:absolute;left:12px;width:15px;height:15px;color:var(--meta);pointer-events:none}
+.search input{width:250px;height:40px;padding:0 12px 0 34px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface);color:var(--fg);font-family:var(--font-body);font-size:var(--text-sm);outline:none;transition:border-color .18s}
+.search input::placeholder{color:var(--meta)}
+.search input:hover{border-color:var(--muted)}
+.search input:focus-visible{border-color:var(--accent);box-shadow:var(--focus)}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);height:42px;padding:0 22px;border-radius:var(--radius-pill);border:1px solid transparent;font-family:var(--font-display);font-weight:600;font-size:var(--text-base);cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.btn:focus-visible{outline:none;box-shadow:var(--focus)}
+.btn-primary{background:var(--accent-deep);color:#fff}
+.btn-primary:hover{background:#2b5592}
+.btn-primary:active{background:var(--accent-deeper)}
+.btn-ghost{background:transparent;color:var(--muted);border-color:var(--border-strong)}
+.btn-ghost:hover{color:var(--fg);border-color:var(--muted)}
+.btn-danger{background:transparent;color:#ff7b83;border-color:rgba(207,32,48,.45)}
+.btn-danger:hover{background:rgba(207,32,48,.12)}
+.btn-danger[disabled]{opacity:.4;cursor:not-allowed}
+
+.stats{display:flex;gap:var(--space-3);padding:var(--space-5) var(--space-6) 0}
+.stat{flex:1;padding:var(--space-4) var(--space-5);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);position:relative;overflow:hidden}
+.stat::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--accent)}
+.stat.is-ok::before{background:var(--success)}
+.stat.is-no::before{background:var(--danger)}
+.stat-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--meta);font-weight:600}
+.stat-value{margin-top:4px;font-family:var(--font-display);font-weight:600;font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat-foot{margin-top:2px;font-size:var(--text-xs);color:var(--muted)}
+
+.bar{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);padding:var(--space-5) var(--space-6) var(--space-3)}
+.chips{display:flex;gap:var(--space-2)}
+.chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border-radius:var(--radius-pill);border:1px solid var(--border-strong);background:transparent;color:var(--muted);font-weight:500;font-size:var(--text-sm);cursor:pointer;transition:color .18s,border-color .18s,background .18s}
+.chip:hover{color:var(--fg);border-color:var(--muted)}
+.chip[aria-selected="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-hover)}
+.chip:focus-visible{outline:none;box-shadow:var(--focus)}
+.chip .n{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums}
+.hint{color:var(--meta);font-size:var(--text-xs)}
+
+.table-wrap{margin:0 var(--space-6) var(--space-6);border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;background:var(--surface);flex:1;display:flex;flex-direction:column;min-height:0}
+.table-scroll{overflow:auto;flex:1}
+table{width:100%;border-collapse:collapse}
+thead th{position:sticky;top:0;z-index:1;padding:12px var(--space-4);text-align:center;background:var(--head);color:var(--meta);font-family:var(--font-body);font-weight:600;font-size:11px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;border-bottom:1px solid var(--border)}
+tbody td{padding:12px var(--space-4);border-top:1px solid var(--border);background:var(--row);font-size:var(--text-sm);vertical-align:middle;text-align:center;color:var(--fg)}
+tbody tr:hover td{background:var(--accent-soft)}
+tbody tr{cursor:pointer}
+.shop-cell{display:flex;align-items:center;justify-content:center;gap:var(--space-3)}
+.avatar{width:32px;height:32px;flex:0 0 32px;border-radius:9px;background:var(--accent-soft);border:1px solid rgba(4,159,217,.35);display:grid;place-items:center;font-weight:600;font-size:13px;color:var(--accent-hover)}
+.shop-name{font-weight:600;font-size:var(--text-base);color:var(--fg);text-align:left}
+.shop-id{font-family:var(--font-mono);font-size:11px;color:var(--meta);text-align:left}
+.cat{color:var(--fg)}
+.contact{color:var(--fg);white-space:nowrap}
+.phone{font-family:var(--font-mono);font-size:11px;color:var(--meta);letter-spacing:.01em}
+.time{font-family:var(--font-mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.status{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:var(--radius-pill);font-weight:600;font-size:11px;border:1px solid transparent;white-space:nowrap}
+.status .dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+.status.pending{background:rgba(255,204,0,.12);color:var(--warn);border-color:rgba(255,204,0,.3)}
+.status.approved{background:rgba(108,192,74,.12);color:var(--success);border-color:rgba(108,192,74,.3)}
+.status.rejected{background:rgba(207,32,48,.12);color:#ff7b83;border-color:rgba(207,32,48,.35)}
+:root[data-theme="light"] .status.pending{color:#8a6a00}
+:root[data-theme="light"] .status.approved{color:#3f7f28}
+:root[data-theme="light"] .status.rejected{color:#b3162a}
+.ops{display:flex;justify-content:center;gap:2px;flex-wrap:nowrap}
+.op{height:30px;padding:0 10px;border-radius:var(--radius-sm);border:1px solid transparent;background:none;color:var(--muted);font-weight:500;font-size:12px;cursor:pointer;white-space:nowrap;transition:color .18s,background .18s,border-color .18s}
+.op:hover{color:var(--accent-hover);background:var(--accent-soft);border-color:rgba(4,159,217,.35)}
+.op.ok:hover{color:var(--success);background:rgba(108,192,74,.12);border-color:rgba(108,192,74,.35)}
+.op.no:hover{color:#ff7b83;background:rgba(207,32,48,.12);border-color:rgba(207,32,48,.4)}
+.empty{padding:var(--space-8);text-align:center;color:var(--muted)}
+
+.drawer-mask{position:fixed;inset:0;background:rgba(5,10,15,.6);display:none;z-index:20}
+.drawer-mask.open{display:block}
+.drawer{position:absolute;top:0;right:0;height:100%;width:430px;background:var(--surface);border-left:1px solid var(--border-strong);display:flex;flex-direction:column;transform:translateX(100%);transition:transform .24s cubic-bezier(.2,.7,.2,1)}
+.drawer-mask.open .drawer{transform:none}
+.drawer-head{padding:var(--space-5) var(--space-5) var(--space-4);border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:var(--space-3)}
+.drawer-head h2{font-size:var(--text-xl)}
+.drawer-sub{margin-top:4px;font-size:var(--text-xs);color:var(--meta);font-family:var(--font-mono)}
+.close{width:34px;height:34px;border:1px solid var(--border-strong);border-radius:var(--radius-sm);background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.close:hover{color:var(--fg);border-color:var(--muted)}
+.close svg{width:15px;height:15px}
+.drawer-body{padding:var(--space-5);overflow:auto;flex:1}
+.section-label{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--meta);font-weight:600;margin-bottom:var(--space-3)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-4) var(--space-5);margin-bottom:var(--space-5)}
+.field-k{font-size:11px;color:var(--meta);margin-bottom:2px}
+.field-v{font-size:var(--text-sm);color:var(--fg);word-break:break-all}
+.field-v.mono{font-family:var(--font-mono);font-size:12px}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border-radius:var(--radius-pill);font-size:11px;font-weight:600;background:var(--accent-soft);color:var(--accent-hover);border:1px solid rgba(4,159,217,.35)}
+.license{border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--bg);padding:var(--space-3);display:flex;gap:var(--space-3);align-items:center}
+.license .thumb{width:56px;height:42px;border-radius:6px;background:linear-gradient(135deg,rgba(4,159,217,.25),rgba(4,159,217,.05));border:1px solid var(--border);display:grid;place-items:center;color:var(--meta);font-size:10px;letter-spacing:.08em}
+.reject-box{margin-top:var(--space-4);padding:var(--space-4);border:1px solid rgba(207,32,48,.35);border-radius:var(--radius-sm);background:rgba(207,32,48,.06);display:none}
+.reject-box.open{display:block}
+.reject-box label{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#ff7b83;font-weight:600;margin-bottom:6px}
+.reject-box select,.reject-box textarea{width:100%;background:var(--bg);border:1px solid var(--border-strong);border-radius:8px;color:var(--fg);font-family:var(--font-body);font-size:var(--text-sm);padding:8px 10px;outline:none}
+.reject-box textarea{resize:none;height:56px;margin-top:8px}
+.reject-box select:focus-visible,.reject-box textarea:focus-visible{border-color:var(--danger);box-shadow:0 0 0 3px rgba(207,32,48,.2)}
+.drawer-foot{padding:var(--space-4) var(--space-5);border-top:1px solid var(--border);display:flex;gap:var(--space-3);background:var(--surface)}
+.drawer-foot .btn{flex:1;height:40px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,16px);opacity:0;padding:10px 20px;border-radius:var(--radius-pill);background:#e8ebf1;color:#0f1720;font-weight:600;font-size:var(--text-sm);pointer-events:none;transition:opacity .18s,transform .18s;z-index:30}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">A</span>
+      <div>
+        <div class="brand-name">Aolo</div>
+        <div class="brand-sub">Platform Console</div>
+      </div>
+      <button class="theme-btn" id="themeBtn" aria-label="切换控制台明暗">
+        <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/></svg>
+      </button>
+    </div>
+    <div class="nav-label">管理</div>
+    <div class="nav-item active" role="link" tabindex="0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V9l8-5 8 5v11"/><path d="M9 20v-6h6v6"/></svg>
+      商家审核
+    </div>
+    <div class="nav-item" role="link" tabindex="0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8v8l9 5 9-5V8l-9-5Z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></svg>
+      商品审核
+    </div>
+    <div class="nav-item" role="link" tabindex="0">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+      分类管理
+    </div>
+    <div class="sidebar-foot">v0.1</div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div>
+        <span class="eyebrow">Merchant Review</span>
+        <h1>商家审核</h1>
+      </div>
+      <div class="top-actions">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg>
+          <input id="q" type="search" placeholder="搜索店铺或联系人" autocomplete="off">
+        </label>
+        <button class="btn btn-ghost" id="helpBtn">审核规则</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat is-no"><div class="stat-label">待审核</div><div class="stat-value" id="sPending">4</div><div class="stat-foot">最早提交 12-01 09:10</div></div>
+      <div class="stat is-ok"><div class="stat-label">本月通过</div><div class="stat-value" id="sApproved">2</div><div class="stat-foot">平均处理 2.4 小时</div></div>
+      <div class="stat"><div class="stat-label">已驳回</div><div class="stat-value" id="sRejected">1</div><div class="stat-foot">原因以资质不全为主</div></div>
+    </div>
+
+    <div class="bar">
+      <div class="chips" role="tablist" aria-label="按状态筛选">
+        <button class="chip" data-filter="all" aria-selected="true">全部 <span class="n" id="nAll">7</span></button>
+        <button class="chip" data-filter="pending" aria-selected="false">待审核 <span class="n" id="nPending">4</span></button>
+        <button class="chip" data-filter="approved" aria-selected="false">已通过 <span class="n" id="nApproved">2</span></button>
+        <button class="chip" data-filter="rejected" aria-selected="false">已驳回 <span class="n" id="nRejected">1</span></button>
+      </div>
+      <span class="hint">点击行查看入驻材料</span>
+    </div>
+
+    <div class="table-wrap">
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th style="width:32%">商家</th><th style="width:16%">经营类目</th><th style="width:16%">联系人</th><th style="width:17%">提交时间</th><th style="width:11%">状态</th><th style="width:8%">操作</th></tr></thead>
+          <tbody id="tbody"></tbody>
+        </table>
+        <div class="empty" id="empty" hidden>没有匹配的商家</div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div class="drawer-mask" id="mask">
+  <div class="drawer" role="dialog" aria-modal="true" aria-label="商家入驻材料">
+    <div class="drawer-head">
+      <div>
+        <h2 id="dName">好物集合店</h2>
+        <div class="drawer-sub" id="dId">APPLY-2026-0001</div>
+      </div>
+      <button class="close" id="dClose" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="drawer-body">
+      <div class="section-label">主体信息</div>
+      <div class="grid">
+        <div><div class="field-k">店铺名称</div><div class="field-v" id="vShop">好物集合店</div></div>
+        <div><div class="field-k">经营类目</div><div class="field-v" id="vCat">家居日用</div></div>
+        <div><div class="field-k">联系人</div><div class="field-v" id="vContact">王琳</div></div>
+        <div><div class="field-k">联系电话</div><div class="field-v mono" id="vPhone">138****6721</div></div>
+        <div><div class="field-k">统一社会信用代码</div><div class="field-v mono" id="vCode">91330106MA2K3X7Q1B</div></div>
+        <div><div class="field-k">企业类型</div><div class="field-v" id="vType">有限责任公司</div></div>
+      </div>
+      <div class="section-label">资质材料</div>
+      <div class="license" style="margin-bottom:12px">
+        <div class="thumb">执照</div>
+        <div style="flex:1">
+          <div class="field-v">营业执照.jpg</div>
+          <div class="field-k" style="margin-top:2px">1.8 MB · 已核验清晰度</div>
+        </div>
+        <span class="badge">已上传</span>
+      </div>
+      <div class="license">
+        <div class="thumb">授权</div>
+        <div style="flex:1">
+          <div class="field-v">品牌授权书.pdf</div>
+          <div class="field-k" style="margin-top:2px">640 KB · 有效期至 2027-06</div>
+        </div>
+        <span class="badge">已上传</span>
+      </div>
+      <div class="reject-box" id="rejectBox">
+        <label for="reason">驳回原因</label>
+        <select id="reason">
+          <option>资质不完整</option>
+          <option>证件信息与主体不一致</option>
+          <option>经营类目与资质不符</option>
+          <option>其他</option>
+        </select>
+        <textarea id="reasonText" placeholder="补充说明，会同步给商家"></textarea>
+      </div>
+    </div>
+    <div class="drawer-foot">
+      <button class="btn btn-danger" id="dReject">驳回</button>
+      <button class="btn btn-primary" id="dApprove">通过入驻</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const merchants = [
+  { id: 'APPLY-2026-0001', name: '好物集合店', cat: '家居日用', contact: '王琳', phone: '138****6721', time: '2026-12-01 09:10', status: 'pending' },
+  { id: 'APPLY-2026-0002', name: '山野咖啡', cat: '食品饮料', contact: '陈默', phone: '139****8802', time: '2026-12-01 16:42', status: 'pending' },
+  { id: 'APPLY-2026-0003', name: '极简办公', cat: '数码配件', contact: '刘一', phone: '137****4415', time: '2026-12-02 10:05', status: 'pending' },
+  { id: 'APPLY-2026-0004', name: '橘色服饰', cat: '服饰鞋包', contact: '赵青', phone: '186****9033', time: '2026-12-02 15:28', status: 'pending' },
+  { id: 'APPLY-2026-0005', name: '木白文具', cat: '图书文创', contact: '周野', phone: '135****2789', time: '2026-11-29 11:16', status: 'approved' },
+  { id: 'APPLY-2026-0006', name: '清屿洗护', cat: '美妆个护', contact: '吴桐', phone: '188****6520', time: '2026-11-30 14:53', status: 'approved' },
+  { id: 'APPLY-2026-0007', name: '甜野烘焙', cat: '食品饮料', contact: '林夏', phone: '150****3376', time: '2026-11-28 08:47', status: 'rejected' }
+];
+const state = { filter: 'all', q: '', current: null };
+const $ = id => document.getElementById(id);
+const toastEl = $('toast');
+const LABEL = { pending: '待审核', approved: '已通过', rejected: '已驳回' };
+const mask = $('mask');
+
+function showToast(t) { toastEl.textContent = t; toastEl.classList.add('show'); clearTimeout(showToast.t); showToast.t = setTimeout(() => toastEl.classList.remove('show'), 1800); }
+function render() {
+  const q = state.q.trim().toLowerCase();
+  const rows = merchants.filter(m => (state.filter === 'all' || m.status === state.filter) && (!q || (m.name + m.contact + m.cat).toLowerCase().includes(q)));
+  const c = { all: merchants.length, pending: 0, approved: 0, rejected: 0 };
+  merchants.forEach(m => c[m.status]++);
+  $('nAll').textContent = c.all; $('nPending').textContent = c.pending; $('nApproved').textContent = c.approved; $('nRejected').textContent = c.rejected;
+  $('sPending').textContent = c.pending; $('sApproved').textContent = c.approved; $('sRejected').textContent = c.rejected;
+  $('empty').hidden = rows.length > 0;
+  $('tbody').innerHTML = rows.map(m => '<tr data-id="' + m.id + '">' +
+    '<td><div class="shop-cell"><span class="avatar">' + m.name.slice(0, 1) + '</span><div><div class="shop-name">' + m.name + '</div><div class="shop-id">' + m.id + '</div></div></div></td>' +
+    '<td class="cat">' + m.cat + '</td>' +
+    '<td><div class="contact">' + m.contact + '</div><div class="phone">' + m.phone + '</div></td>' +
+    '<td class="time">' + m.time + '</td>' +
+    '<td><span class="status ' + m.status + '"><span class="dot"></span>' + LABEL[m.status] + '</span></td>' +
+    '<td><div class="ops"><button class="op" data-open="' + m.id + '">查看</button></div></td>' +
+    '</tr>').join('');
+  document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-selected', c.dataset.filter === state.filter ? 'true' : 'false'));
+}
+function openDrawer(id) {
+  state.current = merchants.find(m => m.id === id);
+  const m = state.current;
+  $('dName').textContent = m.name; $('dId').textContent = m.id;
+  $('vShop').textContent = m.name; $('vCat').textContent = m.cat; $('vContact').textContent = m.contact; $('vPhone').textContent = m.phone;
+  $('rejectBox').classList.remove('open');
+  mask.classList.add('open');
+}
+function closeDrawer() { mask.classList.remove('open'); }
+function decide(ok) {
+  const m = state.current; if (!m) return;
+  if (!ok) {
+    $('rejectBox').classList.add('open');
+    if (!$('reasonText').value) { showToast('请选择驳回原因'); return; }
+  }
+  m.status = ok ? 'approved' : 'rejected';
+  closeDrawer(); render();
+  showToast((ok ? '已通过 ' : '已驳回 ') + m.name);
+}
+
+document.addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (chip) { state.filter = chip.dataset.filter; render(); return; }
+  const open = e.target.closest('[data-open]');
+  if (open) { openDrawer(open.dataset.open); return; }
+  if (e.target === mask) closeDrawer();
+});
+$('dClose').onclick = closeDrawer;
+$('dApprove').onclick = () => decide(true);
+$('dReject').onclick = () => decide(false);
+$('q').addEventListener('input', e => { state.q = e.target.value; render(); });
+$('helpBtn').onclick = () => showToast('审核规则：主体真实、资质完整、类目匹配');
+
+const SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+const MOON = '<path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z"/>';
+const themeBus = (() => { try { return new BroadcastChannel('aolo-console-theme'); } catch (e) { return null; } })();
+function applyTheme(dark) {
+  document.documentElement.dataset.theme = dark ? '' : 'light';
+  $('themeIcon').innerHTML = dark ? MOON : SUN;
+}
+if (themeBus) themeBus.onmessage = e => { if (e.data && typeof e.data.dark === 'boolean') applyTheme(e.data.dark); };
+$('themeBtn').onclick = () => {
+  const dark = document.documentElement.dataset.theme !== 'light';
+  applyTheme(!dark);
+  if (themeBus) themeBus.postMessage({ dark: !dark });
+};
+
+render();
+</script>
+</body>
+</html>
