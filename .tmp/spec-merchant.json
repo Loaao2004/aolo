@@ -1,1 +1,0 @@
-{"openapi":"3.1.0","info":{"title":"Aolo 电商平台 API","description":"Aolo 多商户电商平台 V1 接口文档","version":"v1"},"servers":[{"url":"http://127.0.0.1:8082","description":"Generated server url"}],"security":[{"bearerAuth":[]}],"paths":{},"components":{"schemas":{},"securitySchemes":{"bearerAuth":{"type":"http","scheme":"bearer","bearerFormat":"JWT"}}}}

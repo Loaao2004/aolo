@@ -21,6 +21,9 @@ Thumbs.db
 .env
 .env.*
 
+# Temporary files
+.tmp/
+
 # Frontend
 node_modules/
 dist/
