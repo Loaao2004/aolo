@@ -1,7 +1,9 @@
 package com.aolo.trade.order.service;
 
+import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.MerchantUser;
 import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.MerchantUserMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.common.enums.ErrorCode;
@@ -39,17 +41,20 @@ public class MerchantOrderService {
     private final OrderItemMapper orderItemMapper;
     private final StoreMapper storeMapper;
     private final MerchantUserMapper merchantUserMapper;
+    private final MerchantMapper merchantMapper;
 
     public MerchantOrderService(OrderSubMapper orderSubMapper,
                                 OrderMainMapper orderMainMapper,
                                 OrderItemMapper orderItemMapper,
                                 StoreMapper storeMapper,
-                                MerchantUserMapper merchantUserMapper) {
+                                MerchantUserMapper merchantUserMapper,
+                                MerchantMapper merchantMapper) {
         this.orderSubMapper = orderSubMapper;
         this.orderMainMapper = orderMainMapper;
         this.orderItemMapper = orderItemMapper;
         this.storeMapper = storeMapper;
         this.merchantUserMapper = merchantUserMapper;
+        this.merchantMapper = merchantMapper;
     }
 
     public PageResult<MerchantOrderVO> page(Long merchantUserId, String status, String keyword, PageQuery pageQuery) {
@@ -116,6 +121,10 @@ public class MerchantOrderService {
         }
         if (!"NORMAL".equals(user.getStatus())) {
             throw new BizException(ErrorCode.FORBIDDEN, "商家账号已被禁用");
+        }
+        Merchant merchant = merchantMapper.selectById(user.getMerchantId());
+        if (merchant == null || !"APPROVED".equals(merchant.getStatus())) {
+            throw new BizException(ErrorCode.FORBIDDEN, "商家已被禁用");
         }
         return user.getMerchantId();
     }

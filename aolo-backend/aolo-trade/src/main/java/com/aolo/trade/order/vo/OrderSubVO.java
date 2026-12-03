@@ -3,6 +3,7 @@ package com.aolo.trade.order.vo;
 import lombok.Data;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 /**
@@ -20,5 +21,7 @@ public class OrderSubVO {
     private BigDecimal payAmount;
     private String logisticsCompany;
     private String logisticsNo;
+    private LocalDateTime shipTime;
+    private LocalDateTime receiveTime;
     private List<OrderItemVO> items;
 }

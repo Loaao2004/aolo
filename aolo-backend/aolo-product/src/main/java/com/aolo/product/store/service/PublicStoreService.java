@@ -1,0 +1,83 @@
+package com.aolo.product.store.service;
+
+import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.account.merchant.vo.StoreVO;
+import com.aolo.common.enums.ErrorCode;
+import com.aolo.common.exception.BizException;
+import com.aolo.common.request.PageQuery;
+import com.aolo.common.response.PageResult;
+import com.aolo.product.spu.entity.Product;
+import com.aolo.product.spu.mapper.ProductMapper;
+import com.aolo.product.spu.service.ProductAssembler;
+import com.aolo.product.spu.vo.ProductCardVO;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
+
+import java.util.List;
+
+/**
+ * 买家端公开店铺服务。
+ */
+@Service
+public class PublicStoreService {
+
+    private final StoreMapper storeMapper;
+    private final ProductMapper productMapper;
+    private final ProductAssembler productAssembler;
+
+    public PublicStoreService(StoreMapper storeMapper,
+                              ProductMapper productMapper,
+                              ProductAssembler productAssembler) {
+        this.storeMapper = storeMapper;
+        this.productMapper = productMapper;
+        this.productAssembler = productAssembler;
+    }
+
+    public List<StoreVO> search(String keyword, int limit) {
+        int size = Math.min(Math.max(limit, 1), 50);
+        LambdaQueryWrapper<Store> wrapper = new LambdaQueryWrapper<Store>()
+                .eq(Store::getStatus, "OPEN");
+        if (StringUtils.hasText(keyword)) {
+            wrapper.like(Store::getStoreName, keyword);
+        }
+        wrapper.orderByDesc(Store::getCreateTime).last("LIMIT " + size);
+        return storeMapper.selectList(wrapper).stream().map(StoreVO::from).toList();
+    }
+
+    public StoreVO detail(Long id) {
+        Store store = storeMapper.selectById(id);
+        if (store == null || !"OPEN".equals(store.getStatus())) {
+            throw new BizException(ErrorCode.NOT_FOUND, "店铺不存在或已关闭");
+        }
+        return StoreVO.from(store);
+    }
+
+    public PageResult<ProductCardVO> products(Long storeId, String sort, PageQuery pageQuery) {
+        Store store = storeMapper.selectById(storeId);
+        if (store == null || !"OPEN".equals(store.getStatus())) {
+            throw new BizException(ErrorCode.NOT_FOUND, "店铺不存在或已关闭");
+        }
+
+        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<Product>()
+                .eq(Product::getStoreId, storeId)
+                .eq(Product::getAuditStatus, "APPROVED")
+                .eq(Product::getSaleStatus, "ON_SALE");
+        if ("priceAsc".equals(sort)) {
+            wrapper.orderByAsc(Product::getMinPrice).orderByDesc(Product::getId);
+        } else if ("priceDesc".equals(sort)) {
+            wrapper.orderByDesc(Product::getMinPrice).orderByDesc(Product::getId);
+        } else {
+            wrapper.orderByDesc(Product::getOnSaleTime).orderByDesc(Product::getId);
+        }
+
+        Page<Product> page = new Page<>(pageQuery.getPageNum(), pageQuery.getPageSize());
+        Page<Product> result = productMapper.selectPage(page, wrapper);
+        List<ProductCardVO> list = result.getRecords().stream()
+                .map(product -> productAssembler.card(product, store))
+                .toList();
+        return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
+    }
+}

@@ -69,4 +69,12 @@ public class MemberOrderController {
     public R<OrderPayVO> pay(@PathVariable String orderNo) {
         return R.ok(orderService.pay(memberStpLogic.getLoginIdAsLong(), orderNo));
     }
+
+    @Operation(summary = "买家确认收货")
+    @PostMapping("/{orderNo}/subs/{subOrderNo}/confirm")
+    public R<Void> confirmReceipt(@PathVariable String orderNo,
+                                  @PathVariable String subOrderNo) {
+        orderService.confirmReceipt(memberStpLogic.getLoginIdAsLong(), orderNo, subOrderNo);
+        return R.ok();
+    }
 }

@@ -13,6 +13,7 @@ import com.aolo.product.spu.entity.ProductSku;
 import com.aolo.product.spu.mapper.ProductMapper;
 import com.aolo.product.spu.mapper.ProductSkuMapper;
 import com.aolo.trade.cart.entity.CartItem;
+import com.aolo.trade.commission.service.CommissionService;
 import com.aolo.trade.cart.mapper.CartItemMapper;
 import com.aolo.trade.order.dto.OrderCreateDTO;
 import com.aolo.trade.order.entity.OrderItem;
@@ -30,6 +31,8 @@ import com.aolo.trade.order.vo.OrderItemVO;
 import com.aolo.trade.order.vo.OrderMainVO;
 import com.aolo.trade.order.vo.OrderPayVO;
 import com.aolo.trade.order.vo.OrderSubVO;
+import com.aolo.trade.order.vo.PaymentChannelVO;
+import com.aolo.trade.order.vo.PaymentInfoVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -66,6 +69,7 @@ public class OrderService {
     private final ProductMapper productMapper;
     private final ProductSkuMapper productSkuMapper;
     private final StoreMapper storeMapper;
+    private final CommissionService commissionService;
 
     public OrderService(OrderMainMapper orderMainMapper,
                         OrderSubMapper orderSubMapper,
@@ -76,7 +80,8 @@ public class OrderService {
                         MemberAddressMapper memberAddressMapper,
                         ProductMapper productMapper,
                         ProductSkuMapper productSkuMapper,
-                        StoreMapper storeMapper) {
+                        StoreMapper storeMapper,
+                        CommissionService commissionService) {
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
         this.orderItemMapper = orderItemMapper;
@@ -87,6 +92,7 @@ public class OrderService {
         this.productMapper = productMapper;
         this.productSkuMapper = productSkuMapper;
         this.storeMapper = storeMapper;
+        this.commissionService = commissionService;
     }
 
     @Transactional
@@ -250,6 +256,40 @@ public class OrderService {
         return toVO(getByOrderNo(memberId, orderNo));
     }
 
+    /**
+     * 平台监管用：不限制买家。
+     */
+    public OrderMainVO detailByOrderNo(String orderNo) {
+        OrderMain order = orderMainMapper.selectOne(new LambdaQueryWrapper<OrderMain>()
+                .eq(OrderMain::getOrderNo, orderNo));
+        if (order == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "订单不存在");
+        }
+        return toVO(order);
+    }
+
+    public PaymentInfoVO paymentInfo(Long memberId, String orderNo) {
+        OrderMain order = getByOrderNo(memberId, orderNo);
+        PaymentInfoVO vo = new PaymentInfoVO();
+        vo.setOrderNo(order.getOrderNo());
+        vo.setAmount(order.getPayAmount());
+        if ("UNPAID".equals(order.getStatus())) {
+            vo.setStatus("UNPAID");
+            if (order.getCreateTime() != null) {
+                vo.setExpireTime(order.getCreateTime().plusMinutes(ORDER_EXPIRE_MINUTES));
+            }
+        } else if ("CLOSED".equals(order.getStatus())) {
+            vo.setStatus("CANCELLED");
+        } else {
+            vo.setStatus("PAID");
+        }
+        vo.setChannels(List.of(
+                new PaymentChannelVO("MOCK", "模拟支付", true),
+                new PaymentChannelVO("ALIPAY", "支付宝", false),
+                new PaymentChannelVO("WECHAT", "微信支付", false)));
+        return vo;
+    }
+
     @Transactional
     public OrderPayVO pay(Long memberId, String orderNo) {
         OrderMain order = getByOrderNo(memberId, orderNo);
@@ -312,7 +352,43 @@ public class OrderService {
         payment.setPayTime(now);
         payment.setCallbackTime(now);
         paymentMapper.updateById(payment);
+
+        commissionService.createRecordsForOrder(order.getId());
         return new OrderPayVO(payment.getPaymentNo(), now);
+    }
+
+    @Transactional
+    public void confirmReceipt(Long memberId, String orderNo, String subOrderNo) {
+        OrderMain order = getByOrderNo(memberId, orderNo);
+        OrderSub sub = orderSubMapper.selectOne(new LambdaQueryWrapper<OrderSub>()
+                .eq(OrderSub::getSubOrderNo, subOrderNo)
+                .eq(OrderSub::getMainOrderId, order.getId()));
+        if (sub == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "子订单不存在");
+        }
+        if (!"SHIPPED".equals(sub.getStatus())) {
+            throw new BizException(ErrorCode.CONFLICT, "当前子订单不能确认收货");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        int updated = orderSubMapper.update(null, new LambdaUpdateWrapper<OrderSub>()
+                .eq(OrderSub::getId, sub.getId())
+                .eq(OrderSub::getStatus, "SHIPPED")
+                .set(OrderSub::getStatus, "COMPLETED")
+                .set(OrderSub::getReceiveTime, now));
+        if (updated == 0) {
+            throw new BizException(ErrorCode.CONFLICT, "订单状态已变化，确认收货失败");
+        }
+
+        Long unfinished = orderSubMapper.selectCount(new LambdaQueryWrapper<OrderSub>()
+                .eq(OrderSub::getMainOrderId, order.getId())
+                .ne(OrderSub::getStatus, "COMPLETED"));
+        if (unfinished == null || unfinished == 0) {
+            orderMainMapper.update(null, new LambdaUpdateWrapper<OrderMain>()
+                    .eq(OrderMain::getId, order.getId())
+                    .eq(OrderMain::getStatus, "PAID")
+                    .set(OrderMain::getStatus, "COMPLETED"));
+        }
     }
 
     @Transactional
@@ -461,6 +537,8 @@ public class OrderService {
             subVO.setPayAmount(sub.getPayAmount());
             subVO.setLogisticsCompany(sub.getLogisticsCompany());
             subVO.setLogisticsNo(sub.getLogisticsNo());
+            subVO.setShipTime(sub.getShipTime());
+            subVO.setReceiveTime(sub.getReceiveTime());
 
             List<OrderItem> items = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
                     .eq(OrderItem::getOrderSubId, sub.getId())

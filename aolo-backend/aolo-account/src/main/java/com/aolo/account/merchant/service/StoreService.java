@@ -2,8 +2,10 @@ package com.aolo.account.merchant.service;
 
 import com.aolo.account.merchant.dto.StoreCreateDTO;
 import com.aolo.account.merchant.dto.StoreUpdateDTO;
+import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.MerchantUser;
 import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.MerchantUserMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.account.merchant.vo.StoreVO;
@@ -25,10 +27,14 @@ public class StoreService {
 
     private final StoreMapper storeMapper;
     private final MerchantUserMapper merchantUserMapper;
+    private final MerchantMapper merchantMapper;
 
-    public StoreService(StoreMapper storeMapper, MerchantUserMapper merchantUserMapper) {
+    public StoreService(StoreMapper storeMapper,
+                        MerchantUserMapper merchantUserMapper,
+                        MerchantMapper merchantMapper) {
         this.storeMapper = storeMapper;
         this.merchantUserMapper = merchantUserMapper;
+        this.merchantMapper = merchantMapper;
     }
 
     public StoreVO getStore(Long merchantUserId) {
@@ -87,6 +93,10 @@ public class StoreService {
         }
         if (!"NORMAL".equals(user.getStatus())) {
             throw new BizException(ErrorCode.FORBIDDEN, "商家账号已被禁用");
+        }
+        Merchant merchant = merchantMapper.selectById(user.getMerchantId());
+        if (merchant == null || !"APPROVED".equals(merchant.getStatus())) {
+            throw new BizException(ErrorCode.FORBIDDEN, "商家已被禁用");
         }
         return user;
     }

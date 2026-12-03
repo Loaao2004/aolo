@@ -1,7 +1,9 @@
 package com.aolo.product.spu.service;
 
+import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.MerchantUser;
 import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.MerchantUserMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.common.enums.ErrorCode;
@@ -52,6 +54,7 @@ public class MerchantProductService {
     private final ProductImageMapper productImageMapper;
     private final CategoryMapper categoryMapper;
     private final MerchantUserMapper merchantUserMapper;
+    private final MerchantMapper merchantMapper;
     private final StoreMapper storeMapper;
     private final ProductAssembler productAssembler;
     private final ObjectMapper objectMapper;
@@ -61,6 +64,7 @@ public class MerchantProductService {
                                   ProductImageMapper productImageMapper,
                                   CategoryMapper categoryMapper,
                                   MerchantUserMapper merchantUserMapper,
+                                  MerchantMapper merchantMapper,
                                   StoreMapper storeMapper,
                                   ProductAssembler productAssembler,
                                   ObjectMapper objectMapper) {
@@ -69,6 +73,7 @@ public class MerchantProductService {
         this.productImageMapper = productImageMapper;
         this.categoryMapper = categoryMapper;
         this.merchantUserMapper = merchantUserMapper;
+        this.merchantMapper = merchantMapper;
         this.storeMapper = storeMapper;
         this.productAssembler = productAssembler;
         this.objectMapper = objectMapper;
@@ -246,6 +251,10 @@ public class MerchantProductService {
         }
         if (!"NORMAL".equals(user.getStatus())) {
             throw new BizException(ErrorCode.FORBIDDEN, "商家账号已被禁用");
+        }
+        Merchant merchant = merchantMapper.selectById(user.getMerchantId());
+        if (merchant == null || !"APPROVED".equals(merchant.getStatus())) {
+            throw new BizException(ErrorCode.FORBIDDEN, "商家已被禁用");
         }
         Store store = storeMapper.selectOne(new LambdaQueryWrapper<Store>()
                 .eq(Store::getMerchantId, user.getMerchantId())

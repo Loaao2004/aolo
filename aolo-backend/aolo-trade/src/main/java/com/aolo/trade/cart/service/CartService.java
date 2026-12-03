@@ -2,6 +2,8 @@ package com.aolo.trade.cart.service;
 
 import com.aolo.account.merchant.entity.Store;
 import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.account.member.service.MemberAddressService;
+import com.aolo.account.member.vo.AddressVO;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.product.spu.entity.Product;
@@ -16,6 +18,8 @@ import com.aolo.trade.cart.vo.CartCountVO;
 import com.aolo.trade.cart.vo.CartItemVO;
 import com.aolo.trade.cart.vo.CartStoreGroupVO;
 import com.aolo.trade.cart.vo.CartVO;
+import com.aolo.trade.cart.vo.CheckoutPreviewVO;
+import com.aolo.trade.cart.vo.CheckoutStoreGroupVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -42,17 +46,20 @@ public class CartService {
     private final ProductMapper productMapper;
     private final ProductSkuMapper productSkuMapper;
     private final StoreMapper storeMapper;
+    private final MemberAddressService memberAddressService;
     private final ObjectMapper objectMapper;
 
     public CartService(CartItemMapper cartItemMapper,
                        ProductMapper productMapper,
                        ProductSkuMapper productSkuMapper,
                        StoreMapper storeMapper,
+                       MemberAddressService memberAddressService,
                        ObjectMapper objectMapper) {
         this.cartItemMapper = cartItemMapper;
         this.productMapper = productMapper;
         this.productSkuMapper = productSkuMapper;
         this.storeMapper = storeMapper;
+        this.memberAddressService = memberAddressService;
         this.objectMapper = objectMapper;
     }
 
@@ -140,6 +147,83 @@ public class CartService {
         cart.setCheckedAmount(checkedAmount);
         cart.setAllChecked(validCount > 0 && validCount == validCheckedCount);
         return cart;
+    }
+
+    public CheckoutPreviewVO preview(Long memberId, List<Long> cartItemIds) {
+        LambdaQueryWrapper<CartItem> wrapper = new LambdaQueryWrapper<CartItem>()
+                .eq(CartItem::getMemberId, memberId);
+        if (cartItemIds != null && !cartItemIds.isEmpty()) {
+            wrapper.in(CartItem::getId, cartItemIds);
+        } else {
+            wrapper.eq(CartItem::getChecked, true);
+        }
+        List<CartItem> items = cartItemMapper.selectList(wrapper);
+        if (items.isEmpty()) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "请选择要结算的商品");
+        }
+        if (cartItemIds != null && !cartItemIds.isEmpty() && items.size() != cartItemIds.size()) {
+            throw new BizException(ErrorCode.NOT_FOUND, "部分购物车项不存在");
+        }
+
+        Map<Long, CheckoutStoreGroupVO> groupMap = new LinkedHashMap<>();
+        BigDecimal total = BigDecimal.ZERO;
+        for (CartItem item : items) {
+            Product product = productMapper.selectById(item.getProductId());
+            ProductSku sku = productSkuMapper.selectById(item.getSkuId());
+            Store store = storeMapper.selectById(item.getStoreId());
+            int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
+            String reason = invalidReason(product, sku, store, quantity);
+            if (reason != null) {
+                throw new BizException(ErrorCode.CONFLICT, reason);
+            }
+
+            BigDecimal price = sku.getPrice() == null ? BigDecimal.ZERO : sku.getPrice();
+            BigDecimal subtotal = price.multiply(BigDecimal.valueOf(quantity));
+            CartItemVO itemVO = new CartItemVO();
+            itemVO.setId(item.getId());
+            itemVO.setStoreId(item.getStoreId());
+            itemVO.setProductId(item.getProductId());
+            itemVO.setSkuId(item.getSkuId());
+            itemVO.setProductName(product.getName());
+            itemVO.setMainImage(product.getMainImage());
+            itemVO.setSkuCode(sku.getSkuCode());
+            itemVO.setSpecJson(parseSpec(sku.getSpecJson()));
+            itemVO.setSpecText(sku.getSpecText());
+            itemVO.setPrice(price);
+            itemVO.setQuantity(quantity);
+            itemVO.setAvailableStock(availableStock(sku));
+            itemVO.setSubtotal(subtotal);
+            itemVO.setChecked(true);
+            itemVO.setInvalid(false);
+            itemVO.setInvalidReason(null);
+
+            CheckoutStoreGroupVO group = groupMap.computeIfAbsent(item.getStoreId(), id -> {
+                CheckoutStoreGroupVO g = new CheckoutStoreGroupVO();
+                g.setStoreId(id);
+                g.setStoreName(store.getStoreName());
+                return g;
+            });
+            group.getItems().add(itemVO);
+            group.setTotalAmount(group.getTotalAmount().add(subtotal));
+            group.setPayAmount(group.getPayAmount().add(subtotal));
+            total = total.add(subtotal);
+        }
+
+        List<AddressVO> addresses = memberAddressService.list(memberId);
+        Long defaultAddressId = addresses.stream()
+                .filter(address -> Boolean.TRUE.equals(address.getIsDefault()))
+                .map(AddressVO::getId)
+                .findFirst()
+                .orElse(null);
+
+        CheckoutPreviewVO preview = new CheckoutPreviewVO();
+        preview.setGroups(new ArrayList<>(groupMap.values()));
+        preview.setTotalAmount(total);
+        preview.setShippingFee(BigDecimal.ZERO);
+        preview.setPayAmount(total);
+        preview.setDefaultAddressId(defaultAddressId);
+        preview.setAddresses(addresses);
+        return preview;
     }
 
     @Transactional

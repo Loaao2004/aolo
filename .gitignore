@@ -23,6 +23,7 @@ Thumbs.db
 
 # Temporary files
 .tmp/
+uploads/
 
 # Frontend
 node_modules/
