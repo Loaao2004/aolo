@@ -1,12 +1,19 @@
 package com.aolo.product.category.service;
 
+import com.aolo.account.merchant.entity.Merchant;
+import com.aolo.account.merchant.entity.Store;
+import com.aolo.account.merchant.mapper.MerchantMapper;
+import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.product.category.dto.CategoryCreateDTO;
 import com.aolo.product.category.dto.CategoryUpdateDTO;
 import com.aolo.product.category.entity.Category;
 import com.aolo.product.category.mapper.CategoryMapper;
+import com.aolo.product.category.vo.CategorySampleProductVO;
 import com.aolo.product.category.vo.CategoryVO;
+import com.aolo.product.spu.entity.Product;
+import com.aolo.product.spu.mapper.ProductMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,9 +34,18 @@ public class CategoryService {
     private static final Set<String> STATUS_SET = Set.of("NORMAL", "DISABLED");
 
     private final CategoryMapper categoryMapper;
+    private final ProductMapper productMapper;
+    private final StoreMapper storeMapper;
+    private final MerchantMapper merchantMapper;
 
-    public CategoryService(CategoryMapper categoryMapper) {
+    public CategoryService(CategoryMapper categoryMapper,
+                           ProductMapper productMapper,
+                           StoreMapper storeMapper,
+                           MerchantMapper merchantMapper) {
         this.categoryMapper = categoryMapper;
+        this.productMapper = productMapper;
+        this.storeMapper = storeMapper;
+        this.merchantMapper = merchantMapper;
     }
 
     public List<CategoryVO> tree(boolean onlyEnabled) {
@@ -59,6 +75,48 @@ public class CategoryService {
             }
         }
         return roots;
+    }
+
+    /**
+     * 返回分类下的第一件商品样例，包含该分类所有子分类。
+     */
+    public CategorySampleProductVO sampleProduct(Long id) {
+        Category category = categoryMapper.selectById(id);
+        if (category == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "分类不存在");
+        }
+
+        List<Long> categoryIds = new ArrayList<>();
+        categoryIds.add(id);
+        if (StringUtils.hasText(category.getPath())) {
+            List<Category> descendants = categoryMapper.selectList(new LambdaQueryWrapper<Category>()
+                    .likeRight(Category::getPath, category.getPath() + "/"));
+            for (Category descendant : descendants) {
+                categoryIds.add(descendant.getId());
+            }
+        }
+
+        List<Product> products = productMapper.selectList(new LambdaQueryWrapper<Product>()
+                .in(Product::getCategoryId, categoryIds)
+                .orderByAsc(Product::getId)
+                .last("LIMIT 1"));
+        if (products.isEmpty()) {
+            return null;
+        }
+
+        Product product = products.get(0);
+        Store store = product.getStoreId() == null ? null : storeMapper.selectById(product.getStoreId());
+        Merchant merchant = product.getMerchantId() == null ? null : merchantMapper.selectById(product.getMerchantId());
+
+        CategorySampleProductVO vo = new CategorySampleProductVO();
+        vo.setProductId(product.getId());
+        vo.setProductName(product.getName());
+        vo.setMainImage(product.getMainImage());
+        vo.setStoreId(product.getStoreId());
+        vo.setStoreName(store == null ? null : store.getStoreName());
+        vo.setMerchantId(product.getMerchantId());
+        vo.setMerchantName(merchant == null ? null : merchant.getMerchantName());
+        return vo;
     }
 
     @Transactional

@@ -6,6 +6,7 @@ import com.aolo.product.category.dto.CategoryStatusDTO;
 import com.aolo.product.category.dto.CategoryUpdateDTO;
 import com.aolo.product.category.service.CategoryService;
 import com.aolo.product.category.vo.CategoryCreateVO;
+import com.aolo.product.category.vo.CategorySampleProductVO;
 import com.aolo.product.category.vo.CategoryVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -39,6 +40,12 @@ public class PlatformCategoryController {
     @GetMapping("/tree")
     public R<List<CategoryVO>> tree() {
         return R.ok(categoryService.tree(false));
+    }
+
+    @Operation(summary = "分类商品样例")
+    @GetMapping("/{id}/sample-product")
+    public R<CategorySampleProductVO> sampleProduct(@PathVariable Long id) {
+        return R.ok(categoryService.sampleProduct(id));
     }
 
     @Operation(summary = "创建分类")
