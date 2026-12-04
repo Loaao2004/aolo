@@ -115,8 +115,7 @@ npm run dev
 | `aolo-web/` | 买家端（DSH） |
 | `aolo-platform/` | 平台端（DSH） |
 | `aolo-backend/` | 后端六模块（Trae） |
-| `design/session-463e788d.../` | 设计画布 7 帧（平台端）+ board.json |
-| `design/session-buyer-20261204/` | 设计画布 7 帧（买家端：登录/首页/列表/详情/购物车/结算/订单）+ board.json |
+| `design/session-463e788d.../` | 设计画布一块两块页面：平台端 7 帧 + 买家端 7 帧（登录/首页/列表/详情/购物车/结算/订单），board.json 用 `pages` 分组 |
 | `.tmp/web-shot.mjs` | 买家端截图脚本（CDP，未入库） |
 | `.tmp/web-flow.mjs` | 买家端下单/支付端到端脚本（CDP，未入库） |
 | `.tmp/apifox_sync.py` | OpenAPI 同步到 Apifox（未入库） |

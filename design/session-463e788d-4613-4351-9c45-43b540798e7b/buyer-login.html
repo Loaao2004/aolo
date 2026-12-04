@@ -4,9 +4,19 @@
 :root{
   --bg:#f6f5f2;--surface:#fff;--border:#e8e4dc;--border-strong:#d8d3c8;
   --fg:#14171a;--muted:#6b7280;--meta:#9aa0a6;--accent:#e8552f;--accent-deep:#d93f21;
-  --radius:14px;--radius-sm:10px;--font:"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+  --hover:#faf7f2;--accent-soft:#fdeee8;--radius:14px;--radius-sm:10px;--font:"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
   --mono:"JetBrains Mono",Consolas,monospace;
 }
+:root[data-theme="dark"]{
+  --bg:#141518;--surface:#1c1d21;--border:#2c2e34;--border-strong:#3a3d44;
+  --fg:#f2efe9;--muted:#a7a49d;--meta:#7d7b76;--accent:#ff6b45;--accent-deep:#ff5a33;
+  --hover:#24262b;--accent-soft:#3a2620;
+}
+:root[data-theme="dark"] .hero{background:linear-gradient(118deg,#2b1d18,#1a1411 62%)}
+:root[data-theme="dark"] .hero h1{color:#f6efe9}
+:root[data-theme="dark"] .hero p{color:#c9c2b8}
+:root[data-theme="dark"] .search{background:#1b1d21;border-color:#2c2e34;color:#a7a49d}
+.theme-btn{margin-left:auto;width:26px;height:26px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--muted);cursor:pointer;font-size:13px;line-height:1}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.55}
 a{color:inherit;text-decoration:none}
@@ -19,16 +29,16 @@ aside.side{width:236px;flex:none;background:var(--surface);border-right:1px soli
 .nav{padding:6px 10px;display:flex;flex-direction:column;gap:2px}
 .nav a{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;border-radius:9px;color:var(--muted);font-size:13.5px}
 .nav a svg{width:17px;height:17px}
-.nav a:hover{background:#faf7f2;color:var(--fg)}
-.nav a.active{background:#fdeee8;color:var(--accent);font-weight:700}
+.nav a:hover{background:var(--hover);color:var(--fg)}
+.nav a.active{background:var(--accent-soft);color:var(--accent);font-weight:700}
 .nav .badge{margin-left:auto;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
 .cat-title{display:flex;align-items:center;justify-content:space-between;padding:16px 22px 8px;font-size:12px;color:var(--meta)}
 .cats{padding:0 14px;display:flex;flex-direction:column;gap:1px;overflow:auto}
 .cats a{display:flex;align-items:center;gap:9px;height:31px;padding:0 8px;border-radius:8px;font-size:13px;color:var(--muted)}
-.cats a:hover{background:#faf7f2;color:var(--fg)}
+.cats a:hover{background:var(--hover);color:var(--fg)}
 .cats i{width:6px;height:6px;border-radius:50%;background:#f0b39f;flex:none}
 .side-user{margin-top:auto;border-top:1px solid var(--border);padding:12px 14px;display:flex;align-items:center;gap:10px}
-.avatar{width:32px;height:32px;border-radius:50%;background:#fdeee8;color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:13px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:13px}
 .side-user .u-name{font-size:13px;font-weight:600}
 .side-user .u-role{font-size:11px;color:var(--meta)}
 .side-user .more{margin-left:auto;color:var(--meta)}
@@ -148,7 +158,7 @@ tr:last-child td{border-bottom:none}
 </style></head>
 <body><div class="login">
   <section class="left">
-    <div class="brand"><span class="mark">A</span><div><div class="brand-name">Aolo 商城</div><div class="brand-sub">发现好物</div></div></div>
+    <div class="brand"><span class="mark">A</span><div><div class="brand-name">Aolo 商城</div><div class="brand-sub">发现好物</div></div><button class="theme-btn" type="button" title="切换深浅色">◐</button></div>
     <div class="eyebrow" style="color:var(--accent);font-weight:800;letter-spacing:.2em;font-size:11px">WELCOME BACK</div>
     <h1>好物在等你，<br>登录继续逛。</h1>
     <p class="lede">订单、购物车、收货地址，登录后一处管理。</p>
@@ -165,4 +175,12 @@ tr:last-child td{border-bottom:none}
     </div>
   </section>
 </div>
+<script>
+document.addEventListener('click', function (e) {
+  var t = e.target.closest('.theme-btn');
+  if (t) { var d = document.documentElement; d.dataset.theme = d.dataset.theme === 'dark' ? 'light' : 'dark'; return; }
+  var c = e.target.closest('.chip');
+  if (c && c.parentNode) { Array.prototype.forEach.call(c.parentNode.children, function (x) { x.classList.remove('on'); }); c.classList.add('on'); }
+});
+</script>
 </body></html>
