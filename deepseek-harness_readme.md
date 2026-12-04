@@ -89,6 +89,7 @@ npm run dev
 | 商品详情 | `detailHtml` 是 HTML | 前端 `sanitizeHtml` 后再 `v-html` |
 | 图片 | 绝对地址 `http://127.0.0.1:8082/uploads/...` | 直接用，失败回退 logo |
 | Token | 买家 `aolo-web-token`、平台 `aolo-platform-token` | 分端存储，不通用 |
+| 下单幂等 | `POST /member/orders` 带 `requestId`，同 id 重复提交只建一单；并发不同 id 只会成功一笔，另一笔 400「请选择要结算的商品」 | 提交按钮同步置 loading+disabled；进结算页生成一个 `requestId`、超时/断网重试复用；创建成功或收到 400/409 后换新 id |
 
 ## 六、已知坑
 

@@ -13,6 +13,7 @@ const cartStore = useCartStore()
 const preview = ref<CheckoutPreview | null>(null)
 const loading = ref(true)
 const submitting = ref(false)
+const requestId = ref('')
 const addressId = ref<number | null>(null)
 const remark = ref('')
 
@@ -39,7 +40,7 @@ async function load() {
 }
 
 async function submit() {
-  if (!preview.value) return
+  if (submitting.value || !preview.value) return
   if (!addressId.value) {
     ElMessage.warning('请先选择收货地址')
     router.push('/addresses')
@@ -47,24 +48,42 @@ async function submit() {
   }
   submitting.value = true
   try {
+    // 同一个结算会话复用同一个 requestId：超时/断网重试是幂等的
     const res = await createOrder({
-      requestId: crypto.randomUUID(),
+      requestId: requestId.value || (requestId.value = crypto.randomUUID()),
       addressId: addressId.value,
       remark: remark.value.trim() || undefined,
     })
+    requestId.value = ''
     cartStore.refresh()
     payOrderNo.value = res.orderNo
     payAmount.value = res.payAmount
-    const info = await import('@/api/member').then((m) => m.getPayment(res.orderNo))
-    channels.value = info.channels || []
-    channel.value = channels.value.find((item) => item.enabled)?.code || 'MOCK'
-    payDialog.value = true
+    try {
+      const info = await import('@/api/member').then((m) => m.getPayment(res.orderNo))
+      channels.value = info.channels || []
+      channel.value = channels.value.find((item) => item.enabled)?.code || 'MOCK'
+      payDialog.value = true
+    } catch {
+      // 订单已创建，只是收银台信息没取到，别让用户重复提交
+      payDialog.value = false
+      ElMessage.warning('订单已创建，请到订单列表继续支付')
+      router.push(`/orders/${res.orderNo}`)
+    }
+  } catch (error) {
+    const err = error as { code?: number; status?: number }
+    if (err?.code === 400 || err?.code === 409 || err?.status === 409) {
+      // 购物车已被其他端改动：换新的 requestId 并刷新清单，避免用户重复点
+      requestId.value = crypto.randomUUID()
+      await load()
+      cartStore.refresh()
+    }
   } finally {
     submitting.value = false
   }
 }
 
 async function doPay() {
+  if (paying.value) return
   paying.value = true
   try {
     await payOrder(payOrderNo.value, channel.value)
@@ -81,7 +100,10 @@ function later() {
   router.push('/orders')
 }
 
-onMounted(load)
+onMounted(() => {
+  requestId.value = crypto.randomUUID()
+  load()
+})
 </script>
 
 <template>
@@ -138,7 +160,7 @@ onMounted(load)
         <div class="sum-line"><span>商品金额</span><strong>{{ formatMoney(preview.totalAmount) }}</strong></div>
         <div class="sum-line"><span>运费</span><strong>{{ formatMoney(preview.shippingFee) }}</strong></div>
         <div class="sum-total"><span>应付</span><span class="price">{{ formatMoney(preview.payAmount) }}</span></div>
-        <el-button type="primary" size="large" class="submit" :loading="submitting" @click="submit">提交订单</el-button>
+        <el-button type="primary" size="large" class="submit" :loading="submitting" :disabled="submitting" @click="submit">提交订单</el-button>
         <div v-if="address" class="meta ship-to">寄送至：{{ address.province }}{{ address.city }}{{ address.district }} {{ address.detailAddress }}</div>
       </section>
     </template>
@@ -160,8 +182,8 @@ onMounted(load)
         </el-radio>
       </el-radio-group>
       <template #footer>
-        <el-button @click="later">稍后支付</el-button>
-        <el-button type="primary" :loading="paying" @click="doPay">模拟支付</el-button>
+        <el-button :disabled="paying" @click="later">稍后支付</el-button>
+        <el-button type="primary" :loading="paying" :disabled="paying" @click="doPay">模拟支付</el-button>
       </template>
     </el-dialog>
   </div>

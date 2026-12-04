@@ -25,7 +25,9 @@ service.interceptors.response.use(
         }
       }
       ElMessage.error(body.msg || '请求失败')
-      return Promise.reject(new Error(body.msg || `业务错误 ${body.code}`))
+      const bizError = new Error(body.msg || `业务错误 ${body.code}`) as Error & { code?: number }
+      bizError.code = body.code
+      return Promise.reject(bizError)
     }
     return body
   },
@@ -39,6 +41,7 @@ service.interceptors.response.use(
       }
     }
     ElMessage.error(msg)
+    if (error && typeof error === 'object') (error as { status?: number }).status = status
     return Promise.reject(error)
   },
 )
