@@ -30,6 +30,9 @@ Trae_readme.md
 deepseek-harness_readme.md
 WorkBuddy_readme.md
 
+# Local archives (contain agent working notes, never push)
+docs/history/
+
 # Temporary files
 .tmp/
 uploads/
