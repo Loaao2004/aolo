@@ -1,0 +1,49 @@
+export interface R<T> {
+  code: number
+  msg: string
+  data: T
+}
+
+export interface MerchantUser {
+  id: number
+  merchantId: number
+  merchantName: string
+  username: string
+  roleKey: string
+  status: string
+  createTime: string
+}
+
+export interface LoginResult {
+  token: string
+  merchantUser: MerchantUser
+  merchantId: number
+  roleKey: string
+  hasStore: boolean
+}
+
+export interface StoreInfo {
+  id: number
+  merchantId: number
+  storeName: string
+  logo?: string | null
+  description?: string | null
+  status: string
+  createTime: string
+  updateTime: string
+}
+
+export interface ApplyResult {
+  applyNo: string
+  status: string
+}
+
+export interface ApplyPayload {
+  merchantName: string
+  contactName: string
+  contactPhone: string
+  username: string
+  password: string
+  licenseNo?: string
+  licenseImage?: string
+}
