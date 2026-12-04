@@ -1,24 +1,33 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowRight, Goods, List, Setting } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import { listProducts } from '@/api/products'
+import { getTodoCounts } from '@/api/notifications'
 
 const auth = useAuthStore()
 const router = useRouter()
 
 const store = computed(() => auth.store)
 const ready = computed(() => !!auth.store)
+const productTotal = ref(0)
+const toShip = ref(0)
 
 onMounted(async () => {
   if (!auth.user) await auth.loadProfile()
   if (!auth.store) await auth.loadStore()
+  try {
+    const [products, todo] = await Promise.all([listProducts({ pageNum: 1, pageSize: 1 }), getTodoCounts()])
+    productTotal.value = products.total || 0
+    toShip.value = todo.toShipOrders
+  } catch { /* 忽略概览统计失败 */ }
 })
 
 const tasks = [
-  { title: '店铺设置', desc: '创建/编辑店铺资料', path: '/store', task: 'T-01', icon: Setting },
-  { title: '商品管理', desc: 'SPU/SKU、图片、审核与上下架', path: '/products', task: 'T-02', icon: Goods },
-  { title: '订单管理', desc: '待发货、物流、发货操作', path: '/orders', task: 'T-03', icon: List },
+  { title: '发布商品', desc: '维护 SPU/SKU、图片与上下架', path: '/products', icon: Goods },
+  { title: '处理订单', desc: '待发货订单与物流信息', path: '/orders', icon: List },
+  { title: '完善店铺', desc: '店铺名称、Logo 与简介', path: '/store', icon: Setting },
 ]
 </script>
 
@@ -26,7 +35,7 @@ const tasks = [
   <div class="page">
     <div class="page-head">
       <h1>你好，{{ auth.user?.merchantName || '商家' }}</h1>
-      <p>这里是商家中心概览。当前阶段先完成店铺与账号，商品和订单模块随后接入。</p>
+      <p>店铺、商品、订单与佣金，都在这一个后台里。</p>
     </div>
 
     <div class="stat-grid">
@@ -39,11 +48,11 @@ const tasks = [
       </div>
       <div class="stat-card">
         <div class="k">商品</div>
-        <div class="v">— <small>T-02 接入</small></div>
+        <div class="v">{{ productTotal }} <small>件</small></div>
       </div>
       <div class="stat-card">
         <div class="k">待发货订单</div>
-        <div class="v">— <small>T-03 接入</small></div>
+        <div class="v">{{ toShip }} <small>笔</small></div>
       </div>
     </div>
 
@@ -64,7 +73,6 @@ const tasks = [
             <b>{{ t.title }}</b>
             <small>{{ t.desc }}</small>
           </div>
-          <span class="task-tag">{{ t.task }}</span>
           <el-icon class="task-arrow"><ArrowRight /></el-icon>
         </div>
       </div>

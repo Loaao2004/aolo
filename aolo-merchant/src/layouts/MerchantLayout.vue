@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  Coin, Goods, HomeFilled, List, Setting, SwitchButton, User, UserFilled,
+  Bell, Coin, Goods, HomeFilled, List, Setting, SwitchButton, User, UserFilled,
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
+import { getTodoCounts } from '@/api/notifications'
 
 const route = useRoute()
 const router = useRouter()
@@ -17,19 +18,30 @@ const nav = [
   { name: 'orders', path: '/orders', label: '订单管理', icon: List },
   { name: 'commissions', path: '/commissions', label: '佣金记录', icon: Coin },
   { name: 'accounts', path: '/accounts', label: '子账号', icon: UserFilled },
+  { name: 'notifications', path: '/notifications', label: '通知', icon: Bell, badge: true },
 ]
 
 const isAdmin = computed(() => auth.user?.roleKey === 'MERCHANT_ADMIN')
 const visibleNav = computed(() => nav.filter(item => item.name !== 'accounts' || isAdmin.value))
 const current = computed(() => (route.meta.title as string) || '概览')
 const hasStore = computed(() => !!auth.store)
+const todoCount = ref(0)
+
+async function loadTodo() {
+  try {
+    todoCount.value = (await getTodoCounts()).total
+  } catch { /* 静默：角标不影响主流程 */ }
+}
 
 onMounted(async () => {
   try {
     if (!auth.user) await auth.loadProfile()
     if (!auth.store) await auth.loadStore()
   } catch { /* interceptor 已提示 */ }
+  loadTodo()
 })
+
+watch(() => route.fullPath, loadTodo)
 
 function go(path: string) {
   router.push(path)
@@ -48,7 +60,7 @@ async function onLogout() {
         <div class="mark">A</div>
         <div>
           <div class="brand-t">Aolo 商家</div>
-          <div class="brand-s">Merchant Center</div>
+          <div class="brand-s">MERCHANT_CENTER</div>
         </div>
       </div>
 
@@ -62,15 +74,16 @@ async function onLogout() {
         >
           <el-icon><component :is="item.icon" /></el-icon>
           <span>{{ item.label }}</span>
+          <span v-if="item.badge && todoCount > 0" class="m-badge">{{ todoCount }}</span>
         </div>
       </nav>
 
       <div class="m-side-foot">
         <div class="m-user">
-          <div class="avatar">{{ (auth.user?.merchantName || '商').slice(0, 1) }}</div>
+          <div class="avatar">{{ (auth.user?.username || '商').slice(0, 1).toUpperCase() }}</div>
           <div style="min-width: 0">
-            <div class="u-name">{{ auth.user?.merchantName || '商家' }}</div>
-            <div class="u-role">{{ auth.user?.username }} · {{ auth.user?.roleKey }}</div>
+            <div class="u-name">{{ auth.user?.username || '商家' }}</div>
+            <div class="u-role">{{ auth.user?.roleKey === 'MERCHANT_ADMIN' ? '商家管理员' : '商家成员' }}</div>
           </div>
           <el-icon class="m-logout" @click="onLogout"><SwitchButton /></el-icon>
         </div>

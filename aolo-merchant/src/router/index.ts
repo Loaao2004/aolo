@@ -18,6 +18,7 @@ const router = createRouter({
         { path: 'orders', name: 'orders', component: () => import('@/views/orders/OrderListView.vue'), meta: { title: '订单管理' } },
         { path: 'commissions', name: 'commissions', component: () => import('@/views/commissions/CommissionListView.vue'), meta: { title: '佣金记录' } },
         { path: 'accounts', name: 'accounts', component: () => import('@/views/accounts/SubAccountsView.vue'), meta: { title: '子账号', activeMenu: 'accounts' } },
+        { path: 'notifications', name: 'notifications', component: () => import('@/views/notifications/NotificationsView.vue'), meta: { title: '通知' } },
         { path: 'profile', name: 'profile', component: () => import('@/views/profile/ProfileView.vue'), meta: { title: '个人中心' } },
       ],
     },
