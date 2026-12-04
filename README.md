@@ -18,6 +18,7 @@ aolo/
 │   ├── aolo-product/    # 分类、商品 SPU/SKU、审核
 │   ├── aolo-trade/      # 购物车、订单、库存预占、支付、超时任务
 │   └── aolo-admin/      # 启动模块与全局配置
+├── aolo-web/            # 买家端前端（V1）
 ├── aolo-platform/       # 平台端前端（V1）
 ├── db/                  # 数据库 DDL
 └── docs/                # 接口文档、架构图、前端分析
@@ -96,8 +97,8 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 
 > 后端已具备以下页面能力，请按实际完成情况勾选。
 
-- [ ] 买家端 `aolo-web`：注册/登录、首页聚合、分类与店铺、商品列表/搜索、商品详情、购物车、收货地址、结算预览、下单、Mock 支付与支付信息、订单列表/详情/取消/确认收货。
-- [ ] 商家端 `aolo-merchant`：商家登录、入驻申请、店铺、商品管理（含图片上传、审核状态/上下架）、订单列表/详情/发货、佣金查看、子账号与角色管理。
+- [x] 买家端 `aolo-web`：注册/登录、首页聚合、分类与店铺、商品列表/搜索、商品详情（SKU 选择）、购物车、收货地址、结算预览、下单、Mock 支付与支付信息、订单列表/详情/取消；确认收货按钮已实现（需商家发货后出现）。明亮商城风，全部走真实接口。启动：`cd aolo-web && npm install && npm run dev`（http://localhost:5173）。详见 `docs/frontend-web-analysis.md`。
+- [ ] 商家端 `aolo-merchant`（下一步）：商家登录、入驻申请、店铺、商品管理（含图片上传、审核状态/上下架）、订单列表/详情/发货、佣金查看、子账号与角色管理。
 - [x] 平台端 `aolo-platform`：平台登录、商家入驻审核、商家账号启用/禁用、商品审核、分类管理、订单监管（含强制关闭未发货订单）、佣金规则与记录；Cisco 风格深色控制台（可切浅色），全部走真实接口。启动：`cd aolo-platform && npm install && npm run dev`（http://localhost:5175）。详见 `docs/frontend-platform-analysis.md`。
 
 ---

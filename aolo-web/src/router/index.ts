@@ -1,0 +1,76 @@
+import { createRouter, createWebHistory } from 'vue-router'
+import ShopLayout from '@/layouts/ShopLayout.vue'
+import { getToken } from '@/utils/token'
+
+const router = createRouter({
+  history: createWebHistory(),
+  routes: [
+    {
+      path: '/',
+      component: ShopLayout,
+      children: [
+        { path: '', name: 'home', component: () => import('@/views/home/HomeView.vue') },
+        { path: 'products', name: 'products', component: () => import('@/views/product/ProductListView.vue') },
+        { path: 'products/:id', name: 'product-detail', component: () => import('@/views/product/ProductDetailView.vue') },
+        { path: 'stores/:id', name: 'store', component: () => import('@/views/store/StoreView.vue') },
+        {
+          path: 'cart',
+          name: 'cart',
+          component: () => import('@/views/cart/CartView.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'checkout',
+          name: 'checkout',
+          component: () => import('@/views/checkout/CheckoutView.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'orders',
+          name: 'orders',
+          component: () => import('@/views/order/OrderListView.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'orders/:orderNo',
+          name: 'order-detail',
+          component: () => import('@/views/order/OrderDetailView.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'profile',
+          name: 'profile',
+          component: () => import('@/views/member/ProfileView.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'addresses',
+          name: 'addresses',
+          component: () => import('@/views/member/AddressView.vue'),
+          meta: { requiresAuth: true },
+        },
+      ],
+    },
+    {
+      path: '/login',
+      name: 'login',
+      component: () => import('@/views/auth/LoginView.vue'),
+    },
+    {
+      path: '/register',
+      name: 'register',
+      component: () => import('@/views/auth/RegisterView.vue'),
+    },
+    { path: '/:pathMatch(.*)*', redirect: '/' },
+  ],
+  scrollBehavior: () => ({ top: 0 }),
+})
+
+router.beforeEach((to) => {
+  if (to.meta.requiresAuth && !getToken()) {
+    return { name: 'login', query: { redirect: to.fullPath } }
+  }
+  return true
+})
+
+export default router
