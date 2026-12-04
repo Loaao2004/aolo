@@ -55,7 +55,7 @@ async function onLogout() {
           v-for="item in nav"
           :key="item.name"
           class="m-nav-item"
-          :class="{ active: route.name === item.name }"
+          :class="{ active: (route.meta.activeMenu || route.name) === item.name }"
           @click="go(item.path)"
         >
           <el-icon><component :is="item.icon" /></el-icon>
