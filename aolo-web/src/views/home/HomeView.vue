@@ -3,18 +3,13 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ProductCard from '@/components/ProductCard.vue'
 import { getHome } from '@/api/public'
-import type { Category, HomeData } from '@/api/types'
+import type { HomeData } from '@/api/types'
 
 const router = useRouter()
 const loading = ref(true)
 const home = ref<HomeData>({ banners: [], categoryTree: [], latestProducts: [] })
 
-const topCategories = computed<Category[]>(() => (home.value.categoryTree || []).slice(0, 12))
 const latest = computed(() => (home.value.latestProducts || []).slice(0, 8))
-
-function goCategory(item: Category) {
-  router.push({ path: '/products', query: { categoryId: String(item.id) } })
-}
 
 onMounted(async () => {
   try {
@@ -46,16 +41,6 @@ onMounted(async () => {
     </section>
 
     <section v-loading="loading">
-      <div class="section-head">
-        <h2 class="section-title">分类逛</h2>
-      </div>
-      <div class="cat-rail">
-        <button v-for="item in topCategories" :key="item.id" class="cat-chip" @click="goCategory(item)">
-          <span class="cat-icon">{{ item.name.slice(0, 1) }}</span>
-          <span class="cat-name">{{ item.name }}</span>
-        </button>
-      </div>
-
       <div class="section-head">
         <h2 class="section-title">最新上架</h2>
         <router-link to="/products" class="section-more">查看全部 →</router-link>
@@ -121,29 +106,7 @@ onMounted(async () => {
   color: var(--accent);
   box-shadow: var(--shadow-sm);
 }
-.cat-rail { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
-.cat-chip {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 6px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  cursor: pointer;
-  transition: border-color 0.15s ease, transform 0.15s ease;
-}
-.cat-chip:hover { border-color: var(--accent); transform: translateY(-2px); }
-.cat-icon {
-  width: 40px; height: 40px; border-radius: 12px;
-  display: grid; place-items: center;
-  background: var(--accent-soft); color: var(--accent-dark);
-  font-weight: 800; font-size: 16px;
-}
-.cat-name { font-size: 12px; color: var(--fg); white-space: nowrap; }
 @media (max-width: 1100px) {
-  .cat-rail { grid-template-columns: repeat(6, 1fr); }
   .hero { grid-template-columns: 1fr; padding: 36px; }
   .hero-art { display: none; }
 }

@@ -45,6 +45,7 @@ npm run dev
 | 商家端 | `aolo-merchant` | 5174 | 未开始 |
 
 买家端路由：`/`、`/products`、`/products/:id`、`/stores/:id`、`/cart`、`/checkout`、`/orders`、`/orders/:orderNo`、`/login`、`/register`、`/profile`、`/addresses`。
+布局：左侧固定侧栏（品牌、首页/全部商品/购物车/我的订单/收货地址/个人中心、12 个一级分类、底部用户），顶栏只留搜索和购物车角标；≤960px 收进抽屉。`vite.config.ts` 已加 `strictPort`，买家端固定 5173、平台端固定 5175。
 
 后端数据（2026-12-04 11:15）：4 个商家（2 待审核）、59 个在售商品、65 条商品审核（2 待审核）、buyer01 的测试订单 20 条。
 
@@ -95,6 +96,7 @@ npm run dev
 | --- | --- | --- |
 | CORS | 用 `127.0.0.1:5173` 登录报跨域 | 统一用 `localhost` |
 | Vite 绑定 | Node `fetch('http://127.0.0.1:5173')` 拒绝连接，`localhost` 正常 | Vite 只监听 `::1`；脚本里用 `localhost` |
+| 端口串台 | 5173/5175 被顶掉会自动加 1 | 两端都加 `strictPort: true`，占用时直接报错而不是换端口 |
 | esbuild Temp 权限 | `npm run build` 报 `Access is denied` | `TMP/TEMP=F:\Projects\aolo\.tmp\esbuild-web` |
 | tsconfig 引用 | `TS6310: Referenced project may not disable emit` | 删除 `tsconfig.json` 的 `references` |
 | vue-tsc 严格模式 | 未使用的 import、隐式 any 直接失败 | 删未用变量、事件参数写显式类型 |
@@ -121,7 +123,7 @@ npm run dev
 ## 八、变更记录
 
 - 2026-12-03：平台端 8 页完成并联调（`de382f7`）；佣金 chips 对齐 + 分类行内商品样例 + 画布补帧（`823eaaa`）。
-- 2026-12-04：买家端 11 页完成并联调，下单/支付端到端验证通过（本次提交）。
+- 2026-12-04：买家端 11 页完成并联调，下单/支付端到端验证通过（`94e7cc1`）；导航/分类收进左侧栏，顶部只留搜索+购物车，端口 strictPort（本次提交）。
 
 ## 九、和 Trae 的协作约定
 
