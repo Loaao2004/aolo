@@ -109,6 +109,16 @@ export interface Category {
   children: Category[]
 }
 
+export interface CategorySampleProduct {
+  productId: number
+  productName: string
+  mainImage?: string | null
+  storeId?: number | null
+  storeName?: string | null
+  merchantId?: number | null
+  merchantName?: string | null
+}
+
 /** 平台商家账号 */
 export interface MerchantAccount {
   id: number

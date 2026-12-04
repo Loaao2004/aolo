@@ -4,13 +4,12 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   createCategory,
   deleteCategory,
+  getCategorySampleProduct,
   getCategoryTree,
   updateCategory,
   updateCategoryStatus,
 } from '@/api/category'
-import type { Category, MerchantAccount, ProductMerchant } from '@/api/types'
-import { listProductAudits } from '@/api/product'
-import { listMerchantAccounts } from '@/api/accounts'
+import type { Category, CategorySampleProduct } from '@/api/types'
 import { CATEGORY_STATUS, statusTone } from '@/utils/format'
 
 type StatusFilter = 'ALL' | 'NORMAL' | 'DISABLED'
@@ -20,8 +19,7 @@ const tree = ref<Category[]>([])
 const keyword = ref('')
 const statusFilter = ref<StatusFilter>('ALL')
 const expanded = ref<Set<number>>(new Set())
-const samples = ref<Map<number, ProductMerchant>>(new Map())
-const merchantByStore = ref<Map<number, string>>(new Map())
+const samples = ref<Map<number, CategorySampleProduct>>(new Map())
 
 const modal = reactive({
   open: false,
@@ -105,25 +103,20 @@ function sampleOf(id: number) {
   return samples.value.get(id)
 }
 
-function merchantOf(storeId: number) {
-  return merchantByStore.value.get(storeId) ?? ''
-}
-
-/** 每个末级分类取一件商品做样例；商家名用 storeId 从商家账号列表映射 */
+/** 末级分类各取一件样例商品（后端按子树返回，含店铺/商家名） */
 async function loadSamples() {
+  const leaves = flattenAll(tree.value)
+    .filter(({ node }) => !node.children?.length)
+    .map(({ node }) => node.id)
+  if (!leaves.length) {
+    samples.value = new Map()
+    return
+  }
   try {
-    const [products, accounts] = await Promise.all([
-      listProductAudits({ pageNum: 1, pageSize: 100 }),
-      listMerchantAccounts({ pageNum: 1, pageSize: 100 }),
-    ])
-    const byStore = new Map<number, string>()
-    accounts.list.forEach((a: MerchantAccount) => {
-      if (a.storeId) byStore.set(a.storeId, a.merchantName)
-    })
-    merchantByStore.value = byStore
-    const map = new Map<number, ProductMerchant>()
-    products.list.forEach((p) => {
-      if (p.categoryId && !map.has(p.categoryId)) map.set(p.categoryId, p)
+    const results = await Promise.all(leaves.map((id) => getCategorySampleProduct(id)))
+    const map = new Map<number, CategorySampleProduct>()
+    results.forEach((item, index) => {
+      if (item) map.set(leaves[index], item)
     })
     samples.value = map
   } catch {
@@ -290,19 +283,19 @@ onMounted(load)
               <el-image
                 v-if="sampleOf(row.node.id)"
                 class="cat-thumb"
-                :src="sampleOf(row.node.id)?.mainImage"
+                :src="sampleOf(row.node.id)?.mainImage || undefined"
                 fit="cover"
               >
                 <template #error><div class="thumb-none">无图</div></template>
               </el-image>
               <div class="name-stack">
                 <span class="cat-name">{{ row.node.name }}</span>
-                <span v-if="sampleOf(row.node.id)" class="cat-sub">{{ sampleOf(row.node.id)?.name }}</span>
+                <span v-if="sampleOf(row.node.id)" class="cat-sub">{{ sampleOf(row.node.id)?.productName }}</span>
               </div>
               <div v-if="sampleOf(row.node.id)" class="cat-meta">
                 <span>{{ sampleOf(row.node.id)?.storeName }}</span>
                 <span class="cat-dot">·</span>
-                <span>{{ merchantOf(sampleOf(row.node.id)?.storeId ?? 0) || '商家未知' }}</span>
+                <span>{{ sampleOf(row.node.id)?.merchantName || '商家未知' }}</span>
               </div>
             </div>
           </template>

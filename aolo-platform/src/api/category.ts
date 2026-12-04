@@ -1,8 +1,12 @@
 import { request } from './request'
-import type { Category } from './types'
+import type { Category, CategorySampleProduct } from './types'
 
 export function getCategoryTree() {
   return request<Category[]>({ url: '/platform/categories/tree' })
+}
+
+export function getCategorySampleProduct(id: number) {
+  return request<CategorySampleProduct | null>({ url: `/platform/categories/${id}/sample-product` })
 }
 
 export interface CategoryCreatePayload {
