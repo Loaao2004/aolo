@@ -6,8 +6,8 @@
 
 - 最后更新：2026-12-04 11:20
 - 当前分支：`main`
-- 仓库最新提交：`12ac709 feat: 新增分类商品样例接口并同步交接文档`
-- 推送状态：`origin/main` 已同步到 `12ac709`
+- 本轮功能提交：`12ac709 feat: 新增分类商品样例接口并同步交接文档`
+- 推送状态：已推送到 `origin/main`（随后有交接记录更新提交）
 - 后端状态：正在 `8082` 运行，第一版后端功能已完成
 - 当前未提交：无；DSH 的 `aolo-web/`、`docs/frontend-web-analysis.md`、`.dsh-ui-layout/` 未跟踪，不属于 Trae 的提交范围
 
@@ -225,4 +225,5 @@ GET /api/platform/categories/{id}/sample-product
 - OpenAPI 更新到 75 个路径，Apifox 同步成功。
 - 本文件更新，供 DSH 继续联调。
 - 提交 `12ac709 feat: 新增分类商品样例接口并同步交接文档` 并推送；同时把本地已有的两个 DSH 提交（`823eaaa`、`e2babd4`）一起推到远程。
+- 提交 `ceff23f docs: 更新 Trae 交接记录` 并推送。
 - `.gitignore` 中没有针对 readme 的忽略规则，`Trae_readme.md` 和 `deepseek-harness_readme.md` 均正常纳入版本管理。
