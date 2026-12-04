@@ -103,7 +103,7 @@ function closeDrawer() {
 async function approve() {
   if (!drawer.data) return
   try {
-    await ElMessageBox.confirm(`确认通过「${drawer.data.name}」的审核？通过后商品进入在售状态。`, '通过商品审核', {
+    await ElMessageBox.confirm(`确认通过「${drawer.data.name}」的审核？通过后商品审核状态变为已通过，需商家手动上架。`, '通过商品审核', {
       confirmButtonText: '通过',
       cancelButtonText: '取消',
       type: 'success',
