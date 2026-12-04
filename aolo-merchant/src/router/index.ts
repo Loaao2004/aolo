@@ -17,7 +17,7 @@ const router = createRouter({
         { path: 'products/:id/edit', name: 'product-edit', component: () => import('@/views/products/ProductEditView.vue'), meta: { title: '编辑商品', activeMenu: 'products' } },
         { path: 'orders', name: 'orders', component: () => import('@/views/orders/OrderListView.vue'), meta: { title: '订单管理' } },
         { path: 'commissions', name: 'commissions', component: () => import('@/views/commissions/CommissionListView.vue'), meta: { title: '佣金记录' } },
-        { path: 'accounts', name: 'accounts', component: () => import('@/views/common/PlaceholderView.vue'), meta: { title: '子账号', task: 'P2' } },
+        { path: 'accounts', name: 'accounts', component: () => import('@/views/accounts/SubAccountsView.vue'), meta: { title: '子账号', activeMenu: 'accounts' } },
         { path: 'profile', name: 'profile', component: () => import('@/views/profile/ProfileView.vue'), meta: { title: '个人中心' } },
       ],
     },

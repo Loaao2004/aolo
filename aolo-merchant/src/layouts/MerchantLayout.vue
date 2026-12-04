@@ -16,9 +16,11 @@ const nav = [
   { name: 'products', path: '/products', label: '商品管理', icon: Goods },
   { name: 'orders', path: '/orders', label: '订单管理', icon: List },
   { name: 'commissions', path: '/commissions', label: '佣金记录', icon: Coin },
-  { name: 'accounts', path: '/accounts', label: '子账号', icon: UserFilled, tag: 'P2' },
+  { name: 'accounts', path: '/accounts', label: '子账号', icon: UserFilled },
 ]
 
+const isAdmin = computed(() => auth.user?.roleKey === 'MERCHANT_ADMIN')
+const visibleNav = computed(() => nav.filter(item => item.name !== 'accounts' || isAdmin.value))
 const current = computed(() => (route.meta.title as string) || '概览')
 const hasStore = computed(() => !!auth.store)
 
@@ -52,7 +54,7 @@ async function onLogout() {
 
       <nav class="m-nav">
         <div
-          v-for="item in nav"
+          v-for="item in visibleNav"
           :key="item.name"
           class="m-nav-item"
           :class="{ active: (route.meta.activeMenu || route.name) === item.name }"
@@ -60,7 +62,6 @@ async function onLogout() {
         >
           <el-icon><component :is="item.icon" /></el-icon>
           <span>{{ item.label }}</span>
-          <span v-if="item.tag" class="tag">{{ item.tag }}</span>
         </div>
       </nav>
 
