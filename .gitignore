@@ -23,6 +23,12 @@ Thumbs.db
 
 # Local tooling
 .dsh-ui-layout/
+.workbuddy/
+
+# Agent working notes (local only, never push)
+Trae_readme.md
+deepseek-harness_readme.md
+WorkBuddy_readme.md
 
 # Temporary files
 .tmp/
