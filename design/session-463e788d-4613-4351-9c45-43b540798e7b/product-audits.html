@@ -94,7 +94,12 @@ thead th{position:sticky;top:0;z-index:1;padding:12px var(--space-4);text-align:
 tbody td{padding:12px var(--space-4);border-top:1px solid var(--border);background:var(--row);font-size:var(--text-sm);vertical-align:middle;text-align:center;color:var(--fg)}
 tbody td:first-child{text-align:left}
 tbody tr:hover td{background:var(--accent-soft)}
-.name-cell{display:flex;align-items:center;gap:6px}
+.name-cell{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding-right:8px}
+.cat-thumb{width:44px;height:44px;flex:0 0 44px;border-radius:8px;border:1px solid var(--border);object-fit:cover;background:var(--bg)}
+.name-stack{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cat-sub{max-width:280px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;color:var(--meta)}
+.cat-meta{margin-left:auto;display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:11px;color:var(--muted)}
+.cat-meta i{color:var(--meta);font-style:normal}
 .chev{width:24px;height:24px;flex:0 0 24px;border:none;background:none;border-radius:6px;display:grid;place-items:center;cursor:pointer;color:var(--meta)}
 .chev:hover{background:rgba(255,255,255,.06);color:var(--fg)}
 .chev svg{width:13px;height:13px;transition:transform .18s ease}
@@ -211,16 +216,16 @@ tbody tr:hover td{background:var(--accent-soft)}
     </header>
     
     <div class="stats">
-      <div class="stat pending"><div class="stat-label">待审核</div><div class="stat-value">0</div><div class="stat-foot">商家提交或修改后进入队列</div></div>
-      <div class="stat approved"><div class="stat-label">已通过</div><div class="stat-value">1</div><div class="stat-foot">审核通过后可上架销售</div></div>
-      <div class="stat rejected"><div class="stat-label">已驳回</div><div class="stat-value">0</div><div class="stat-foot">驳回后商家需修改再提交</div></div>
+      <div class="stat pending"><div class="stat-label">待审核</div><div class="stat-value">2</div><div class="stat-foot">商家提交或修改后进入队列</div></div>
+      <div class="stat approved"><div class="stat-label">已通过</div><div class="stat-value">62</div><div class="stat-foot">审核通过后可上架销售</div></div>
+      <div class="stat rejected"><div class="stat-label">已驳回</div><div class="stat-value">1</div><div class="stat-foot">驳回后商家需修改再提交</div></div>
     </div>
     <div class="bar">
       <div class="chips" role="tablist" aria-label="按审核状态筛选">
-        <button class="chip" data-filter="all" aria-selected="true">全部 <span class="n">1</span></button>
-        <button class="chip" data-filter="pending" aria-selected="false">待审核 <span class="n">0</span></button>
-        <button class="chip" data-filter="approved" aria-selected="false">已通过 <span class="n">1</span></button>
-        <button class="chip" data-filter="rejected" aria-selected="false">已驳回 <span class="n">0</span></button>
+        <button class="chip" data-filter="all" aria-selected="true">全部 <span class="n">65</span></button>
+        <button class="chip" data-filter="pending" aria-selected="false">待审核 <span class="n">2</span></button>
+        <button class="chip" data-filter="approved" aria-selected="false">已通过 <span class="n">62</span></button>
+        <button class="chip" data-filter="rejected" aria-selected="false">已驳回 <span class="n">1</span></button>
       </div>
       <span class="hint">价格与库存免审，标题、分类、主图、详情变更会重新审核</span>
     </div>
@@ -229,6 +234,16 @@ tbody tr:hover td{background:var(--accent-soft)}
         <table>
           <thead><tr><th style="width:26%">商品</th><th style="width:16%">店铺</th><th style="width:14%">价格</th><th style="width:12%">类目</th><th style="width:10%">审核</th><th style="width:10%">销售</th><th style="width:13%">更新</th><th style="width:9%">操作</th></tr></thead>
           <tbody id="tbody">
+            <tr data-status="pending">
+              <td><div style="display:flex;align-items:center;gap:10px"><span class="thumb">无图</span><div><div class="cat-name">星耀 Book Air 13</div><div class="hint">轻薄办公本</div></div></div></td>
+              <td>星辰数码专营店</td>
+              <td class="mono">¥4999.00</td>
+              <td>笔记本电脑</td>
+              <td><span class="pill warn"><span class="dot"></span>待审核</span></td>
+              <td><span class="pill muted"><span class="dot"></span>下架</span></td>
+              <td class="mono">2026-12-04 11:49</td>
+              <td><div class="ops"><button class="op" onclick="toast('打开商品审核详情')">查看</button></div></td>
+            </tr>
             <tr data-status="approved">
               <td><div style="display:flex;align-items:center;gap:10px"><span class="thumb">无图</span><div><div class="cat-name">Aolo Phone X Pro Max</div><div class="hint">Flagship phone</div></div></div></td>
               <td>Aolo Digital Store</td>
@@ -243,7 +258,7 @@ tbody tr:hover td{background:var(--accent-soft)}
         </table>
         <div class="empty" id="empty" hidden>没有匹配的商品</div>
       </div>
-      <div class="pager"><b>共 1 条</b><select class="pg" style="width:88px"><option>10 条/页</option></select><button class="pg" aria-current="page">1</button></div>
+      <div class="pager"><b>共 65 条</b><select class="pg" style="width:88px"><option>10 条/页</option></select><button class="pg" aria-current="page">1</button></div>
     </div>
   </main>
 </div>

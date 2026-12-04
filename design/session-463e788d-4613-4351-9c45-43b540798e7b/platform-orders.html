@@ -94,7 +94,12 @@ thead th{position:sticky;top:0;z-index:1;padding:12px var(--space-4);text-align:
 tbody td{padding:12px var(--space-4);border-top:1px solid var(--border);background:var(--row);font-size:var(--text-sm);vertical-align:middle;text-align:center;color:var(--fg)}
 tbody td:first-child{text-align:left}
 tbody tr:hover td{background:var(--accent-soft)}
-.name-cell{display:flex;align-items:center;gap:6px}
+.name-cell{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding-right:8px}
+.cat-thumb{width:44px;height:44px;flex:0 0 44px;border-radius:8px;border:1px solid var(--border);object-fit:cover;background:var(--bg)}
+.name-stack{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cat-sub{max-width:280px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;color:var(--meta)}
+.cat-meta{margin-left:auto;display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:11px;color:var(--muted)}
+.cat-meta i{color:var(--meta);font-style:normal}
 .chev{width:24px;height:24px;flex:0 0 24px;border:none;background:none;border-radius:6px;display:grid;place-items:center;cursor:pointer;color:var(--meta)}
 .chev:hover{background:rgba(255,255,255,.06);color:var(--fg)}
 .chev svg{width:13px;height:13px;transition:transform .18s ease}
@@ -212,10 +217,11 @@ tbody tr:hover td{background:var(--accent-soft)}
     
     <div class="bar">
       <div class="chips" role="tablist" aria-label="按订单状态筛选">
-        <button class="chip" data-filter="all" aria-selected="true">全部 <span class="n">7</span></button>
-        <button class="chip" data-filter="paid" aria-selected="false">已支付 <span class="n">3</span></button>
-        <button class="chip" data-filter="completed" aria-selected="false">已完成 <span class="n">1</span></button>
-        <button class="chip" data-filter="closed" aria-selected="false">已关闭 <span class="n">3</span></button>
+        <button class="chip" data-filter="all" aria-selected="true">全部 <span class="n">24</span></button>
+        <button class="chip" data-filter="unpaid" aria-selected="false">待支付 <span class="n">0</span></button>
+        <button class="chip" data-filter="paid" aria-selected="false">已支付 <span class="n">8</span></button>
+        <button class="chip" data-filter="completed" aria-selected="false">已完成 <span class="n">5</span></button>
+        <button class="chip" data-filter="closed" aria-selected="false">已关闭 <span class="n">11</span></button>
       </div>
       <span class="hint">只读视图，平台不参与发货与状态变更</span>
     </div>
@@ -224,18 +230,17 @@ tbody tr:hover td{background:var(--accent-soft)}
         <table>
           <thead><tr><th style="width:26%">订单号</th><th style="width:8%">买家 ID</th><th style="width:16%">收货人</th><th style="width:12%">实付金额</th><th style="width:11%">状态</th><th style="width:15%">下单时间</th><th style="width:8%">操作</th></tr></thead>
           <tbody id="tbody">
-            <tr data-status="completed" data-no="O202612031632175649394"><td class="mono">O202612031632175649394</td><td>1</td><td>Buyer One<div class="hint">13800000001</div></td><td class="mono">¥2799.00</td><td><span class="pill ok"><span class="dot"></span>已完成</span></td><td class="mono">2026-12-03 16:32</td><td><div class="ops"><button class="op" onclick="openOrder()">查看</button></div></td></tr>
+            <tr data-status="completed" data-no="O202612041149124662770"><td class="mono">O202612041149124662770</td><td>1</td><td>Buyer One<div class="hint">13800000001</div></td><td class="mono">¥6198.00</td><td><span class="pill ok"><span class="dot"></span>已完成</span></td><td class="mono">2026-12-04 11:49</td><td><div class="ops"><button class="op" onclick="openOrder()">查看</button></div></td></tr>
+<tr data-status="paid" data-no="O202612041108350839081"><td class="mono">O202612041108350839081</td><td>1</td><td>Buyer One<div class="hint">13800000001</div></td><td class="mono">¥6098.00</td><td><span class="pill info"><span class="dot"></span>已支付</span></td><td class="mono">2026-12-04 11:08</td><td><div class="ops"><button class="op" onclick="openOrder()">查看</button></div></td></tr>
+<tr data-status="completed" data-no="O202612041100310413066"><td class="mono">O202612041100310413066</td><td>1</td><td>Buyer One<div class="hint">13800000001</div></td><td class="mono">¥99.00</td><td><span class="pill ok"><span class="dot"></span>已完成</span></td><td class="mono">2026-12-04 11:00</td><td><div class="ops"><button class="op" onclick="openOrder()">查看</button></div></td></tr>
+<tr data-status="closed" data-no="O202612041100339365680"><td class="mono">O202612041100339365680</td><td>1</td><td>Buyer One<div class="hint">13800000001</div></td><td class="mono">¥299.00</td><td><span class="pill muted"><span class="dot"></span>已关闭</span></td><td class="mono">2026-12-04 11:00</td><td><div class="ops"><button class="op" onclick="openOrder()">查看</button></div></td></tr>
+<tr data-status="completed" data-no="O202612031632175649394"><td class="mono">O202612031632175649394</td><td>1</td><td>Buyer One<div class="hint">13800000001</div></td><td class="mono">¥2799.00</td><td><span class="pill ok"><span class="dot"></span>已完成</span></td><td class="mono">2026-12-03 16:32</td><td><div class="ops"><button class="op" onclick="openOrder()">查看</button></div></td></tr>
 <tr data-status="paid" data-no="O202612031556438517250"><td class="mono">O202612031556438517250</td><td>1</td><td>Buyer One<div class="hint">13800000001</div></td><td class="mono">¥2799.00</td><td><span class="pill info"><span class="dot"></span>已支付</span></td><td class="mono">2026-12-03 15:56</td><td><div class="ops"><button class="op" onclick="openOrder()">查看</button></div></td></tr>
-<tr data-status="closed" data-no="O202612031556304969505"><td class="mono">O202612031556304969505</td><td>1</td><td>Buyer One<div class="hint">13800000001</div></td><td class="mono">¥3299.00</td><td><span class="pill muted"><span class="dot"></span>已关闭</span></td><td class="mono">2026-12-03 15:16</td><td><div class="ops"><button class="op" onclick="openOrder()">查看</button></div></td></tr>
-<tr data-status="closed" data-no="O202612031515364847551"><td class="mono">O202612031515364847551</td><td>1</td><td>Buyer One<div class="hint">13800000001</div></td><td class="mono">¥6098.00</td><td><span class="pill muted"><span class="dot"></span>已关闭</span></td><td class="mono">2026-12-03 15:15</td><td><div class="ops"><button class="op" onclick="openOrder()">查看</button></div></td></tr>
-<tr data-status="paid" data-no="O202612031515047537963"><td class="mono">O202612031515047537963</td><td>1</td><td>Buyer One<div class="hint">13800000001</div></td><td class="mono">¥8897.00</td><td><span class="pill info"><span class="dot"></span>已支付</span></td><td class="mono">2026-12-03 15:15</td><td><div class="ops"><button class="op" onclick="openOrder()">查看</button></div></td></tr>
-<tr data-status="paid" data-no="O202612031552048464768"><td class="mono">O202612031552048464768</td><td>1</td><td>Buyer One<div class="hint">13800000001</div></td><td class="mono">¥2799.00</td><td><span class="pill info"><span class="dot"></span>已支付</span></td><td class="mono">2026-12-03 15:12</td><td><div class="ops"><button class="op" onclick="openOrder()">查看</button></div></td></tr>
-<tr data-status="closed" data-no="O202612031515369044907"><td class="mono">O202612031515369044907</td><td>1</td><td>Buyer One<div class="hint">13800000001</div></td><td class="mono">¥2799.00</td><td><span class="pill muted"><span class="dot"></span>已关闭</span></td><td class="mono">2026-12-03 14:44</td><td><div class="ops"><button class="op" onclick="openOrder()">查看</button></div></td></tr>
           </tbody>
         </table>
         <div class="empty" id="empty" hidden>没有匹配的订单</div>
       </div>
-      <div class="pager"><b>共 7 条</b><select class="pg" style="width:88px"><option>10 条/页</option></select><button class="pg" aria-current="page">1</button></div>
+      <div class="pager"><b>共 24 条</b><select class="pg" style="width:88px"><option>10 条/页</option></select><button class="pg" aria-current="page">1</button></div>
     </div>
   </main>
 </div>

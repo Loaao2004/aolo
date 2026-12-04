@@ -229,15 +229,119 @@ tbody tr:hover td{background:var(--accent-soft)}
 <script>
 let uid = 100;
 const cats = [
-  { id: 1, name: '数码', sort: 10, status: 'on', children: [
-    { id: 2, name: '手机', sort: 10, status: 'on', children: [
-      { id: 3, name: '智能手机', sort: 10, status: 'on', children: [],
-        sample: { name: '奥洛 X Pro Max 智能手机', store: '奥洛数码旗舰店', merchant: '奥洛数码', img: 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2MDAiIGhlaWdodD0iNjAwIiB2aWV3Qm94PSIwIDAgNjAwIDYwMCI+CiAgPGRlZnM+CiAgICA8bGluZWFyR3JhZGllbnQgaWQ9ImJnIiB4MT0iMCIgeTE9IjAiIHgyPSIxIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiNlZWYyZjgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjY2ZkOGU2Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJib2R5IiB4MT0iMCIgeTE9IjAiIHgyPSIwIiB5Mj0iMSI+CiAgICAgIDxzdG9wIG9mZnNldD0iMCUiIHN0b3AtY29sb3I9IiMyYjMwMzgiLz4KICAgICAgPHN0b3Agb2Zmc2V0PSIxMDAlIiBzdG9wLWNvbG9yPSIjMTExMzE4Ii8+CiAgICA8L2xpbmVhckdyYWRpZW50PgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJzY3JlZW4iIHgxPSIwIiB5MT0iMCIgeDI9IjEiIHkyPSIxIj4KICAgICAgPHN0b3Agb2Zmc2V0PSIwJSIgc3RvcC1jb2xvcj0iIzFmNGI3YSIvPgogICAgICA8c3RvcCBvZmZzZXQ9IjEwMCUiIHN0b3AtY29sb3I9IiMwYzFjMzMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxyZWN0IHdpZHRoPSI2MDAiIGhlaWdodD0iNjAwIiBmaWxsPSJ1cmwoI2JnKSIvPgogIDxlbGxpcHNlIGN4PSIzMDAiIGN5PSI1MjUiIHJ4PSIxNzAiIHJ5PSIxOCIgZmlsbD0iIzlhYTdiOCIgb3BhY2l0eT0iMC4zNSIvPgogIDxyZWN0IHg9IjE4NSIgeT0iNzAiIHdpZHRoPSIyMzAiIGhlaWdodD0iNDUwIiByeD0iNDIiIGZpbGw9InVybCgjYm9keSkiLz4KICA8cmVjdCB4PSIxOTciIHk9Ijg0IiB3aWR0aD0iMjA2IiBoZWlnaHQ9IjQyMiIgcng9IjM0IiBmaWxsPSJ1cmwoI3NjcmVlbikiLz4KICA8cmVjdCB4PSIyNDUiIHk9Ijk2IiB3aWR0aD0iMTEwIiBoZWlnaHQ9IjE2IiByeD0iOCIgZmlsbD0iIzBhMGQxMiIvPgogIDxyZWN0IHg9IjIyMiIgeT0iMTUwIiB3aWR0aD0iOTAiIGhlaWdodD0iOTAiIHJ4PSIyMCIgZmlsbD0iIzE2MWEyMCIgc3Ryb2tlPSIjM2E0MzUwIi8+CiAgPGNpcmNsZSBjeD0iMjQ3IiBjeT0iMTc1IiByPSIxMyIgZmlsbD0iIzBhMGQxMiIgc3Ryb2tlPSIjNGE1ODZiIi8+CiAgPGNpcmNsZSBjeD0iMjg3IiBjeT0iMTc1IiByPSIxMyIgZmlsbD0iIzBhMGQxMiIgc3Ryb2tlPSIjNGE1ODZiIi8+CiAgPGNpcmNsZSBjeD0iMjQ3IiBjeT0iMjE1IiByPSIxMyIgZmlsbD0iIzBhMGQxMiIgc3Ryb2tlPSIjNGE1ODZiIi8+CiAgPHJlY3QgeD0iMjIyIiB5PSIyNzAiIHdpZHRoPSIxNTYiIGhlaWdodD0iOCIgcng9IjQiIGZpbGw9IiM1Zjc4OTYiIG9wYWNpdHk9IjAuNiIvPgogIDxyZWN0IHg9IjIyMiIgeT0iMjkyIiB3aWR0aD0iMTEwIiBoZWlnaHQ9IjgiIHJ4PSI0IiBmaWxsPSIjNWY3ODk2IiBvcGFjaXR5PSIwLjQiLz4KICA8dGV4dCB4PSIzMDAiIHk9IjQ3MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjYiIGZpbGw9IiNkYmU3ZjciIGxldHRlci1zcGFjaW5nPSIyIj5Bb2xvIFggUHJvIE1heDwvdGV4dD4KICA8dGV4dCB4PSIzMDAiIHk9IjU2MCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZm9udC1mYW1pbHk9IkFyaWFsLCBIZWx2ZXRpY2EsIHNhbnMtc2VyaWYiIGZvbnQtc2l6ZT0iMjAiIGZpbGw9IiM2YjdhOGYiPuaXl+iIsOW9seWDj+aJi+acujwvdGV4dD4KPC9zdmc+Cg==' } }
-    ]}
-  ]}
+  {
+    "id": 1,
+    "name": "数码",
+    "sort": 10,
+    "status": "on",
+    "children": [
+      {
+        "id": 2,
+        "name": "手机",
+        "sort": 10,
+        "status": "on",
+        "children": [
+          {
+            "id": 3,
+            "name": "智能手机",
+            "sort": 10,
+            "status": "on",
+            "children": [],
+            "sample": {
+              "name": "奥洛 X Pro Max 智能手机",
+              "store": "奥洛数码旗舰店",
+              "merchant": "奥洛数码",
+              "img": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIHJ4PSIxMCIgZmlsbD0iI2U5ZWVmNiIvPjxyZWN0IHg9IjM4IiB5PSIxNCIgd2lkdGg9IjQ0IiBoZWlnaHQ9IjkyIiByeD0iMTAiIGZpbGw9IiMxYjI0MzAiLz48cmVjdCB4PSI0MyIgeT0iMjAiIHdpZHRoPSIzNCIgaGVpZ2h0PSI3NCIgcng9IjUiIGZpbGw9IiMyZTVmOGEiLz48L3N2Zz4="
+            }
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "name": "电脑",
+        "sort": 20,
+        "status": "on",
+        "children": [
+          {
+            "id": 8,
+            "name": "笔记本电脑",
+            "sort": 10,
+            "status": "on",
+            "children": [],
+            "sample": {
+              "name": "星耀 Book Pro 14",
+              "store": "星辰数码专营店",
+              "merchant": "星辰数码",
+              "img": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIHJ4PSIxMCIgZmlsbD0iI2U5ZWVmNiIvPjxyZWN0IHg9IjI0IiB5PSIyOCIgd2lkdGg9IjcyIiBoZWlnaHQ9IjQ2IiByeD0iNiIgZmlsbD0iIzFiMjQzMCIvPjxyZWN0IHg9IjMwIiB5PSIzNCIgd2lkdGg9IjYwIiBoZWlnaHQ9IjM0IiByeD0iMyIgZmlsbD0iIzJlNWY4YSIvPjxyZWN0IHg9IjE2IiB5PSI3OCIgd2lkdGg9Ijg4IiBoZWlnaHQ9IjgiIHJ4PSI0IiBmaWxsPSIjM2E0YTVjIi8+PC9zdmc+"
+            }
+          },
+          {
+            "id": 9,
+            "name": "平板电脑",
+            "sort": 20,
+            "status": "on",
+            "children": [],
+            "sample": {
+              "name": "星耀 Pad Air 11",
+              "store": "星辰数码专营店",
+              "merchant": "星辰数码",
+              "img": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIHJ4PSIxMCIgZmlsbD0iI2U5ZWVmNiIvPjxyZWN0IHg9IjM0IiB5PSIyMCIgd2lkdGg9IjUyIiBoZWlnaHQ9IjgwIiByeD0iOSIgZmlsbD0iIzFiMjQzMCIvPjxyZWN0IHg9IjM5IiB5PSIyNiIgd2lkdGg9IjQyIiBoZWlnaHQ9IjY0IiByeD0iNCIgZmlsbD0iIzJlNWY4YSIvPjxjaXJjbGUgY3g9IjYwIiBjeT0iOTQiIHI9IjIuNCIgZmlsbD0iIzdmOGZhMyIvPjwvc3ZnPg=="
+            }
+          },
+          {
+            "id": 21,
+            "name": "显示器",
+            "sort": 30,
+            "status": "on",
+            "children": [],
+            "sample": {
+              "name": "星耀 27 英寸 2K 显示器",
+              "store": "星辰数码专营店",
+              "merchant": "星辰数码",
+              "img": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIHJ4PSIxMCIgZmlsbD0iI2U5ZWVmNiIvPjxyZWN0IHg9IjIyIiB5PSIyNiIgd2lkdGg9Ijc2IiBoZWlnaHQ9IjQ4IiByeD0iNiIgZmlsbD0iIzFiMjQzMCIvPjxyZWN0IHg9IjI4IiB5PSIzMiIgd2lkdGg9IjY0IiBoZWlnaHQ9IjM2IiByeD0iMyIgZmlsbD0iIzJlNWY4YSIvPjxyZWN0IHg9IjUzIiB5PSI3NCIgd2lkdGg9IjE0IiBoZWlnaHQ9IjE2IiBmaWxsPSIjM2E0YTVjIi8+PHJlY3QgeD0iNDAiIHk9IjkwIiB3aWR0aD0iNDAiIGhlaWdodD0iNiIgcng9IjMiIGZpbGw9IiMzYTRhNWMiLz48L3N2Zz4="
+            }
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "name": "音频",
+        "sort": 30,
+        "status": "on",
+        "children": [
+          {
+            "id": 11,
+            "name": "耳机",
+            "sort": 10,
+            "status": "on",
+            "children": [],
+            "sample": {
+              "name": "极客声学 A1 真无线降噪耳机",
+              "store": "极客音频旗舰店",
+              "merchant": "极客音频",
+              "img": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIHJ4PSIxMCIgZmlsbD0iI2U5ZWVmNiIvPjxwYXRoIGQ9Ik0zMCA2OFY1NGEzMCAzMCAwIDAgMSA2MCAwdjE0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxYjI0MzAiIHN0cm9rZS13aWR0aD0iOSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHJlY3QgeD0iMjIiIHk9IjYyIiB3aWR0aD0iMTYiIGhlaWdodD0iMjgiIHJ4PSI3IiBmaWxsPSIjMWIyNDMwIi8+PHJlY3QgeD0iODIiIHk9IjYyIiB3aWR0aD0iMTYiIGhlaWdodD0iMjgiIHJ4PSI3IiBmaWxsPSIjMWIyNDMwIi8+PHJlY3QgeD0iMjYiIHk9IjY3IiB3aWR0aD0iOCIgaGVpZ2h0PSIxOCIgcng9IjQiIGZpbGw9IiMyZTVmOGEiLz48cmVjdCB4PSI4NiIgeT0iNjciIHdpZHRoPSI4IiBoZWlnaHQ9IjE4IiByeD0iNCIgZmlsbD0iIzJlNWY4YSIvPjwvc3ZnPg=="
+            }
+          },
+          {
+            "id": 12,
+            "name": "音箱",
+            "sort": 20,
+            "status": "on",
+            "children": [],
+            "sample": {
+              "name": "极客声学 Mini 蓝牙音箱",
+              "store": "极客音频旗舰店",
+              "merchant": "极客音频",
+              "img": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIHJ4PSIxMCIgZmlsbD0iI2U5ZWVmNiIvPjxyZWN0IHg9IjM2IiB5PSIxOCIgd2lkdGg9IjQ4IiBoZWlnaHQ9Ijg0IiByeD0iMTAiIGZpbGw9IiMxYjI0MzAiLz48Y2lyY2xlIGN4PSI2MCIgY3k9IjQwIiByPSIxMiIgZmlsbD0iIzNhNGE1YyIvPjxjaXJjbGUgY3g9IjYwIiBjeT0iNDAiIHI9IjYiIGZpbGw9IiMyZTVmOGEiLz48Y2lyY2xlIGN4PSI2MCIgY3k9IjcyIiByPSIxMyIgZmlsbD0iIzNhNGE1YyIvPjxjaXJjbGUgY3g9IjYwIiBjeT0iNzIiIHI9IjYiIGZpbGw9IiMyZTVmOGEiLz48L3N2Zz4="
+            }
+          }
+        ]
+      }
+    ]
+  }
 ];
 
-const state = { filter: 'all', q: '', open: new Set(['1', '2']), editing: null, parentId: null };
+const state = { filter: 'all', q: '', open: new Set(['1', '2', '7', '10']), editing: null, parentId: null };
 const $ = id => document.getElementById(id);
 const tbody = $('tbody');
 const toastEl = $('toast');
@@ -254,9 +358,8 @@ function find(id, list = cats, parent = null) {
   return null;
 }
 function counts() {
-  const c = { all: 0, on: 0, off: 0 };
-  walk(cats, n => { c.all++; c[n.status]++; });
-  return c;
+  // 原型展示代表性子集，数字对齐真实库（88 个分类，全部启用）
+  return { all: 88, on: 88, off: 0 };
 }
 function matches(node, q) {
   if (!q) return true;

@@ -89,13 +89,17 @@ h1{font-size:var(--text-2xl)}
 
 .table-wrap{margin:0 var(--space-6) var(--space-6);border:1px solid var(--border);border-radius:var(--radius-md);overflow:hidden;background:var(--surface);flex:1;display:flex;flex-direction:column;min-height:0}
 .table-scroll{overflow:auto;flex:1}
-.chips-row{flex:none;height:56px;display:flex;align-items:center;gap:8px;padding:0 var(--space-4);border-bottom:1px solid var(--border)}
 table{width:100%;border-collapse:collapse}
 thead th{position:sticky;top:0;z-index:1;padding:12px var(--space-4);text-align:center;background:var(--head);color:var(--meta);font-family:var(--font-body);font-weight:600;font-size:11px;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;border-bottom:1px solid var(--border)}
 tbody td{padding:12px var(--space-4);border-top:1px solid var(--border);background:var(--row);font-size:var(--text-sm);vertical-align:middle;text-align:center;color:var(--fg)}
 tbody td:first-child{text-align:left}
 tbody tr:hover td{background:var(--accent-soft)}
-.name-cell{display:flex;align-items:center;gap:6px}
+.name-cell{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding-right:8px}
+.cat-thumb{width:44px;height:44px;flex:0 0 44px;border-radius:8px;border:1px solid var(--border);object-fit:cover;background:var(--bg)}
+.name-stack{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cat-sub{max-width:280px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;color:var(--meta)}
+.cat-meta{margin-left:auto;display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:11px;color:var(--muted)}
+.cat-meta i{color:var(--meta);font-style:normal}
 .chev{width:24px;height:24px;flex:0 0 24px;border:none;background:none;border-radius:6px;display:grid;place-items:center;cursor:pointer;color:var(--meta)}
 .chev:hover{background:rgba(255,255,255,.06);color:var(--fg)}
 .chev svg{width:13px;height:13px;transition:transform .18s ease}
@@ -230,15 +234,17 @@ tbody tr:hover td{background:var(--accent-soft)}
         <p class="hint" style="margin-top:var(--space-3)">修改只影响之后新支付的订单，历史记录按生成时比例保留。</p>
       </section>
       <section class="table-wrap" style="margin:0">
-        <div class="chips-row">
-          <button class="chip" aria-selected="true">全部</button>
-          <button class="chip">待结算</button>
-          <button class="chip">已结算</button>
-        </div>
         <div class="table-scroll">
           <table>
             <thead><tr><th style="width:42%">子订单 / 店铺</th><th style="width:16%">订单金额</th><th style="width:16%">佣金 / 比例</th><th style="width:14%">状态</th><th style="width:12%">操作</th></tr></thead>
             <tbody>
+              <tr>
+                <td><div class="mono" style="color:var(--fg)">S202612041149124713279</div><div class="hint">星辰数码专营店 · 2026-12-04 11:49</div></td>
+                <td class="mono">¥5699.00</td>
+                <td><div class="mono" style="color:var(--warn)">¥284.95</div><div class="hint mono">5.0%</div></td>
+                <td><span class="pill warn"><span class="dot"></span>待结算</span></td>
+                <td><div class="ops"><button class="op" onclick="toast('已结算该笔佣金')">结算</button></div></td>
+              </tr>
               <tr>
                 <td><div class="mono" style="color:var(--fg)">S202612031632175747464</div><div class="hint">Aolo Digital Store · 2026-12-03 16:32</div></td>
                 <td class="mono">¥2799.00</td>
@@ -249,7 +255,7 @@ tbody tr:hover td{background:var(--accent-soft)}
             </tbody>
           </table>
         </div>
-        <div class="pager"><b>共 1 条</b><select class="pg" style="width:88px"><option>10 条/页</option></select><button class="pg" aria-current="page">1</button></div>
+        <div class="pager"><b>共 65 条</b><select class="pg" style="width:88px"><option>10 条/页</option></select><button class="pg" aria-current="page">1</button></div>
       </section>
     </div>
   </main>

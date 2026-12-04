@@ -198,15 +198,15 @@ tbody tr{cursor:pointer}
     </header>
 
     <div class="stats">
-      <div class="stat is-no"><div class="stat-label">待审核</div><div class="stat-value" id="sPending">0</div><div class="stat-foot">入驻申请等待处理</div></div>
+      <div class="stat is-no"><div class="stat-label">待审核</div><div class="stat-value" id="sPending">2</div><div class="stat-foot">入驻申请等待处理</div></div>
       <div class="stat is-ok"><div class="stat-label">已通过</div><div class="stat-value" id="sApproved">1</div><div class="stat-foot">已创建商家与管理员账号</div></div>
       <div class="stat"><div class="stat-label">已驳回</div><div class="stat-value" id="sRejected">1</div><div class="stat-foot">驳回原因对商家可见</div></div>
     </div>
 
     <div class="bar">
       <div class="chips" role="tablist" aria-label="按状态筛选">
-        <button class="chip" data-filter="all" aria-selected="true">全部 <span class="n" id="nAll">2</span></button>
-        <button class="chip" data-filter="pending" aria-selected="false">待审核 <span class="n" id="nPending">0</span></button>
+        <button class="chip" data-filter="all" aria-selected="true">全部 <span class="n" id="nAll">4</span></button>
+        <button class="chip" data-filter="pending" aria-selected="false">待审核 <span class="n" id="nPending">2</span></button>
         <button class="chip" data-filter="approved" aria-selected="false">已通过 <span class="n" id="nApproved">1</span></button>
         <button class="chip" data-filter="rejected" aria-selected="false">已驳回 <span class="n" id="nRejected">1</span></button>
       </div>
@@ -284,8 +284,10 @@ tbody tr{cursor:pointer}
 
 <script>
 const merchants = [
-  { id: 'A20261203156471745', name: 'Review Test Shop', contact: 'Tester', phone: '13800000000', login: 'reviewshop01', time: '2026-12-03 15:56', status: 'rejected', reason: 'review test' },
-  { id: 'A202612031309017519', name: 'Aolo Digital', contact: 'Merchant One', phone: '13800000000', login: 'merchant01', time: '2026-12-03 13:09', status: 'approved' }
+  { id: 'A202612031436102218', name: '森屿生活', contact: '吴桐', phone: '13800000004', login: 'senyu01', time: '2026-12-03 14:36', status: 'pending' },
+  { id: 'A202612031136092817', name: '云帆优选', contact: '孙悦', phone: '13800000003', login: 'yunfan01', time: '2026-12-03 11:36', status: 'pending' },
+  { id: 'A202612031309017519', name: '奥洛数码', contact: '张明', phone: '13800000000', login: 'merchant01', time: '2026-12-03 13:09', status: 'approved' },
+  { id: 'A202612031556471745', name: '审核测试商家', contact: '李强', phone: '13800000002', login: 'reviewshop01', time: '2026-12-03 15:56', status: 'rejected', reason: '资料不完整，请补充营业执照' }
 ];
 const state = { filter: 'all', q: '', current: null };
 const $ = id => document.getElementById(id);

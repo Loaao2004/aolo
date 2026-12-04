@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><title>买家端 · 购物车</title>
+<style>
+:root{
+  --bg:#f6f5f2;--surface:#fff;--border:#e8e4dc;--border-strong:#d8d3c8;
+  --fg:#14171a;--muted:#6b7280;--meta:#9aa0a6;--accent:#e8552f;--accent-deep:#d93f21;
+  --radius:14px;--radius-sm:10px;--font:"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+  --mono:"JetBrains Mono",Consolas,monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--font);font-size:14px;line-height:1.55}
+a{color:inherit;text-decoration:none}
+.app{display:flex;min-height:900px}
+aside.side{width:236px;flex:none;background:var(--surface);border-right:1px solid var(--border);display:flex;flex-direction:column;position:sticky;top:0;height:900px}
+.brand{display:flex;align-items:center;gap:10px;padding:20px 18px 16px}
+.mark{width:34px;height:34px;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px}
+.brand-name{font-weight:800;font-size:19px;letter-spacing:-.01em}
+.brand-sub{font-size:11px;color:var(--meta)}
+.nav{padding:6px 10px;display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;height:38px;padding:0 12px;border-radius:9px;color:var(--muted);font-size:13.5px}
+.nav a svg{width:17px;height:17px}
+.nav a:hover{background:#faf7f2;color:var(--fg)}
+.nav a.active{background:#fdeee8;color:var(--accent);font-weight:700}
+.nav .badge{margin-left:auto;min-width:18px;height:18px;border-radius:9px;background:var(--accent);color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 5px}
+.cat-title{display:flex;align-items:center;justify-content:space-between;padding:16px 22px 8px;font-size:12px;color:var(--meta)}
+.cats{padding:0 14px;display:flex;flex-direction:column;gap:1px;overflow:auto}
+.cats a{display:flex;align-items:center;gap:9px;height:31px;padding:0 8px;border-radius:8px;font-size:13px;color:var(--muted)}
+.cats a:hover{background:#faf7f2;color:var(--fg)}
+.cats i{width:6px;height:6px;border-radius:50%;background:#f0b39f;flex:none}
+.side-user{margin-top:auto;border-top:1px solid var(--border);padding:12px 14px;display:flex;align-items:center;gap:10px}
+.avatar{width:32px;height:32px;border-radius:50%;background:#fdeee8;color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:13px}
+.side-user .u-name{font-size:13px;font-weight:600}
+.side-user .u-role{font-size:11px;color:var(--meta)}
+.side-user .more{margin-left:auto;color:var(--meta)}
+main{flex:1;min-width:0;display:flex;flex-direction:column}
+.top{height:64px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:16px;padding:0 26px;position:sticky;top:0;z-index:5}
+.search{flex:1;max-width:560px;height:38px;border:1px solid var(--border);background:#faf9f6;border-radius:19px;display:flex;align-items:center;gap:9px;padding:0 14px;color:var(--meta);font-size:13px}
+.search svg{width:15px;height:15px}
+.cart-btn{margin-left:auto;width:38px;height:38px;border-radius:50%;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;position:relative;color:var(--fg)}
+.cart-btn .badge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--accent);color:#fff;font-size:10.5px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.page{padding:26px 28px 40px;flex:1}
+h1{margin:0 0 4px;font-size:27px;letter-spacing:-.02em;font-weight:800}
+.sub{color:var(--muted);font-size:13px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{height:30px;padding:0 13px;border-radius:16px;border:1px solid var(--border-strong);background:var(--surface);color:var(--muted);font-size:12.5px;display:inline-flex;align-items:center;cursor:pointer}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.hero{position:relative;border-radius:20px;background:linear-gradient(115deg,#fdeee8 0%,#fff2e8 52%,#fdf6ec 100%);padding:40px 44px;overflow:hidden;border:1px solid #f4ddd2}
+.hero .eyebrow{font-size:11px;letter-spacing:.2em;color:var(--accent);font-weight:800}
+.hero h1{font-size:46px;line-height:1.08;margin:10px 0 14px;letter-spacing:-.03em}
+.hero p{color:#7a6a60;max-width:420px;font-size:14px;margin:0}
+.hero-actions{display:flex;gap:10px;margin-top:22px}
+.btn{height:42px;padding:0 20px;border-radius:21px;border:1px solid var(--border-strong);background:var(--surface);font-size:13.5px;font-weight:600;color:var(--fg);display:inline-flex;align-items:center;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.dark{background:#1f2a37;border-color:#1f2a37;color:#fff}
+.hero-art{position:absolute;right:44px;top:44px;width:250px;height:190px}
+.hero-art i{position:absolute;border-radius:22px;display:block}
+.hero-art .a{width:120px;height:150px;background:#e8552f;right:76px;top:6px;transform:rotate(-8deg)}
+.hero-art .b{width:110px;height:140px;background:#1f2a37;right:6px;top:26px;transform:rotate(7deg)}
+.hero-art .c{width:56px;height:56px;background:#f0b429;left:32px;top:70px;transform:rotate(-12deg)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:6px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;display:flex;flex-direction:column}
+.card .thumb{aspect-ratio:4/3;background:#f3efe8;display:grid;place-items:center}
+.card .thumb img{width:100%;height:100%;object-fit:cover}
+.card .body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card .name{font-size:13.5px;font-weight:700;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .desc{font-size:12px;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .price{margin-top:auto;color:var(--accent-deep);font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.card .shop{font-size:11px;color:var(--meta);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sec-head{display:flex;align-items:baseline;justify-content:space-between;margin:26px 0 12px}
+.sec-head h2{font-size:19px;margin:0}
+.sec-head a{font-size:12.5px;color:var(--muted)}
+.toolbar{display:flex;align-items:center;gap:8px;justify-content:flex-end;margin-top:8px}
+.select{height:32px;border:1px solid var(--border);background:var(--surface);border-radius:8px;padding:0 10px;font-size:12.5px;color:var(--muted);display:inline-flex;align-items:center;gap:10px}
+.input{height:32px;width:86px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:0 10px;font-size:12.5px}
+.tbl{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11.5px;color:var(--meta);font-weight:600;text-align:center;padding:14px 12px;background:#fbfaf7;border-bottom:1px solid var(--border)}
+td{padding:14px 12px;border-bottom:1px solid #f1eee7;text-align:center}
+td.left{text-align:left}
+tr:last-child td{border-bottom:none}
+.mono{font-family:var(--mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+.pill{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 10px;border-radius:12px;font-size:11.5px;font-weight:700;white-space:nowrap}
+.pill.ok{background:#e7f3e3;color:#3f7a34}
+.pill.info{background:#e6eefb;color:#2f68b5}
+.pill.warn{background:#fdf0d5;color:#9a6a12}
+.pill.muted{background:#eeece6;color:#7c8189}
+.dot{width:5px;height:5px;border-radius:50%;background:currentColor;display:inline-block}
+.split{display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.panel h3{margin:0 0 12px;font-size:15px}
+.row{display:flex;align-items:center;justify-content:space-between;padding:8px 0;font-size:13px;color:var(--muted)}
+.row b{color:var(--fg);font-weight:600}
+.total{display:flex;align-items:baseline;justify-content:space-between;border-top:1px dashed var(--border);margin-top:8px;padding-top:14px}
+.total .amount{color:var(--accent-deep);font-size:24px;font-weight:800}
+.check{width:17px;height:17px;border-radius:5px;border:1px solid var(--border-strong);display:inline-grid;place-items:center;background:#fff}
+.check.on{background:var(--accent);border-color:var(--accent);color:#fff;font-size:11px}
+.cart-row{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px dashed var(--border)}
+.cart-row:last-child{border-bottom:none}
+.cart-row .cimg{width:76px;height:76px;border-radius:10px;overflow:hidden;flex:none;border:1px solid var(--border)}
+.cart-row .cimg img{width:100%;height:100%;object-fit:cover}
+.cart-row .cname{font-weight:700;font-size:13.5px}
+.cart-row .cspec{font-size:11.5px;color:var(--meta);margin-top:2px}
+.qty{margin-left:auto;display:flex;align-items:center;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.qty span{width:30px;height:30px;display:grid;place-items:center;color:var(--muted)}
+.qty b{width:34px;text-align:center;font-size:13px;font-weight:600}
+.price-col{width:92px;text-align:right;color:var(--accent-deep);font-weight:700;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs .tab{height:34px;padding:0 15px;border-radius:17px;border:1px solid var(--border-strong);background:var(--surface);display:inline-flex;align-items:center;font-size:12.5px;color:var(--muted)}
+.tabs .tab.on{background:#1f2a37;border-color:#1f2a37;color:#fff;font-weight:700}
+.order{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);margin-bottom:14px;overflow:hidden}
+.order .ohead{display:flex;align-items:center;gap:12px;padding:12px 16px;background:#fbfaf7;border-bottom:1px solid var(--border);font-size:12.5px;color:var(--muted)}
+.order .ohead .no{font-family:var(--mono);color:var(--fg);font-weight:600}
+.order .ohead .pill{margin-left:auto}
+.order .obody{padding:14px 16px}
+.store-line{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted);margin-bottom:10px}
+.item{display:flex;align-items:center;gap:12px;padding:9px 0}
+.item .iimg{width:56px;height:56px;border-radius:9px;overflow:hidden;border:1px solid var(--border);flex:none}
+.item .iimg img{width:100%;height:100%;object-fit:cover}
+.item .iname{font-size:13px;font-weight:600}
+.item .ispec{font-size:11.5px;color:var(--meta)}
+.item .iprice{margin-left:auto;font-weight:700;color:var(--accent-deep);font-variant-numeric:tabular-nums}
+.order .ofoot{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px dashed var(--border);font-size:12px;color:var(--muted)}
+.order .ofoot .btn{height:32px;border-radius:16px;padding:0 14px;font-size:12.5px;margin-left:auto}
+.order .ofoot .btn+.btn{margin-left:8px}
+.addr{border:1px solid var(--accent);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:4px;background:#fffaf7}
+.addr .who{font-weight:700;font-size:13.5px}
+.addr .where{font-size:12.5px;color:var(--muted)}
+.addr-add{border:1px dashed var(--border-strong);border-radius:12px;display:grid;place-items:center;color:var(--muted);font-size:12.5px;min-height:86px}
+.pager{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:16px 4px 0;color:var(--muted);font-size:12.5px}
+.pg{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;font-size:12.5px}
+.pg.on{background:var(--accent);border-color:var(--accent);color:#fff}
+/* login */
+.login{display:grid;grid-template-columns:1.1fr .9fr;min-height:900px}
+.login .left{background:linear-gradient(160deg,#fdeee8,#fdf6ec 60%,#f7f3ea);padding:48px 56px;display:flex;flex-direction:column}
+.login .right{background:var(--surface);display:grid;place-items:center;padding:40px}
+.login .brand{padding:0 0 40px}
+.login h1{font-size:54px;line-height:1.06;max-width:440px;margin-top:64px;letter-spacing:-.04em}
+.login .lede{color:#7a6a60;max-width:400px;margin:16px 0 0;font-size:14.5px}
+.login .foot{margin-top:auto;color:var(--meta);font-size:12px}
+.login .panel{width:100%;max-width:360px;background:transparent;border:none;padding:0}
+.login .panel h2{font-size:27px;margin:0 0 6px}
+.login .panel .psub{color:var(--muted);font-size:13px;margin:0 0 26px}
+.field{display:flex;flex-direction:column;gap:7px;margin-bottom:16px}
+.field label{font-size:12px;color:var(--muted)}
+.field input{height:44px;border:1px solid var(--border-strong);border-radius:10px;background:#faf9f6;padding:0 13px;font-size:14px}
+.login .btn{width:100%;justify-content:center;height:46px;border-radius:12px;margin-top:6px}
+.hint{text-align:center;color:var(--meta);font-size:12px;margin-top:16px}
+</style></head>
+<body><div class="app"><aside class="side">
+  <div class="brand"><span class="mark">A</span><div><div class="brand-name">Aolo 商城</div><div class="brand-sub">发现好物</div></div></div>
+  <nav class="nav"><a href="home.html"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>首页</a><a href="products.html"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16l-1.4 13H5.4L4 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>全部商品</a><a href="cart.html" class="active"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.4 11h11.2L21 8H6"/></svg>购物车<span class="badge">2</span></a><a href="orders.html"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>我的订单</a><a href="checkout.html"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>收货地址</a><a href="home.html"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>个人中心</a></nav>
+  <div class="cat-title"><span>分类逛</span><a href="products.html">全部 ›</a></div>
+  <div class="cats"><a href="products.html"><i></i>数码</a><a href="products.html"><i></i>家用电器</a><a href="products.html"><i></i>服饰</a><a href="products.html"><i></i>美妆个护</a><a href="products.html"><i></i>食品生鲜</a><a href="products.html"><i></i>家居生活</a><a href="products.html"><i></i>运动户外</a><a href="products.html"><i></i>母婴玩具</a><a href="products.html"><i></i>图书文具</a><a href="products.html"><i></i>汽车用品</a><a href="products.html"><i></i>宠物用品</a><a href="products.html"><i></i>珠宝配饰</a></div>
+  <div class="side-user"><span class="avatar">测</span><div><div class="u-name">测试买家</div><div class="u-role">买家账号</div></div><span class="more">···</span></div>
+</aside><main><header class="top">
+  <div class="search"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>搜索商品、店铺</span></div>
+  <span class="cart-btn"><svg class="" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M3 4h2l2.4 11h11.2L21 8H6"/></svg><span class="badge">2</span></span>
+</header><div class="page">
+  <h1>购物车</h1><div class="sub">共 2 件商品</div>
+  <div class="split" style="margin-top:16px">
+    <div class="panel">
+      <div style="display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px dashed var(--border)"><span class="check on">✓</span><b>奥洛数码旗舰店</b><span style="margin-left:auto;color:var(--meta);font-size:12.5px">店铺合计 ¥6098.00</span></div>
+      <div class="cart-row"><span class="check on">✓</span><span class="cimg"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNlN2VlZjgiLz48cmVjdCB4PSI0NiIgeT0iMTgiIHdpZHRoPSIyOCIgaGVpZ2h0PSI4NCIgcng9IjciIGZpbGw9IiMxZjJhMzciLz48cmVjdCB4PSI1MCIgeT0iMjQiIHdpZHRoPSIyMCIgaGVpZ2h0PSI2NiIgcng9IjMiIGZpbGw9IiMyZjZmYTgiLz48cmVjdCB4PSI1NCIgeT0iMzAiIHdpZHRoPSIxMiIgaGVpZ2h0PSIxMiIgcng9IjMiIGZpbGw9IiMxNjIwMmIiLz48L3N2Zz4="></span><div><div class="cname">奥洛 X Pro Max 智能手机</div><div class="cspec">存储：256GB　颜色：黑色</div></div><span class="qty"><span>−</span><b>1</b><span>＋</span></span><span class="price-col">¥3299.00</span><span style="color:var(--muted);font-size:12.5px">移除</span></div>
+      <div class="cart-row"><span class="check on">✓</span><span class="cimg"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMjAiIGhlaWdodD0iMTIwIiB2aWV3Qm94PSIwIDAgMTIwIDEyMCI+PHJlY3Qgd2lkdGg9IjEyMCIgaGVpZ2h0PSIxMjAiIGZpbGw9IiNlN2VlZjgiLz48cmVjdCB4PSI0NiIgeT0iMTgiIHdpZHRoPSIyOCIgaGVpZ2h0PSI4NCIgcng9IjciIGZpbGw9IiMxZjJhMzciLz48cmVjdCB4PSI1MCIgeT0iMjQiIHdpZHRoPSIyMCIgaGVpZ2h0PSI2NiIgcng9IjMiIGZpbGw9IiMyZjZmYTgiLz48cmVjdCB4PSI1NCIgeT0iMzAiIHdpZHRoPSIxMiIgaGVpZ2h0PSIxMiIgcng9IjMiIGZpbGw9IiMxNjIwMmIiLz48L3N2Zz4="></span><div><div class="cname">奥洛 X Pro Max 智能手机</div><div class="cspec">存储：128GB　颜色：黑色</div></div><span class="qty"><span>−</span><b>1</b><span>＋</span></span><span class="price-col">¥2799.00</span><span style="color:var(--muted);font-size:12.5px">移除</span></div>
+    </div>
+    <div class="panel">
+      <h3>结算</h3>
+      <div class="row"><span>已选商品</span><b>2 件</b></div>
+      <div class="row"><span>商品总额</span><b>¥6098.00</b></div>
+      <div class="row"><span>运费</span><b>¥0.00</b></div>
+      <div class="total"><span>合计</span><span class="amount">¥6098.00</span></div>
+      <a class="btn primary" href="checkout.html" style="width:100%;justify-content:center;margin-top:14px">去结算</a>
+      <div class="row" style="justify-content:flex-start;gap:8px;margin-top:10px"><span class="check on">✓</span><span>全选购物车</span></div>
+    </div>
+  </div>
+</div></main></div>
+</body></html>
