@@ -1,6 +1,7 @@
 package com.aolo.product.file.controller;
 
 import cn.dev33.satoken.stp.StpLogic;
+import com.aolo.account.merchant.entity.MerchantUser;
 import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.common.response.R;
 import com.aolo.product.file.service.FileStorageService;
@@ -39,7 +40,7 @@ public class MerchantFileController {
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<FileUploadVO> upload(@RequestParam("file") MultipartFile file,
                                   @RequestParam(defaultValue = "product") String bizType) {
-        merchantAccessService.requireActiveUser(merchantStpLogic.getLoginIdAsLong());
-        return R.ok(fileStorageService.store(file, bizType));
+        MerchantUser user = merchantAccessService.requireActiveUser(merchantStpLogic.getLoginIdAsLong());
+        return R.ok(fileStorageService.store(file, bizType, user.getMerchantId()));
     }
 }

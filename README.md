@@ -74,7 +74,7 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 | 平台订单监管 | ✅ | 平台只读订单列表/详情，支持状态、订单号、店铺筛选；支持强制关闭已支付未发货子订单（回补库存、作废未结算佣金） |
 | 平台商家管理 | ✅ | 商家账号分页、启用/禁用；禁用后商品实时隐藏、禁止加购下单支付，并强制下线该商家全部账号 |
 | 商家子账号 | ✅ | 预设角色、子账号分页/新增/启停/重置密码，仅 `MERCHANT_ADMIN` 可管理 |
-| 文件上传 | ✅ | 商家上传 jpg/png/webp 图片（5MB），本地存储并可通过 `/uploads/**` 访问 |
+| 文件上传 | ✅ | 商家上传 jpg/png/webp 图片（5MB、每日 100 次配额），本地存储并可通过 `/uploads/**` 访问；每天 03:30 清理 30 天前未被商品引用的商品图 |
 | 买家体验补全 | ✅ | 结算预览、支付信息查询、首页聚合（有效分类树 + 最新商品） |
 | 公开店铺 | ✅ | 店铺搜索、店铺详情、店铺商品列表 |
 | 基础设施 | ✅ | 统一响应 `R<T>`、分页、全局异常、参数校验、三端权限隔离、OpenAPI 75 个路径、Apifox 同步脚本 |
@@ -117,7 +117,7 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 9. **Mock 支付**：`POST /api/member/orders/{orderNo}/pay` 发起支付；`GET /api/member/payments/{orderNo}` 查询支付信息与可用渠道；未实现 `payments/mock-success` 系列接口。
 10. **确认收货**：`POST /api/member/orders/{orderNo}/subs/{subOrderNo}/confirm`，按子订单确认；全部子订单完成后主订单变为 `COMPLETED`。
 11. **商家订单搜索**：`GET /api/merchant/orders?status=&keyword=`，`keyword` 匹配子订单号（文档里的 `orderNo` 参数未实现）。
-12. **商品图片**：可以传外部 URL，也可以调用 `POST /api/merchant/files/upload`（multipart `file`、`bizType=product`）上传后使用返回的 `url`。
+12. **商品图片**：可以传外部 URL，也可以调用 `POST /api/merchant/files/upload`（multipart `file`、`bizType=product`）上传后使用返回的 `url`；每商家每天默认 100 次，超出返回 400「今日上传次数已达上限」。
 13. **佣金**：平台规则 `GET/PUT /api/platform/commission-rule`；商家记录 `GET /api/merchant/commissions`；平台记录与结算 `GET /api/platform/commission-records`、`POST /api/platform/commission-records/{id}/settle`。
 14. **平台监管**：订单 `GET /api/platform/orders`、`GET /api/platform/orders/{orderNo}`、`POST /api/platform/orders/{orderNo}/subs/{subOrderNo}/close`；商家账号 `GET /api/platform/merchant-accounts`、`PUT /api/platform/merchant-accounts/{id}/status`。
 15. **商家禁用**：禁用后该商家商品从公开列表/详情/店铺中隐藏，购物车标记失效，禁止加购、下单和支付；重新启用后自动恢复售卖。平台可对禁用前已支付未发货的子订单执行强制关闭。
@@ -130,7 +130,7 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 - 接口定义：`docs/api-v1.md`（按端整理）
 - OpenAPI JSON：`docs/openapi-all.json`
 - Swagger UI：`http://127.0.0.1:8082/swagger-ui/index.html`
-- Apifox 同步：新增接口并自测后运行 `python .tmp/apifox_sync.py`（脚本与 Token 不提交）
+- Apifox 同步：新增接口并自测后运行 `python .tmp/apifox_sync.py`（脚本与 Token 不提交）；详细说明见 [docs/apifox-sync.md](docs/apifox-sync.md)
 
 ## 已知限制
 
@@ -138,7 +138,7 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 - 多商家拆单已实现，并已用双店订单完成全链路实测（WorkBuddy T-1204-08）。
 - 佣金记录仅对功能上线后的新支付订单生成，历史已支付订单没有佣金记录。
 - 平台强制关闭已支付订单不产生退款流水，支付记录仍为 `PAID`，退款由平台线下处理。
-- 上传文件默认保存在后端运行目录的 `uploads/`，生产环境需调整 `app.file.upload-dir` 和 `app.file.public-base`。
+- 上传文件默认保存在后端运行目录的 `uploads/`；可用 `AOLO_FILE_UPLOAD_DIR`、`AOLO_FILE_PUBLIC_BASE`、`AOLO_FILE_DAILY_UPLOAD_LIMIT`、`AOLO_FILE_CLEANUP_ENABLED`、`AOLO_FILE_CLEANUP_DAYS` 覆盖。
 - 定时任务每 60 秒扫描一次超时订单，关闭时间可能有约 1 分钟延迟；超时订单在支付接口处已被拒绝支付。
 - 商品详情 `detailHtml` 为商家富文本，前端渲染时必须做 XSS 清洗。
 - 自动化测试仅覆盖订单 3 个并发场景；其余接口回归仍以手工 + Apifox 为主。
