@@ -385,7 +385,7 @@ onMounted(async () => {
             <el-button type="primary" :loading="drawer.actionLoading" @click="approve">通过审核</el-button>
           </div>
           <div v-else class="drawer-done">
-            该商品已{{ AUDIT_STATUS[drawer.data.auditStatus] ?? drawer.data.auditStatus }}，无需再次处理。
+            该商品{{ AUDIT_STATUS[drawer.data.auditStatus] ?? drawer.data.auditStatus }}，无需再次处理。
           </div>
         </template>
       </div>

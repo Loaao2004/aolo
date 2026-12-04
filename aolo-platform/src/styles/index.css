@@ -322,6 +322,11 @@ h1, h2, h3 {
   border-color: rgba(108, 192, 74, 0.3);
 }
 
+.status-pill.draft {
+  color: var(--meta);
+  background: rgba(107, 122, 134, .12);
+  border-color: rgba(107, 122, 134, .32);
+}
 .status-pill.rejected,
 .status-pill.disabled,
 .status-pill.off-sale {

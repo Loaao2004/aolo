@@ -26,6 +26,7 @@ export const MERCHANT_STATUS: Record<string, string> = {
 }
 
 export const AUDIT_STATUS: Record<string, string> = {
+  DRAFT: '草稿',
   PENDING: '待审核',
   APPROVED: '已通过',
   REJECTED: '已驳回',
@@ -33,6 +34,7 @@ export const AUDIT_STATUS: Record<string, string> = {
 
 export const SALE_STATUS: Record<string, string> = {
   ON_SALE: '在售',
+  OFF_SHELF: '已下架',
   OFF_SALE: '已下架',
   DRAFT: '草稿',
 }
@@ -46,6 +48,7 @@ export function statusTone(value: string, kind: 'merchant' | 'audit' | 'category
   if (kind === 'category') return value === 'NORMAL' ? 'normal' : 'disabled'
   if (kind === 'sale') return value === 'ON_SALE' ? 'on-sale' : 'off-sale'
   if (kind === 'merchant') return value === 'PENDING' ? 'pending' : value === 'APPROVED' ? 'approved' : 'rejected'
+  if (value === 'DRAFT') return 'draft'
   return value === 'PENDING' ? 'pending' : value === 'APPROVED' ? 'approved' : 'rejected'
 }
 

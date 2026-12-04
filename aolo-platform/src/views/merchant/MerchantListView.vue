@@ -308,7 +308,7 @@ onMounted(async () => {
             <el-button type="primary" :loading="drawer.actionLoading" @click="approve">通过入驻</el-button>
           </div>
           <div v-else class="drawer-done">
-            该申请已{{ MERCHANT_STATUS[drawer.data.status] ?? drawer.data.status }}，无需再次处理。
+            该申请{{ MERCHANT_STATUS[drawer.data.status] ?? drawer.data.status }}，无需再次处理。
           </div>
         </template>
       </div>
