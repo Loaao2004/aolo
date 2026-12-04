@@ -23,6 +23,7 @@ const categories = ref<CategoryOption[]>([])
 
 const auditTabs = [
   { value: '', label: '全部' },
+  { value: 'DRAFT', label: '草稿' },
   { value: 'PENDING', label: '待审核' },
   { value: 'APPROVED', label: '已通过' },
   { value: 'REJECTED', label: '已驳回' },
@@ -82,7 +83,8 @@ async function confirmAction(title: string, message: string) {
 }
 
 async function onAudit(row: ProductMerchant) {
-  if (!(await confirmAction('提交审核', `确认提交「${row.name}」给平台审核？`))) return
+  const verb = row.auditStatus === 'DRAFT' ? '提交审核' : '重新提交'
+  if (!(await confirmAction(verb, `确认${verb}「${row.name}」给平台审核？`))) return
   await submitAudit(row.id)
   ElMessage.success('已提交审核')
   load()
@@ -166,7 +168,7 @@ async function remove(row: ProductMerchant) {
         </el-table-column>
         <el-table-column label="审核" width="90">
           <template #default="{ row }">
-            <span class="status-pill" :class="row.auditStatus === 'APPROVED' ? 'ok' : row.auditStatus === 'REJECTED' ? 'bad' : 'warn'">
+            <span class="status-pill" :class="row.auditStatus === 'APPROVED' ? 'ok' : row.auditStatus === 'REJECTED' ? 'bad' : row.auditStatus === 'DRAFT' ? 'gray' : 'warn'">
               {{ AUDIT_LABEL[row.auditStatus] || row.auditStatus }}
             </span>
           </template>
@@ -185,7 +187,8 @@ async function remove(row: ProductMerchant) {
           <template #default="{ row }">
             <div class="ops">
               <a @click="edit(row)">编辑</a>
-              <a v-if="row.auditStatus === 'REJECTED'" @click="onAudit(row)">重新提交</a>
+              <a v-if="row.auditStatus === 'DRAFT'" class="primary" @click="onAudit(row)">提交审核</a>
+              <a v-else-if="row.auditStatus === 'REJECTED'" class="primary" @click="onAudit(row)">重新提交</a>
               <a v-if="row.auditStatus === 'APPROVED' && row.saleStatus !== 'ON_SALE'" @click="onSale(row)">上架</a>
               <a v-if="row.saleStatus === 'ON_SALE'" @click="offSale(row)">下架</a>
               <a class="danger" @click="remove(row)">删除</a>

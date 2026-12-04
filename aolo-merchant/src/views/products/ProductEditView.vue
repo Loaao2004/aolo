@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { ArrowLeft, Delete, Plus } from '@element-plus/icons-vue'
 import {
-  AUDIT_LABEL, createProduct, flattenLeaves, getCategoryTree, getProduct, updateProduct, uploadImage,
+  AUDIT_LABEL, createProduct, flattenLeaves, getCategoryTree, getProduct, submitAudit, updateProduct, uploadImage,
 } from '@/api/products'
 import type { CategoryOption } from '@/api/products'
 import type { ProductSavePayload, ProductSku } from '@/api/product-types'
@@ -41,6 +41,8 @@ const form = reactive({
   images: [] as string[],
   skus: [] as SkuRow[],
 })
+
+const canSubmit = computed(() => !isEdit.value || detail.value?.auditStatus === 'DRAFT' || detail.value?.auditStatus === 'REJECTED')
 
 const previewHtml = computed(() => sanitize(form.detailHtml))
 
@@ -158,7 +160,7 @@ function validate(): string | null {
   return null
 }
 
-async function save() {
+async function save(submitAfter = false) {
   const err = validate()
   if (err) {
     ElMessage.warning(err)
@@ -184,10 +186,20 @@ async function save() {
   try {
     if (isEdit.value) {
       await updateProduct(id, payload)
-      ElMessage.success('商品已保存')
+      if (submitAfter) {
+        await submitAudit(id)
+        ElMessage.success('已提交审核')
+      } else {
+        ElMessage.success('商品已保存')
+      }
     } else {
-      await createProduct(payload)
-      ElMessage.success('商品已创建')
+      const res = await createProduct(payload)
+      if (submitAfter) {
+        await submitAudit(res.productId)
+        ElMessage.success('商品已创建并提交审核')
+      } else {
+        ElMessage.success('商品已创建')
+      }
     }
     router.push('/products')
   } catch {
@@ -205,18 +217,21 @@ async function save() {
       <div class="head-row">
         <div>
           <h1>{{ isEdit ? '编辑商品' : '发布商品' }}</h1>
-          <p>{{ isEdit ? `商品 ID ${id}` : '一次提交基础信息、图片与全部 SKU，保存后进入审核流程。' }}</p>
+          <p>{{ isEdit ? `商品 ID ${id}` : '填写基础信息、图片与全部 SKU，保存后可再提交审核。' }}</p>
         </div>
         <div class="head-actions">
           <span v-if="detail" class="status-pill" :class="detail.auditStatus === 'APPROVED' ? 'ok' : detail.auditStatus === 'REJECTED' ? 'bad' : 'warn'">
             {{ AUDIT_LABEL[detail.auditStatus] || detail.auditStatus }}
           </span>
           <el-button @click="router.push('/products')">取消</el-button>
-          <el-button type="primary" :loading="saving" @click="save">保存商品</el-button>
+          <el-button v-if="canSubmit" :loading="saving" @click="save(true)">
+            {{ detail?.auditStatus === 'REJECTED' ? '重新提交' : '提交审核' }}
+          </el-button>
+          <el-button type="primary" :loading="saving" @click="save(false)">保存商品</el-button>
         </div>
       </div>
       <div v-if="detail?.auditRemark" class="notice warn" style="margin-top: 12px">
-        平台驳回原因：{{ detail.auditRemark }}。修改后点击「保存商品」，再到列表点「重新提交」。
+        平台驳回原因：{{ detail.auditRemark }}。修改后点「保存商品」，再点「重新提交」。
       </div>
     </div>
 
@@ -302,7 +317,7 @@ async function save() {
         <div class="card">
           <h2>发布说明</h2>
           <ul class="tips">
-            <li>保存后商品进入「待审核」；平台通过后才会出现在买家端。</li>
+            <li>保存后商品为「草稿」，需点「提交审核」才进入待审核；平台通过后才会出现在买家端。</li>
             <li>审核通过后可在列表点「上架」；下架不删除数据。</li>
             <li>SKU 编码全平台唯一，冲突会被后端拒绝。</li>
             <li>修改分类、主图、标题或 SKU 会重新触发审核（价格与库存不触发）。</li>
