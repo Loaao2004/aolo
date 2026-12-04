@@ -112,9 +112,11 @@ public class OrderService {
                     existing.getCreateTime().plusMinutes(ORDER_EXPIRE_MINUTES));
         }
 
+        // 锁定勾选的购物车行，避免同一批商品被两个不同 requestId 的请求同时结算
         List<CartItem> cartItems = cartItemMapper.selectList(new LambdaQueryWrapper<CartItem>()
                 .eq(CartItem::getMemberId, memberId)
-                .eq(CartItem::getChecked, true));
+                .eq(CartItem::getChecked, true)
+                .last("FOR UPDATE"));
         if (cartItems.isEmpty()) {
             throw new BizException(ErrorCode.BAD_REQUEST, "请选择要结算的商品");
         }
@@ -372,7 +374,8 @@ public class OrderService {
 
     @Transactional
     public void confirmReceipt(Long memberId, String orderNo, String subOrderNo) {
-        OrderMain order = getByOrderNo(memberId, orderNo);
+        // 锁定主订单，避免两个子订单同时确认时都认为对方尚未完成
+        OrderMain order = getByOrderNoForUpdate(memberId, orderNo);
         OrderSub sub = orderSubMapper.selectOne(new LambdaQueryWrapper<OrderSub>()
                 .eq(OrderSub::getSubOrderNo, subOrderNo)
                 .eq(OrderSub::getMainOrderId, order.getId()));
@@ -463,6 +466,17 @@ public class OrderService {
         OrderMain order = orderMainMapper.selectOne(new LambdaQueryWrapper<OrderMain>()
                 .eq(OrderMain::getOrderNo, orderNo)
                 .eq(OrderMain::getMemberId, memberId));
+        if (order == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "订单不存在");
+        }
+        return order;
+    }
+
+    private OrderMain getByOrderNoForUpdate(Long memberId, String orderNo) {
+        OrderMain order = orderMainMapper.selectOne(new LambdaQueryWrapper<OrderMain>()
+                .eq(OrderMain::getOrderNo, orderNo)
+                .eq(OrderMain::getMemberId, memberId)
+                .last("FOR UPDATE"));
         if (order == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "订单不存在");
         }

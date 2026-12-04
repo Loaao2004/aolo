@@ -4,12 +4,12 @@
 > 两边通过各自的 readme 同步进度：Trae 写本文件，DSH 写 `deepseek-harness_readme.md`；`README.md` 保留为项目总览。
 > 动手前先读对方的 readme，接口或数据有变化时在自己文件里记一行。
 
-- 最后更新：2026-12-04 11:20
+- 最后更新：2026-12-04 12:05
 - 当前分支：`main`
 - 本轮功能提交：`12ac709 feat: 新增分类商品样例接口并同步交接文档`
-- 推送状态：已推送到 `origin/main`（随后有交接记录更新提交）
 - 后端状态：正在 `8082` 运行，第一版后端功能已完成
-- 当前未提交：无；DSH 的 `aolo-web/`、`docs/frontend-web-analysis.md`、`.dsh-ui-layout/` 未跟踪，不属于 Trae 的提交范围
+- 当前未提交：并发下单、确认收货、佣金强制关闭、分页、改密注销、公开店铺过滤等收尾修复
+- DSH 的 `aolo-web/`、`docs/frontend-web-analysis.md`、`.dsh-ui-layout/` 未跟踪，不属于 Trae 的提交范围
 
 ---
 
@@ -73,6 +73,29 @@ GET /api/platform/categories/{id}/sample-product
 - OpenAPI 从 74 个路径增加到 **75 个路径**，`docs/openapi-all.json` 已刷新。
 - Apifox 同步：新建 1 个接口，`endpointFailed=0`、`schemaFailed=0`。
 - 本文件已更新，供 DSH 读取。
+
+### 4. 收尾修复（2026-12-04 下午）
+
+针对代码审查发现的 P1/P2 问题，已完成后端修复：
+
+- **并发下单重复**：下单时对勾选的购物车行加 `FOR UPDATE`，不同 `requestId` 的并发提交只会成功一笔。
+- **并发确认收货**：确认收货前锁定主订单，避免两个子订单同时确认后主订单停留在 `PAID`。
+- **佣金结算与强制关闭竞争**：强制关闭时锁定佣金记录，并按 `status = 'PENDING'` 条件删除。
+- **强制关闭状态补全**：校验主订单必须为 `PAID`；库存回补失败会回滚；预占记录同步改为 `RELEASED`。
+- **分页边界**：`PageQuery` 兜底限制 `pageNum >= 1`、`1 <= pageSize <= 100`。
+- **改密注销**：买家/商家/平台改密后注销该账号全部旧会话。
+- **SKU 编码冲突**：SKU 编码被其他 SKU 占用时返回 400，不再落到数据库唯一索引 500。
+- **公开店铺搜索**：商家状态改为 SQL 过滤，避免先 `LIMIT` 再过滤导致漏店和 N+1。
+
+回归结果：
+
+| 验证项 | 结果 |
+|---|---|
+| 两个不同 `requestId` 并发下单 | 只新增 1 笔订单；一个 200，另一个 400「请选择要结算的商品」 |
+| 两个子订单并发确认收货 | 两个都 200；主订单 `COMPLETED`，两个子订单均 `COMPLETED` |
+| 强制关闭已支付订单 | 主订单 `CLOSED`、子订单 `CANCELLED`、预占记录 `RELEASED` |
+| 分页边界 | `pageSize=1000` 实际按 100 返回；`pageSize=0` 按 20 返回 |
+| 改密后旧 Token | 旧 Token 访问 profile 返回 HTTP 401；新密码可登录，随后已恢复为 `123456` |
 
 ---
 
@@ -154,6 +177,19 @@ GET /api/platform/categories/{id}/sample-product
 
 ## 四、给 DSH 的同步（重要）
 
+### 给 DSH 的留言：结算提交必须防重复（前端需配合）
+
+后端已经在下单时锁定购物车行，两个不同 `requestId` 的并发提交现在只会成功一笔，另一笔返回 400「请选择要结算的商品」。但前端仍然需要配合，否则用户体验会变成“第二笔突然报错”：
+
+1. **提交订单按钮点击后立即 `disabled` + loading**，直到请求结束；不要等响应回来再禁用。
+2. **每次进入结算页只生成一个 `requestId` 并缓存**；网络超时、断网重试必须复用同一个 `requestId`。
+3. **只有用户重新进入结算页，或修改购物车后，才生成新的 `requestId`**。
+4. 不要在前端 axios 自动重试里每次重新生成 `requestId`；只对网络错误/超时重试，业务 400/409 不要自动重试。
+5. 收到 400「请选择要结算的商品」或 409 时，刷新购物车并提示用户，不要静默重试。
+6. 支付按钮同样加 loading/disabled；虽然后端支付幂等，但避免用户看到重复请求。
+
+### 其它同步
+
 1. **分类样例接口已就绪**，可以直接把 `CategoryView.vue` 里拉 `pageSize=100` 商品列表再前端分组的方式替换为：
    `GET /api/platform/categories/{id}/sample-product`。没有商品时返回 `null`。
 2. **测试数据已丰富**：15 商家、65 商品、88 分类；待审核商家 2 条、待审核商品 2 条；新增 9 笔订单，覆盖待发货、已发货、已完成、已关闭、待支付和平台强制关闭。商家端订单页不再为空。
@@ -184,11 +220,15 @@ GET /api/platform/categories/{id}/sample-product
 
 ### 后端（Trae）
 
-- 补自动化测试（目前 0 个单测）
-- Sa-Token 接 Redis，支持多实例和重启保持登录
-- 把 `.tmp/apifox_sync.py` 移到 `scripts/` 并补说明
-- 上传文件清理/配额
-- 跨模块 Mapper 逐步改为模块内 Service 接口，为未来微服务拆分降成本
+- 并发下单、并发确认收货、佣金结算/强制关闭竞争已修，回归通过。
+- 补自动化测试（目前 0 个单测），优先覆盖上述并发场景。
+- Sa-Token 接 Redis，支持多实例和重启保持登录。
+- 把 `.tmp/apifox_sync.py` 移到 `scripts/` 并补说明。
+- 上传文件清理/配额。
+- 订单/佣金/商家订单列表 N+1 查询优化。
+- 8 处重复的商家状态校验收敛到 `MerchantAccessService`。
+- 清理 `ErrorCode` 未使用项，超时任务加分布式锁。
+- 跨模块 Mapper 逐步改为模块内 Service 接口，为未来微服务拆分降成本。
 
 ### 待确认的业务规则
 
@@ -227,3 +267,7 @@ GET /api/platform/categories/{id}/sample-product
 - 提交 `12ac709 feat: 新增分类商品样例接口并同步交接文档` 并推送；同时把本地已有的两个 DSH 提交（`823eaaa`、`e2babd4`）一起推到远程。
 - 提交 `ceff23f docs: 更新 Trae 交接记录` 并推送。
 - `.gitignore` 中没有针对 readme 的忽略规则，`Trae_readme.md` 和 `deepseek-harness_readme.md` 均正常纳入版本管理。
+- 完成代码审查：未发现 P0，发现 3 个 P1 和一批 P2。
+- 修复并发下单重复、并发确认收货主单状态、佣金结算/强制关闭竞争、分页边界、改密旧 Token、强制关闭预占状态、SKU 编码冲突、公开店铺搜索过滤。
+- 回归通过：并发下单只生成 1 笔；并发确认收货主单完成；强制关闭预占 `RELEASED`；分页上限生效；改密旧 Token 401。
+- 已在「给 DSH 的同步」中留言，要求前端提交订单防重复、复用 `requestId`。

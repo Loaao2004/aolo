@@ -373,17 +373,13 @@ public class MerchantProductService {
 
         Set<Long> targetIds = new HashSet<>();
         for (ProductSkuDTO dto : skus) {
-            ProductSku target = null;
-            if (dto.getId() != null) {
-                target = byId.get(dto.getId());
-                if (target == null) {
-                    throw new BizException(ErrorCode.BAD_REQUEST, "SKU 不属于当前商品");
-                }
-            } else if (dto.getSkuCode() != null) {
-                target = byCode.get(dto.getSkuCode());
-            }
+            ProductSku target = resolveSkuTarget(dto, byId, byCode);
             if (target != null) {
                 targetIds.add(target.getId());
+            }
+            ProductSku sameCode = byCode.get(dto.getSkuCode());
+            if (sameCode != null && (target == null || !sameCode.getId().equals(target.getId()))) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "SKU 编码已被其他 SKU 使用：" + dto.getSkuCode());
             }
         }
         Set<String> reservedCodes = new HashSet<>();
@@ -400,15 +396,7 @@ public class MerchantProductService {
 
         Set<Long> matchedIds = new HashSet<>();
         for (ProductSkuDTO dto : skus) {
-            ProductSku target = null;
-            if (dto.getId() != null) {
-                target = byId.get(dto.getId());
-                if (target == null) {
-                    throw new BizException(ErrorCode.BAD_REQUEST, "SKU 不属于当前商品");
-                }
-            } else if (dto.getSkuCode() != null) {
-                target = byCode.get(dto.getSkuCode());
-            }
+            ProductSku target = resolveSkuTarget(dto, byId, byCode);
 
             if (target == null) {
                 ProductSku sku = new ProductSku();
@@ -453,6 +441,19 @@ public class MerchantProductService {
             sku.setStatus("DISABLED");
             productSkuMapper.updateById(sku);
         }
+    }
+
+    private ProductSku resolveSkuTarget(ProductSkuDTO dto,
+                                        Map<Long, ProductSku> byId,
+                                        Map<String, ProductSku> byCode) {
+        if (dto.getId() != null) {
+            ProductSku target = byId.get(dto.getId());
+            if (target == null) {
+                throw new BizException(ErrorCode.BAD_REQUEST, "SKU 不属于当前商品");
+            }
+            return target;
+        }
+        return dto.getSkuCode() == null ? null : byCode.get(dto.getSkuCode());
     }
 
     private List<String> skuSignatures(List<ProductSku> skus) {

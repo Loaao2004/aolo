@@ -75,5 +75,7 @@ public class PlatformAuthService {
         update.setId(userId);
         update.setPassword(passwordEncoder.encode(dto.getNewPassword()));
         platformUserMapper.updateById(update);
+        // 改密后注销全部旧会话，避免泄露的旧 Token 继续可用
+        platformStpLogic.logout(userId);
     }
 }

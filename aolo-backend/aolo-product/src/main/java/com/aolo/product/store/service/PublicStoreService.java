@@ -43,14 +43,24 @@ public class PublicStoreService {
 
     public List<StoreVO> search(String keyword, int limit) {
         int size = Math.min(Math.max(limit, 1), 50);
+        List<Long> approvedMerchantIds = merchantMapper.selectList(new LambdaQueryWrapper<Merchant>()
+                        .select(Merchant::getId)
+                        .eq(Merchant::getStatus, "APPROVED"))
+                .stream()
+                .map(Merchant::getId)
+                .toList();
+        if (approvedMerchantIds.isEmpty()) {
+            return List.of();
+        }
+
         LambdaQueryWrapper<Store> wrapper = new LambdaQueryWrapper<Store>()
-                .eq(Store::getStatus, "OPEN");
+                .eq(Store::getStatus, "OPEN")
+                .in(Store::getMerchantId, approvedMerchantIds);
         if (StringUtils.hasText(keyword)) {
             wrapper.like(Store::getStoreName, keyword);
         }
         wrapper.orderByDesc(Store::getCreateTime).last("LIMIT " + size);
         return storeMapper.selectList(wrapper).stream()
-                .filter(store -> merchantApproved(store.getMerchantId()))
                 .map(StoreVO::from)
                 .toList();
     }

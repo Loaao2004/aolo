@@ -10,9 +10,11 @@ import com.aolo.trade.commission.mapper.CommissionRecordMapper;
 import com.aolo.trade.order.entity.OrderItem;
 import com.aolo.trade.order.entity.OrderMain;
 import com.aolo.trade.order.entity.OrderSub;
+import com.aolo.trade.order.entity.StockReservation;
 import com.aolo.trade.order.mapper.OrderItemMapper;
 import com.aolo.trade.order.mapper.OrderMainMapper;
 import com.aolo.trade.order.mapper.OrderSubMapper;
+import com.aolo.trade.order.mapper.StockReservationMapper;
 import com.aolo.trade.order.vo.OrderMainVO;
 import com.aolo.trade.order.vo.PlatformOrderVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -35,6 +37,7 @@ public class PlatformOrderService {
     private final OrderSubMapper orderSubMapper;
     private final OrderItemMapper orderItemMapper;
     private final ProductSkuMapper productSkuMapper;
+    private final StockReservationMapper stockReservationMapper;
     private final CommissionRecordMapper commissionRecordMapper;
     private final OrderService orderService;
 
@@ -42,12 +45,14 @@ public class PlatformOrderService {
                                 OrderSubMapper orderSubMapper,
                                 OrderItemMapper orderItemMapper,
                                 ProductSkuMapper productSkuMapper,
+                                StockReservationMapper stockReservationMapper,
                                 CommissionRecordMapper commissionRecordMapper,
                                 OrderService orderService) {
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
         this.orderItemMapper = orderItemMapper;
         this.productSkuMapper = productSkuMapper;
+        this.stockReservationMapper = stockReservationMapper;
         this.commissionRecordMapper = commissionRecordMapper;
         this.orderService = orderService;
     }
@@ -98,6 +103,9 @@ public class PlatformOrderService {
         if (main == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "订单不存在");
         }
+        if (!"PAID".equals(main.getStatus())) {
+            throw new BizException(ErrorCode.CONFLICT, "主订单状态不允许强制关闭");
+        }
         OrderSub sub = orderSubMapper.selectOne(new LambdaQueryWrapper<OrderSub>()
                 .eq(OrderSub::getSubOrderNo, subOrderNo)
                 .eq(OrderSub::getMainOrderId, main.getId()));
@@ -108,8 +116,10 @@ public class PlatformOrderService {
             throw new BizException(ErrorCode.CONFLICT, "只有已支付未发货的子订单可以强制关闭");
         }
 
+        // 锁住佣金记录，避免与平台结算并发时把已结算记录删除
         CommissionRecord record = commissionRecordMapper.selectOne(new LambdaQueryWrapper<CommissionRecord>()
-                .eq(CommissionRecord::getOrderSubId, sub.getId()));
+                .eq(CommissionRecord::getOrderSubId, sub.getId())
+                .last("FOR UPDATE"));
         if (record != null && "SETTLED".equals(record.getStatus())) {
             throw new BizException(ErrorCode.CONFLICT, "佣金已结算，不能强制关闭");
         }
@@ -127,11 +137,29 @@ public class PlatformOrderService {
         List<OrderItem> items = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
                 .eq(OrderItem::getOrderSubId, sub.getId()));
         for (OrderItem item : items) {
-            productSkuMapper.restoreStock(item.getSkuId(), item.getQuantity());
+            int restored = productSkuMapper.restoreStock(item.getSkuId(), item.getQuantity());
+            if (restored == 0) {
+                throw new BizException(ErrorCode.CONFLICT, "库存回补失败");
+            }
         }
 
-        if (record != null && "PENDING".equals(record.getStatus())) {
-            commissionRecordMapper.deleteById(record.getId());
+        // 已支付订单的预占记录同步标记为已释放，避免审计时仍显示已扣减
+        List<StockReservation> reservations = stockReservationMapper.selectList(
+                new LambdaQueryWrapper<StockReservation>()
+                        .eq(StockReservation::getSubOrderId, sub.getId())
+                        .eq(StockReservation::getStatus, "DEDUCTED"));
+        for (StockReservation reservation : reservations) {
+            reservation.setStatus("RELEASED");
+            stockReservationMapper.updateById(reservation);
+        }
+
+        if (record != null) {
+            int deleted = commissionRecordMapper.delete(new LambdaQueryWrapper<CommissionRecord>()
+                    .eq(CommissionRecord::getId, record.getId())
+                    .eq(CommissionRecord::getStatus, "PENDING"));
+            if (deleted == 0) {
+                throw new BizException(ErrorCode.CONFLICT, "佣金状态已变化，关闭失败");
+            }
         }
 
         Long notCancelled = orderSubMapper.selectCount(new LambdaQueryWrapper<OrderSub>()

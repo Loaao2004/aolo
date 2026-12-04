@@ -99,5 +99,7 @@ public class MerchantAuthService {
         update.setId(userId);
         update.setPassword(passwordEncoder.encode(dto.getNewPassword()));
         merchantUserMapper.updateById(update);
+        // 改密后注销全部旧会话，避免泄露的旧 Token 继续可用
+        merchantStpLogic.logout(userId);
     }
 }
