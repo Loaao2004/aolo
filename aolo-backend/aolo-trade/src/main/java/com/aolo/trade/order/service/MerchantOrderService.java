@@ -1,11 +1,8 @@
 package com.aolo.trade.order.service;
 
-import com.aolo.account.merchant.entity.Merchant;
-import com.aolo.account.merchant.entity.MerchantUser;
 import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.MerchantMapper;
-import com.aolo.account.merchant.mapper.MerchantUserMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -29,6 +26,10 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 商家订单服务。
@@ -40,21 +41,18 @@ public class MerchantOrderService {
     private final OrderMainMapper orderMainMapper;
     private final OrderItemMapper orderItemMapper;
     private final StoreMapper storeMapper;
-    private final MerchantUserMapper merchantUserMapper;
-    private final MerchantMapper merchantMapper;
+    private final MerchantAccessService merchantAccessService;
 
     public MerchantOrderService(OrderSubMapper orderSubMapper,
                                 OrderMainMapper orderMainMapper,
                                 OrderItemMapper orderItemMapper,
                                 StoreMapper storeMapper,
-                                MerchantUserMapper merchantUserMapper,
-                                MerchantMapper merchantMapper) {
+                                MerchantAccessService merchantAccessService) {
         this.orderSubMapper = orderSubMapper;
         this.orderMainMapper = orderMainMapper;
         this.orderItemMapper = orderItemMapper;
         this.storeMapper = storeMapper;
-        this.merchantUserMapper = merchantUserMapper;
-        this.merchantMapper = merchantMapper;
+        this.merchantAccessService = merchantAccessService;
     }
 
     public PageResult<MerchantOrderVO> page(Long merchantUserId, String status, String keyword, PageQuery pageQuery) {
@@ -71,7 +69,7 @@ public class MerchantOrderService {
         wrapper.orderByDesc(OrderSub::getCreateTime);
 
         Page<OrderSub> result = orderSubMapper.selectPage(page, wrapper);
-        List<MerchantOrderVO> list = result.getRecords().stream().map(this::toVO).toList();
+        List<MerchantOrderVO> list = toVOs(result.getRecords());
         return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
     }
 
@@ -115,24 +113,41 @@ public class MerchantOrderService {
     }
 
     private Long getMerchantId(Long merchantUserId) {
-        MerchantUser user = merchantUserMapper.selectById(merchantUserId);
-        if (user == null) {
-            throw new BizException(ErrorCode.UNAUTHORIZED);
+        return merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
+    }
+
+    private List<MerchantOrderVO> toVOs(List<OrderSub> subs) {
+        if (subs.isEmpty()) {
+            return List.of();
         }
-        if (!"NORMAL".equals(user.getStatus())) {
-            throw new BizException(ErrorCode.FORBIDDEN, "商家账号已被禁用");
-        }
-        Merchant merchant = merchantMapper.selectById(user.getMerchantId());
-        if (merchant == null || !"APPROVED".equals(merchant.getStatus())) {
-            throw new BizException(ErrorCode.FORBIDDEN, "商家已被禁用");
-        }
-        return user.getMerchantId();
+        Set<Long> mainIds = subs.stream().map(OrderSub::getMainOrderId).collect(Collectors.toSet());
+        Set<Long> storeIds = subs.stream().map(OrderSub::getStoreId).collect(Collectors.toSet());
+        Set<Long> subIds = subs.stream().map(OrderSub::getId).collect(Collectors.toSet());
+        Map<Long, OrderMain> mainMap = orderMainMapper.selectBatchIds(mainIds).stream()
+                .collect(Collectors.toMap(OrderMain::getId, Function.identity()));
+        Map<Long, Store> storeMap = storeIds.isEmpty() ? Map.of()
+                : storeMapper.selectBatchIds(storeIds).stream()
+                .collect(Collectors.toMap(Store::getId, Function.identity()));
+        Map<Long, List<OrderItem>> itemsBySub = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
+                        .in(OrderItem::getOrderSubId, subIds)
+                        .orderByAsc(OrderItem::getId)).stream()
+                .collect(Collectors.groupingBy(OrderItem::getOrderSubId));
+        return subs.stream()
+                .map(sub -> toVO(sub, mainMap.get(sub.getMainOrderId()), storeMap.get(sub.getStoreId()),
+                        itemsBySub.getOrDefault(sub.getId(), List.of())))
+                .toList();
     }
 
     private MerchantOrderVO toVO(OrderSub sub) {
-        OrderMain main = orderMainMapper.selectById(sub.getMainOrderId());
-        Store store = storeMapper.selectById(sub.getStoreId());
+        return toVO(sub,
+                orderMainMapper.selectById(sub.getMainOrderId()),
+                storeMapper.selectById(sub.getStoreId()),
+                orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
+                        .eq(OrderItem::getOrderSubId, sub.getId())
+                        .orderByAsc(OrderItem::getId)));
+    }
 
+    private MerchantOrderVO toVO(OrderSub sub, OrderMain main, Store store, List<OrderItem> items) {
         MerchantOrderVO vo = new MerchantOrderVO();
         vo.setId(sub.getId());
         vo.setSubOrderNo(sub.getSubOrderNo());
@@ -155,9 +170,6 @@ public class MerchantOrderService {
         vo.setLogisticsCompany(sub.getLogisticsCompany());
         vo.setLogisticsNo(sub.getLogisticsNo());
 
-        List<OrderItem> items = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
-                .eq(OrderItem::getOrderSubId, sub.getId())
-                .orderByAsc(OrderItem::getId));
         List<OrderItemVO> itemVOs = new ArrayList<>();
         for (OrderItem item : items) {
             OrderItemVO itemVO = new OrderItemVO();

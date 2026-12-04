@@ -1,11 +1,8 @@
 package com.aolo.trade.commission.service;
 
-import com.aolo.account.merchant.entity.Merchant;
-import com.aolo.account.merchant.entity.MerchantUser;
 import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.MerchantMapper;
-import com.aolo.account.merchant.mapper.MerchantUserMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -28,6 +25,10 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 平台佣金规则与佣金记录服务。
@@ -42,21 +43,18 @@ public class CommissionService {
     private final CommissionRecordMapper commissionRecordMapper;
     private final OrderSubMapper orderSubMapper;
     private final StoreMapper storeMapper;
-    private final MerchantMapper merchantMapper;
-    private final MerchantUserMapper merchantUserMapper;
+    private final MerchantAccessService merchantAccessService;
 
     public CommissionService(CommissionRuleMapper commissionRuleMapper,
                              CommissionRecordMapper commissionRecordMapper,
                              OrderSubMapper orderSubMapper,
                              StoreMapper storeMapper,
-                             MerchantMapper merchantMapper,
-                             MerchantUserMapper merchantUserMapper) {
+                             MerchantAccessService merchantAccessService) {
         this.commissionRuleMapper = commissionRuleMapper;
         this.commissionRecordMapper = commissionRecordMapper;
         this.orderSubMapper = orderSubMapper;
         this.storeMapper = storeMapper;
-        this.merchantMapper = merchantMapper;
-        this.merchantUserMapper = merchantUserMapper;
+        this.merchantAccessService = merchantAccessService;
     }
 
     public CommissionRuleVO getRule() {
@@ -164,34 +162,34 @@ public class CommissionService {
     }
 
     private Long resolveMerchantId(Long merchantUserId) {
-        MerchantUser user = merchantUserMapper.selectById(merchantUserId);
-        if (user == null) {
-            throw new BizException(ErrorCode.UNAUTHORIZED);
-        }
-        if (!"NORMAL".equals(user.getStatus())) {
-            throw new BizException(ErrorCode.FORBIDDEN, "商家账号已被禁用");
-        }
-        Merchant merchant = merchantMapper.selectById(user.getMerchantId());
-        if (merchant == null || !"APPROVED".equals(merchant.getStatus())) {
-            throw new BizException(ErrorCode.FORBIDDEN, "商家已被禁用");
-        }
-        return user.getMerchantId();
+        return merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
     }
 
     private PageResult<CommissionRecordVO> toPage(Page<CommissionRecord> result) {
-        List<CommissionRecordVO> list = result.getRecords().stream().map(this::toVO).toList();
+        List<CommissionRecord> records = result.getRecords();
+        Set<Long> subIds = records.stream().map(CommissionRecord::getOrderSubId).collect(Collectors.toSet());
+        Set<Long> storeIds = records.stream().map(CommissionRecord::getStoreId).collect(Collectors.toSet());
+        Map<Long, OrderSub> subMap = subIds.isEmpty() ? Map.of()
+                : orderSubMapper.selectBatchIds(subIds).stream()
+                .collect(Collectors.toMap(OrderSub::getId, Function.identity()));
+        Map<Long, Store> storeMap = storeIds.isEmpty() ? Map.of()
+                : storeMapper.selectBatchIds(storeIds).stream()
+                .collect(Collectors.toMap(Store::getId, Function.identity()));
+        List<CommissionRecordVO> list = records.stream()
+                .map(record -> toVO(record, subMap, storeMap))
+                .toList();
         return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
     }
 
-    private CommissionRecordVO toVO(CommissionRecord record) {
+    private CommissionRecordVO toVO(CommissionRecord record, Map<Long, OrderSub> subMap, Map<Long, Store> storeMap) {
         CommissionRecordVO vo = new CommissionRecordVO();
         vo.setId(record.getId());
         vo.setOrderSubId(record.getOrderSubId());
-        OrderSub sub = orderSubMapper.selectById(record.getOrderSubId());
+        OrderSub sub = subMap.get(record.getOrderSubId());
         vo.setOrderSubNo(sub == null ? null : sub.getSubOrderNo());
         vo.setMerchantId(record.getMerchantId());
         vo.setStoreId(record.getStoreId());
-        Store store = storeMapper.selectById(record.getStoreId());
+        Store store = storeMap.get(record.getStoreId());
         vo.setStoreName(store == null ? null : store.getStoreName());
         vo.setOrderAmount(record.getOrderAmount());
         vo.setRate(record.getRate());

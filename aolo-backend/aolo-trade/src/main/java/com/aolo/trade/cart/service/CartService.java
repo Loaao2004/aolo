@@ -1,9 +1,8 @@
 package com.aolo.trade.cart.service;
 
-import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.account.member.service.MemberAddressService;
 import com.aolo.account.member.vo.AddressVO;
 import com.aolo.common.enums.ErrorCode;
@@ -48,23 +47,23 @@ public class CartService {
     private final ProductMapper productMapper;
     private final ProductSkuMapper productSkuMapper;
     private final StoreMapper storeMapper;
-    private final MerchantMapper merchantMapper;
     private final MemberAddressService memberAddressService;
+    private final MerchantAccessService merchantAccessService;
     private final ObjectMapper objectMapper;
 
     public CartService(CartItemMapper cartItemMapper,
                        ProductMapper productMapper,
                        ProductSkuMapper productSkuMapper,
                        StoreMapper storeMapper,
-                       MerchantMapper merchantMapper,
                        MemberAddressService memberAddressService,
+                       MerchantAccessService merchantAccessService,
                        ObjectMapper objectMapper) {
         this.cartItemMapper = cartItemMapper;
         this.productMapper = productMapper;
         this.productSkuMapper = productSkuMapper;
         this.storeMapper = storeMapper;
-        this.merchantMapper = merchantMapper;
         this.memberAddressService = memberAddressService;
+        this.merchantAccessService = merchantAccessService;
         this.objectMapper = objectMapper;
     }
 
@@ -414,8 +413,7 @@ public class CartService {
         if (store == null || !"OPEN".equals(store.getStatus())) {
             return "店铺已关闭";
         }
-        Merchant merchant = merchantMapper.selectById(store.getMerchantId());
-        if (merchant == null || !"APPROVED".equals(merchant.getStatus())) {
+        if (!merchantAccessService.isApprovedMerchant(store.getMerchantId())) {
             return "商家已被禁用";
         }
         if (availableStock(sku) < quantity) {

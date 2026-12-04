@@ -3,8 +3,7 @@ package com.aolo.product.spu.service;
 import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.MerchantUser;
 import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.MerchantMapper;
-import com.aolo.account.merchant.mapper.MerchantUserMapper;
+import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
@@ -53,8 +52,7 @@ public class MerchantProductService {
     private final ProductSkuMapper productSkuMapper;
     private final ProductImageMapper productImageMapper;
     private final CategoryMapper categoryMapper;
-    private final MerchantUserMapper merchantUserMapper;
-    private final MerchantMapper merchantMapper;
+    private final MerchantAccessService merchantAccessService;
     private final StoreMapper storeMapper;
     private final ProductAssembler productAssembler;
     private final ObjectMapper objectMapper;
@@ -63,8 +61,7 @@ public class MerchantProductService {
                                   ProductSkuMapper productSkuMapper,
                                   ProductImageMapper productImageMapper,
                                   CategoryMapper categoryMapper,
-                                  MerchantUserMapper merchantUserMapper,
-                                  MerchantMapper merchantMapper,
+                                  MerchantAccessService merchantAccessService,
                                   StoreMapper storeMapper,
                                   ProductAssembler productAssembler,
                                   ObjectMapper objectMapper) {
@@ -72,8 +69,7 @@ public class MerchantProductService {
         this.productSkuMapper = productSkuMapper;
         this.productImageMapper = productImageMapper;
         this.categoryMapper = categoryMapper;
-        this.merchantUserMapper = merchantUserMapper;
-        this.merchantMapper = merchantMapper;
+        this.merchantAccessService = merchantAccessService;
         this.storeMapper = storeMapper;
         this.productAssembler = productAssembler;
         this.objectMapper = objectMapper;
@@ -245,17 +241,8 @@ public class MerchantProductService {
     }
 
     private MerchantContext context(Long merchantUserId) {
-        MerchantUser user = merchantUserMapper.selectById(merchantUserId);
-        if (user == null) {
-            throw new BizException(ErrorCode.UNAUTHORIZED);
-        }
-        if (!"NORMAL".equals(user.getStatus())) {
-            throw new BizException(ErrorCode.FORBIDDEN, "商家账号已被禁用");
-        }
-        Merchant merchant = merchantMapper.selectById(user.getMerchantId());
-        if (merchant == null || !"APPROVED".equals(merchant.getStatus())) {
-            throw new BizException(ErrorCode.FORBIDDEN, "商家已被禁用");
-        }
+        MerchantAccessService.MerchantAccess access = merchantAccessService.requireActive(merchantUserId);
+        MerchantUser user = access.user();
         Store store = storeMapper.selectOne(new LambdaQueryWrapper<Store>()
                 .eq(Store::getMerchantId, user.getMerchantId())
                 .last("LIMIT 1"));

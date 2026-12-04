@@ -4,7 +4,6 @@ import cn.dev33.satoken.stp.StpLogic;
 import com.aolo.account.merchant.dto.SubAccountCreateDTO;
 import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.MerchantUser;
-import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.MerchantUserMapper;
 import com.aolo.account.merchant.vo.MerchantRoleVO;
 import com.aolo.account.merchant.vo.MerchantUserVO;
@@ -34,16 +33,16 @@ public class MerchantSubAccountService {
             new MerchantRoleVO("MERCHANT_STAFF", "商家员工"));
 
     private final MerchantUserMapper merchantUserMapper;
-    private final MerchantMapper merchantMapper;
+    private final MerchantAccessService merchantAccessService;
     private final PasswordEncoder passwordEncoder;
     private final StpLogic merchantStpLogic;
 
     public MerchantSubAccountService(MerchantUserMapper merchantUserMapper,
-                                     MerchantMapper merchantMapper,
+                                     MerchantAccessService merchantAccessService,
                                      PasswordEncoder passwordEncoder,
                                      @Qualifier("merchantStpLogic") StpLogic merchantStpLogic) {
         this.merchantUserMapper = merchantUserMapper;
-        this.merchantMapper = merchantMapper;
+        this.merchantAccessService = merchantAccessService;
         this.passwordEncoder = passwordEncoder;
         this.merchantStpLogic = merchantStpLogic;
     }
@@ -124,20 +123,10 @@ public class MerchantSubAccountService {
     }
 
     private Merchant requireAdmin(Long merchantUserId) {
-        MerchantUser user = merchantUserMapper.selectById(merchantUserId);
-        if (user == null) {
-            throw new BizException(ErrorCode.UNAUTHORIZED);
-        }
-        if (!"NORMAL".equals(user.getStatus())) {
-            throw new BizException(ErrorCode.FORBIDDEN, "商家账号已被禁用");
-        }
-        if (!"MERCHANT_ADMIN".equals(user.getRoleKey())) {
+        MerchantAccessService.MerchantAccess access = merchantAccessService.requireActive(merchantUserId);
+        if (!"MERCHANT_ADMIN".equals(access.user().getRoleKey())) {
             throw new BizException(ErrorCode.FORBIDDEN, "只有商家管理员可以管理子账号");
         }
-        Merchant merchant = merchantMapper.selectById(user.getMerchantId());
-        if (merchant == null || !"APPROVED".equals(merchant.getStatus())) {
-            throw new BizException(ErrorCode.FORBIDDEN, "商家已被禁用");
-        }
-        return merchant;
+        return access.merchant();
     }
 }
