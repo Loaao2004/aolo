@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  Bell, Coin, Goods, HomeFilled, List, Setting, SwitchButton, User, UserFilled,
+  Bell, Coin, Goods, HomeFilled, List, RefreshLeft, Setting, SwitchButton, User, UserFilled,
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { getTodoCounts } from '@/api/notifications'
@@ -16,6 +16,7 @@ const nav = [
   { name: 'store', path: '/store', label: '店铺设置', icon: Setting },
   { name: 'products', path: '/products', label: '商品管理', icon: Goods },
   { name: 'orders', path: '/orders', label: '订单管理', icon: List },
+  { name: 'after-sales', path: '/after-sales', label: '售后管理', icon: RefreshLeft },
   { name: 'commissions', path: '/commissions', label: '佣金记录', icon: Coin },
   { name: 'accounts', path: '/accounts', label: '子账号', icon: UserFilled },
   { name: 'notifications', path: '/notifications', label: '通知', icon: Bell, badge: true },

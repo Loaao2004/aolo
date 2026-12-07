@@ -27,6 +27,8 @@ export const ORDER_STATUS_LABEL: Record<string, string> = {
   COMPLETED: '已完成',
   CANCELLED: '已取消',
   CLOSED: '已关闭',
+  REFUNDED: '已退款',
+  PARTIAL_REFUNDED: '部分退款',
 }
 
 export function orderTone(status: string): 'ok' | 'warn' | 'bad' | 'gray' {

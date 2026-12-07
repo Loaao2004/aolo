@@ -23,6 +23,7 @@ export const ORDER_STATUS: Record<string, string> = {
   PAID: '待发货',
   COMPLETED: '已完成',
   CLOSED: '已关闭',
+  REFUNDED: '已退款',
 }
 
 export const SUB_ORDER_STATUS: Record<string, string> = {
@@ -31,11 +32,14 @@ export const SUB_ORDER_STATUS: Record<string, string> = {
   SHIPPED: '待收货',
   COMPLETED: '已完成',
   CANCELLED: '已取消',
+  REFUNDED: '已退款',
+  PARTIAL_REFUNDED: '部分退款',
 }
 
 export function statusTone(status?: string | null): 'green' | 'orange' | 'red' | 'gray' | 'blue' {
   switch (status) {
     case 'COMPLETED':
+    case 'REFUNDED':
     case 'ON_SALE':
       return 'green'
     case 'PAID':
@@ -46,6 +50,7 @@ export function statusTone(status?: string | null): 'green' | 'orange' | 'red' |
       return 'orange'
     case 'CLOSED':
     case 'CANCELLED':
+    case 'PARTIAL_REFUNDED':
     case 'DISABLED':
     case 'OFF_SALE':
       return 'gray'

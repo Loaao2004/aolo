@@ -54,6 +54,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '订单监管' },
       },
       {
+        path: 'after-sales',
+        name: 'platform-after-sales',
+        component: () => import('@/views/after-sales/AfterSaleListView.vue'),
+        meta: { title: '售后监管' },
+      },
+      {
         path: 'commissions',
         name: 'commissions',
         component: () => import('@/views/commission/CommissionView.vue'),

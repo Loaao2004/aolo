@@ -4,12 +4,15 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { cancelOrder, confirmSubOrder, getOrder } from '@/api/member'
 import { formatDateTime, formatMoney, ORDER_STATUS, statusTone, SUB_ORDER_STATUS } from '@/utils/format'
-import type { OrderDetail } from '@/api/types'
+import type { OrderDetail, SubOrder } from '@/api/types'
+import ApplyAfterSaleDialog from '@/views/after-sales/ApplyAfterSaleDialog.vue'
 
 const route = useRoute()
 const router = useRouter()
 const order = ref<OrderDetail | null>(null)
 const loading = ref(true)
+const applyVisible = ref(false)
+const applySub = ref<SubOrder | null>(null)
 async function load() {
   loading.value = true
   try {
@@ -38,6 +41,15 @@ async function confirm(subOrderNo: string) {
   await confirmSubOrder(order.value.orderNo, subOrderNo)
   ElMessage.success('已确认收货')
   load()
+}
+
+function canApply(sub: SubOrder) {
+  return ['TO_SHIP', 'SHIPPED', 'COMPLETED'].includes(sub.status)
+}
+
+function openApply(sub: SubOrder) {
+  applySub.value = sub
+  applyVisible.value = true
 }
 
 onMounted(load)
@@ -90,8 +102,9 @@ onMounted(load)
               <span class="meta">商品 {{ formatMoney(sub.totalAmount) }} · 运费 {{ formatMoney(0) }}</span>
               <span class="price">{{ formatMoney(sub.payAmount) }}</span>
             </div>
-            <div v-if="sub.status === 'SHIPPED'" class="sub-actions">
-              <el-button type="primary" plain @click="confirm(sub.subOrderNo)">确认收货</el-button>
+            <div v-if="sub.status === 'SHIPPED' || canApply(sub)" class="sub-actions">
+              <el-button v-if="sub.status === 'SHIPPED'" type="primary" plain @click="confirm(sub.subOrderNo)">确认收货</el-button>
+              <el-button v-if="canApply(sub)" plain @click="openApply(sub)">申请售后</el-button>
             </div>
           </section>
         </div>
@@ -107,6 +120,14 @@ onMounted(load)
           <div class="side-meta meta">支付时间 {{ formatDateTime(order.payTime) }}</div>
         </aside>
       </div>
+      <ApplyAfterSaleDialog
+        v-if="applySub"
+        v-model="applyVisible"
+        :sub-order-no="applySub.subOrderNo"
+        :store-name="applySub.storeName"
+        :items="applySub.items"
+        @applied="(no) => router.push(`/after-sales/${no}`)"
+      />
     </template>
 
   </div>

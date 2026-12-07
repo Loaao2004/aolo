@@ -17,6 +17,7 @@ const nav = [
   { path: '/categories', label: '分类管理', icon: 'grid' },
   { path: '/merchant-accounts', label: '商家账号', icon: 'user' },
   { path: '/orders', label: '订单监管', icon: 'order' },
+  { path: '/after-sales', label: '售后监管', icon: 'after' },
   { path: '/commissions', label: '佣金管理', icon: 'coin' },
 ]
 
@@ -86,6 +87,9 @@ async function onLogout() {
         </svg>
         <svg v-else-if="item.icon === 'order'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z" /><path d="M9 8h6M9 12h6" />
+        </svg>
+        <svg v-else-if="item.icon === 'after'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" />
         </svg>
         <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <circle cx="12" cy="12" r="9" /><path d="M12 7v10M9 9.5h4.5a1.8 1.8 0 0 1 0 3.6H9" />
