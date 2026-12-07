@@ -50,6 +50,18 @@ const router = createRouter({
           meta: { requiresAuth: true },
         },
         {
+          path: 'reviews',
+          name: 'reviews',
+          component: () => import('@/views/review/MyReviewsView.vue'),
+          meta: { title: '我的评价', requiresAuth: true },
+        },
+        {
+          path: 'favorites',
+          name: 'favorites',
+          component: () => import('@/views/favorite/FavoritesView.vue'),
+          meta: { title: '我的收藏', requiresAuth: true },
+        },
+        {
           path: 'after-sales/:afterSaleNo',
           name: 'after-sale-detail',
           component: () => import('@/views/after-sales/AfterSaleDetailView.vue'),

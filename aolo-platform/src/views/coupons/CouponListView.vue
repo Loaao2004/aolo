@@ -152,7 +152,7 @@ async function toggle(row: Coupon) {
   await ElMessageBox.confirm(
     activate
       ? `启用后买家即可领取「${row.name}」，确认启用？`
-      : `停用后买家将无法继续领取「${row.name}」，已领取的仍可使用，确认停用？`,
+      : `停用后买家将无法领取或使用「${row.name}」，确认停用？`,
     `${action}优惠券`,
     { confirmButtonText: `确认${action}`, cancelButtonText: '取消', type: 'warning' },
   )

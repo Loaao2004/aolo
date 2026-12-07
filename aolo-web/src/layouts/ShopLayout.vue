@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Goods, HomeFilled, Location, Menu, RefreshLeft, Search, ShoppingCart, Ticket, Tickets, User } from '@element-plus/icons-vue'
+import { ArrowRight, ChatDotSquare, Goods, HomeFilled, Location, Menu, RefreshLeft, Search, ShoppingCart, Star, Ticket, Tickets, User } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
 import { getCategoryTree } from '@/api/public'
@@ -101,6 +101,12 @@ onMounted(async () => {
         <router-link to="/after-sales" class="side-item" :class="{ active: activePath === '/after-sales' }">
           <el-icon><RefreshLeft /></el-icon><span>退款/售后</span>
         </router-link>
+        <router-link to="/reviews" class="side-item" :class="{ active: activePath === '/reviews' }">
+          <el-icon><ChatDotSquare /></el-icon><span>我的评价</span>
+        </router-link>
+        <router-link to="/favorites" class="side-item" :class="{ active: activePath === '/favorites' }">
+          <el-icon><Star /></el-icon><span>我的收藏</span>
+        </router-link>
         <router-link to="/addresses" class="side-item" :class="{ active: activePath === '/addresses' }">
           <el-icon><Location /></el-icon><span>收货地址</span>
         </router-link>
@@ -184,6 +190,8 @@ onMounted(async () => {
           <button class="side-item" :class="{ active: activePath === '/orders' }" @click="go('/orders')"><el-icon><Tickets /></el-icon><span>我的订单</span></button>
           <button class="side-item" :class="{ active: activePath === '/coupons' }" @click="go('/coupons')"><el-icon><Ticket /></el-icon><span>优惠券</span></button>
           <button class="side-item" :class="{ active: activePath === '/after-sales' }" @click="go('/after-sales')"><el-icon><RefreshLeft /></el-icon><span>退款/售后</span></button>
+          <button class="side-item" :class="{ active: activePath === '/reviews' }" @click="go('/reviews')"><el-icon><ChatDotSquare /></el-icon><span>我的评价</span></button>
+          <button class="side-item" :class="{ active: activePath === '/favorites' }" @click="go('/favorites')"><el-icon><Star /></el-icon><span>我的收藏</span></button>
           <button class="side-item" :class="{ active: activePath === '/addresses' }" @click="go('/addresses')"><el-icon><Location /></el-icon><span>收货地址</span></button>
           <button class="side-item" :class="{ active: activePath === '/profile' }" @click="go('/profile')"><el-icon><User /></el-icon><span>个人中心</span></button>
         </nav>

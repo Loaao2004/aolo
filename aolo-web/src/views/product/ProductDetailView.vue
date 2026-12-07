@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { addCartItem } from '@/api/member'
 import { getProduct } from '@/api/public'
+import { getFavoriteStatus, getProductReviews, toggleFavorite, type Review } from '@/api/reviews'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
 import { formatMoney, formatPriceRange, sanitizeHtml, specEntries } from '@/utils/format'
@@ -20,6 +21,12 @@ const activeImage = ref('')
 const quantity = ref(1)
 const selected = ref<Record<string, string>>({})
 const adding = ref(false)
+const favorited = ref(false)
+const favoriteCount = ref(0)
+const reviews = ref<Review[]>([])
+const reviewTotal = ref(0)
+const averageRating = ref(0)
+const reviewPage = ref(1)
 
 const gallery = computed(() => {
   if (!product.value) return []
@@ -59,7 +66,7 @@ const displayPrice = computed(() => {
 
 const detailHtml = computed(() => sanitizeHtml(product.value?.detailHtml))
 
-async function load() {
+async function loadProduct() {
   loading.value = true
   try {
     product.value = await getProduct(route.params.id as string)
@@ -96,6 +103,51 @@ async function addToCart(goCart = false) {
   } finally {
     adding.value = false
   }
+}
+
+async function loadExtras(id: number) {
+  if (auth.token) {
+    try {
+      const st = await getFavoriteStatus(id)
+      favorited.value = st.favorited
+      favoriteCount.value = st.favoriteCount
+    } catch { /* 未登录时忽略 */ }
+  }
+  try {
+    const res = await getProductReviews(id, { pageNum: 1, pageSize: 5 })
+    reviews.value = res.reviews.list
+    reviewTotal.value = res.reviewCount
+    averageRating.value = res.averageRating
+    reviewPage.value = 1
+  } catch { /* 评价加载失败不阻塞 */ }
+}
+
+async function toggleFav() {
+  if (!auth.token) {
+    ElMessage.warning('登录后才能收藏')
+    return
+  }
+  const res = await toggleFavorite(product.value!.id)
+  favorited.value = res.favorited
+  favoriteCount.value = res.favoriteCount
+  ElMessage.success(res.favorited ? '已收藏' : '已取消收藏')
+}
+
+function formatTime(v: string) {
+  const d = new Date(v)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+async function moreReviews() {
+  const next = reviewPage.value + 1
+  const res = await getProductReviews(product.value!.id, { pageNum: next, pageSize: 5 })
+  reviews.value.push(...res.reviews.list)
+  reviewPage.value = next
+}
+
+async function load() {
+  await loadProduct()
+  if (product.value) loadExtras(product.value.id)
 }
 
 watch(() => route.params.id, load)
@@ -167,6 +219,10 @@ onMounted(load)
           <div class="buy-row">
             <el-button size="large" type="primary" :loading="adding" @click="addToCart(false)">加入购物车</el-button>
             <el-button size="large" class="buy-now" :loading="adding" @click="addToCart(true)">立即购买</el-button>
+            <button class="fav-btn" :class="{ on: favorited }" @click="toggleFav">
+              <span>{{ favorited ? '♥' : '♡' }}</span> {{ favorited ? '已收藏' : '收藏' }}
+              <em v-if="favoriteCount">{{ favoriteCount }}</em>
+            </button>
           </div>
 
           <router-link :to="`/stores/${product.storeId}`" class="store-card card">
@@ -184,6 +240,31 @@ onMounted(load)
         <div class="section-head"><h2 class="section-title">商品详情</h2></div>
         <div v-if="detailHtml" class="rich" v-html="detailHtml"></div>
         <div v-else class="muted">商家暂未填写图文详情</div>
+      </section>
+
+      <section class="reviews card">
+        <div class="section-head">
+          <h2 class="section-title">商品评价 <span class="review-total">({{ reviewTotal }})</span></h2>
+          <div v-if="reviewTotal" class="avg"><b>{{ Number(averageRating || 0).toFixed(1) }}</b> 分</div>
+        </div>
+        <div v-if="reviews.length" class="review-list">
+          <div v-for="r in reviews" :key="r.id" class="review-item">
+            <div class="review-head">
+              <span class="reviewer">{{ r.anonymous ? '匿名用户' : (r.memberName || '买家') }}</span>
+              <el-rate :model-value="r.rating" disabled />
+              <span class="meta">{{ formatTime(r.createTime) }}</span>
+            </div>
+            <p class="review-content">{{ r.content || '（未填写文字评价）' }}</p>
+            <div v-if="r.images?.length" class="review-imgs">
+              <img v-for="(img, i) in r.images" :key="i" :src="img" alt="评价图片" />
+            </div>
+            <div v-if="r.merchantReply" class="review-reply">商家回复：{{ r.merchantReply }}</div>
+          </div>
+          <div v-if="reviews.length < reviewTotal" class="more">
+            <el-button text @click="moreReviews">查看更多评价</el-button>
+          </div>
+        </div>
+        <el-empty v-else description="还没有评价，期待你的分享" />
       </section>
     </template>
   </div>
@@ -228,4 +309,23 @@ onMounted(load)
 @media (max-width: 900px) {
   .detail { grid-template-columns: 1fr; }
 }
+
+.fav-btn { border: 1px solid var(--border); background: #fff; color: var(--muted); border-radius: 999px; padding: 0 14px; height: 40px; cursor: pointer; font-size: 13px; }
+.fav-btn.on { color: var(--accent); border-color: var(--accent); background: #fff4ef; }
+.fav-btn em { font-style: normal; margin-left: 4px; font-size: 12px; }
+.reviews { margin-top: 16px; padding: 18px 20px; }
+.review-total { font-size: 13px; color: var(--meta); font-weight: 400; }
+.avg { font-size: 12px; color: var(--muted); }
+.avg b { font-size: 22px; color: var(--accent); margin-right: 2px; }
+.review-list { display: flex; flex-direction: column; }
+.review-item { padding: 14px 0; border-top: 1px dashed var(--border); }
+.review-item:first-child { border-top: 0; }
+.review-head { display: flex; align-items: center; gap: 10px; }
+.reviewer { font-size: 13px; font-weight: 600; }
+.review-content { margin: 8px 0 0; font-size: 14px; line-height: 1.7; }
+.review-imgs { display: flex; gap: 8px; margin-top: 10px; }
+.review-imgs img { width: 72px; height: 72px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+.review-reply { margin-top: 10px; background: #faf9f7; border-radius: 8px; padding: 8px 10px; font-size: 12.5px; color: var(--muted); }
+.more { text-align: center; padding-top: 8px; }
+.meta { font-size: 12px; color: var(--meta); }
 </style>
