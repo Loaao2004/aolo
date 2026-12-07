@@ -26,11 +26,17 @@ public class Payment {
 
     private String channel;
 
+    /** 渠道交易号（支付宝 trade_no）。 */
+    private String externalTradeNo;
+
     private String status;
 
     private LocalDateTime payTime;
 
     private LocalDateTime callbackTime;
+
+    /** 渠道异步通知时间。 */
+    private LocalDateTime notifyTime;
 
     private LocalDateTime createTime;
 

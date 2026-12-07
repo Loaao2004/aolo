@@ -34,9 +34,11 @@ import com.aolo.trade.order.vo.OrderPayVO;
 import com.aolo.trade.order.vo.OrderSubVO;
 import com.aolo.trade.order.vo.PaymentChannelVO;
 import com.aolo.trade.order.vo.PaymentInfoVO;
+import com.aolo.trade.payment.gateway.PaymentGatewayRegistry;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +59,7 @@ import java.util.stream.Collectors;
 /**
  * 买家订单服务。
  */
+@Slf4j
 @Service
 public class OrderService {
 
@@ -75,6 +78,7 @@ public class OrderService {
     private final StoreMapper storeMapper;
     private final MerchantAccessService merchantAccessService;
     private final CommissionService commissionService;
+    private final PaymentGatewayRegistry paymentGatewayRegistry;
 
     public OrderService(OrderMainMapper orderMainMapper,
                         OrderSubMapper orderSubMapper,
@@ -87,7 +91,8 @@ public class OrderService {
                         ProductSkuMapper productSkuMapper,
                         StoreMapper storeMapper,
                         MerchantAccessService merchantAccessService,
-                        CommissionService commissionService) {
+                        CommissionService commissionService,
+                        PaymentGatewayRegistry paymentGatewayRegistry) {
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
         this.orderItemMapper = orderItemMapper;
@@ -100,6 +105,7 @@ public class OrderService {
         this.storeMapper = storeMapper;
         this.merchantAccessService = merchantAccessService;
         this.commissionService = commissionService;
+        this.paymentGatewayRegistry = paymentGatewayRegistry;
     }
 
     @Transactional
@@ -293,10 +299,44 @@ public class OrderService {
             vo.setStatus("PAID");
         }
         vo.setChannels(List.of(
-                new PaymentChannelVO("MOCK", "模拟支付", true),
-                new PaymentChannelVO("ALIPAY", "支付宝", false),
-                new PaymentChannelVO("WECHAT", "微信支付", false)));
+                new PaymentChannelVO("MOCK", "模拟支付", paymentGatewayRegistry.isEnabled("MOCK")),
+                new PaymentChannelVO("ALIPAY", "支付宝", paymentGatewayRegistry.isEnabled("ALIPAY")),
+                new PaymentChannelVO("WECHAT", "微信支付", paymentGatewayRegistry.isEnabled("WECHAT"))));
         return vo;
+    }
+
+    public OrderMain getMemberOrder(Long memberId, String orderNo) {
+        return getByOrderNo(memberId, orderNo);
+    }
+
+    /**
+     * 校验订单可支付：存在、属于买家、未支付、未超时、商家可用。
+     */
+    public OrderMain getPayableOrder(Long memberId, String orderNo) {
+        OrderMain order = getByOrderNo(memberId, orderNo);
+        if ("PAID".equals(order.getStatus())) {
+            return order;
+        }
+        if (!"UNPAID".equals(order.getStatus())) {
+            throw new BizException(ErrorCode.CONFLICT, "当前订单不能支付");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        if (order.getCreateTime() != null
+                && !order.getCreateTime().plusMinutes(ORDER_EXPIRE_MINUTES).isAfter(now)) {
+            throw new BizException(ErrorCode.CONFLICT, "订单已超过支付时限，无法支付");
+        }
+        List<OrderSub> orderSubs = orderSubMapper.selectList(new LambdaQueryWrapper<OrderSub>()
+                .eq(OrderSub::getMainOrderId, order.getId()));
+        for (OrderSub sub : orderSubs) {
+            if (!merchantAccessService.isApprovedMerchant(sub.getMerchantId())) {
+                throw new BizException(ErrorCode.CONFLICT, "商家已被禁用，订单无法支付");
+            }
+        }
+        return order;
+    }
+
+    public String generatePaymentNo() {
+        return generateNo("P");
     }
 
     @Transactional
@@ -371,6 +411,85 @@ public class OrderService {
 
         commissionService.createRecordsForOrder(order.getId());
         return new OrderPayVO(payment.getPaymentNo(), now);
+    }
+
+    /**
+     * 渠道支付成功后推进订单状态，回调重放时幂等。
+     */
+    @Transactional
+    public void markPaidFromGateway(String paymentNo, String externalTradeNo, LocalDateTime payTime) {
+        Payment payment = paymentMapper.selectOne(new LambdaQueryWrapper<Payment>()
+                .eq(Payment::getPaymentNo, paymentNo)
+                .last("FOR UPDATE"));
+        if (payment == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "支付单不存在");
+        }
+        if ("PAID".equals(payment.getStatus())) {
+            return;
+        }
+        OrderMain order = orderMainMapper.selectOne(new LambdaQueryWrapper<OrderMain>()
+                .eq(OrderMain::getId, payment.getMainOrderId())
+                .last("FOR UPDATE"));
+        if (order == null) {
+            throw new BizException(ErrorCode.NOT_FOUND, "订单不存在");
+        }
+
+        LocalDateTime now = payTime == null ? LocalDateTime.now() : payTime;
+        payment.setExternalTradeNo(externalTradeNo);
+        payment.setNotifyTime(LocalDateTime.now());
+
+        if ("PAID".equals(order.getStatus()) || "COMPLETED".equals(order.getStatus())) {
+            payment.setStatus("PAID");
+            if (payment.getPayTime() == null) {
+                payment.setPayTime(now);
+            }
+            payment.setCallbackTime(LocalDateTime.now());
+            paymentMapper.updateById(payment);
+            return;
+        }
+        if (!"UNPAID".equals(order.getStatus())) {
+            // 订单已关闭但渠道已收款：保留 PAID 记录用于后续退款对账
+            payment.setStatus("PAID");
+            payment.setPayTime(now);
+            payment.setCallbackTime(LocalDateTime.now());
+            paymentMapper.updateById(payment);
+            log.warn("订单已关闭但收到支付成功通知，orderNo={}, paymentNo={}", order.getOrderNo(), paymentNo);
+            return;
+        }
+
+        int updated = orderMainMapper.update(null, new LambdaUpdateWrapper<OrderMain>()
+                .eq(OrderMain::getId, order.getId())
+                .eq(OrderMain::getStatus, "UNPAID")
+                .set(OrderMain::getStatus, "PAID")
+                .set(OrderMain::getPayTime, now));
+        if (updated == 0) {
+            throw new BizException(ErrorCode.CONFLICT, "订单状态已变化，支付失败");
+        }
+
+        orderSubMapper.update(null, new LambdaUpdateWrapper<OrderSub>()
+                .eq(OrderSub::getMainOrderId, order.getId())
+                .eq(OrderSub::getStatus, "UNPAID")
+                .set(OrderSub::getStatus, "TO_SHIP"));
+
+        List<StockReservation> reservations = stockReservationMapper.selectList(
+                new LambdaQueryWrapper<StockReservation>()
+                        .eq(StockReservation::getMainOrderId, order.getId())
+                        .eq(StockReservation::getStatus, "LOCKED"));
+        for (StockReservation reservation : reservations) {
+            int confirmed = productSkuMapper.confirmStock(reservation.getSkuId(), reservation.getQuantity());
+            if (confirmed == 0) {
+                throw new BizException(ErrorCode.CONFLICT, "库存扣减失败");
+            }
+            reservation.setStatus("DEDUCTED");
+            stockReservationMapper.updateById(reservation);
+        }
+
+        payment.setStatus("PAID");
+        payment.setPayTime(now);
+        payment.setCallbackTime(LocalDateTime.now());
+        paymentMapper.updateById(payment);
+
+        commissionService.createRecordsForOrder(order.getId());
     }
 
     @Transactional
