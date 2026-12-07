@@ -7,6 +7,9 @@ import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
+import com.aolo.trade.aftersale.constant.AfterSaleStatus;
+import com.aolo.trade.aftersale.entity.AfterSale;
+import com.aolo.trade.aftersale.mapper.AfterSaleMapper;
 import com.aolo.trade.order.dto.OrderShipDTO;
 import com.aolo.trade.order.entity.OrderItem;
 import com.aolo.trade.order.entity.OrderMain;
@@ -42,17 +45,20 @@ public class MerchantOrderService {
     private final OrderItemMapper orderItemMapper;
     private final StoreMapper storeMapper;
     private final MerchantAccessService merchantAccessService;
+    private final AfterSaleMapper afterSaleMapper;
 
     public MerchantOrderService(OrderSubMapper orderSubMapper,
                                 OrderMainMapper orderMainMapper,
                                 OrderItemMapper orderItemMapper,
                                 StoreMapper storeMapper,
-                                MerchantAccessService merchantAccessService) {
+                                MerchantAccessService merchantAccessService,
+                                AfterSaleMapper afterSaleMapper) {
         this.orderSubMapper = orderSubMapper;
         this.orderMainMapper = orderMainMapper;
         this.orderItemMapper = orderItemMapper;
         this.storeMapper = storeMapper;
         this.merchantAccessService = merchantAccessService;
+        this.afterSaleMapper = afterSaleMapper;
     }
 
     public PageResult<MerchantOrderVO> page(Long merchantUserId, String status, String keyword, PageQuery pageQuery) {
@@ -82,6 +88,12 @@ public class MerchantOrderService {
     public void ship(Long merchantUserId, String subOrderNo, OrderShipDTO dto) {
         Long merchantId = getMerchantId(merchantUserId);
         OrderSub sub = getSubOrder(merchantId, subOrderNo);
+        Long activeAfterSales = afterSaleMapper.selectCount(new LambdaQueryWrapper<AfterSale>()
+                .eq(AfterSale::getSubOrderId, sub.getId())
+                .in(AfterSale::getStatus, AfterSaleStatus.ACTIVE_STATUSES));
+        if (activeAfterSales != null && activeAfterSales > 0) {
+            throw new BizException(ErrorCode.CONFLICT, "该子订单存在进行中的售后，不能发货");
+        }
         if (!"TO_SHIP".equals(sub.getStatus())) {
             throw new BizException(ErrorCode.CONFLICT, "当前子订单不能发货");
         }

@@ -28,6 +28,13 @@ public interface PaymentGateway {
     PaymentQueryResult query(String paymentNo);
 
     /**
+     * 发起渠道退款；按 refundNo 幂等。
+     */
+    default RefundResult refund(RefundCommand command) {
+        return RefundResult.failure("当前渠道不支持退款");
+    }
+
+    /**
      * 校验收到的异步通知（签名、应用身份等）。
      */
     default boolean verifyNotify(Map<String, String> params) {

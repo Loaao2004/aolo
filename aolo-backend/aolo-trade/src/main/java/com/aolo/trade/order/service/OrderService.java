@@ -339,6 +339,14 @@ public class OrderService {
         return generateNo("P");
     }
 
+    public String generateAfterSaleNo() {
+        return generateNo("AS");
+    }
+
+    public String generateRefundNo() {
+        return generateNo("RF");
+    }
+
     @Transactional
     public OrderPayVO pay(Long memberId, String orderNo) {
         OrderMain order = getByOrderNo(memberId, orderNo);

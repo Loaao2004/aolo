@@ -31,4 +31,9 @@ public class WechatPayGateway implements PaymentGateway {
     public PaymentQueryResult query(String paymentNo) {
         throw new BizException(ErrorCode.BAD_REQUEST, "微信支付暂未开通");
     }
+
+    @Override
+    public RefundResult refund(RefundCommand command) {
+        throw new BizException(ErrorCode.BAD_REQUEST, "微信支付暂未开通");
+    }
 }

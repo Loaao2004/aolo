@@ -31,4 +31,9 @@ public class MockPaymentGateway implements PaymentGateway {
     public PaymentQueryResult query(String paymentNo) {
         return new PaymentQueryResult("WAIT_BUYER_PAY", null);
     }
+
+    @Override
+    public RefundResult refund(RefundCommand command) {
+        return RefundResult.success("MOCK-REFUND-" + command.getRefundNo());
+    }
 }
