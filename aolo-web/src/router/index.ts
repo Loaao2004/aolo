@@ -38,6 +38,18 @@ const router = createRouter({
           meta: { requiresAuth: true },
         },
         {
+          path: 'pay/result',
+          name: 'pay-result',
+          component: () => import('@/views/payment/PaymentResultView.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
+          path: 'pay/:orderNo',
+          name: 'pay',
+          component: () => import('@/views/payment/PaymentView.vue'),
+          meta: { requiresAuth: true },
+        },
+        {
           path: 'profile',
           name: 'profile',
           component: () => import('@/views/member/ProfileView.vue'),

@@ -235,3 +235,16 @@ export interface PaymentInfo {
   status: string
   channels: PaymentChannel[]
 }
+
+export interface PaymentCreateResult {
+  paymentNo: string
+  channel: string
+  payUrl?: string | null
+  status?: string
+}
+
+export interface PaymentStatus {
+  status: string
+  paymentNo?: string
+  payTime?: string | null
+}

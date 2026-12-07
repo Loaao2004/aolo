@@ -2,9 +2,9 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { cancelOrder, confirmSubOrder, getPayment, listOrders, payOrder } from '@/api/member'
+import { cancelOrder, confirmSubOrder, listOrders } from '@/api/member'
 import { formatDateTime, formatMoney, ORDER_STATUS, statusTone, SUB_ORDER_STATUS } from '@/utils/format'
-import type { Order, PaymentChannel } from '@/api/types'
+import type { Order } from '@/api/types'
 
 const router = useRouter()
 const tabs = [
@@ -20,13 +20,6 @@ const total = ref(0)
 const pageNum = ref(1)
 const pageSize = 6
 const loading = ref(true)
-
-const payDialog = ref(false)
-const payOrderNo = ref('')
-const payAmount = ref(0)
-const channels = ref<PaymentChannel[]>([])
-const channel = ref('MOCK')
-const paying = ref(false)
 
 async function load() {
   loading.value = true
@@ -54,30 +47,8 @@ function changePage(page: number) {
   load()
 }
 
-async function openPay(order: Order) {
-  payOrderNo.value = order.orderNo
-  payAmount.value = order.payAmount
-  try {
-    const info = await getPayment(order.orderNo)
-    channels.value = info.channels || []
-    channel.value = channels.value.find((item) => item.enabled)?.code || 'MOCK'
-  } catch {
-    channels.value = []
-    channel.value = 'MOCK'
-  }
-  payDialog.value = true
-}
-
-async function doPay() {
-  paying.value = true
-  try {
-    await payOrder(payOrderNo.value, channel.value)
-    ElMessage.success('支付成功')
-    payDialog.value = false
-    load()
-  } finally {
-    paying.value = false
-  }
+function openPay(order: Order) {
+  router.push(`/pay/${order.orderNo}`)
 }
 
 async function cancel(order: Order) {
@@ -162,19 +133,6 @@ onMounted(load)
       </div>
     </div>
 
-    <el-dialog v-model="payDialog" title="收银台" width="420px" :close-on-click-modal="false">
-      <div class="pay-amount">
-        <div class="meta">订单 {{ payOrderNo }}</div>
-        <div class="price pay-num">{{ formatMoney(payAmount) }}</div>
-      </div>
-      <el-radio-group v-model="channel" class="pay-channels">
-        <el-radio v-for="item in channels" :key="item.code" :value="item.code" :disabled="!item.enabled" border>{{ item.name }}</el-radio>
-      </el-radio-group>
-      <template #footer>
-        <el-button @click="payDialog = false">稍后支付</el-button>
-        <el-button type="primary" :loading="paying" @click="doPay">模拟支付</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -204,7 +162,5 @@ onMounted(load)
 .pager { display: flex; justify-content: flex-end; padding: 8px 0; }
 .pay-amount { text-align: center; padding: 8px 0 18px; }
 .pay-num { font-size: 32px; margin-top: 6px; }
-.pay-channels { display: flex; flex-direction: column; gap: 8px; }
-.pay-channels :deep(.el-radio) { margin-right: 0; width: 100%; }
 .empty-btn { margin-top: 16px; }
 </style>

@@ -2,10 +2,10 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { checkoutPreview, createOrder, payOrder } from '@/api/member'
+import { checkoutPreview, createOrder } from '@/api/member'
 import { useCartStore } from '@/stores/cart'
 import { formatMoney, specEntries } from '@/utils/format'
-import type { CheckoutPreview, PaymentChannel } from '@/api/types'
+import type { CheckoutPreview } from '@/api/types'
 
 const router = useRouter()
 const cartStore = useCartStore()
@@ -16,13 +16,6 @@ const submitting = ref(false)
 const requestId = ref('')
 const addressId = ref<number | null>(null)
 const remark = ref('')
-
-const payDialog = ref(false)
-const payOrderNo = ref('')
-const payAmount = ref(0)
-const channels = ref<PaymentChannel[]>([])
-const channel = ref('MOCK')
-const paying = ref(false)
 
 const address = computed(() => preview.value?.addresses.find((item) => item.id === addressId.value) || null)
 
@@ -56,19 +49,7 @@ async function submit() {
     })
     requestId.value = ''
     cartStore.refresh()
-    payOrderNo.value = res.orderNo
-    payAmount.value = res.payAmount
-    try {
-      const info = await import('@/api/member').then((m) => m.getPayment(res.orderNo))
-      channels.value = info.channels || []
-      channel.value = channels.value.find((item) => item.enabled)?.code || 'MOCK'
-      payDialog.value = true
-    } catch {
-      // 订单已创建，只是收银台信息没取到，别让用户重复提交
-      payDialog.value = false
-      ElMessage.warning('订单已创建，请到订单列表继续支付')
-      router.push(`/orders/${res.orderNo}`)
-    }
+    router.push(`/pay/${res.orderNo}`)
   } catch (error) {
     const err = error as { code?: number; status?: number }
     if (err?.code === 400 || err?.code === 409 || err?.status === 409) {
@@ -80,24 +61,6 @@ async function submit() {
   } finally {
     submitting.value = false
   }
-}
-
-async function doPay() {
-  if (paying.value) return
-  paying.value = true
-  try {
-    await payOrder(payOrderNo.value, channel.value)
-    ElMessage.success('支付成功')
-    payDialog.value = false
-    router.push(`/orders/${payOrderNo.value}`)
-  } finally {
-    paying.value = false
-  }
-}
-
-function later() {
-  payDialog.value = false
-  router.push('/orders')
 }
 
 onMounted(() => {
@@ -171,21 +134,6 @@ onMounted(() => {
       <el-button type="primary" class="empty-btn" @click="router.push('/cart')">回购物车</el-button>
     </div>
 
-    <el-dialog v-model="payDialog" title="收银台" width="420px" :close-on-click-modal="false">
-      <div class="pay-amount">
-        <div class="meta">订单 {{ payOrderNo }}</div>
-        <div class="price pay-num">{{ formatMoney(payAmount) }}</div>
-      </div>
-      <el-radio-group v-model="channel" class="pay-channels">
-        <el-radio v-for="item in channels" :key="item.code" :value="item.code" :disabled="!item.enabled" border>
-          {{ item.name }}
-        </el-radio>
-      </el-radio-group>
-      <template #footer>
-        <el-button :disabled="paying" @click="later">稍后支付</el-button>
-        <el-button type="primary" :loading="paying" :disabled="paying" @click="doPay">模拟支付</el-button>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -211,9 +159,5 @@ onMounted(() => {
 .sum-total .price { font-size: 28px; }
 .submit { margin-top: 10px; }
 .ship-to { margin-top: 4px; }
-.pay-amount { text-align: center; padding: 8px 0 18px; }
-.pay-num { font-size: 32px; margin-top: 6px; }
-.pay-channels { display: flex; flex-direction: column; gap: 8px; }
-.pay-channels :deep(.el-radio) { margin-right: 0; width: 100%; }
 .empty-btn { margin-top: 16px; }
 </style>

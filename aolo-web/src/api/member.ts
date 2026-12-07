@@ -1,5 +1,5 @@
 import { request } from './request'
-import type { Address, AddressForm, Cart, CheckoutPreview, MemberUser, Order, OrderDetail, PageResult, PaymentInfo } from './types'
+import type { Address, AddressForm, Cart, CheckoutPreview, MemberUser, Order, OrderDetail, PageResult, PaymentCreateResult, PaymentInfo, PaymentStatus } from './types'
 
 // ---------- 个人资料 ----------
 export function getProfile() {
@@ -106,4 +106,16 @@ export function confirmSubOrder(orderNo: string, subOrderNo: string) {
 
 export function getPayment(orderNo: string) {
   return request<PaymentInfo>({ url: `/member/payments/${orderNo}`, method: 'get' })
+}
+
+export function createPayment(orderNo: string, channel: string) {
+  return request<PaymentCreateResult>({
+    url: `/member/payments/${orderNo}/create`,
+    method: 'post',
+    data: { channel },
+  })
+}
+
+export function getPaymentStatus(orderNo: string) {
+  return request<PaymentStatus>({ url: `/member/payments/${orderNo}/status`, method: 'get' })
 }
