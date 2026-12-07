@@ -1,8 +1,21 @@
 import { request } from './request'
 import type { Category, HomeData, PageResult, ProductCard, ProductDetail, StoreInfo } from './types'
 
+export interface PublicBanner {
+  id: number
+  title: string
+  imageUrl: string
+  linkUrl?: string | null
+  position?: string
+  sortOrder?: number
+}
+
 export function getHome() {
   return request<HomeData>({ url: '/public/home', method: 'get' })
+}
+
+export function getBanners(position = 'HOME_TOP') {
+  return request<PublicBanner[]>({ url: '/public/banners', method: 'get', params: { position } })
 }
 
 export function getCategoryTree() {

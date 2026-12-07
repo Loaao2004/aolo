@@ -59,6 +59,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/after-sales/AfterSaleListView.vue'),
         meta: { title: '售后监管' },
       },
+      {
+        path: 'banners',
+        name: 'banners',
+        component: () => import('@/views/banners/BannerListView.vue'),
+        meta: { title: '首页 Banner' },
+      },
     {
       path: 'coupons',
       name: 'coupons',

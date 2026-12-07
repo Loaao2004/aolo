@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ProductCard from '@/components/ProductCard.vue'
-import { getHome } from '@/api/public'
+import { getBanners, getHome, type PublicBanner } from '@/api/public'
 import type { HomeData } from '@/api/types'
 
 const router = useRouter()
@@ -10,10 +10,19 @@ const loading = ref(true)
 const home = ref<HomeData>({ banners: [], categoryTree: [], latestProducts: [] })
 
 const latest = computed(() => (home.value.latestProducts || []).slice(0, 8))
+const banners = ref<PublicBanner[]>([])
+
+function openBanner(b: PublicBanner) {
+  if (!b.linkUrl) return
+  if (b.linkUrl.startsWith('/')) router.push(b.linkUrl)
+  else window.open(b.linkUrl, '_blank')
+}
 
 onMounted(async () => {
   try {
-    home.value = await getHome()
+    const [h, bs] = await Promise.all([getHome(), getBanners('HOME_TOP').catch(() => [])])
+    home.value = h
+    banners.value = bs || []
   } finally {
     loading.value = false
   }
@@ -22,6 +31,17 @@ onMounted(async () => {
 
 <template>
   <div class="container page">
+    <section v-if="banners.length" class="banner-strip">
+      <el-carousel height="300px" :interval="4500" arrow="hover" indicator-position="outside">
+        <el-carousel-item v-for="b in banners" :key="b.id">
+          <div class="slide" @click="openBanner(b)">
+            <img :src="b.imageUrl" :alt="b.title" />
+            <div class="slide-title">{{ b.title }}</div>
+          </div>
+        </el-carousel-item>
+      </el-carousel>
+    </section>
+
     <section class="hero">
       <div class="hero-copy">
         <div class="eyebrow">AOLO SELECT</div>
@@ -110,4 +130,9 @@ onMounted(async () => {
   .hero { grid-template-columns: 1fr; padding: 36px; }
   .hero-art { display: none; }
 }
+
+.banner-strip { margin-bottom: 18px; }
+.slide { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 18px; cursor: pointer; background: #1b1512; }
+.slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.slide-title { position: absolute; left: 26px; bottom: 22px; color: #fff; font-size: 20px; font-weight: 600; letter-spacing: .02em; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
 </style>
