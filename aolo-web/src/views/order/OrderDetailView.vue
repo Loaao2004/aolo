@@ -99,7 +99,7 @@ onMounted(load)
               </div>
             </div>
             <div class="sub-total">
-              <span class="meta">商品 {{ formatMoney(sub.totalAmount) }} · 运费 {{ formatMoney(0) }}</span>
+              <span class="meta">商品 {{ formatMoney(sub.totalAmount) }} · 运费 {{ formatMoney(0) }}<template v-if="Number(sub.totalAmount) - Number(sub.payAmount) > 0"> · 优惠 -{{ formatMoney(Number(sub.totalAmount) - Number(sub.payAmount)) }}</template></span>
               <span class="price">{{ formatMoney(sub.payAmount) }}</span>
             </div>
             <div v-if="sub.status === 'SHIPPED' || canApply(sub)" class="sub-actions">
@@ -113,6 +113,9 @@ onMounted(load)
           <div class="side-title">金额</div>
           <div class="kv"><span>商品金额</span><strong>{{ formatMoney(order.totalAmount) }}</strong></div>
           <div class="kv"><span>运费</span><strong>{{ formatMoney(order.shippingFee) }}</strong></div>
+          <div v-if="Number(order.discountAmount || 0) > 0" class="kv discount">
+            <span>优惠券</span><strong>-{{ formatMoney(Number(order.discountAmount)) }}</strong>
+          </div>
           <div class="total"><span>实付</span><span class="price">{{ formatMoney(order.payAmount) }}</span></div>
           <el-button v-if="order.status === 'UNPAID'" type="primary" size="large" class="side-btn" @click="openPay">去支付</el-button>
           <el-button v-if="order.status === 'UNPAID'" size="large" class="side-btn" @click="cancel">取消订单</el-button>
@@ -142,6 +145,7 @@ onMounted(load)
 .block-head { font-size: 15px; font-weight: 800; margin-bottom: 12px; }
 .kv { display: flex; justify-content: space-between; gap: 20px; font-size: 13px; color: var(--muted); padding: 5px 0; }
 .kv strong { color: var(--fg); font-weight: 600; text-align: right; max-width: 70%; }
+.kv.discount strong { color: var(--accent); }
 .sub-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .sub-title { font-weight: 800; font-size: 14px; }
 .sub-meta { margin-bottom: 4px; }

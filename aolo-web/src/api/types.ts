@@ -169,7 +169,10 @@ export interface CheckoutPreview {
   groups: PreviewGroup[]
   totalAmount: number
   shippingFee: number
+  discountAmount?: number | null
   payAmount: number
+  memberCouponId?: number | null
+  couponName?: string | null
   defaultAddressId?: number | null
   addresses: Address[]
 }
@@ -208,6 +211,7 @@ export interface Order {
   totalAmount: number
   shippingFee: number
   payAmount: number
+  discountAmount?: number | null
   createTime: string
   payTime?: string | null
   closeTime?: string | null

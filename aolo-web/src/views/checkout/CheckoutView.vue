@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { checkoutPreview, createOrder } from '@/api/member'
+import { listUsableCoupons, type MemberCoupon } from '@/api/coupons'
 import { useCartStore } from '@/stores/cart'
 import { formatMoney, specEntries } from '@/utils/format'
 import type { CheckoutPreview } from '@/api/types'
@@ -16,20 +17,32 @@ const submitting = ref(false)
 const requestId = ref('')
 const addressId = ref<number | null>(null)
 const remark = ref('')
+const usableCoupons = ref<MemberCoupon[]>([])
+const couponId = ref<number | null>(null)
 
 const address = computed(() => preview.value?.addresses.find((item) => item.id === addressId.value) || null)
 
 async function load() {
   loading.value = true
   try {
-    const data = await checkoutPreview()
+    const data = await checkoutPreview(couponId.value ? { memberCouponId: couponId.value } : undefined)
     preview.value = data
-    addressId.value = data.defaultAddressId || data.addresses[0]?.id || null
+    if (!addressId.value) addressId.value = data.defaultAddressId || data.addresses[0]?.id || null
+    if (data.memberCouponId) couponId.value = data.memberCouponId
+    const coupons = await listUsableCoupons(Number(data.totalAmount))
+    usableCoupons.value = coupons
+    if (couponId.value && !coupons.some((c) => c.memberCouponId === couponId.value)) couponId.value = null
   } catch {
     preview.value = null
   } finally {
     loading.value = false
   }
+}
+
+async function onCouponChange() {
+  const keepAddress = addressId.value
+  await load()
+  addressId.value = keepAddress || addressId.value
 }
 
 async function submit() {
@@ -46,6 +59,7 @@ async function submit() {
       requestId: requestId.value || (requestId.value = crypto.randomUUID()),
       addressId: addressId.value,
       remark: remark.value.trim() || undefined,
+      memberCouponId: couponId.value || undefined,
     })
     requestId.value = ''
     cartStore.refresh()
@@ -115,6 +129,19 @@ onMounted(() => {
       </section>
 
       <section class="block card">
+        <div class="block-head">优惠券</div>
+        <el-select v-model="couponId" clearable placeholder="选择优惠券" style="width: 100%" @change="onCouponChange">
+          <el-option
+            v-for="c in usableCoupons"
+            :key="c.memberCouponId"
+            :value="c.memberCouponId"
+            :label="`${c.name}（满 ${formatMoney(c.thresholdAmount)} 减 ${formatMoney(c.discountAmount)}）`"
+          />
+        </el-select>
+        <div v-if="!usableCoupons.length" class="meta" style="margin-top: 8px">当前订单暂无可用优惠券</div>
+      </section>
+
+      <section class="block card">
         <div class="block-head">备注</div>
         <el-input v-model="remark" type="textarea" :rows="2" maxlength="100" show-word-limit placeholder="给商家留言，选填" />
       </section>
@@ -122,6 +149,10 @@ onMounted(() => {
       <section class="summary card">
         <div class="sum-line"><span>商品金额</span><strong>{{ formatMoney(preview.totalAmount) }}</strong></div>
         <div class="sum-line"><span>运费</span><strong>{{ formatMoney(preview.shippingFee) }}</strong></div>
+        <div v-if="Number(preview.discountAmount || 0) > 0" class="sum-line discount">
+          <span>优惠券{{ preview.couponName ? ' · ' + preview.couponName : '' }}</span>
+          <strong>-{{ formatMoney(Number(preview.discountAmount)) }}</strong>
+        </div>
         <div class="sum-total"><span>应付</span><span class="price">{{ formatMoney(preview.payAmount) }}</span></div>
         <el-button type="primary" size="large" class="submit" :loading="submitting" :disabled="submitting" @click="submit">提交订单</el-button>
         <div v-if="address" class="meta ship-to">寄送至：{{ address.province }}{{ address.city }}{{ address.district }} {{ address.detailAddress }}</div>

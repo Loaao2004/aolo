@@ -69,11 +69,11 @@ export function setDefaultAddress(id: number) {
 }
 
 // ---------- 结算 / 订单 ----------
-export function checkoutPreview() {
-  return request<CheckoutPreview>({ url: '/member/checkout/preview', method: 'get' })
+export function checkoutPreview(params?: { memberCouponId?: number }) {
+  return request<CheckoutPreview>({ url: '/member/checkout/preview', method: 'get', params })
 }
 
-export function createOrder(data: { requestId: string; addressId?: number; remark?: string }) {
+export function createOrder(data: { requestId: string; addressId?: number; remark?: string; memberCouponId?: number }) {
   return request<{ orderNo: string; payAmount: number }>({ url: '/member/orders', method: 'post', data })
 }
 

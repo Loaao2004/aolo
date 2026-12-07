@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, Goods, HomeFilled, Location, Menu, RefreshLeft, Search, ShoppingCart, Tickets, User } from '@element-plus/icons-vue'
+import { ArrowRight, Goods, HomeFilled, Location, Menu, RefreshLeft, Search, ShoppingCart, Ticket, Tickets, User } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
 import { getCategoryTree } from '@/api/public'
@@ -95,6 +95,9 @@ onMounted(async () => {
         <router-link to="/orders" class="side-item" :class="{ active: activePath === '/orders' }">
           <el-icon><Tickets /></el-icon><span>我的订单</span>
         </router-link>
+        <router-link to="/coupons" class="side-item" :class="{ active: activePath === '/coupons' }">
+          <el-icon><Ticket /></el-icon><span>优惠券</span>
+        </router-link>
         <router-link to="/after-sales" class="side-item" :class="{ active: activePath === '/after-sales' }">
           <el-icon><RefreshLeft /></el-icon><span>退款/售后</span>
         </router-link>
@@ -179,6 +182,7 @@ onMounted(async () => {
           <button class="side-item" :class="{ active: activePath === '/products' }" @click="go('/products')"><el-icon><Goods /></el-icon><span>全部商品</span></button>
           <button class="side-item" :class="{ active: activePath === '/cart' }" @click="go('/cart')"><el-icon><ShoppingCart /></el-icon><span>购物车</span></button>
           <button class="side-item" :class="{ active: activePath === '/orders' }" @click="go('/orders')"><el-icon><Tickets /></el-icon><span>我的订单</span></button>
+          <button class="side-item" :class="{ active: activePath === '/coupons' }" @click="go('/coupons')"><el-icon><Ticket /></el-icon><span>优惠券</span></button>
           <button class="side-item" :class="{ active: activePath === '/after-sales' }" @click="go('/after-sales')"><el-icon><RefreshLeft /></el-icon><span>退款/售后</span></button>
           <button class="side-item" :class="{ active: activePath === '/addresses' }" @click="go('/addresses')"><el-icon><Location /></el-icon><span>收货地址</span></button>
           <button class="side-item" :class="{ active: activePath === '/profile' }" @click="go('/profile')"><el-icon><User /></el-icon><span>个人中心</span></button>

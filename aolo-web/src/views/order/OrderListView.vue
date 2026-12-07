@@ -113,6 +113,7 @@ onMounted(load)
         </div>
 
         <div class="order-foot">
+          <span v-if="Number(order.discountAmount || 0) > 0" class="order-discount">已优惠 {{ formatMoney(Number(order.discountAmount)) }}</span>
           <span class="total">实付 <span class="price">{{ formatMoney(order.payAmount) }}</span></span>
           <div class="actions">
             <el-button v-if="order.status === 'UNPAID'" type="primary" @click="openPay(order)">去支付</el-button>
@@ -156,6 +157,7 @@ onMounted(load)
 .sub-foot { display: flex; align-items: center; justify-content: flex-end; gap: 16px; margin-top: 8px; }
 .sub-total { font-size: 13px; font-weight: 600; }
 .order-foot { display: flex; justify-content: space-between; align-items: center; padding-top: 14px; }
+.order-discount { color: var(--accent); font-size: 12px; margin-right: auto; padding-left: 2px; }
 .total { font-size: 13px; color: var(--muted); }
 .total .price { font-size: 20px; margin-left: 4px; }
 .actions { display: flex; gap: 8px; }
