@@ -132,6 +132,116 @@
                                                                                                 }
                                                                               }
                                                                   },
+                  "/api/platform/coupons/{couponNo}":  {
+                                                           "get":  {
+                                                                       "tags":  [
+                                                                                    "å¹³å°ä¼æ å¸"
+                                                                                ],
+                                                                       "summary":  "å¹³å°ä¼æ å¸è¯¦æ\u0085",
+                                                                       "operationId":  "detail",
+                                                                       "parameters":  [
+                                                                                          {
+                                                                                              "name":  "couponNo",
+                                                                                              "in":  "path",
+                                                                                              "required":  true,
+                                                                                              "schema":  {
+                                                                                                             "type":  "string"
+                                                                                                         }
+                                                                                          }
+                                                                                      ],
+                                                                       "responses":  {
+                                                                                         "401":  {
+                                                                                                     "description":  "Unauthorized",
+                                                                                                     "content":  {
+                                                                                                                     "*/*":  {
+                                                                                                                                 "schema":  {
+                                                                                                                                                "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                            }
+                                                                                                                             }
+                                                                                                                 }
+                                                                                                 },
+                                                                                         "403":  {
+                                                                                                     "description":  "Forbidden",
+                                                                                                     "content":  {
+                                                                                                                     "*/*":  {
+                                                                                                                                 "schema":  {
+                                                                                                                                                "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                            }
+                                                                                                                             }
+                                                                                                                 }
+                                                                                                 },
+                                                                                         "200":  {
+                                                                                                     "description":  "OK",
+                                                                                                     "content":  {
+                                                                                                                     "*/*":  {
+                                                                                                                                 "schema":  {
+                                                                                                                                                "$ref":  "#/components/schemas/RCouponVO"
+                                                                                                                                            }
+                                                                                                                             }
+                                                                                                                 }
+                                                                                                 }
+                                                                                     }
+                                                                   },
+                                                           "put":  {
+                                                                       "tags":  [
+                                                                                    "å¹³å°ä¼æ å¸"
+                                                                                ],
+                                                                       "summary":  "ä¿®æ¹èç¨¿ä¼æ å¸",
+                                                                       "operationId":  "update",
+                                                                       "parameters":  [
+                                                                                          {
+                                                                                              "name":  "couponNo",
+                                                                                              "in":  "path",
+                                                                                              "required":  true,
+                                                                                              "schema":  {
+                                                                                                             "type":  "string"
+                                                                                                         }
+                                                                                          }
+                                                                                      ],
+                                                                       "requestBody":  {
+                                                                                           "content":  {
+                                                                                                           "application/json":  {
+                                                                                                                                    "schema":  {
+                                                                                                                                                   "$ref":  "#/components/schemas/CouponCreateDTO"
+                                                                                                                                               }
+                                                                                                                                }
+                                                                                                       },
+                                                                                           "required":  true
+                                                                                       },
+                                                                       "responses":  {
+                                                                                         "401":  {
+                                                                                                     "description":  "Unauthorized",
+                                                                                                     "content":  {
+                                                                                                                     "*/*":  {
+                                                                                                                                 "schema":  {
+                                                                                                                                                "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                            }
+                                                                                                                             }
+                                                                                                                 }
+                                                                                                 },
+                                                                                         "403":  {
+                                                                                                     "description":  "Forbidden",
+                                                                                                     "content":  {
+                                                                                                                     "*/*":  {
+                                                                                                                                 "schema":  {
+                                                                                                                                                "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                            }
+                                                                                                                             }
+                                                                                                                 }
+                                                                                                 },
+                                                                                         "200":  {
+                                                                                                     "description":  "OK",
+                                                                                                     "content":  {
+                                                                                                                     "*/*":  {
+                                                                                                                                 "schema":  {
+                                                                                                                                                "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                            }
+                                                                                                                             }
+                                                                                                                 }
+                                                                                                 }
+                                                                                     }
+                                                                   }
+                                                       },
                   "/api/platform/commission-rule":  {
                                                         "get":  {
                                                                     "tags":  [
@@ -228,7 +338,7 @@
                                                                                  "å¹³å°åç±»ç®¡ç"
                                                                              ],
                                                                     "summary":  "ä¿®æ¹åç±»",
-                                                                    "operationId":  "update",
+                                                                    "operationId":  "update_1",
                                                                     "parameters":  [
                                                                                        {
                                                                                            "name":  "id",
@@ -565,7 +675,7 @@
                                                                        "åå®¶åºéº"
                                                                    ],
                                                           "summary":  "ä¿®æ¹åºéº",
-                                                          "operationId":  "update_1",
+                                                          "operationId":  "update_2",
                                                           "requestBody":  {
                                                                               "content":  {
                                                                                               "application/json":  {
@@ -665,7 +775,7 @@
                                                                                "åå®¶ååç®¡ç"
                                                                            ],
                                                                   "summary":  "åå®¶ååè¯¦æ\u0085",
-                                                                  "operationId":  "detail",
+                                                                  "operationId":  "detail_1",
                                                                   "parameters":  [
                                                                                      {
                                                                                          "name":  "id",
@@ -715,7 +825,7 @@
                                                                                "åå®¶ååç®¡ç"
                                                                            ],
                                                                   "summary":  "ä¿®æ¹åå",
-                                                                  "operationId":  "update_2",
+                                                                  "operationId":  "update_3",
                                                                   "parameters":  [
                                                                                      {
                                                                                          "name":  "id",
@@ -1019,7 +1129,7 @@
                                                                                "ä¹°å®¶è´­ç©è½¦"
                                                                            ],
                                                                   "summary":  "ä¿®æ¹è´­ç©è½¦é¡¹æ°éæå¾é",
-                                                                  "operationId":  "update_3",
+                                                                  "operationId":  "update_4",
                                                                   "parameters":  [
                                                                                      {
                                                                                          "name":  "id",
@@ -1244,7 +1354,7 @@
                                                                               "ä¹°å®¶æ¶è´§å°å"
                                                                           ],
                                                                  "summary":  "ä¿®æ¹æ¶è´§å°å",
-                                                                 "operationId":  "update_4",
+                                                                 "operationId":  "update_5",
                                                                  "parameters":  [
                                                                                     {
                                                                                         "name":  "id",
@@ -1810,6 +1920,216 @@
                                                                                           }
                                                                         }
                                                            },
+                  "/api/platform/coupons":  {
+                                                "get":  {
+                                                            "tags":  [
+                                                                         "å¹³å°ä¼æ å¸"
+                                                                     ],
+                                                            "summary":  "å¹³å°ä¼æ å¸åè¡¨",
+                                                            "operationId":  "page",
+                                                            "parameters":  [
+                                                                               {
+                                                                                   "name":  "status",
+                                                                                   "in":  "query",
+                                                                                   "required":  false,
+                                                                                   "schema":  {
+                                                                                                  "type":  "string"
+                                                                                              }
+                                                                               },
+                                                                               {
+                                                                                   "name":  "pageQuery",
+                                                                                   "in":  "query",
+                                                                                   "required":  true,
+                                                                                   "schema":  {
+                                                                                                  "$ref":  "#/components/schemas/PageQuery"
+                                                                                              }
+                                                                               }
+                                                                           ],
+                                                            "responses":  {
+                                                                              "401":  {
+                                                                                          "description":  "Unauthorized",
+                                                                                          "content":  {
+                                                                                                          "*/*":  {
+                                                                                                                      "schema":  {
+                                                                                                                                     "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                 }
+                                                                                                                  }
+                                                                                                      }
+                                                                                      },
+                                                                              "403":  {
+                                                                                          "description":  "Forbidden",
+                                                                                          "content":  {
+                                                                                                          "*/*":  {
+                                                                                                                      "schema":  {
+                                                                                                                                     "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                 }
+                                                                                                                  }
+                                                                                                      }
+                                                                                      },
+                                                                              "200":  {
+                                                                                          "description":  "OK",
+                                                                                          "content":  {
+                                                                                                          "*/*":  {
+                                                                                                                      "schema":  {
+                                                                                                                                     "$ref":  "#/components/schemas/RPageResultCouponVO"
+                                                                                                                                 }
+                                                                                                                  }
+                                                                                                      }
+                                                                                      }
+                                                                          }
+                                                        },
+                                                "post":  {
+                                                             "tags":  [
+                                                                          "å¹³å°ä¼æ å¸"
+                                                                      ],
+                                                             "summary":  "åå»ºä¼æ å¸",
+                                                             "operationId":  "create_1",
+                                                             "requestBody":  {
+                                                                                 "content":  {
+                                                                                                 "application/json":  {
+                                                                                                                          "schema":  {
+                                                                                                                                         "$ref":  "#/components/schemas/CouponCreateDTO"
+                                                                                                                                     }
+                                                                                                                      }
+                                                                                             },
+                                                                                 "required":  true
+                                                                             },
+                                                             "responses":  {
+                                                                               "401":  {
+                                                                                           "description":  "Unauthorized",
+                                                                                           "content":  {
+                                                                                                           "*/*":  {
+                                                                                                                       "schema":  {
+                                                                                                                                      "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                  }
+                                                                                                                   }
+                                                                                                       }
+                                                                                       },
+                                                                               "403":  {
+                                                                                           "description":  "Forbidden",
+                                                                                           "content":  {
+                                                                                                           "*/*":  {
+                                                                                                                       "schema":  {
+                                                                                                                                      "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                  }
+                                                                                                                   }
+                                                                                                       }
+                                                                                       },
+                                                                               "200":  {
+                                                                                           "description":  "OK",
+                                                                                           "content":  {
+                                                                                                           "*/*":  {
+                                                                                                                       "schema":  {
+                                                                                                                                      "$ref":  "#/components/schemas/RCouponCreateVO"
+                                                                                                                                  }
+                                                                                                                   }
+                                                                                                       }
+                                                                                       }
+                                                                           }
+                                                         }
+                                            },
+                  "/api/platform/coupons/{couponNo}/disable":  {
+                                                                   "post":  {
+                                                                                "tags":  [
+                                                                                             "å¹³å°ä¼æ å¸"
+                                                                                         ],
+                                                                                "summary":  "åç¨ä¼æ å¸",
+                                                                                "operationId":  "disable",
+                                                                                "parameters":  [
+                                                                                                   {
+                                                                                                       "name":  "couponNo",
+                                                                                                       "in":  "path",
+                                                                                                       "required":  true,
+                                                                                                       "schema":  {
+                                                                                                                      "type":  "string"
+                                                                                                                  }
+                                                                                                   }
+                                                                                               ],
+                                                                                "responses":  {
+                                                                                                  "401":  {
+                                                                                                              "description":  "Unauthorized",
+                                                                                                              "content":  {
+                                                                                                                              "*/*":  {
+                                                                                                                                          "schema":  {
+                                                                                                                                                         "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                                     }
+                                                                                                                                      }
+                                                                                                                          }
+                                                                                                          },
+                                                                                                  "403":  {
+                                                                                                              "description":  "Forbidden",
+                                                                                                              "content":  {
+                                                                                                                              "*/*":  {
+                                                                                                                                          "schema":  {
+                                                                                                                                                         "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                                     }
+                                                                                                                                      }
+                                                                                                                          }
+                                                                                                          },
+                                                                                                  "200":  {
+                                                                                                              "description":  "OK",
+                                                                                                              "content":  {
+                                                                                                                              "*/*":  {
+                                                                                                                                          "schema":  {
+                                                                                                                                                         "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                                     }
+                                                                                                                                      }
+                                                                                                                          }
+                                                                                                          }
+                                                                                              }
+                                                                            }
+                                                               },
+                  "/api/platform/coupons/{couponNo}/activate":  {
+                                                                    "post":  {
+                                                                                 "tags":  [
+                                                                                              "å¹³å°ä¼æ å¸"
+                                                                                          ],
+                                                                                 "summary":  "å¯ç¨ä¼æ å¸",
+                                                                                 "operationId":  "activate",
+                                                                                 "parameters":  [
+                                                                                                    {
+                                                                                                        "name":  "couponNo",
+                                                                                                        "in":  "path",
+                                                                                                        "required":  true,
+                                                                                                        "schema":  {
+                                                                                                                       "type":  "string"
+                                                                                                                   }
+                                                                                                    }
+                                                                                                ],
+                                                                                 "responses":  {
+                                                                                                   "401":  {
+                                                                                                               "description":  "Unauthorized",
+                                                                                                               "content":  {
+                                                                                                                               "*/*":  {
+                                                                                                                                           "schema":  {
+                                                                                                                                                          "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                                      }
+                                                                                                                                       }
+                                                                                                                           }
+                                                                                                           },
+                                                                                                   "403":  {
+                                                                                                               "description":  "Forbidden",
+                                                                                                               "content":  {
+                                                                                                                               "*/*":  {
+                                                                                                                                           "schema":  {
+                                                                                                                                                          "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                                      }
+                                                                                                                                       }
+                                                                                                                           }
+                                                                                                           },
+                                                                                                   "200":  {
+                                                                                                               "description":  "OK",
+                                                                                                               "content":  {
+                                                                                                                               "*/*":  {
+                                                                                                                                           "schema":  {
+                                                                                                                                                          "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                                      }
+                                                                                                                                       }
+                                                                                                                           }
+                                                                                                           }
+                                                                                               }
+                                                                             }
+                                                                },
                   "/api/platform/commission-records/{id}/settle":  {
                                                                        "post":  {
                                                                                     "tags":  [
@@ -1868,7 +2188,7 @@
                                                                              "å¹³å°åç±»ç®¡ç"
                                                                          ],
                                                                 "summary":  "åå»ºåç±»",
-                                                                "operationId":  "create_1",
+                                                                "operationId":  "create_2",
                                                                 "requestBody":  {
                                                                                     "content":  {
                                                                                                     "application/json":  {
@@ -2123,7 +2443,7 @@
                                                                               "åå®¶å­è´¦å·"
                                                                           ],
                                                                  "summary":  "å­è´¦å·åè¡¨",
-                                                                 "operationId":  "page",
+                                                                 "operationId":  "page_1",
                                                                  "parameters":  [
                                                                                     {
                                                                                         "name":  "pageQuery",
@@ -2172,7 +2492,7 @@
                                                                                "åå®¶å­è´¦å·"
                                                                            ],
                                                                   "summary":  "åå»ºå­è´¦å·",
-                                                                  "operationId":  "create_2",
+                                                                  "operationId":  "create_3",
                                                                   "requestBody":  {
                                                                                       "content":  {
                                                                                                       "application/json":  {
@@ -2223,7 +2543,7 @@
                                                                           "åå®¶ååç®¡ç"
                                                                       ],
                                                              "summary":  "åå®¶åååè¡¨",
-                                                             "operationId":  "page_1",
+                                                             "operationId":  "page_2",
                                                              "parameters":  [
                                                                                 {
                                                                                     "name":  "auditStatus",
@@ -2296,7 +2616,7 @@
                                                                            "åå®¶ååç®¡ç"
                                                                        ],
                                                               "summary":  "åå»ºåå",
-                                                              "operationId":  "create_3",
+                                                              "operationId":  "create_4",
                                                               "requestBody":  {
                                                                                   "content":  {
                                                                                                   "application/json":  {
@@ -2907,7 +3227,7 @@
                                                                                           "ä¹°å®¶æ¯ä»"
                                                                                       ],
                                                                              "summary":  "åå»ºæ¯ä»åå¹¶è·åæ¶é¶å°å°å",
-                                                                             "operationId":  "create_4",
+                                                                             "operationId":  "create_5",
                                                                              "parameters":  [
                                                                                                 {
                                                                                                     "name":  "orderNo",
@@ -2968,7 +3288,7 @@
                                                                       "ä¹°å®¶è®¢å"
                                                                   ],
                                                          "summary":  "ä¹°å®¶è®¢ååè¡¨",
-                                                         "operationId":  "page_2",
+                                                         "operationId":  "page_3",
                                                          "parameters":  [
                                                                             {
                                                                                 "name":  "status",
@@ -3025,7 +3345,7 @@
                                                                        "ä¹°å®¶è®¢å"
                                                                    ],
                                                           "summary":  "è´­ç©è½¦ç»ç®ä¸å",
-                                                          "operationId":  "create_5",
+                                                          "operationId":  "create_6",
                                                           "requestBody":  {
                                                                               "content":  {
                                                                                               "application/json":  {
@@ -3231,6 +3551,57 @@
                                                                                          }
                                                                        }
                                                           },
+                  "/api/member/coupons/{couponNo}/claim":  {
+                                                               "post":  {
+                                                                            "tags":  [
+                                                                                         "ä¹°å®¶ä¼æ å¸"
+                                                                                     ],
+                                                                            "summary":  "é¢åä¼æ å¸",
+                                                                            "operationId":  "claim",
+                                                                            "parameters":  [
+                                                                                               {
+                                                                                                   "name":  "couponNo",
+                                                                                                   "in":  "path",
+                                                                                                   "required":  true,
+                                                                                                   "schema":  {
+                                                                                                                  "type":  "string"
+                                                                                                              }
+                                                                                               }
+                                                                                           ],
+                                                                            "responses":  {
+                                                                                              "401":  {
+                                                                                                          "description":  "Unauthorized",
+                                                                                                          "content":  {
+                                                                                                                          "*/*":  {
+                                                                                                                                      "schema":  {
+                                                                                                                                                     "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                                 }
+                                                                                                                                  }
+                                                                                                                      }
+                                                                                                      },
+                                                                                              "403":  {
+                                                                                                          "description":  "Forbidden",
+                                                                                                          "content":  {
+                                                                                                                          "*/*":  {
+                                                                                                                                      "schema":  {
+                                                                                                                                                     "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                                 }
+                                                                                                                                  }
+                                                                                                                      }
+                                                                                                      },
+                                                                                              "200":  {
+                                                                                                          "description":  "OK",
+                                                                                                          "content":  {
+                                                                                                                          "*/*":  {
+                                                                                                                                      "schema":  {
+                                                                                                                                                     "$ref":  "#/components/schemas/RMemberCouponClaimVO"
+                                                                                                                                                 }
+                                                                                                                                  }
+                                                                                                                      }
+                                                                                                      }
+                                                                                          }
+                                                                        }
+                                                           },
                   "/api/member/cart/items":  {
                                                  "post":  {
                                                               "tags":  [
@@ -3431,7 +3802,7 @@
                                                                            "ä¹°å®¶å®å"
                                                                        ],
                                                               "summary":  "ä¹°å®¶å®ååè¡¨",
-                                                              "operationId":  "page_3",
+                                                              "operationId":  "page_4",
                                                               "parameters":  [
                                                                                  {
                                                                                      "name":  "status",
@@ -3750,7 +4121,7 @@
                                                                           "ä¹°å®¶æ¶è´§å°å"
                                                                       ],
                                                              "summary":  "æ°å¢æ¶è´§å°å",
-                                                             "operationId":  "create_6",
+                                                             "operationId":  "create_7",
                                                              "requestBody":  {
                                                                                  "content":  {
                                                                                                  "application/json":  {
@@ -3801,7 +4172,7 @@
                                                                            "å\u0085¬å¼åºéº"
                                                                        ],
                                                               "summary":  "åºéºè¯¦æ\u0085",
-                                                              "operationId":  "detail_1",
+                                                              "operationId":  "detail_2",
                                                               "parameters":  [
                                                                                  {
                                                                                      "name":  "id",
@@ -3983,7 +4354,7 @@
                                                                         "å\u0085¬å¼åå"
                                                                     ],
                                                            "summary":  "åååè¡¨/æç´¢",
-                                                           "operationId":  "page_4",
+                                                           "operationId":  "page_5",
                                                            "parameters":  [
                                                                               {
                                                                                   "name":  "keyword",
@@ -4076,7 +4447,7 @@
                                                                              "å\u0085¬å¼åå"
                                                                          ],
                                                                 "summary":  "ååè¯¦æ\u0085",
-                                                                "operationId":  "detail_2",
+                                                                "operationId":  "detail_3",
                                                                 "parameters":  [
                                                                                    {
                                                                                        "name":  "id",
@@ -4304,7 +4675,7 @@
                                                                                 "å¹³å°ååå®¡æ ¸"
                                                                             ],
                                                                    "summary":  "ååå®¡æ ¸åè¡¨",
-                                                                   "operationId":  "page_5",
+                                                                   "operationId":  "page_6",
                                                                    "parameters":  [
                                                                                       {
                                                                                           "name":  "auditStatus",
@@ -4371,7 +4742,7 @@
                                                                                      "å¹³å°ååå®¡æ ¸"
                                                                                  ],
                                                                         "summary":  "ååå®¡æ ¸è¯¦æ\u0085",
-                                                                        "operationId":  "detail_3",
+                                                                        "operationId":  "detail_4",
                                                                         "parameters":  [
                                                                                            {
                                                                                                "name":  "id",
@@ -4423,7 +4794,7 @@
                                                                         "å¹³å°è®¢åçç®¡"
                                                                     ],
                                                            "summary":  "å¹³å°è®¢ååè¡¨",
-                                                           "operationId":  "page_6",
+                                                           "operationId":  "page_7",
                                                            "parameters":  [
                                                                               {
                                                                                   "name":  "status",
@@ -4499,7 +4870,7 @@
                                                                                   "å¹³å°è®¢åçç®¡"
                                                                               ],
                                                                      "summary":  "å¹³å°è®¢åè¯¦æ\u0085",
-                                                                     "operationId":  "detail_4",
+                                                                     "operationId":  "detail_5",
                                                                      "parameters":  [
                                                                                         {
                                                                                             "name":  "orderNo",
@@ -4550,7 +4921,7 @@
                                                                            "å¹³å°åå®¶å®¡æ ¸"
                                                                        ],
                                                               "summary":  "åå®¶å\u0085¥é©»ç³è¯·åè¡¨",
-                                                              "operationId":  "page_7",
+                                                              "operationId":  "page_8",
                                                               "parameters":  [
                                                                                  {
                                                                                      "name":  "status",
@@ -4617,7 +4988,7 @@
                                                                                 "å¹³å°åå®¶å®¡æ ¸"
                                                                             ],
                                                                    "summary":  "åå®¶å\u0085¥é©»ç³è¯·è¯¦æ\u0085",
-                                                                   "operationId":  "detail_5",
+                                                                   "operationId":  "detail_6",
                                                                    "parameters":  [
                                                                                       {
                                                                                           "name":  "id",
@@ -4669,7 +5040,7 @@
                                                                                    "å¹³å°åå®¶ç®¡ç"
                                                                                ],
                                                                       "summary":  "åå®¶è´¦å·åè¡¨",
-                                                                      "operationId":  "page_8",
+                                                                      "operationId":  "page_9",
                                                                       "parameters":  [
                                                                                          {
                                                                                              "name":  "status",
@@ -4897,7 +5268,7 @@
                                                                              "å¹³å°å®åä»²è£"
                                                                          ],
                                                                 "summary":  "å¹³å°å®ååè¡¨",
-                                                                "operationId":  "page_9",
+                                                                "operationId":  "page_10",
                                                                 "parameters":  [
                                                                                    {
                                                                                        "name":  "status",
@@ -4964,7 +5335,7 @@
                                                                                            "å¹³å°å®åä»²è£"
                                                                                        ],
                                                                               "summary":  "å¹³å°å®åè¯¦æ\u0085",
-                                                                              "operationId":  "detail_6",
+                                                                              "operationId":  "detail_7",
                                                                               "parameters":  [
                                                                                                  {
                                                                                                      "name":  "afterSaleNo",
@@ -5097,7 +5468,7 @@
                                                                         "åå®¶è®¢å"
                                                                     ],
                                                            "summary":  "åå®¶è®¢ååè¡¨",
-                                                           "operationId":  "page_10",
+                                                           "operationId":  "page_11",
                                                            "parameters":  [
                                                                               {
                                                                                   "name":  "status",
@@ -5164,7 +5535,7 @@
                                                                                      "åå®¶è®¢å"
                                                                                  ],
                                                                         "summary":  "åå®¶è®¢åè¯¦æ\u0085",
-                                                                        "operationId":  "detail_7",
+                                                                        "operationId":  "detail_8",
                                                                         "parameters":  [
                                                                                            {
                                                                                                "name":  "subOrderNo",
@@ -5215,7 +5586,7 @@
                                                                              "åå®¶ä½£é"
                                                                          ],
                                                                 "summary":  "åå®¶ä½£éè®°å½",
-                                                                "operationId":  "page_11",
+                                                                "operationId":  "page_12",
                                                                 "parameters":  [
                                                                                    {
                                                                                        "name":  "status",
@@ -5274,7 +5645,7 @@
                                                                              "åå®¶å®å"
                                                                          ],
                                                                 "summary":  "åå®¶å®ååè¡¨",
-                                                                "operationId":  "page_12",
+                                                                "operationId":  "page_13",
                                                                 "parameters":  [
                                                                                    {
                                                                                        "name":  "status",
@@ -5341,7 +5712,7 @@
                                                                                            "åå®¶å®å"
                                                                                        ],
                                                                               "summary":  "åå®¶å®åè¯¦æ\u0085",
-                                                                              "operationId":  "detail_8",
+                                                                              "operationId":  "detail_9",
                                                                               "parameters":  [
                                                                                                  {
                                                                                                      "name":  "afterSaleNo",
@@ -5494,7 +5865,7 @@
                                                                                 "ä¹°å®¶è®¢å"
                                                                             ],
                                                                    "summary":  "ä¹°å®¶è®¢åè¯¦æ\u0085",
-                                                                   "operationId":  "detail_9",
+                                                                   "operationId":  "detail_10",
                                                                    "parameters":  [
                                                                                       {
                                                                                           "name":  "orderNo",
@@ -5539,6 +5910,149 @@
                                                                                  }
                                                                }
                                                    },
+                  "/api/member/coupons":  {
+                                              "get":  {
+                                                          "tags":  [
+                                                                       "ä¹°å®¶ä¼æ å¸"
+                                                                   ],
+                                                          "summary":  "æçä¼æ å¸",
+                                                          "operationId":  "myCoupons",
+                                                          "parameters":  [
+                                                                             {
+                                                                                 "name":  "status",
+                                                                                 "in":  "query",
+                                                                                 "required":  false,
+                                                                                 "schema":  {
+                                                                                                "type":  "string"
+                                                                                            }
+                                                                             }
+                                                                         ],
+                                                          "responses":  {
+                                                                            "401":  {
+                                                                                        "description":  "Unauthorized",
+                                                                                        "content":  {
+                                                                                                        "*/*":  {
+                                                                                                                    "schema":  {
+                                                                                                                                   "$ref":  "#/components/schemas/RVoid"
+                                                                                                                               }
+                                                                                                                }
+                                                                                                    }
+                                                                                    },
+                                                                            "403":  {
+                                                                                        "description":  "Forbidden",
+                                                                                        "content":  {
+                                                                                                        "*/*":  {
+                                                                                                                    "schema":  {
+                                                                                                                                   "$ref":  "#/components/schemas/RVoid"
+                                                                                                                               }
+                                                                                                                }
+                                                                                                    }
+                                                                                    },
+                                                                            "200":  {
+                                                                                        "description":  "OK",
+                                                                                        "content":  {
+                                                                                                        "*/*":  {
+                                                                                                                    "schema":  {
+                                                                                                                                   "$ref":  "#/components/schemas/RListMemberCouponVO"
+                                                                                                                               }
+                                                                                                                }
+                                                                                                    }
+                                                                                    }
+                                                                        }
+                                                      }
+                                          },
+                  "/api/member/coupons/usable":  {
+                                                     "get":  {
+                                                                 "tags":  [
+                                                                              "ä¹°å®¶ä¼æ å¸"
+                                                                          ],
+                                                                 "summary":  "æå®éé¢å¯ç¨ä¼æ å¸",
+                                                                 "operationId":  "usable",
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "amount",
+                                                                                        "in":  "query",
+                                                                                        "required":  true,
+                                                                                        "schema":  {
+                                                                                                       "type":  "number"
+                                                                                                   }
+                                                                                    }
+                                                                                ],
+                                                                 "responses":  {
+                                                                                   "401":  {
+                                                                                               "description":  "Unauthorized",
+                                                                                               "content":  {
+                                                                                                               "*/*":  {
+                                                                                                                           "schema":  {
+                                                                                                                                          "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                      }
+                                                                                                                       }
+                                                                                                           }
+                                                                                           },
+                                                                                   "403":  {
+                                                                                               "description":  "Forbidden",
+                                                                                               "content":  {
+                                                                                                               "*/*":  {
+                                                                                                                           "schema":  {
+                                                                                                                                          "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                      }
+                                                                                                                       }
+                                                                                                           }
+                                                                                           },
+                                                                                   "200":  {
+                                                                                               "description":  "OK",
+                                                                                               "content":  {
+                                                                                                               "*/*":  {
+                                                                                                                           "schema":  {
+                                                                                                                                          "$ref":  "#/components/schemas/RListMemberCouponVO"
+                                                                                                                                      }
+                                                                                                                       }
+                                                                                                           }
+                                                                                           }
+                                                                               }
+                                                             }
+                                                 },
+                  "/api/member/coupons/available":  {
+                                                        "get":  {
+                                                                    "tags":  [
+                                                                                 "ä¹°å®¶ä¼æ å¸"
+                                                                             ],
+                                                                    "summary":  "å¯é¢åä¼æ å¸",
+                                                                    "operationId":  "available",
+                                                                    "responses":  {
+                                                                                      "401":  {
+                                                                                                  "description":  "Unauthorized",
+                                                                                                  "content":  {
+                                                                                                                  "*/*":  {
+                                                                                                                              "schema":  {
+                                                                                                                                             "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                         }
+                                                                                                                          }
+                                                                                                              }
+                                                                                              },
+                                                                                      "403":  {
+                                                                                                  "description":  "Forbidden",
+                                                                                                  "content":  {
+                                                                                                                  "*/*":  {
+                                                                                                                              "schema":  {
+                                                                                                                                             "$ref":  "#/components/schemas/RVoid"
+                                                                                                                                         }
+                                                                                                                          }
+                                                                                                              }
+                                                                                              },
+                                                                                      "200":  {
+                                                                                                  "description":  "OK",
+                                                                                                  "content":  {
+                                                                                                                  "*/*":  {
+                                                                                                                              "schema":  {
+                                                                                                                                             "$ref":  "#/components/schemas/RListCouponAvailableVO"
+                                                                                                                                         }
+                                                                                                                          }
+                                                                                                              }
+                                                                                              }
+                                                                                  }
+                                                                }
+                                                    },
                   "/api/member/checkout/preview":  {
                                                        "get":  {
                                                                    "tags":  [
@@ -5557,6 +6071,15 @@
                                                                                                                        "type":  "integer",
                                                                                                                        "format":  "int64"
                                                                                                                    }
+                                                                                                     }
+                                                                                      },
+                                                                                      {
+                                                                                          "name":  "memberCouponId",
+                                                                                          "in":  "query",
+                                                                                          "required":  false,
+                                                                                          "schema":  {
+                                                                                                         "type":  "integer",
+                                                                                                         "format":  "int64"
                                                                                                      }
                                                                                       }
                                                                                   ],
@@ -5682,7 +6205,7 @@
                                                                                          "ä¹°å®¶å®å"
                                                                                      ],
                                                                             "summary":  "ä¹°å®¶å®åè¯¦æ\u0085",
-                                                                            "operationId":  "detail_10",
+                                                                            "operationId":  "detail_11",
                                                                             "parameters":  [
                                                                                                {
                                                                                                    "name":  "afterSaleNo",
@@ -5817,6 +6340,56 @@
                                                                                   "status"
                                                                               ]
                                                              },
+                                       "CouponCreateDTO":  {
+                                                               "type":  "object",
+                                                               "properties":  {
+                                                                                  "name":  {
+                                                                                               "type":  "string",
+                                                                                               "maxLength":  100,
+                                                                                               "minLength":  0
+                                                                                           },
+                                                                                  "thresholdAmount":  {
+                                                                                                          "type":  "number",
+                                                                                                          "minimum":  0.01
+                                                                                                      },
+                                                                                  "discountAmount":  {
+                                                                                                         "type":  "number",
+                                                                                                         "minimum":  0.01
+                                                                                                     },
+                                                                                  "totalQuantity":  {
+                                                                                                        "type":  "integer",
+                                                                                                        "format":  "int32",
+                                                                                                        "minimum":  1
+                                                                                                    },
+                                                                                  "perMemberLimit":  {
+                                                                                                         "type":  "integer",
+                                                                                                         "format":  "int32",
+                                                                                                         "minimum":  1
+                                                                                                     },
+                                                                                  "startTime":  {
+                                                                                                    "type":  "string",
+                                                                                                    "format":  "date-time"
+                                                                                                },
+                                                                                  "endTime":  {
+                                                                                                  "type":  "string",
+                                                                                                  "format":  "date-time"
+                                                                                              },
+                                                                                  "description":  {
+                                                                                                      "type":  "string",
+                                                                                                      "maxLength":  500,
+                                                                                                      "minLength":  0
+                                                                                                  }
+                                                                              },
+                                                               "required":  [
+                                                                                "discountAmount",
+                                                                                "endTime",
+                                                                                "name",
+                                                                                "perMemberLimit",
+                                                                                "startTime",
+                                                                                "thresholdAmount",
+                                                                                "totalQuantity"
+                                                                            ]
+                                                           },
                                        "CommissionRuleUpdateDTO":  {
                                                                        "type":  "object",
                                                                        "properties":  {
@@ -6295,6 +6868,29 @@
                                                                                               }
                                                                                }
                                                             },
+                                       "CouponCreateVO":  {
+                                                              "type":  "object",
+                                                              "properties":  {
+                                                                                 "couponNo":  {
+                                                                                                  "type":  "string"
+                                                                                              }
+                                                                             }
+                                                          },
+                                       "RCouponCreateVO":  {
+                                                               "type":  "object",
+                                                               "properties":  {
+                                                                                  "code":  {
+                                                                                               "type":  "integer",
+                                                                                               "format":  "int32"
+                                                                                           },
+                                                                                  "msg":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                                  "data":  {
+                                                                                               "$ref":  "#/components/schemas/CouponCreateVO"
+                                                                                           }
+                                                                              }
+                                                           },
                                        "CategoryCreateDTO":  {
                                                                  "type":  "object",
                                                                  "properties":  {
@@ -6759,6 +7355,10 @@
                                                                                                    "type":  "integer",
                                                                                                    "format":  "int64"
                                                                                                },
+                                                                                 "memberCouponId":  {
+                                                                                                        "type":  "integer",
+                                                                                                        "format":  "int64"
+                                                                                                    },
                                                                                  "remark":  {
                                                                                                 "type":  "string",
                                                                                                 "maxLength":  255,
@@ -6826,6 +7426,29 @@
                                                                                        }
                                                                           }
                                                        },
+                                       "MemberCouponClaimVO":  {
+                                                                   "type":  "object",
+                                                                   "properties":  {
+                                                                                      "memberCouponNo":  {
+                                                                                                             "type":  "string"
+                                                                                                         }
+                                                                                  }
+                                                               },
+                                       "RMemberCouponClaimVO":  {
+                                                                    "type":  "object",
+                                                                    "properties":  {
+                                                                                       "code":  {
+                                                                                                    "type":  "integer",
+                                                                                                    "format":  "int32"
+                                                                                                },
+                                                                                       "msg":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                       "data":  {
+                                                                                                    "$ref":  "#/components/schemas/MemberCouponClaimVO"
+                                                                                                }
+                                                                                   }
+                                                                },
                                        "CartAddDTO":  {
                                                           "type":  "object",
                                                           "properties":  {
@@ -7733,6 +8356,9 @@
                                                                               "payAmount":  {
                                                                                                 "type":  "number"
                                                                                             },
+                                                                              "discountAmount":  {
+                                                                                                     "type":  "number"
+                                                                                                 },
                                                                               "receiverName":  {
                                                                                                    "type":  "string"
                                                                                                },
@@ -8015,6 +8641,127 @@
                                                                                                         }
                                                                                            }
                                                                         },
+                                       "CouponVO":  {
+                                                        "type":  "object",
+                                                        "properties":  {
+                                                                           "couponNo":  {
+                                                                                            "type":  "string"
+                                                                                        },
+                                                                           "name":  {
+                                                                                        "type":  "string"
+                                                                                    },
+                                                                           "type":  {
+                                                                                        "type":  "string"
+                                                                                    },
+                                                                           "scope":  {
+                                                                                         "type":  "string"
+                                                                                     },
+                                                                           "storeId":  {
+                                                                                           "type":  "integer",
+                                                                                           "format":  "int64"
+                                                                                       },
+                                                                           "thresholdAmount":  {
+                                                                                                   "type":  "number"
+                                                                                               },
+                                                                           "discountAmount":  {
+                                                                                                  "type":  "number"
+                                                                                              },
+                                                                           "totalQuantity":  {
+                                                                                                 "type":  "integer",
+                                                                                                 "format":  "int32"
+                                                                                             },
+                                                                           "claimedQuantity":  {
+                                                                                                   "type":  "integer",
+                                                                                                   "format":  "int32"
+                                                                                               },
+                                                                           "usedCount":  {
+                                                                                             "type":  "integer",
+                                                                                             "format":  "int64"
+                                                                                         },
+                                                                           "discountTotal":  {
+                                                                                                 "type":  "number"
+                                                                                             },
+                                                                           "perMemberLimit":  {
+                                                                                                  "type":  "integer",
+                                                                                                  "format":  "int32"
+                                                                                              },
+                                                                           "startTime":  {
+                                                                                             "type":  "string",
+                                                                                             "format":  "date-time"
+                                                                                         },
+                                                                           "endTime":  {
+                                                                                           "type":  "string",
+                                                                                           "format":  "date-time"
+                                                                                       },
+                                                                           "status":  {
+                                                                                          "type":  "string"
+                                                                                      },
+                                                                           "description":  {
+                                                                                               "type":  "string"
+                                                                                           },
+                                                                           "createTime":  {
+                                                                                              "type":  "string",
+                                                                                              "format":  "date-time"
+                                                                                          },
+                                                                           "updateTime":  {
+                                                                                              "type":  "string",
+                                                                                              "format":  "date-time"
+                                                                                          }
+                                                                       }
+                                                    },
+                                       "PageResultCouponVO":  {
+                                                                  "type":  "object",
+                                                                  "properties":  {
+                                                                                     "pageNum":  {
+                                                                                                     "type":  "integer",
+                                                                                                     "format":  "int64"
+                                                                                                 },
+                                                                                     "pageSize":  {
+                                                                                                      "type":  "integer",
+                                                                                                      "format":  "int64"
+                                                                                                  },
+                                                                                     "total":  {
+                                                                                                   "type":  "integer",
+                                                                                                   "format":  "int64"
+                                                                                               },
+                                                                                     "list":  {
+                                                                                                  "type":  "array",
+                                                                                                  "items":  {
+                                                                                                                "$ref":  "#/components/schemas/CouponVO"
+                                                                                                            }
+                                                                                              }
+                                                                                 }
+                                                              },
+                                       "RPageResultCouponVO":  {
+                                                                   "type":  "object",
+                                                                   "properties":  {
+                                                                                      "code":  {
+                                                                                                   "type":  "integer",
+                                                                                                   "format":  "int32"
+                                                                                               },
+                                                                                      "msg":  {
+                                                                                                  "type":  "string"
+                                                                                              },
+                                                                                      "data":  {
+                                                                                                   "$ref":  "#/components/schemas/PageResultCouponVO"
+                                                                                               }
+                                                                                  }
+                                                               },
+                                       "RCouponVO":  {
+                                                         "type":  "object",
+                                                         "properties":  {
+                                                                            "code":  {
+                                                                                         "type":  "integer",
+                                                                                         "format":  "int32"
+                                                                                     },
+                                                                            "msg":  {
+                                                                                        "type":  "string"
+                                                                                    },
+                                                                            "data":  {
+                                                                                         "$ref":  "#/components/schemas/CouponVO"
+                                                                                     }
+                                                                        }
+                                                     },
                                        "CommissionRecordVO":  {
                                                                   "type":  "object",
                                                                   "properties":  {
@@ -8791,6 +9538,175 @@
                                                                                                   }
                                                                                      }
                                                                   },
+                                       "MemberCouponVO":  {
+                                                              "type":  "object",
+                                                              "properties":  {
+                                                                                 "memberCouponId":  {
+                                                                                                        "type":  "integer",
+                                                                                                        "format":  "int64"
+                                                                                                    },
+                                                                                 "memberCouponNo":  {
+                                                                                                        "type":  "string"
+                                                                                                    },
+                                                                                 "couponNo":  {
+                                                                                                  "type":  "string"
+                                                                                              },
+                                                                                 "name":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                                 "type":  {
+                                                                                              "type":  "string"
+                                                                                          },
+                                                                                 "thresholdAmount":  {
+                                                                                                         "type":  "number"
+                                                                                                     },
+                                                                                 "discountAmount":  {
+                                                                                                        "type":  "number"
+                                                                                                    },
+                                                                                 "status":  {
+                                                                                                "type":  "string"
+                                                                                            },
+                                                                                 "usable":  {
+                                                                                                "type":  "boolean"
+                                                                                            },
+                                                                                 "receiveTime":  {
+                                                                                                     "type":  "string",
+                                                                                                     "format":  "date-time"
+                                                                                                 },
+                                                                                 "useTime":  {
+                                                                                                 "type":  "string",
+                                                                                                 "format":  "date-time"
+                                                                                             },
+                                                                                 "orderMainId":  {
+                                                                                                     "type":  "integer",
+                                                                                                     "format":  "int64"
+                                                                                                 },
+                                                                                 "actualDiscountAmount":  {
+                                                                                                              "type":  "number"
+                                                                                                          },
+                                                                                 "startTime":  {
+                                                                                                   "type":  "string",
+                                                                                                   "format":  "date-time"
+                                                                                               },
+                                                                                 "endTime":  {
+                                                                                                 "type":  "string",
+                                                                                                 "format":  "date-time"
+                                                                                             },
+                                                                                 "description":  {
+                                                                                                     "type":  "string"
+                                                                                                 }
+                                                                             }
+                                                          },
+                                       "RListMemberCouponVO":  {
+                                                                   "type":  "object",
+                                                                   "properties":  {
+                                                                                      "code":  {
+                                                                                                   "type":  "integer",
+                                                                                                   "format":  "int32"
+                                                                                               },
+                                                                                      "msg":  {
+                                                                                                  "type":  "string"
+                                                                                              },
+                                                                                      "data":  {
+                                                                                                   "type":  "array",
+                                                                                                   "items":  {
+                                                                                                                 "$ref":  "#/components/schemas/MemberCouponVO"
+                                                                                                             }
+                                                                                               }
+                                                                                  }
+                                                               },
+                                       "CouponAvailableVO":  {
+                                                                 "type":  "object",
+                                                                 "properties":  {
+                                                                                    "couponNo":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                    "name":  {
+                                                                                                 "type":  "string"
+                                                                                             },
+                                                                                    "type":  {
+                                                                                                 "type":  "string"
+                                                                                             },
+                                                                                    "scope":  {
+                                                                                                  "type":  "string"
+                                                                                              },
+                                                                                    "storeId":  {
+                                                                                                    "type":  "integer",
+                                                                                                    "format":  "int64"
+                                                                                                },
+                                                                                    "thresholdAmount":  {
+                                                                                                            "type":  "number"
+                                                                                                        },
+                                                                                    "discountAmount":  {
+                                                                                                           "type":  "number"
+                                                                                                       },
+                                                                                    "totalQuantity":  {
+                                                                                                          "type":  "integer",
+                                                                                                          "format":  "int32"
+                                                                                                      },
+                                                                                    "claimedQuantity":  {
+                                                                                                            "type":  "integer",
+                                                                                                            "format":  "int32"
+                                                                                                        },
+                                                                                    "usedCount":  {
+                                                                                                      "type":  "integer",
+                                                                                                      "format":  "int64"
+                                                                                                  },
+                                                                                    "discountTotal":  {
+                                                                                                          "type":  "number"
+                                                                                                      },
+                                                                                    "perMemberLimit":  {
+                                                                                                           "type":  "integer",
+                                                                                                           "format":  "int32"
+                                                                                                       },
+                                                                                    "startTime":  {
+                                                                                                      "type":  "string",
+                                                                                                      "format":  "date-time"
+                                                                                                  },
+                                                                                    "endTime":  {
+                                                                                                    "type":  "string",
+                                                                                                    "format":  "date-time"
+                                                                                                },
+                                                                                    "status":  {
+                                                                                                   "type":  "string"
+                                                                                               },
+                                                                                    "description":  {
+                                                                                                        "type":  "string"
+                                                                                                    },
+                                                                                    "createTime":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "date-time"
+                                                                                                   },
+                                                                                    "updateTime":  {
+                                                                                                       "type":  "string",
+                                                                                                       "format":  "date-time"
+                                                                                                   },
+                                                                                    "claimed":  {
+                                                                                                    "type":  "boolean"
+                                                                                                },
+                                                                                    "canClaim":  {
+                                                                                                     "type":  "boolean"
+                                                                                                 }
+                                                                                }
+                                                             },
+                                       "RListCouponAvailableVO":  {
+                                                                      "type":  "object",
+                                                                      "properties":  {
+                                                                                         "code":  {
+                                                                                                      "type":  "integer",
+                                                                                                      "format":  "int32"
+                                                                                                  },
+                                                                                         "msg":  {
+                                                                                                     "type":  "string"
+                                                                                                 },
+                                                                                         "data":  {
+                                                                                                      "type":  "array",
+                                                                                                      "items":  {
+                                                                                                                    "$ref":  "#/components/schemas/CouponAvailableVO"
+                                                                                                                }
+                                                                                                  }
+                                                                                     }
+                                                                  },
                                        "AddressVO":  {
                                                          "type":  "object",
                                                          "properties":  {
@@ -8906,9 +9822,19 @@
                                                                                     "shippingFee":  {
                                                                                                         "type":  "number"
                                                                                                     },
+                                                                                    "discountAmount":  {
+                                                                                                           "type":  "number"
+                                                                                                       },
                                                                                     "payAmount":  {
                                                                                                       "type":  "number"
                                                                                                   },
+                                                                                    "memberCouponId":  {
+                                                                                                           "type":  "integer",
+                                                                                                           "format":  "int64"
+                                                                                                       },
+                                                                                    "couponName":  {
+                                                                                                       "type":  "string"
+                                                                                                   },
                                                                                     "defaultAddressId":  {
                                                                                                              "type":  "integer",
                                                                                                              "format":  "int64"

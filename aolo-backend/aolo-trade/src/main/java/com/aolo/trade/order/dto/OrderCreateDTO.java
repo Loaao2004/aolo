@@ -16,6 +16,9 @@ public class OrderCreateDTO {
 
     private Long addressId;
 
+    /** 使用的会员优惠券ID。 */
+    private Long memberCouponId;
+
     @Size(max = 255, message = "备注不能超过 255 位")
     private String remark;
 }

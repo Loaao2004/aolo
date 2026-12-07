@@ -15,6 +15,7 @@ import com.aolo.product.spu.mapper.ProductMapper;
 import com.aolo.product.spu.mapper.ProductSkuMapper;
 import com.aolo.trade.cart.entity.CartItem;
 import com.aolo.trade.commission.service.CommissionService;
+import com.aolo.trade.coupon.service.CouponService;
 import com.aolo.trade.cart.mapper.CartItemMapper;
 import com.aolo.trade.order.dto.OrderCreateDTO;
 import com.aolo.trade.order.entity.OrderItem;
@@ -45,6 +46,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -79,6 +81,7 @@ public class OrderService {
     private final MerchantAccessService merchantAccessService;
     private final CommissionService commissionService;
     private final PaymentGatewayRegistry paymentGatewayRegistry;
+    private final CouponService couponService;
 
     public OrderService(OrderMainMapper orderMainMapper,
                         OrderSubMapper orderSubMapper,
@@ -92,7 +95,8 @@ public class OrderService {
                         StoreMapper storeMapper,
                         MerchantAccessService merchantAccessService,
                         CommissionService commissionService,
-                        PaymentGatewayRegistry paymentGatewayRegistry) {
+                        PaymentGatewayRegistry paymentGatewayRegistry,
+                        CouponService couponService) {
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
         this.orderItemMapper = orderItemMapper;
@@ -106,6 +110,7 @@ public class OrderService {
         this.merchantAccessService = merchantAccessService;
         this.commissionService = commissionService;
         this.paymentGatewayRegistry = paymentGatewayRegistry;
+        this.couponService = couponService;
     }
 
     @Transactional
@@ -143,6 +148,20 @@ public class OrderService {
             lines.add(new CheckoutLine(cartItem, product, sku, store, quantity, sku.getPrice()));
         }
 
+        BigDecimal goodsTotal = lines.stream()
+                .map(line -> line.price().multiply(BigDecimal.valueOf(line.quantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        CouponService.CouponUseResult couponUse = dto.getMemberCouponId() == null
+                ? null
+                : couponService.validateForOrder(memberId, dto.getMemberCouponId(), goodsTotal);
+        BigDecimal discountAmount = couponUse == null ? BigDecimal.ZERO : couponUse.discountAmount();
+        Map<Long, BigDecimal> storeTotals = new LinkedHashMap<>();
+        for (CheckoutLine line : lines) {
+            BigDecimal lineTotal = line.price().multiply(BigDecimal.valueOf(line.quantity()));
+            storeTotals.merge(line.product().getStoreId(), lineTotal, BigDecimal::add);
+        }
+        Map<Long, BigDecimal> storeDiscounts = allocateDiscount(storeTotals, discountAmount);
+
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime expireTime = now.plusMinutes(ORDER_EXPIRE_MINUTES);
 
@@ -153,6 +172,8 @@ public class OrderService {
         order.setTotalAmount(BigDecimal.ZERO);
         order.setShippingFee(BigDecimal.ZERO);
         order.setPayAmount(BigDecimal.ZERO);
+        order.setMemberCouponId(couponUse == null ? null : couponUse.memberCoupon().getId());
+        order.setDiscountAmount(discountAmount);
         order.setStatus("UNPAID");
         order.setCancelReason("");
         order.setReceiverName(address.getReceiverName());
@@ -241,16 +262,22 @@ public class OrderService {
             }
 
             sub.setTotalAmount(storeTotal);
-            sub.setPayAmount(storeTotal);
+            sub.setPayAmount(storeTotal.subtract(
+                    storeDiscounts.getOrDefault(entry.getKey(), BigDecimal.ZERO)));
             orderSubMapper.updateById(sub);
             total = total.add(storeTotal);
         }
 
         order.setTotalAmount(total);
-        order.setPayAmount(total);
+        order.setDiscountAmount(discountAmount);
+        BigDecimal payAmount = total.subtract(discountAmount).max(BigDecimal.ZERO);
+        order.setPayAmount(payAmount);
         orderMainMapper.updateById(order);
+        if (couponUse != null) {
+            couponService.markUsed(couponUse.memberCoupon().getId(), order.getId(), discountAmount);
+        }
         cartItemMapper.deleteBatchIds(cartIds);
-        return new OrderCreateVO(order.getOrderNo(), total, expireTime);
+        return new OrderCreateVO(order.getOrderNo(), payAmount, expireTime);
     }
 
     public PageResult<OrderMainVO> page(Long memberId, String status, PageQuery pageQuery) {
@@ -587,6 +614,7 @@ public class OrderService {
             reservation.setStatus("RELEASED");
             stockReservationMapper.updateById(reservation);
         }
+        couponService.releaseCoupon(order.getMemberCouponId(), order.getId());
         return true;
     }
 
@@ -698,6 +726,7 @@ public class OrderService {
         vo.setTotalAmount(order.getTotalAmount());
         vo.setShippingFee(order.getShippingFee());
         vo.setPayAmount(order.getPayAmount());
+        vo.setDiscountAmount(order.getDiscountAmount());
         vo.setReceiverName(order.getReceiverName());
         vo.setReceiverPhone(order.getReceiverPhone());
         vo.setReceiverAddress(joinAddress(order));
@@ -760,6 +789,35 @@ public class OrderService {
         if (StringUtils.hasText(value)) {
             sb.append(value);
         }
+    }
+
+    private Map<Long, BigDecimal> allocateDiscount(Map<Long, BigDecimal> storeTotals, BigDecimal discount) {
+        Map<Long, BigDecimal> result = new LinkedHashMap<>();
+        if (storeTotals.isEmpty()) {
+            return result;
+        }
+        if (discount == null || discount.compareTo(BigDecimal.ZERO) <= 0) {
+            storeTotals.keySet().forEach(storeId -> result.put(storeId, BigDecimal.ZERO));
+            return result;
+        }
+        BigDecimal total = storeTotals.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal allocated = BigDecimal.ZERO;
+        int index = 0;
+        for (Map.Entry<Long, BigDecimal> entry : storeTotals.entrySet()) {
+            index++;
+            BigDecimal share;
+            if (index == storeTotals.size()) {
+                share = discount.subtract(allocated);
+            } else if (total.compareTo(BigDecimal.ZERO) > 0) {
+                share = discount.multiply(entry.getValue())
+                        .divide(total, 2, RoundingMode.HALF_UP);
+                allocated = allocated.add(share);
+            } else {
+                share = BigDecimal.ZERO;
+            }
+            result.put(entry.getKey(), share.min(entry.getValue()).max(BigDecimal.ZERO));
+        }
+        return result;
     }
 
     private String generateNo(String prefix) {

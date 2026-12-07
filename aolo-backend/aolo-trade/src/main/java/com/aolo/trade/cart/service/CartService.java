@@ -21,6 +21,7 @@ import com.aolo.trade.cart.vo.CartStoreGroupVO;
 import com.aolo.trade.cart.vo.CartVO;
 import com.aolo.trade.cart.vo.CheckoutPreviewVO;
 import com.aolo.trade.cart.vo.CheckoutStoreGroupVO;
+import com.aolo.trade.coupon.service.CouponService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -49,6 +50,7 @@ public class CartService {
     private final StoreMapper storeMapper;
     private final MemberAddressService memberAddressService;
     private final MerchantAccessService merchantAccessService;
+    private final CouponService couponService;
     private final ObjectMapper objectMapper;
 
     public CartService(CartItemMapper cartItemMapper,
@@ -57,6 +59,7 @@ public class CartService {
                        StoreMapper storeMapper,
                        MemberAddressService memberAddressService,
                        MerchantAccessService merchantAccessService,
+                       CouponService couponService,
                        ObjectMapper objectMapper) {
         this.cartItemMapper = cartItemMapper;
         this.productMapper = productMapper;
@@ -64,6 +67,7 @@ public class CartService {
         this.storeMapper = storeMapper;
         this.memberAddressService = memberAddressService;
         this.merchantAccessService = merchantAccessService;
+        this.couponService = couponService;
         this.objectMapper = objectMapper;
     }
 
@@ -153,7 +157,7 @@ public class CartService {
         return cart;
     }
 
-    public CheckoutPreviewVO preview(Long memberId, List<Long> cartItemIds) {
+    public CheckoutPreviewVO preview(Long memberId, List<Long> cartItemIds, Long memberCouponId) {
         List<Long> itemIds = cartItemIds == null
                 ? List.of()
                 : cartItemIds.stream().distinct().toList();
@@ -227,7 +231,17 @@ public class CartService {
         preview.setGroups(new ArrayList<>(groupMap.values()));
         preview.setTotalAmount(total);
         preview.setShippingFee(BigDecimal.ZERO);
-        preview.setPayAmount(total);
+        BigDecimal discount = BigDecimal.ZERO;
+        String couponName = null;
+        if (memberCouponId != null) {
+            CouponService.CouponPreview couponPreview = couponService.preview(memberId, memberCouponId, total);
+            discount = couponPreview.discountAmount();
+            couponName = couponPreview.couponName();
+        }
+        preview.setDiscountAmount(discount);
+        preview.setPayAmount(total.subtract(discount));
+        preview.setMemberCouponId(memberCouponId);
+        preview.setCouponName(couponName);
         preview.setDefaultAddressId(defaultAddressId);
         preview.setAddresses(addresses);
         return preview;

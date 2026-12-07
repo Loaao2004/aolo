@@ -18,6 +18,7 @@ public class OrderMainVO {
     private BigDecimal totalAmount;
     private BigDecimal shippingFee;
     private BigDecimal payAmount;
+    private BigDecimal discountAmount;
     private String receiverName;
     private String receiverPhone;
     private String receiverAddress;

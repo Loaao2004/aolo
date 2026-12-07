@@ -33,7 +33,8 @@ public class MemberCheckoutController {
 
     @Operation(summary = "结算预览")
     @GetMapping("/preview")
-    public R<CheckoutPreviewVO> preview(@RequestParam(required = false) List<Long> cartItemIds) {
-        return R.ok(cartService.preview(memberStpLogic.getLoginIdAsLong(), cartItemIds));
+    public R<CheckoutPreviewVO> preview(@RequestParam(required = false) List<Long> cartItemIds,
+                                        @RequestParam(required = false) Long memberCouponId) {
+        return R.ok(cartService.preview(memberStpLogic.getLoginIdAsLong(), cartItemIds, memberCouponId));
     }
 }

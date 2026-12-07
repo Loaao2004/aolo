@@ -30,6 +30,10 @@ public class OrderMain {
 
     private BigDecimal payAmount;
 
+    private Long memberCouponId;
+
+    private BigDecimal discountAmount;
+
     private String status;
 
     private LocalDateTime payTime;
