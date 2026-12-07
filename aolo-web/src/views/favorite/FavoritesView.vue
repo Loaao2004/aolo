@@ -7,6 +7,11 @@ import { formatDateTime, formatPriceRange } from '@/utils/format'
 const items = ref<FavoriteItem[]>([])
 const loading = ref(false)
 
+function onImgError(e: Event) {
+  const img = e.target as HTMLImageElement
+  if (!img.src.endsWith('/logo.svg')) img.src = '/logo.svg'
+}
+
 async function load() {
   loading.value = true
   try {
@@ -41,7 +46,7 @@ onMounted(load)
 
     <div v-loading="loading" class="grid">
       <router-link v-for="item in items" :key="item.productId" :to="`/products/${item.productId}`" class="card">
-        <img :src="item.mainImage || '/logo.svg'" :alt="item.productName" />
+        <img :src="item.mainImage || '/logo.svg'" :alt="item.productName" @error="onImgError" />
         <div class="body">
           <div class="name">{{ item.productName }}</div>
           <div class="price">{{ formatPriceRange(item.minPrice, null) }}</div>

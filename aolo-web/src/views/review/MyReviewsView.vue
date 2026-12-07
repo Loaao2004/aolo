@@ -17,6 +17,11 @@ const total = ref(0)
 const pageNum = ref(1)
 const pageSize = ref(10)
 const loading = ref(false)
+
+function onImgError(e: Event) {
+  const img = e.target as HTMLImageElement
+  if (!img.src.endsWith('/logo.svg')) img.src = '/logo.svg'
+}
 const dialog = ref(false)
 const current = ref<PendingReview | null>(null)
 
@@ -80,7 +85,7 @@ onMounted(loadPending)
 
     <div v-if="tab === 'pending'" v-loading="loading" class="list">
       <div v-for="item in pending" :key="item.orderItemId" class="card">
-        <img :src="item.productImage || '/logo.svg'" :alt="item.productName" />
+        <img :src="item.productImage || '/logo.svg'" :alt="item.productName" @error="onImgError" />
         <div class="main">
           <div class="name">{{ item.productName }}</div>
           <div class="meta">{{ item.skuSpec }} · {{ formatMoney(item.price) }} × {{ item.quantity }}</div>
@@ -95,7 +100,7 @@ onMounted(loadPending)
       <div v-for="r in mine" :key="r.id" class="review">
         <div class="review-head">
           <div class="goods">
-            <img :src="r.productImage || '/logo.svg'" :alt="r.productName" />
+            <img :src="r.productImage || '/logo.svg'" :alt="r.productName" @error="onImgError" />
             <div>
               <div class="name">{{ r.productName }}</div>
               <div class="meta">{{ r.skuSpec }}</div>
