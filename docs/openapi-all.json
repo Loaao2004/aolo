@@ -7678,6 +7678,10 @@
                                        "OrderItemVO":  {
                                                            "type":  "object",
                                                            "properties":  {
+                                                                              "id":  {
+                                                                                         "type":  "integer",
+                                                                                         "format":  "int64"
+                                                                                     },
                                                                               "productId":  {
                                                                                                 "type":  "integer",
                                                                                                 "format":  "int64"

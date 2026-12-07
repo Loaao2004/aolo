@@ -185,6 +185,7 @@ public class MerchantOrderService {
         List<OrderItemVO> itemVOs = new ArrayList<>();
         for (OrderItem item : items) {
             OrderItemVO itemVO = new OrderItemVO();
+            itemVO.setId(item.getId());
             itemVO.setProductId(item.getProductId());
             itemVO.setSkuId(item.getSkuId());
             itemVO.setProductName(item.getProductName());
