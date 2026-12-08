@@ -332,7 +332,7 @@ onMounted(load)
 
 <style scoped>
 .btn { border: 1px solid var(--border); background: transparent; color: var(--fg); border-radius: 8px; padding: 7px 16px; font-size: 13px; cursor: pointer; }
-.btn-primary { background: var(--accent); border-color: var(--accent); color: #04161f; font-weight: 600; }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 .btn-ghost { border-color: var(--accent); color: var(--accent); }
 .filters { display: flex; gap: 8px; margin: 16px 0; }
 .f-chip { border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 999px; padding: 5px 14px; cursor: pointer; }

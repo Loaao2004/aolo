@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessageBox } from 'element-plus'
 import { useAuthStore } from '@/stores/auth'
@@ -7,9 +7,6 @@ import { useAuthStore } from '@/stores/auth'
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
-
-const dark = ref(document.documentElement.classList.contains('dark'))
-const isLight = computed(() => !dark.value)
 
 const nav = [
   { path: '/merchants', label: '商家审核', icon: 'shop' },
@@ -25,12 +22,6 @@ const nav = [
 ]
 
 const activePath = computed(() => route.meta.activeMenu ?? route.path)
-
-function toggleTheme() {
-  dark.value = !dark.value
-  document.documentElement.classList.toggle('dark', dark.value)
-  localStorage.setItem('aolo-theme', dark.value ? 'dark' : 'light')
-}
 
 async function onLogout() {
   try {
@@ -56,16 +47,7 @@ async function onLogout() {
           <span class="brand-name">Aolo</span>
           <span class="brand-sub">Platform Console</span>
         </div>
-        <button class="theme-btn" :aria-label="isLight ? '切换到暗色' : '切换到浅色'" @click="toggleTheme">
-          <svg v-if="isLight" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
-          </svg>
-          <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5Z" />
-          </svg>
-        </button>
-      </div>
+              </div>
 
       <div class="nav-label">管理</div>
       <router-link
@@ -122,7 +104,7 @@ async function onLogout() {
             </svg>
           </button>
         </div>
-        <div class="version">v0.1 · Cisco Console</div>
+        <div class="version">v0.1 · Platform Console</div>
       </div>
     </aside>
 
@@ -182,7 +164,7 @@ async function onLogout() {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 17px;
-  color: #fff;
+  color: var(--fg);
   letter-spacing: 0.01em;
 }
 
@@ -248,13 +230,13 @@ async function onLogout() {
 }
 
 .nav-item:hover {
-  background: rgba(255, 255, 255, 0.04);
-  color: #fff;
+  background: var(--surface-2);
+  color: var(--fg);
 }
 
 .nav-item.active {
   background: var(--accent-soft);
-  color: #fff;
+  color: var(--accent);
   border-left-color: var(--accent);
 }
 
@@ -286,7 +268,7 @@ async function onLogout() {
   flex: 0 0 30px;
   border-radius: 50%;
   background: var(--accent-soft);
-  border: 1px solid rgba(4, 159, 217, 0.35);
+  border: 1px solid rgba(232, 85, 47, 0.3);
   color: var(--accent-hover);
   font-weight: 600;
   font-size: 13px;
@@ -301,7 +283,7 @@ async function onLogout() {
 
 .user-name {
   font-size: 13px;
-  color: #fff;
+  color: var(--fg);
   font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;

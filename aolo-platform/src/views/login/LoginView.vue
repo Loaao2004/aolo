@@ -59,7 +59,7 @@ async function submit() {
         <li><span class="idx">03</span>三级分类树维护，支持启停与排序</li>
       </ul>
 
-      <div class="intro-foot">Aolo Platform · v0.1 · Cisco console</div>
+      <div class="intro-foot">Aolo Platform · v0.1 · Console</div>
     </section>
 
     <section class="panel">
@@ -106,9 +106,9 @@ async function submit() {
   padding: 64px clamp(40px, 6vw, 88px);
   color: var(--fg);
   background:
-    radial-gradient(circle at 18% 16%, rgba(4, 159, 217, 0.22), transparent 46%),
-    radial-gradient(circle at 84% 88%, rgba(0, 80, 115, 0.35), transparent 42%),
-    var(--shell);
+    radial-gradient(circle at 18% 16%, rgba(232, 85, 47, 0.10), transparent 46%),
+    radial-gradient(circle at 84% 88%, rgba(240, 180, 41, 0.12), transparent 42%),
+    linear-gradient(118deg, #fff4ee, #ffe9df 62%, #fdf6ec);
   border-right: 1px solid var(--border);
   overflow: hidden;
 }
@@ -117,8 +117,8 @@ async function submit() {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+  background-image: linear-gradient(rgba(160, 120, 90, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(160, 120, 90, 0.06) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(circle at 30% 40%, #000, transparent 72%);
   pointer-events: none;
@@ -154,7 +154,7 @@ async function submit() {
   font-family: var(--font-display);
   font-weight: 600;
   font-size: 19px;
-  color: #fff;
+  color: var(--fg);
   letter-spacing: 0.02em;
 }
 
@@ -173,7 +173,7 @@ async function submit() {
   margin: 0 0 14px;
   font-size: clamp(30px, 3.4vw, 42px);
   line-height: 1.15;
-  color: #fff;
+  color: var(--fg);
   max-width: 520px;
 }
 
@@ -190,7 +190,7 @@ async function submit() {
   list-style: none;
   display: grid;
   gap: 14px;
-  color: #c9d1da;
+  color: var(--muted);
   font-size: 13px;
 }
 
@@ -205,7 +205,7 @@ async function submit() {
   font-size: 10px;
   letter-spacing: 0.08em;
   color: var(--accent);
-  border: 1px solid rgba(4, 159, 217, 0.35);
+  border: 1px solid rgba(232, 85, 47, 0.3);
   background: var(--accent-soft);
   border-radius: 999px;
   padding: 2px 8px;

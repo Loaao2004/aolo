@@ -422,7 +422,7 @@ onMounted(load)
 }
 
 .chev:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--accent-soft);
   color: var(--fg);
 }
 
