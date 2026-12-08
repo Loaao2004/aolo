@@ -1,11 +1,13 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { cancelOrder, confirmSubOrder, getOrder } from '@/api/member'
 import { formatDateTime, formatMoney, ORDER_STATUS, statusTone, SUB_ORDER_STATUS } from '@/utils/format'
 import type { OrderDetail, SubOrder } from '@/api/types'
 import ApplyAfterSaleDialog from '@/views/after-sales/ApplyAfterSaleDialog.vue'
+import ReviewDialog from '@/components/ReviewDialog.vue'
+import { listPendingReviews, type PendingReview } from '@/api/reviews'
 
 const route = useRoute()
 const router = useRouter()
@@ -13,6 +15,9 @@ const order = ref<OrderDetail | null>(null)
 const loading = ref(true)
 const applyVisible = ref(false)
 const applySub = ref<SubOrder | null>(null)
+const pendingMap = ref<Record<number, PendingReview>>({})
+const reviewOpen = ref(false)
+const reviewTarget = ref<PendingReview | null>(null)
 async function load() {
   loading.value = true
   try {
@@ -20,6 +25,31 @@ async function load() {
   } finally {
     loading.value = false
   }
+  loadPending()
+}
+
+async function loadPending() {
+  if (!order.value) return
+  const list = await listPendingReviews()
+  const map: Record<number, PendingReview> = {}
+  for (const item of list) {
+    if (item.orderNo === order.value.orderNo) map[item.orderItemId] = item
+  }
+  pendingMap.value = map
+}
+
+const hasPending = computed(() => (sub: SubOrder) => sub.items.some((item) => pendingMap.value[item.id]))
+
+function openReview(itemId: number) {
+  const target = pendingMap.value[itemId]
+  if (!target) return
+  reviewTarget.value = target
+  reviewOpen.value = true
+}
+
+function onReviewed() {
+  reviewTarget.value = null
+  load()
 }
 
 function openPay() {
@@ -96,6 +126,7 @@ onMounted(load)
                   <div class="meta">{{ item.skuSpec }} × {{ item.quantity }}</div>
                 </div>
                 <div class="price">{{ formatMoney(item.price) }}</div>
+                <button v-if="pendingMap[item.id]" class="review-link" @click="openReview(item.id)">评价</button>
               </div>
             </div>
             <div class="sub-total">
@@ -104,6 +135,7 @@ onMounted(load)
             </div>
             <div v-if="sub.status === 'SHIPPED' || canApply(sub)" class="sub-actions">
               <el-button v-if="sub.status === 'SHIPPED'" type="primary" plain @click="confirm(sub.subOrderNo)">确认收货</el-button>
+              <el-button v-if="hasPending(sub)" plain @click="openReview(sub.items.find((i) => pendingMap[i.id])!.id)">评价商品</el-button>
               <el-button v-if="canApply(sub)" plain @click="openApply(sub)">申请售后</el-button>
             </div>
           </section>
@@ -131,6 +163,7 @@ onMounted(load)
         :items="applySub.items"
         @applied="(no) => router.push(`/after-sales/${no}`)"
       />
+      <ReviewDialog v-model="reviewOpen" :item="reviewTarget" @submitted="onReviewed" />
     </template>
 
   </div>
@@ -150,6 +183,8 @@ onMounted(load)
 .sub-title { font-weight: 800; font-size: 14px; }
 .sub-meta { margin-bottom: 4px; }
 .items { margin: 10px 0; }
+.review-link { border: 0; background: none; color: var(--accent); font-size: 12.5px; cursor: pointer; margin-left: 10px; }
+.review-link:hover { text-decoration: underline; }
 .item { display: flex; align-items: center; gap: 12px; padding: 8px 0; }
 .item img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; background: var(--surface-2); }
 .item-main { flex: 1; min-width: 0; }
