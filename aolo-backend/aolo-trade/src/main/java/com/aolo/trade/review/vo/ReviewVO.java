@@ -40,4 +40,6 @@ public class ReviewVO {
     private String orderNo;
 
     private String subOrderNo;
+
+    private Long orderItemId;
 }

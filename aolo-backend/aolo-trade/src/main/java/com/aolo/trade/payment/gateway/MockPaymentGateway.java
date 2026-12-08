@@ -2,6 +2,7 @@ package com.aolo.trade.payment.gateway;
 
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
@@ -11,6 +12,12 @@ import org.springframework.stereotype.Component;
 public class MockPaymentGateway implements PaymentGateway {
 
     public static final String CHANNEL = "MOCK";
+
+    /**
+     * 开发联调开关：开启后 Mock 退款固定失败，用于演练 REFUND_FAILED 重试链路。
+     */
+    @Value("${app.payment.mock.refund-failure:false}")
+    private boolean refundFailure;
 
     @Override
     public String channel() {
@@ -34,6 +41,9 @@ public class MockPaymentGateway implements PaymentGateway {
 
     @Override
     public RefundResult refund(RefundCommand command) {
+        if (refundFailure) {
+            return RefundResult.failure("Mock 退款失败注入（app.payment.mock.refund-failure=true）");
+        }
         return RefundResult.success("MOCK-REFUND-" + command.getRefundNo());
     }
 }

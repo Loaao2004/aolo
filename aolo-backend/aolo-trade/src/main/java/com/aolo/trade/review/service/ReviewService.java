@@ -352,6 +352,7 @@ public class ReviewService {
         vo.setProductName(review.getProductName());
         vo.setProductImage(review.getProductImage());
         vo.setSkuSpec(review.getSkuSpec());
+        vo.setOrderItemId(review.getOrderItemId());
         vo.setMemberName(displayName(review.getMemberId(), review.getAnonymous(), memberMap));
         if (orderMaps != null) {
             OrderMain main = orderMaps.mainMap().get(review.getMainOrderId());
@@ -362,6 +363,7 @@ public class ReviewService {
         if (publicView) {
             vo.setOrderNo(null);
             vo.setSubOrderNo(null);
+            vo.setOrderItemId(null);
         }
         return vo;
     }
