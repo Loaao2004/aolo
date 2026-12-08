@@ -16,7 +16,7 @@ const router = createRouter({
           path: 'seckill',
           name: 'seckill',
           component: () => import('@/views/seckill/SeckillView.vue'),
-          meta: { title: '限时秒杀', requiresAuth: true },
+          meta: { title: '限时秒杀' },
         },
         { path: 'stores/:id', name: 'store', component: () => import('@/views/store/StoreView.vue') },
         {

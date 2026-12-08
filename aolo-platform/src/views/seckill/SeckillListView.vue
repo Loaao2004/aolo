@@ -169,12 +169,7 @@ async function saveItem() {
       await addItem(drawer.detail.id, { ...itemDialog.form })
       ElMessage.success('商品已加入秒杀')
     } else {
-      await updateItem(drawer.detail.id, itemDialog.id, {
-        seckillPrice: itemDialog.form.seckillPrice,
-        seckillStock: itemDialog.form.seckillStock,
-        perMemberLimit: itemDialog.form.perMemberLimit,
-        sortOrder: itemDialog.form.sortOrder,
-      })
+      await updateItem(itemDialog.id, { ...itemDialog.form })
       ElMessage.success('商品已更新')
     }
     itemDialog.open = false
@@ -187,7 +182,7 @@ async function saveItem() {
 async function removeItem(item: SeckillItem) {
   if (!drawer.detail) return
   await ElMessageBox.confirm(`确认移除「${item.productName}」？`, '移除商品', { type: 'warning' })
-  await deleteItem(drawer.detail.id, item.id)
+  await deleteItem(item.id)
   ElMessage.success('已移除')
   refreshItems()
 }

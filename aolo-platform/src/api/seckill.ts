@@ -94,17 +94,13 @@ export function deleteActivity(id: number) {
 }
 
 export function addItem(activityId: number, data: SeckillItemPayload) {
-  return request<SeckillItem>({ url: `/platform/seckill/activities/${activityId}/items`, method: 'post', data })
+  return request<number>({ url: `/platform/seckill/activities/${activityId}/items`, method: 'post', data })
 }
 
-export function updateItem(activityId: number, itemId: number, data: Omit<SeckillItemPayload, 'productId' | 'skuId'>) {
-  return request<SeckillItem>({
-    url: `/platform/seckill/activities/${activityId}/items/${itemId}`,
-    method: 'put',
-    data,
-  })
+export function updateItem(itemId: number, data: SeckillItemPayload) {
+  return request<SeckillItem>({ url: `/platform/seckill/items/${itemId}`, method: 'put', data })
 }
 
-export function deleteItem(activityId: number, itemId: number) {
-  return request({ url: `/platform/seckill/activities/${activityId}/items/${itemId}`, method: 'delete' })
+export function deleteItem(itemId: number) {
+  return request({ url: `/platform/seckill/items/${itemId}`, method: 'delete' })
 }
