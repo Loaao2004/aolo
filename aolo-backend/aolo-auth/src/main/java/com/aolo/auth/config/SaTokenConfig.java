@@ -50,6 +50,6 @@ public class SaTokenConfig implements WebMvcConfigurer {
             SaRouter.match("/api/platform/**")
                     .notMatch("/api/platform/auth/login")
                     .check(r -> platformStpLogic.checkLogin());
-        })).addPathPatterns("/**");
+        })).addPathPatterns("/**").order(-1);
     }
 }
