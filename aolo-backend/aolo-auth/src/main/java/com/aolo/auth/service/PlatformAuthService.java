@@ -3,6 +3,7 @@ package com.aolo.auth.service;
 import cn.dev33.satoken.stp.StpLogic;
 import com.aolo.account.platform.entity.PlatformUser;
 import com.aolo.account.platform.mapper.PlatformUserMapper;
+import com.aolo.account.platform.service.PlatformRbacService;
 import com.aolo.account.platform.vo.PlatformUserVO;
 import com.aolo.auth.dto.PlatformLoginDTO;
 import com.aolo.auth.dto.PlatformPasswordDTO;
@@ -24,13 +25,16 @@ public class PlatformAuthService {
     private final PlatformUserMapper platformUserMapper;
     private final PasswordEncoder passwordEncoder;
     private final StpLogic platformStpLogic;
+    private final PlatformRbacService platformRbacService;
 
     public PlatformAuthService(PlatformUserMapper platformUserMapper,
                                PasswordEncoder passwordEncoder,
-                               @Qualifier("platformStpLogic") StpLogic platformStpLogic) {
+                               @Qualifier("platformStpLogic") StpLogic platformStpLogic,
+                               PlatformRbacService platformRbacService) {
         this.platformUserMapper = platformUserMapper;
         this.passwordEncoder = passwordEncoder;
         this.platformStpLogic = platformStpLogic;
+        this.platformRbacService = platformRbacService;
     }
 
     public PlatformLoginVO login(PlatformLoginDTO dto) {
@@ -44,7 +48,12 @@ public class PlatformAuthService {
         }
 
         platformStpLogic.login(user.getId());
-        return new PlatformLoginVO(platformStpLogic.getTokenValue(), PlatformUserVO.from(user));
+        PlatformLoginVO vo = new PlatformLoginVO();
+        vo.setToken(platformStpLogic.getTokenValue());
+        vo.setPlatformUser(userVO(user));
+        vo.setPermissions(platformRbacService.permissionsOf(user.getId()));
+        vo.setMenus(platformRbacService.menusOf(user.getId()));
+        return vo;
     }
 
     public void logout() {
@@ -57,7 +66,15 @@ public class PlatformAuthService {
         if (user == null) {
             throw new BizException(ErrorCode.UNAUTHORIZED);
         }
-        return PlatformUserVO.from(user);
+        return userVO(user);
+    }
+
+    private PlatformUserVO userVO(PlatformUser user) {
+        PlatformUserVO vo = PlatformUserVO.from(user);
+        if (vo != null) {
+            vo.setRoleName(platformRbacService.roleNameOf(user.getRoleKey()));
+        }
+        return vo;
     }
 
     @Transactional

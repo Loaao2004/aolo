@@ -14,6 +14,7 @@ public class PlatformUserVO {
     private Long id;
     private String username;
     private String roleKey;
+    private String roleName;
     private String status;
     private LocalDateTime createTime;
 
