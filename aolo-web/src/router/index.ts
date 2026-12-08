@@ -12,6 +12,12 @@ const router = createRouter({
         { path: '', name: 'home', component: () => import('@/views/home/HomeView.vue') },
         { path: 'products', name: 'products', component: () => import('@/views/product/ProductListView.vue') },
         { path: 'products/:id', name: 'product-detail', component: () => import('@/views/product/ProductDetailView.vue') },
+        {
+          path: 'seckill',
+          name: 'seckill',
+          component: () => import('@/views/seckill/SeckillView.vue'),
+          meta: { title: '限时秒杀', requiresAuth: true },
+        },
         { path: 'stores/:id', name: 'store', component: () => import('@/views/store/StoreView.vue') },
         {
           path: 'cart',

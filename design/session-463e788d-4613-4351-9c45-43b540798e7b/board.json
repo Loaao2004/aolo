@@ -112,6 +112,22 @@
       "width": 1440,
       "height": 900,
       "page": "buyer"
+    },
+    {
+      "id": "seckill-platform",
+      "title": "平台秒杀管理",
+      "file": "seckill-platform.html",
+      "width": 1280,
+      "height": 800,
+      "page": "platform"
+    },
+    {
+      "id": "seckill-buyer",
+      "title": "买家限时秒杀",
+      "file": "seckill-buyer.html",
+      "width": 1440,
+      "height": 900,
+      "page": "buyer"
     }
   ],
   "pages": [

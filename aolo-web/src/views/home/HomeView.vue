@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import ProductCard from '@/components/ProductCard.vue'
 import { getBanners, getHome, type PublicBanner } from '@/api/public'
 import type { HomeData } from '@/api/types'
+import { listSeckillActivities, type SeckillActivity } from '@/api/seckill'
 
 const router = useRouter()
 const loading = ref(true)
@@ -11,6 +12,8 @@ const home = ref<HomeData>({ banners: [], categoryTree: [], latestProducts: [] }
 
 const latest = computed(() => (home.value.latestProducts || []).slice(0, 8))
 const banners = ref<PublicBanner[]>([])
+const seckill = ref<SeckillActivity | null>(null)
+const seckillLeft = ref('')
 
 function openBanner(b: PublicBanner) {
   if (!b.linkUrl) return
@@ -18,11 +21,35 @@ function openBanner(b: PublicBanner) {
   else window.open(b.linkUrl, '_blank')
 }
 
+function tickSeckill() {
+  const act = seckill.value
+  if (!act) return
+  const diff = new Date(act.endTime).getTime() - Date.now()
+  if (diff <= 0) {
+    seckillLeft.value = ''
+    return
+  }
+  const s = Math.floor(diff / 1000)
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  seckillLeft.value = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+}
+
 onMounted(async () => {
   try {
-    const [h, bs] = await Promise.all([getHome(), getBanners('HOME_TOP').catch(() => [])])
+    const [h, bs, acts] = await Promise.all([
+      getHome(),
+      getBanners('HOME_TOP').catch(() => []),
+      listSeckillActivities().catch(() => []),
+    ])
     home.value = h
     banners.value = bs || []
+    seckill.value = (acts || []).find((a) => a.phase === 'ONGOING') || null
+    if (seckill.value) {
+      tickSeckill()
+      window.setInterval(tickSeckill, 1000)
+    }
   } finally {
     loading.value = false
   }
@@ -57,6 +84,24 @@ onMounted(async () => {
         <div class="tile t2"></div>
         <div class="tile t3"></div>
         <div class="hero-badge">今日上新</div>
+      </div>
+    </section>
+
+    <section v-if="seckill" class="seckill-strip">
+      <div class="strip-head">
+        <div class="strip-title"><span class="bolt">⚡</span> 限时秒杀 <em class="strip-sub">{{ seckill.name }}</em></div>
+        <div class="strip-side">
+          <span class="strip-left">距结束 {{ seckillLeft }}</span>
+          <router-link to="/seckill" class="strip-more">全部秒杀 →</router-link>
+        </div>
+      </div>
+      <div class="strip-items">
+        <div v-for="item in seckill.items.slice(0, 4)" :key="item.id" class="strip-item" @click="router.push(`/products/${item.productId}`)">
+          <img :src="item.productImage || '/logo.svg'" :alt="item.productName" />
+          <div class="strip-name">{{ item.productName }}</div>
+          <div class="strip-price"><b>¥{{ item.seckillPrice }}</b><s>¥{{ item.originalPrice }}</s></div>
+          <el-button type="primary" size="small" @click.stop="router.push('/seckill')">立即抢</el-button>
+        </div>
       </div>
     </section>
 
@@ -135,4 +180,18 @@ onMounted(async () => {
 .slide { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 18px; cursor: pointer; background: #1b1512; }
 .slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .slide-title { position: absolute; left: 26px; bottom: 22px; color: #fff; font-size: 20px; font-weight: 600; letter-spacing: .02em; text-shadow: 0 2px 12px rgba(0,0,0,.35); }
+.seckill-strip { background: linear-gradient(115deg, #fff4ee, #ffe9df); border: 1px solid #ffd9c8; border-radius: 18px; padding: 18px 22px; margin: 18px 0 26px; }
+.strip-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+.strip-title { font-size: 18px; font-weight: 800; color: #b23a16; display: flex; align-items: center; gap: 6px; }
+.strip-sub { font-size: 12px; font-weight: 500; color: #b23a16; opacity: .75; font-style: normal; }
+.strip-side { display: flex; align-items: center; gap: 14px; }
+.strip-left { font-size: 12px; color: #b23a16; background: rgba(255,255,255,.7); border-radius: 999px; padding: 4px 10px; font-family: ui-monospace, Menlo, monospace; }
+.strip-more { font-size: 12.5px; color: #d93f21; text-decoration: none; }
+.strip-items { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.strip-item { background: #fff; border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; cursor: pointer; border: 1px solid #ffe2d6; }
+.strip-item img { width: 100%; height: 96px; object-fit: cover; border-radius: 8px; background: #faf7f2; }
+.strip-name { font-size: 13px; color: #14171a; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip-price { display: flex; align-items: baseline; gap: 6px; }
+.strip-price b { color: #d93f21; font-size: 17px; }
+.strip-price s { color: #9a9a9a; font-size: 12px; }
 </style>

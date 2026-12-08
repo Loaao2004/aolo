@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, ChatDotSquare, Goods, HomeFilled, Location, Menu, RefreshLeft, Search, ShoppingCart, Star, Ticket, Tickets, User } from '@element-plus/icons-vue'
+import { ArrowRight, ChatDotSquare, Goods, HomeFilled, Location, Menu, RefreshLeft, Search, ShoppingCart, Star, Ticket, Tickets, Timer, User } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
 import { getCategoryTree } from '@/api/public'
@@ -87,6 +87,9 @@ onMounted(async () => {
         </router-link>
         <router-link to="/products" class="side-item" :class="{ active: activePath === '/products' }">
           <el-icon><Goods /></el-icon><span>全部商品</span>
+        </router-link>
+        <router-link to="/seckill" class="side-item" :class="{ active: activePath === '/seckill' }">
+          <el-icon><Timer /></el-icon><span>限时秒杀</span>
         </router-link>
         <router-link to="/cart" class="side-item" :class="{ active: activePath === '/cart' }">
           <el-icon><ShoppingCart /></el-icon><span>购物车</span>

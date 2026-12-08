@@ -65,6 +65,12 @@ const routes: RouteRecordRaw[] = [
         component: () => import('@/views/banners/BannerListView.vue'),
         meta: { title: '首页 Banner' },
       },
+      {
+        path: 'seckill',
+        name: 'seckill',
+        component: () => import('@/views/seckill/SeckillListView.vue'),
+        meta: { title: '限时秒杀' },
+      },
     {
       path: 'coupons',
       name: 'coupons',
