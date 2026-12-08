@@ -70,6 +70,10 @@ public class StoreService {
         if (dto.getStatus() != null && !STATUS_SET.contains(dto.getStatus())) {
             throw new BizException(ErrorCode.BAD_REQUEST, "店铺状态不合法");
         }
+        if (dto.getStoreName() == null && dto.getLogo() == null
+                && dto.getDescription() == null && dto.getStatus() == null) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "没有需要修改的内容");
+        }
 
         Store update = new Store();
         update.setId(store.getId());

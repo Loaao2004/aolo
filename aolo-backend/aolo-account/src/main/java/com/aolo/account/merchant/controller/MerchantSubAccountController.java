@@ -4,6 +4,7 @@ import cn.dev33.satoken.stp.StpLogic;
 import com.aolo.account.merchant.dto.SubAccountCreateDTO;
 import com.aolo.account.merchant.dto.SubAccountPasswordDTO;
 import com.aolo.account.merchant.dto.SubAccountStatusDTO;
+import com.aolo.account.merchant.service.MerchantPermissionService;
 import com.aolo.account.merchant.service.MerchantSubAccountService;
 import com.aolo.account.merchant.vo.MerchantRoleVO;
 import com.aolo.account.merchant.vo.MerchantUserVO;
@@ -50,6 +51,7 @@ public class MerchantSubAccountController {
     @Operation(summary = "子账号列表")
     @GetMapping("/sub-accounts")
     public R<PageResult<MerchantUserVO>> page(PageQuery pageQuery) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.SUB_ACCOUNT_MANAGE);
         return R.ok(merchantSubAccountService.page(
                 merchantStpLogic.getLoginIdAsLong(), pageQuery));
     }
@@ -57,6 +59,7 @@ public class MerchantSubAccountController {
     @Operation(summary = "创建子账号")
     @PostMapping("/sub-accounts")
     public R<Long> create(@Valid @RequestBody SubAccountCreateDTO dto) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.SUB_ACCOUNT_MANAGE);
         return R.ok(merchantSubAccountService.create(
                 merchantStpLogic.getLoginIdAsLong(), dto));
     }
@@ -65,6 +68,7 @@ public class MerchantSubAccountController {
     @PutMapping("/sub-accounts/{id}/status")
     public R<Void> updateStatus(@PathVariable Long id,
                                 @Valid @RequestBody SubAccountStatusDTO dto) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.SUB_ACCOUNT_MANAGE);
         merchantSubAccountService.updateStatus(
                 merchantStpLogic.getLoginIdAsLong(), id, dto.getStatus());
         return R.ok();
@@ -74,6 +78,7 @@ public class MerchantSubAccountController {
     @PutMapping("/sub-accounts/{id}/reset-password")
     public R<Void> resetPassword(@PathVariable Long id,
                                  @Valid @RequestBody SubAccountPasswordDTO dto) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.SUB_ACCOUNT_MANAGE);
         merchantSubAccountService.resetPassword(
                 merchantStpLogic.getLoginIdAsLong(), id, dto.getNewPassword());
         return R.ok();

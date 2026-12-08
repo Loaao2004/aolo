@@ -1,6 +1,7 @@
 package com.aolo.product.spu.controller;
 
 import cn.dev33.satoken.stp.StpLogic;
+import com.aolo.account.merchant.service.MerchantPermissionService;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.common.response.R;
@@ -59,6 +60,7 @@ public class MerchantProductController {
     @Operation(summary = "创建商品")
     @PostMapping
     public R<ProductSaveResultVO> create(@Valid @RequestBody ProductSaveDTO dto) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.PRODUCT_WRITE);
         Long productId = merchantProductService.create(merchantStpLogic.getLoginIdAsLong(), dto);
         return R.ok(new ProductSaveResultVO(productId));
     }
@@ -66,6 +68,7 @@ public class MerchantProductController {
     @Operation(summary = "修改商品")
     @PutMapping("/{id}")
     public R<Void> update(@PathVariable Long id, @Valid @RequestBody ProductSaveDTO dto) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.PRODUCT_WRITE);
         merchantProductService.update(merchantStpLogic.getLoginIdAsLong(), id, dto);
         return R.ok();
     }
@@ -73,6 +76,7 @@ public class MerchantProductController {
     @Operation(summary = "删除商品")
     @DeleteMapping("/{id}")
     public R<Void> delete(@PathVariable Long id) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.PRODUCT_WRITE);
         merchantProductService.delete(merchantStpLogic.getLoginIdAsLong(), id);
         return R.ok();
     }
@@ -80,6 +84,7 @@ public class MerchantProductController {
     @Operation(summary = "提交商品审核")
     @PostMapping("/{id}/submit-audit")
     public R<Void> submitAudit(@PathVariable Long id) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.PRODUCT_WRITE);
         merchantProductService.submitAudit(merchantStpLogic.getLoginIdAsLong(), id);
         return R.ok();
     }
@@ -87,6 +92,7 @@ public class MerchantProductController {
     @Operation(summary = "商品上架")
     @PostMapping("/{id}/on-sale")
     public R<Void> onSale(@PathVariable Long id) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.PRODUCT_WRITE);
         merchantProductService.onSale(merchantStpLogic.getLoginIdAsLong(), id);
         return R.ok();
     }
@@ -94,6 +100,7 @@ public class MerchantProductController {
     @Operation(summary = "商品下架")
     @PostMapping("/{id}/off-shelf")
     public R<Void> offShelf(@PathVariable Long id) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.PRODUCT_WRITE);
         merchantProductService.offShelf(merchantStpLogic.getLoginIdAsLong(), id);
         return R.ok();
     }

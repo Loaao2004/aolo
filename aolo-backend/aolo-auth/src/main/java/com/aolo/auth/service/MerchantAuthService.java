@@ -7,6 +7,7 @@ import com.aolo.account.merchant.entity.Store;
 import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.MerchantUserMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.account.merchant.service.MerchantPermissionService;
 import com.aolo.account.merchant.vo.MerchantUserVO;
 import com.aolo.auth.dto.MerchantLoginDTO;
 import com.aolo.auth.dto.MerchantPasswordDTO;
@@ -19,6 +20,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
+
 /**
  * 商家账号认证服务。
  */
@@ -30,17 +33,20 @@ public class MerchantAuthService {
     private final StoreMapper storeMapper;
     private final PasswordEncoder passwordEncoder;
     private final StpLogic merchantStpLogic;
+    private final MerchantPermissionService merchantPermissionService;
 
     public MerchantAuthService(MerchantUserMapper merchantUserMapper,
                                MerchantMapper merchantMapper,
                                StoreMapper storeMapper,
                                PasswordEncoder passwordEncoder,
-                               @Qualifier("merchantStpLogic") StpLogic merchantStpLogic) {
+                               @Qualifier("merchantStpLogic") StpLogic merchantStpLogic,
+                               MerchantPermissionService merchantPermissionService) {
         this.merchantUserMapper = merchantUserMapper;
         this.merchantMapper = merchantMapper;
         this.storeMapper = storeMapper;
         this.passwordEncoder = passwordEncoder;
         this.merchantStpLogic = merchantStpLogic;
+        this.merchantPermissionService = merchantPermissionService;
     }
 
     public MerchantLoginVO login(MerchantLoginDTO dto) {
@@ -61,13 +67,18 @@ public class MerchantAuthService {
         merchantStpLogic.login(user.getId());
         boolean hasStore = storeMapper.selectCount(new LambdaQueryWrapper<Store>()
                 .eq(Store::getMerchantId, user.getMerchantId())) > 0;
-        return new MerchantLoginVO(
-                merchantStpLogic.getTokenValue(),
-                MerchantUserVO.from(user, merchant.getMerchantName()),
-                user.getMerchantId(),
-                user.getRoleKey(),
-                hasStore
-        );
+        List<String> permissions = merchantPermissionService.permissionsOf(user.getId());
+        MerchantUserVO userVO = MerchantUserVO.from(user, merchant.getMerchantName());
+        userVO.setPermissions(permissions);
+
+        MerchantLoginVO vo = new MerchantLoginVO();
+        vo.setToken(merchantStpLogic.getTokenValue());
+        vo.setMerchantUser(userVO);
+        vo.setMerchantId(user.getMerchantId());
+        vo.setRoleKey(user.getRoleKey());
+        vo.setHasStore(hasStore);
+        vo.setPermissions(permissions);
+        return vo;
     }
 
     public void logout() {
@@ -81,7 +92,9 @@ public class MerchantAuthService {
             throw new BizException(ErrorCode.UNAUTHORIZED);
         }
         Merchant merchant = merchantMapper.selectById(user.getMerchantId());
-        return MerchantUserVO.from(user, merchant == null ? null : merchant.getMerchantName());
+        MerchantUserVO vo = MerchantUserVO.from(user, merchant == null ? null : merchant.getMerchantName());
+        vo.setPermissions(merchantPermissionService.permissionsOf(user.getId()));
+        return vo;
     }
 
     @Transactional

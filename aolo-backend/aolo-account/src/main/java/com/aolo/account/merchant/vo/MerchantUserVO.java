@@ -4,6 +4,7 @@ import com.aolo.account.merchant.entity.MerchantUser;
 import lombok.Data;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 商家账号返回对象，不包含密码。
@@ -17,6 +18,7 @@ public class MerchantUserVO {
     private String username;
     private String roleKey;
     private String status;
+    private List<String> permissions;
     private LocalDateTime createTime;
 
     public static MerchantUserVO from(MerchantUser user, String merchantName) {

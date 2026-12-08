@@ -1,16 +1,16 @@
 package com.aolo.auth.vo;
 
 import com.aolo.account.merchant.vo.MerchantUserVO;
-import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+
+import java.util.List;
 
 /**
  * 商家登录结果。
  */
 @Data
 @NoArgsConstructor
-@AllArgsConstructor
 public class MerchantLoginVO {
 
     private String token;
@@ -22,4 +22,6 @@ public class MerchantLoginVO {
     private String roleKey;
 
     private boolean hasStore;
+
+    private List<String> permissions;
 }

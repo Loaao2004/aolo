@@ -1,6 +1,7 @@
 package com.aolo.trade.review.controller;
 
 import cn.dev33.satoken.stp.StpLogic;
+import com.aolo.account.merchant.service.MerchantPermissionService;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.common.response.R;
@@ -46,6 +47,7 @@ public class MerchantReviewController {
     @Operation(summary = "回复评价")
     @PostMapping("/{reviewId}/reply")
     public R<Void> reply(@PathVariable Long reviewId, @Valid @RequestBody ReviewReplyDTO dto) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.REVIEW_REPLY);
         reviewService.reply(merchantStpLogic.getLoginIdAsLong(), reviewId, dto);
         return R.ok();
     }

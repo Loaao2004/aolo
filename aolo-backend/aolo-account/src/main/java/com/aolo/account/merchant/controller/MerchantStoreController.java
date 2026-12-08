@@ -3,6 +3,7 @@ package com.aolo.account.merchant.controller;
 import cn.dev33.satoken.stp.StpLogic;
 import com.aolo.account.merchant.dto.StoreCreateDTO;
 import com.aolo.account.merchant.dto.StoreUpdateDTO;
+import com.aolo.account.merchant.service.MerchantPermissionService;
 import com.aolo.account.merchant.service.StoreService;
 import com.aolo.account.merchant.vo.StoreVO;
 import com.aolo.common.response.R;
@@ -43,12 +44,14 @@ public class MerchantStoreController {
     @Operation(summary = "创建店铺")
     @PostMapping
     public R<StoreVO> create(@Valid @RequestBody StoreCreateDTO dto) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.STORE_MANAGE);
         return R.ok(storeService.create(merchantStpLogic.getLoginIdAsLong(), dto));
     }
 
     @Operation(summary = "修改店铺")
     @PutMapping
     public R<Void> update(@Valid @RequestBody StoreUpdateDTO dto) {
+        merchantStpLogic.checkPermission(MerchantPermissionService.STORE_MANAGE);
         storeService.update(merchantStpLogic.getLoginIdAsLong(), dto);
         return R.ok();
     }
