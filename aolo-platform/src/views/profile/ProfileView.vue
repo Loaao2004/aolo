@@ -29,7 +29,15 @@ const rules: FormRules = {
   ],
 }
 
-const roleLabel = computed(() => (auth.user?.roleKey === 'SUPER_ADMIN' ? '超级管理员' : auth.user?.roleKey ?? '—'))
+const roleLabel = computed(() => {
+  const labels: Record<string, string> = {
+    SUPER_ADMIN: '超级管理员',
+    PLATFORM_ADMIN: '平台运营',
+    PLATFORM_AUDITOR: '审核专员',
+  }
+  const key = auth.user?.roleKey ?? ''
+  return auth.user?.roleName ?? labels[key] ?? key ?? '—'
+})
 
 async function submit() {
   if (!formRef.value) return
@@ -71,7 +79,7 @@ async function submit() {
         <div class="form-grid" style="margin-top: 20px">
           <div><div class="field-k">用户 ID</div><div class="field-v mono">{{ auth.user?.id ?? '—' }}</div></div>
           <div><div class="field-k">账号状态</div><div class="field-v">{{ auth.user?.status === 'NORMAL' ? '正常' : auth.user?.status ?? '—' }}</div></div>
-          <div><div class="field-k">角色</div><div class="field-v mono">{{ auth.user?.roleKey ?? '—' }}</div></div>
+          <div><div class="field-k">角色</div><div class="field-v mono">{{ auth.user?.roleName ?? '—' }} · {{ auth.user?.roleKey ?? '—' }}</div></div>
           <div><div class="field-k">创建时间</div><div class="field-v mono">{{ formatDateTime(auth.user?.createTime) }}</div></div>
         </div>
       </section>

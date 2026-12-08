@@ -20,6 +20,7 @@ const router = createRouter({
         { path: 'reviews', name: 'reviews', component: () => import('@/views/reviews/ReviewListView.vue'), meta: { title: '评价管理' } },
         { path: 'commissions', name: 'commissions', component: () => import('@/views/commissions/CommissionListView.vue'), meta: { title: '佣金记录' } },
         { path: 'accounts', name: 'accounts', component: () => import('@/views/accounts/SubAccountsView.vue'), meta: { title: '子账号', activeMenu: 'accounts' } },
+        { path: 'penalties', name: 'penalties', component: () => import('@/views/penalties/PenaltiesView.vue'), meta: { title: '处罚记录' } },
         { path: 'notifications', name: 'notifications', component: () => import('@/views/notifications/NotificationsView.vue'), meta: { title: '通知' } },
         { path: 'profile', name: 'profile', component: () => import('@/views/profile/ProfileView.vue'), meta: { title: '个人中心' } },
       ],

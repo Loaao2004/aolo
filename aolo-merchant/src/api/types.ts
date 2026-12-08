@@ -11,6 +11,7 @@ export interface MerchantUser {
   username: string
   roleKey: string
   status: string
+  permissions?: string[]
   createTime: string
 }
 
@@ -20,6 +21,7 @@ export interface LoginResult {
   merchantId: number
   roleKey: string
   hasStore: boolean
+  permissions: string[]
 }
 
 export interface StoreInfo {

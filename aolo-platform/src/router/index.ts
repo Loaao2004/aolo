@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import BasicLayout from '@/layouts/BasicLayout.vue'
 import { useAuthStore } from '@/stores/auth'
 
@@ -7,6 +8,7 @@ declare module 'vue-router' {
   interface RouteMeta {
     title?: string
     public?: boolean
+    permission?: string
     activeMenu?: string
   }
 }
@@ -21,67 +23,103 @@ const routes: RouteRecordRaw[] = [
   {
     path: '/',
     component: BasicLayout,
-    redirect: '/merchants',
+    redirect: '/dashboard',
     children: [
+      {
+        path: 'dashboard',
+        name: 'dashboard',
+        component: () => import('@/views/dashboard/DashboardView.vue'),
+        meta: { title: '数据看板', permission: 'platform:dashboard:view' },
+      },
       {
         path: 'merchants',
         name: 'merchant-list',
         component: () => import('@/views/merchant/MerchantListView.vue'),
-        meta: { title: '商家审核' },
+        meta: { title: '商家审核', permission: 'platform:merchant:view' },
       },
       {
         path: 'product-audits',
         name: 'product-audit-list',
         component: () => import('@/views/product/ProductAuditListView.vue'),
-        meta: { title: '商品审核' },
+        meta: { title: '商品审核', permission: 'platform:product:audit' },
       },
       {
         path: 'categories',
         name: 'categories',
         component: () => import('@/views/category/CategoryView.vue'),
-        meta: { title: '分类管理' },
+        meta: { title: '分类管理', permission: 'platform:category:manage' },
       },
       {
         path: 'merchant-accounts',
         name: 'merchant-accounts',
         component: () => import('@/views/account/MerchantAccountsView.vue'),
-        meta: { title: '商家账号' },
+        meta: { title: '商家账号', permission: 'platform:merchant-account:manage' },
       },
       {
         path: 'orders',
         name: 'platform-orders',
         component: () => import('@/views/order/PlatformOrdersView.vue'),
-        meta: { title: '订单监管' },
+        meta: { title: '订单监管', permission: 'platform:order:view' },
       },
       {
         path: 'after-sales',
         name: 'platform-after-sales',
         component: () => import('@/views/after-sales/AfterSaleListView.vue'),
-        meta: { title: '售后监管' },
+        meta: { title: '售后监管', permission: 'platform:after-sale:view' },
+      },
+      {
+        path: 'coupons',
+        name: 'coupons',
+        component: () => import('@/views/coupons/CouponListView.vue'),
+        meta: { title: '优惠券', permission: 'platform:coupon:manage' },
       },
       {
         path: 'banners',
         name: 'banners',
         component: () => import('@/views/banners/BannerListView.vue'),
-        meta: { title: '首页 Banner' },
+        meta: { title: '首页 Banner', permission: 'platform:banner:manage' },
       },
       {
         path: 'seckill',
         name: 'seckill',
         component: () => import('@/views/seckill/SeckillListView.vue'),
-        meta: { title: '限时秒杀' },
+        meta: { title: '限时秒杀', permission: 'platform:seckill:manage' },
       },
-    {
-      path: 'coupons',
-      name: 'coupons',
-      component: () => import('@/views/coupons/CouponListView.vue'),
-      meta: { title: '优惠券' },
-    },
       {
         path: 'commissions',
         name: 'commissions',
         component: () => import('@/views/commission/CommissionView.vue'),
-        meta: { title: '佣金管理' },
+        meta: { title: '佣金管理', permission: 'platform:commission:view' },
+      },
+      {
+        path: 'platform-accounts',
+        name: 'platform-accounts',
+        component: () => import('@/views/rbac/PlatformAccountsView.vue'),
+        meta: { title: '平台账号', permission: 'platform:account:manage' },
+      },
+      {
+        path: 'roles',
+        name: 'roles',
+        component: () => import('@/views/rbac/RolesView.vue'),
+        meta: { title: '角色权限', permission: 'platform:role:manage' },
+      },
+      {
+        path: 'audit-logs',
+        name: 'audit-logs',
+        component: () => import('@/views/rbac/AuditLogsView.vue'),
+        meta: { title: '审计日志', permission: 'platform:audit:view' },
+      },
+      {
+        path: 'audit-history',
+        name: 'audit-history',
+        component: () => import('@/views/governance/AuditHistoryView.vue'),
+        meta: { title: '审核历史', permission: 'platform:audit-history:view' },
+      },
+      {
+        path: 'penalties',
+        name: 'penalties',
+        component: () => import('@/views/governance/PenaltyListView.vue'),
+        meta: { title: '违规处罚', permission: 'platform:penalty:manage' },
       },
       {
         path: 'profile',
@@ -91,7 +129,7 @@ const routes: RouteRecordRaw[] = [
       },
     ],
   },
-  { path: '/:pathMatch(.*)*', redirect: '/merchants' },
+  { path: '/:pathMatch(.*)*', redirect: '/dashboard' },
 ]
 
 const router = createRouter({
@@ -107,13 +145,17 @@ router.beforeEach(async (to) => {
   if (!auth.token) {
     return { path: '/login', query: { redirect: to.fullPath } }
   }
-  if (!auth.user) {
+  if (!auth.ready) {
     try {
-      await auth.loadProfile()
+      await auth.ensureAccess()
     } catch {
       await auth.logout()
       return { path: '/login', query: { redirect: to.fullPath } }
     }
+  }
+  if (to.meta.permission && !auth.has(to.meta.permission)) {
+    ElMessage.warning('当前角色没有访问该页面的权限')
+    return auth.menus[0]?.path || '/profile'
   }
   return true
 })

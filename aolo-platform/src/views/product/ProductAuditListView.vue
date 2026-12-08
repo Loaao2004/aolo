@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { approveProduct, getProductAudit, listProductAudits, rejectProduct } from '@/api/product'
 import { getCategoryTree } from '@/api/category'
+import { forceOffShelf } from '@/api/governance'
 import type { Category, ProductDetail, ProductMerchant } from '@/api/types'
 import {
   AUDIT_STATUS,
@@ -29,6 +30,7 @@ const drawer = reactive({
   loading: false,
   data: null as ProductDetail | null,
   actionLoading: false,
+  offshelfLoading: false,
   rejectOpen: false,
   remark: '',
 })
@@ -119,6 +121,36 @@ async function approve() {
     await Promise.all([load(), loadStats()])
   } finally {
     drawer.actionLoading = false
+  }
+}
+
+async function forceOffShelfProduct() {
+  if (!drawer.data) return
+  let reason = ''
+  try {
+    const { value } = await ElMessageBox.prompt(
+      `将强制下架「${drawer.data.name}」：买家端立即不可见，商家可在商品管理中重新上架。`,
+      '违规强制下架',
+      {
+        confirmButtonText: '确认下架',
+        cancelButtonText: '取消',
+        inputType: 'textarea',
+        inputPlaceholder: '填写下架原因（会记入审核历史）',
+        inputValidator: (value: string) => (value?.trim() ? true : '请填写下架原因'),
+      },
+    )
+    reason = String(value ?? '').trim()
+  } catch {
+    return
+  }
+  drawer.offshelfLoading = true
+  try {
+    await forceOffShelf(drawer.data.id, reason)
+    ElMessage.success('已强制下架')
+    drawer.data = await getProductAudit(drawer.data.id)
+    await load()
+  } finally {
+    drawer.offshelfLoading = false
   }
 }
 
@@ -386,6 +418,9 @@ onMounted(async () => {
           </div>
           <div v-else class="drawer-done">
             该商品{{ AUDIT_STATUS[drawer.data.auditStatus] ?? drawer.data.auditStatus }}，无需再次处理。
+          </div>
+          <div class="drawer-actions" style="margin-top: 12px">
+            <el-button type="danger" plain :loading="drawer.offshelfLoading" @click="forceOffShelfProduct">违规下架</el-button>
           </div>
         </template>
       </div>

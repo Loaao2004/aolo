@@ -6,13 +6,13 @@
         <h1>子账号</h1>
         <p class="page-sub">给店铺同事分配登录账号，管理员可启停与重置密码。</p>
       </div>
-      <el-button v-if="isAdmin" type="primary" @click="openCreate">新增子账号</el-button>
+      <el-button v-if="canManage" type="primary" @click="openCreate">新增子账号</el-button>
     </div>
 
-    <div v-if="!isAdmin" class="card denied">
+    <div v-if="!canManage" class="card denied">
       <el-icon :size="28"><Lock /></el-icon>
-      <h2>仅商家管理员可访问</h2>
-      <p>当前账号角色为「{{ roleLabel(auth.user?.roleKey || '') }}」，无法管理子账号。</p>
+      <h2>没有子账号管理权限</h2>
+      <p>当前账号角色为「{{ roleLabel(auth.user?.roleKey || '') }}」，仅商家管理员可管理子账号。</p>
     </div>
 
     <template v-else>
@@ -20,6 +20,27 @@
         <button v-for="c in chips" :key="c.key" class="chip" :class="{ on: filter === c.key }" @click="filter = c.key">
           {{ c.label }}<span class="chip-count">{{ c.count() }}</span>
         </button>
+      </div>
+
+      <div class="card matrix-card">
+        <div class="matrix-head">
+          <div>
+            <h2>角色权限矩阵</h2>
+            <p class="page-sub">权限由后端按接口校验，以下为当前三档角色的能力边界。</p>
+          </div>
+        </div>
+        <div class="matrix">
+          <div class="matrix-row matrix-title">
+            <span>能力</span>
+            <span>管理员</span>
+            <span>经理</span>
+            <span>员工</span>
+          </div>
+          <div v-for="m in PERMISSION_MATRIX" :key="m.key" class="matrix-row">
+            <span class="matrix-perm">{{ m.label }}<i>{{ m.key }}</i></span>
+            <span v-for="(ok, i) in m.roles" :key="i" class="matrix-cell" :class="{ on: ok }">{{ ok ? '✓' : '—' }}</span>
+          </div>
+        </div>
       </div>
 
       <div class="card table-card">
@@ -117,7 +138,17 @@ import {
 } from '@/api/sub-accounts'
 
 const auth = useAuthStore()
-const isAdmin = computed(() => auth.user?.roleKey === 'MERCHANT_ADMIN')
+const canManage = computed(() => auth.has('merchant:sub-account:manage'))
+
+const PERMISSION_MATRIX: Array<{ key: string; label: string; roles: boolean[] }> = [
+  { key: 'merchant:store:manage', label: '店铺创建/修改', roles: [true, false, false] },
+  { key: 'merchant:sub-account:manage', label: '子账号管理', roles: [true, false, false] },
+  { key: 'merchant:product:write', label: '商品创建/编辑/上下架', roles: [true, true, false] },
+  { key: 'merchant:file:upload', label: '文件上传', roles: [true, true, false] },
+  { key: 'merchant:order:ship', label: '订单发货', roles: [true, true, true] },
+  { key: 'merchant:after-sale:handle', label: '售后处理', roles: [true, true, false] },
+  { key: 'merchant:review:reply', label: '评价回复', roles: [true, true, false] },
+]
 const loading = ref(false)
 const allRows = ref<SubAccount[]>([])
 const total = ref(0)
@@ -205,7 +236,7 @@ onMounted(async () => {
   if (!auth.user) {
     try { await auth.loadProfile() } catch { /* ignore */ }
   }
-  if (isAdmin.value) await load()
+  if (canManage.value) await load()
 })
 
 </script>
@@ -231,4 +262,14 @@ h1 { margin: 0; font-size: 26px; }
 .denied h2 { margin: 14px 0 6px; color: var(--fg); font-size: 18px; }
 .dialog-tip { color: var(--muted); font-size: 12.5px; margin: 0 0 12px; }
 .w-full { width: 100%; }
+.matrix-card { padding: 18px 20px; margin-bottom: 16px; }
+.matrix-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.matrix-head h2 { margin: 0; font-size: 16px; }
+.matrix { margin-top: 14px; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+.matrix-row { display: grid; grid-template-columns: 1fr 90px 90px 90px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--border); font-size: 12.5px; }
+.matrix-row:last-child { border-bottom: none; }
+.matrix-title { background: #faf7f4; color: var(--muted); font-weight: 600; font-size: 11.5px; letter-spacing: .04em; }
+.matrix-perm i { display: block; font-style: normal; font-size: 10.5px; color: var(--meta); font-family: ui-monospace, monospace; margin-top: 1px; }
+.matrix-cell { text-align: center; color: var(--meta); }
+.matrix-cell.on { color: var(--green); font-weight: 700; }
 </style>

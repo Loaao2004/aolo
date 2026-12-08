@@ -13,11 +13,26 @@ export interface PageResult<T> {
   list: T[]
 }
 
+/** 平台菜单（RBAC 动态侧栏） */
+export interface PlatformMenu {
+  id: number
+  parentId: number
+  menuKey: string
+  name: string
+  path: string
+  permission: string
+  type: string
+  icon: string
+  sortOrder: number
+  status: string
+}
+
 /** 平台用户 */
 export interface PlatformUser {
   id: number
   username: string
   roleKey: string
+  roleName?: string
   status: string
   createTime: string
 }
@@ -25,6 +40,8 @@ export interface PlatformUser {
 export interface PlatformLoginResult {
   token: string
   platformUser: PlatformUser
+  permissions: string[]
+  menus: PlatformMenu[]
 }
 
 /** 商家入驻申请 */
