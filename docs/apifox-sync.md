@@ -47,3 +47,7 @@ python .tmp\apifox_sync.py docs\openapi-all.json
 - 新增、删除或修改 `/api/**` 接口后。
 - 更新 `docs/openapi-all.json` 后。
 - 前端开始联调某个模块前，确认 Apifox 已是最新。
+
+## 最近一次同步
+
+- 2026-12-08：OpenAPI 141 路径；`endpointCreated=81`、`endpointUpdated=36`、`endpointFailed=0`、`schemaFailed=0`。

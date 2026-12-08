@@ -6,6 +6,7 @@
 - 接口文档：[docs/api-v1.md](docs/api-v1.md)
 - OpenAPI：`docs/openapi-all.json` / Swagger UI `http://127.0.0.1:8082/swagger-ui/index.html`
 - 数据库脚本：[db/aolo_v1_schema.sql](db/aolo_v1_schema.sql)
+- 当前版本（2026-12-08）：V1、V2.0、V2.1、V2.2 已完成并通过验收；V2.1-E 工程化进行中；OpenAPI 141 路径。
 
 ## 项目结构
 
@@ -21,6 +22,7 @@ aolo/
 ├── aolo-web/            # 买家端前端（V1）
 ├── aolo-platform/       # 平台端前端（V1）
 ├── aolo-merchant/       # 商家端前端（V1，进行中）
+├── tests/api/           # Node 原生 fetch 接口自动化套件
 ├── db/                  # 数据库 DDL
 └── docs/                # 接口文档、架构图、前端分析
 ```
@@ -40,6 +42,17 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 ```
 
 数据库和 Redis 连接配置在 `aolo-admin/src/main/resources/application-dev.yml`（本地文件，不提交）。
+
+## 接口自动化
+
+```powershell
+cd F:\Projects\aolo
+node tests/api/run.mjs          # 只读回归（33 项）
+node tests/api/run.mjs --write  # 额外跑 购物车→下单→Mock 支付→仅退款（40 项）
+```
+
+- 报告默认写入 `.tmp/api-report.json`，可用 `AOLO_BASE_URL`、`AOLO_API_REPORT` 覆盖。
+- `--write` 使用买家 `wbqa01`，会新增一条已退款测试订单与已完成售后，用于验证完整链路。
 
 ## 开发账号（dev 种子）
 
@@ -141,4 +154,4 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 - 上传文件默认保存在后端运行目录的 `uploads/`；可用 `AOLO_FILE_UPLOAD_DIR`、`AOLO_FILE_PUBLIC_BASE`、`AOLO_FILE_DAILY_UPLOAD_LIMIT`、`AOLO_FILE_CLEANUP_ENABLED`、`AOLO_FILE_CLEANUP_DAYS` 覆盖。
 - 定时任务每 60 秒扫描一次超时订单，关闭时间可能有约 1 分钟延迟；超时订单在支付接口处已被拒绝支付。
 - 商品详情 `detailHtml` 为商家富文本，前端渲染时必须做 XSS 清洗。
-- 自动化测试仅覆盖订单 3 个并发场景；其余接口回归仍以手工 + Apifox 为主。
+- 自动化测试：`tests/api`（Node 22 原生 fetch，只读 33 项 / 写入 40 项）；订单并发场景另有 3 条集成用例。
