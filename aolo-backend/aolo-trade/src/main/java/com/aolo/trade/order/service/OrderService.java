@@ -36,6 +36,7 @@ import com.aolo.trade.order.vo.OrderSubVO;
 import com.aolo.trade.order.vo.PaymentChannelVO;
 import com.aolo.trade.order.vo.PaymentInfoVO;
 import com.aolo.trade.payment.gateway.PaymentGatewayRegistry;
+import com.aolo.trade.seckill.service.SeckillStockService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -82,6 +83,7 @@ public class OrderService {
     private final CommissionService commissionService;
     private final PaymentGatewayRegistry paymentGatewayRegistry;
     private final CouponService couponService;
+    private final SeckillStockService seckillStockService;
 
     public OrderService(OrderMainMapper orderMainMapper,
                         OrderSubMapper orderSubMapper,
@@ -96,7 +98,8 @@ public class OrderService {
                         MerchantAccessService merchantAccessService,
                         CommissionService commissionService,
                         PaymentGatewayRegistry paymentGatewayRegistry,
-                        CouponService couponService) {
+                        CouponService couponService,
+                        SeckillStockService seckillStockService) {
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
         this.orderItemMapper = orderItemMapper;
@@ -111,6 +114,7 @@ public class OrderService {
         this.commissionService = commissionService;
         this.paymentGatewayRegistry = paymentGatewayRegistry;
         this.couponService = couponService;
+        this.seckillStockService = seckillStockService;
     }
 
     @Transactional
@@ -615,6 +619,7 @@ public class OrderService {
             stockReservationMapper.updateById(reservation);
         }
         couponService.releaseCoupon(order.getMemberCouponId(), order.getId());
+        seckillStockService.releaseOrder(order.getOrderNo());
         return true;
     }
 
