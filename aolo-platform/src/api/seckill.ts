@@ -74,11 +74,11 @@ export function getActivity(id: number) {
 }
 
 export function createActivity(data: SeckillPayload) {
-  return request<SeckillDetail>({ url: '/platform/seckill/activities', method: 'post', data })
+  return request<number>({ url: '/platform/seckill/activities', method: 'post', data })
 }
 
 export function updateActivity(id: number, data: SeckillPayload) {
-  return request<SeckillDetail>({ url: `/platform/seckill/activities/${id}`, method: 'put', data })
+  return request<void>({ url: `/platform/seckill/activities/${id}`, method: 'put', data })
 }
 
 export function enableActivity(id: number) {
@@ -98,7 +98,7 @@ export function addItem(activityId: number, data: SeckillItemPayload) {
 }
 
 export function updateItem(itemId: number, data: SeckillItemPayload) {
-  return request<SeckillItem>({ url: `/platform/seckill/items/${itemId}`, method: 'put', data })
+  return request<void>({ url: `/platform/seckill/items/${itemId}`, method: 'put', data })
 }
 
 export function deleteItem(itemId: number) {
