@@ -40,3 +40,6 @@ uploads/
 # Frontend
 node_modules/
 dist/
+
+# Vite dep cache
+**/.vite/

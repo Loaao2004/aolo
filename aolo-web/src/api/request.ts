@@ -1,6 +1,7 @@
 import axios, { type AxiosRequestConfig } from 'axios'
 import { ElMessage } from 'element-plus'
 import { clearToken, getToken } from '@/utils/token'
+import { reportError } from '@/utils/errorReporter'
 
 const service = axios.create({
   baseURL: '/api',
@@ -27,6 +28,13 @@ service.interceptors.response.use(
       ElMessage.error(body.msg || '请求失败')
       const bizError = new Error(body.msg || `业务错误 ${body.code}`) as Error & { code?: number }
       bizError.code = body.code
+      if (body.code !== 401 && body.code >= 500) {
+        reportError(bizError, {
+          kind: 'request',
+          status: body.code,
+          url: `${(response.config.method || 'get').toUpperCase()} ${response.config.baseURL || ''}${response.config.url}`,
+        })
+      }
       return Promise.reject(bizError)
     }
     return body
@@ -42,6 +50,13 @@ service.interceptors.response.use(
     }
     ElMessage.error(msg)
     if (error && typeof error === 'object') (error as { status?: number }).status = status
+    if (status !== 401) {
+      reportError(error, {
+        kind: 'request',
+        status,
+        url: `${(error?.config?.method || 'get').toUpperCase()} ${error?.config?.baseURL || ''}${error?.config?.url || ''}`,
+      })
+    }
     return Promise.reject(error)
   },
 )

@@ -66,7 +66,7 @@ onMounted(loadPending)
 </script>
 
 <template>
-  <div class="page">
+  <div class="container page">
     <div class="page-head">
       <div>
         <div class="eyebrow">REVIEWS</div>
@@ -160,4 +160,16 @@ onMounted(loadPending)
 .imgs img { width: 76px; height: 76px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
 .reply { margin-top: 12px; background: #faf9f7; border-radius: 8px; padding: 10px 12px; font-size: 13px; color: var(--muted); }
 .pager { display: flex; align-items: center; justify-content: space-between; padding-top: 4px; }
+
+@media (max-width: 720px) {
+  .card { flex-wrap: wrap; align-items: flex-start; row-gap: 10px; padding: 12px; }
+  .card img { width: 56px; height: 56px; }
+  .card .main { flex: 1 1 60%; }
+  .card .meta { word-break: normal; }
+  .card :deep(.el-button) { margin-left: auto; }
+  .review { padding: 14px 12px; }
+  .review-head { flex-direction: column; gap: 10px; }
+  .right { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; }
+  .pager { flex-direction: column; gap: 10px; align-items: flex-start; }
+}
 </style>

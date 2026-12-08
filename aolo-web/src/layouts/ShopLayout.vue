@@ -189,6 +189,7 @@ onMounted(async () => {
         <nav class="side-nav">
           <button class="side-item" :class="{ active: activePath === '/' }" @click="go('/')"><el-icon><HomeFilled /></el-icon><span>首页</span></button>
           <button class="side-item" :class="{ active: activePath === '/products' }" @click="go('/products')"><el-icon><Goods /></el-icon><span>全部商品</span></button>
+          <button class="side-item" :class="{ active: activePath === '/seckill' }" @click="go('/seckill')"><el-icon><Timer /></el-icon><span>限时秒杀</span></button>
           <button class="side-item" :class="{ active: activePath === '/cart' }" @click="go('/cart')"><el-icon><ShoppingCart /></el-icon><span>购物车</span></button>
           <button class="side-item" :class="{ active: activePath === '/orders' }" @click="go('/orders')"><el-icon><Tickets /></el-icon><span>我的订单</span></button>
           <button class="side-item" :class="{ active: activePath === '/coupons' }" @click="go('/coupons')"><el-icon><Ticket /></el-icon><span>优惠券</span></button>

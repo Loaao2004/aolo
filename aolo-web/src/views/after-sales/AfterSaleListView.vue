@@ -54,7 +54,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="page">
+  <div class="container page">
     <div class="page-head">
       <div>
         <p class="eyebrow">AFTER SALES</p>

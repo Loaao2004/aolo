@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { reportError } from '@/utils/errorReporter'
 
 export interface ApiError extends Error {
   code?: number
@@ -26,6 +27,13 @@ service.interceptors.response.use(
         if (location.pathname !== '/login') location.href = '/login'
       }
       ElMessage.error(err.message)
+      if (body.code !== 401 && Number(body.code) >= 500) {
+        reportError(err, {
+          kind: 'request',
+          status: body.code,
+          url: `${(res.config.method || 'get').toUpperCase()} ${res.config.baseURL || ''}${res.config.url}`,
+        })
+      }
       return Promise.reject(err)
     }
     return body
@@ -40,6 +48,13 @@ service.interceptors.response.use(
       if (location.pathname !== '/login') location.href = '/login'
     }
     ElMessage.error(msg)
+    if (status !== 401) {
+      reportError(err, {
+        kind: 'request',
+        status,
+        url: `${(error?.config?.method || 'get').toUpperCase()} ${error?.config?.baseURL || ''}${error?.config?.url || ''}`,
+      })
+    }
     return Promise.reject(err)
   },
 )

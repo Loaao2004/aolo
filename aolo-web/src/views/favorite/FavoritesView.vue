@@ -35,7 +35,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="page">
+  <div class="container page">
     <div class="page-head">
       <div>
         <div class="eyebrow">FAVORITES</div>
@@ -74,4 +74,16 @@ onMounted(load)
 .meta { margin-top: 6px; display: flex; justify-content: space-between; font-size: 11.5px; color: var(--meta); }
 .remove { position: absolute; top: 8px; right: 8px; border: 0; border-radius: 999px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 11px; padding: 4px 8px; cursor: pointer; opacity: 0; transition: opacity .15s; }
 .card:hover .remove { opacity: 1; }
+
+@media (max-width: 960px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .body { padding: 9px 10px 10px; }
+  .name { font-size: 13px; }
+  .price { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .meta { flex-direction: column; gap: 2px; }
+  .remove { opacity: 1; }
+}
 </style>

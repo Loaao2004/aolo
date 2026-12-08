@@ -359,4 +359,12 @@ async function save(submitAfter = false) {
 .tips { margin: 0; padding-left: 16px; color: var(--muted); font-size: 12.5px; line-height: 1.9; }
 .detail-preview { max-height: 50vh; overflow: auto; font-size: 14px; line-height: 1.8; }
 @media (max-width: 1100px) { .edit-grid { grid-template-columns: 1fr; } }
+@media (max-width: 900px) {
+  .head-row { flex-direction: column; align-items: stretch; gap: 10px; }
+  .head-row h1 { font-size: 24px; }
+  .head-actions { flex-wrap: wrap; gap: 8px; }
+  .card { padding: 16px 14px; }
+  .sku-row { grid-template-columns: 1fr; }
+  .sku-head { display: none; }
+}
 </style>

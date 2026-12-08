@@ -272,4 +272,11 @@ h1 { margin: 0; font-size: 26px; }
 .matrix-perm i { display: block; font-style: normal; font-size: 10.5px; color: var(--meta); font-family: ui-monospace, monospace; margin-top: 1px; }
 .matrix-cell { text-align: center; color: var(--meta); }
 .matrix-cell.on { color: var(--green); font-weight: 700; }
+
+@media (max-width: 900px) {
+  .matrix-card { padding: 16px 12px; }
+  .matrix-row { grid-template-columns: 1fr 50px 50px 50px; padding: 8px 10px; }
+  .matrix-title { font-size: 11px; }
+  .matrix-perm i { font-size: 10px; }
+}
 </style>

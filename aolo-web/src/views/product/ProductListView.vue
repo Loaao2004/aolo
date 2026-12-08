@@ -135,12 +135,20 @@ onMounted(async () => {
 
 <style scoped>
 .list-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; flex-wrap: wrap; }
-.filters { display: flex; gap: 12px; align-items: center; }
+.filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .sort-select { width: 150px; }
 .price-filter { display: flex; align-items: center; gap: 8px; }
 .price-input { width: 92px; }
 .dash { color: var(--meta); }
 .cat-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 20px; }
+
+@media (max-width: 720px) {
+  .list-head { gap: 14px; }
+  .filters { width: 100%; row-gap: 10px; }
+  .sort-select { width: 150px; }
+  .price-filter { flex-wrap: wrap; }
+  .price-input { width: 84px; }
+}
 .cat-tab {
   padding: 7px 14px;
   border-radius: 999px;

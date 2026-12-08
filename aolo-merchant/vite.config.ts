@@ -14,6 +14,10 @@ export default defineConfig({
   },
 
   build: {
+    // Windows 下 esbuild 压缩大 chunk 会因临时文件删除失败而报 EPERM，改用 terser
+    minify: 'terser',
+    // 跳过 esbuild 的 chunk 降级转译：esnext 目标下只由 terser 压缩，避免大 chunk 的临时文件问题
+    target: 'esnext',
     chunkSizeWarningLimit: 900,
     rollupOptions: {
       output: {

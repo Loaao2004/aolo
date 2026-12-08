@@ -133,7 +133,7 @@ onBeforeUnmount(() => timer && window.clearInterval(timer))
 </script>
 
 <template>
-  <div class="page">
+  <div class="container page">
     <div class="page-head">
       <div>
         <div class="eyebrow">LIMITED OFFER</div>
@@ -268,6 +268,8 @@ onBeforeUnmount(() => timer && window.clearInterval(timer))
 </template>
 
 <style scoped>
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 8px; }
+.eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.18em; color: var(--accent); margin-bottom: 8px; }
 .tabs { display: flex; gap: 6px; margin: 16px 0; }
 .tab { border: 0; background: none; padding: 6px 2px; margin-right: 18px; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
 .tab.on { color: var(--accent); border-color: var(--accent); font-weight: 600; }
@@ -297,4 +299,15 @@ onBeforeUnmount(() => timer && window.clearInterval(timer))
 .buy-price { display: flex; align-items: baseline; gap: 10px; margin-top: 6px; }
 .buy-price b { font-size: 20px; color: var(--accent); }
 .link { color: var(--accent); text-decoration: none; }
+
+@media (max-width: 720px) {
+  .page-head { flex-direction: column; align-items: stretch; gap: 10px; }
+  .act-head { flex-direction: column; gap: 10px; }
+  .act-time { justify-content: flex-start; }
+  .item { flex-wrap: wrap; row-gap: 10px; }
+  .item img { width: 56px; height: 56px; }
+  .item-main { flex: 1 1 55%; }
+  .item-price { margin-left: 70px; }
+  .item :deep(.el-button) { width: 100%; }
+}
 </style>

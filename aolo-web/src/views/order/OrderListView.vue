@@ -165,4 +165,17 @@ onMounted(load)
 .pay-amount { text-align: center; padding: 8px 0 18px; }
 .pay-num { font-size: 32px; margin-top: 6px; }
 .empty-btn { margin-top: 16px; }
+
+@media (max-width: 720px) {
+  .tabs { flex-wrap: wrap; }
+  .tab { white-space: nowrap; flex: none; }
+  .order { padding: 16px; }
+  .order-head { flex-wrap: wrap; row-gap: 8px; }
+  .head-left { flex-wrap: wrap; row-gap: 4px; gap: 8px; }
+  .order-no { word-break: break-all; }
+  .sub-head { flex-wrap: wrap; row-gap: 6px; }
+  .sub-foot { flex-wrap: wrap; row-gap: 6px; justify-content: flex-start; }
+  .order-foot { flex-wrap: wrap; row-gap: 10px; }
+  .actions { width: 100%; justify-content: flex-end; }
+}
 </style>

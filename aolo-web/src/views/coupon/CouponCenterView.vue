@@ -78,7 +78,7 @@ onMounted(loadCenter)
 </script>
 
 <template>
-  <div class="page">
+  <div class="container page">
     <div class="page-head">
       <div>
         <div class="eyebrow">COUPONS</div>
@@ -208,4 +208,14 @@ onMounted(loadCenter)
 .f-chip:hover { border-color: var(--accent); color: var(--accent); }
 .f-chip.is-active { background: var(--accent); border-color: var(--accent); color: #fff; }
 .f-chip .n { margin-left: 4px; font-size: 12px; opacity: .75; }
+
+@media (max-width: 860px) {
+  .grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .c-left { width: 96px; }
+  .c-amount { font-size: 24px; }
+  .c-main { padding: 12px; }
+  .c-action { width: 88px; }
+}
 </style>

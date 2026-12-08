@@ -194,4 +194,20 @@ onMounted(async () => {
 .strip-price { display: flex; align-items: baseline; gap: 6px; }
 .strip-price b { color: #d93f21; font-size: 17px; }
 .strip-price s { color: #9a9a9a; font-size: 12px; }
+
+/* ---------- 移动端 ---------- */
+@media (max-width: 720px) {
+  .hero { padding: 28px 22px; border-radius: 18px; gap: 0; }
+  .hero h1 { font-size: 34px; }
+  .hero p { font-size: 14px; margin-bottom: 20px; }
+  .hero-actions { flex-wrap: wrap; }
+  .banner-strip :deep(.el-carousel__container) { height: 200px !important; }
+  .slide-title { left: 16px; bottom: 14px; font-size: 17px; }
+  .strip-head { flex-wrap: wrap; gap: 8px; }
+  .strip-title { font-size: 16px; }
+  .strip-items { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .strip-item { padding: 10px; min-width: 0; overflow: hidden; }
+  .strip-name { min-width: 0; }
+  .strip-item img { height: 84px; }
+}
 </style>

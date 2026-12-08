@@ -102,7 +102,7 @@ onMounted(load)
 </script>
 
 <template>
-  <div class="page">
+  <div class="container page">
     <div class="crumb">
       <router-link to="/after-sales"><el-icon><ArrowLeft /></el-icon> 退款/售后</router-link>
       <span>/</span>
@@ -285,4 +285,17 @@ onMounted(load)
 .done-tip { margin-top: 12px; padding: 10px 12px; background: var(--green-soft); color: var(--green); border-radius: 8px; font-size: 13px; }
 .wait-tip { margin-top: 12px; font-size: 12.5px; color: var(--muted); }
 .empty { padding: 44px; text-align: center; }
+
+@media (max-width: 960px) {
+  .grid { grid-template-columns: 1fr; }
+  .side { order: 2; }
+}
+@media (max-width: 720px) {
+  .head-card { flex-direction: column; gap: 12px; padding: 18px; }
+  .head-card .amount { text-align: left; }
+  .head-card .no { font-size: 16px; word-break: break-all; }
+  .meta { line-height: 1.6; }
+  .item { align-items: flex-start; }
+  .kv { gap: 12px; }
+}
 </style>

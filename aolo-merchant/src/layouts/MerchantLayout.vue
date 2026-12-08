@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch, type Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  Bell, ChatDotSquare, Coin, Goods, HomeFilled, List, RefreshLeft, Setting, SwitchButton, User, UserFilled, Warning,
+  Bell, ChatDotSquare, Coin, Goods, HomeFilled, List, Menu, RefreshLeft, Setting, SwitchButton, User, UserFilled, Warning,
 } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { getTodoCounts } from '@/api/notifications'
@@ -28,6 +28,7 @@ const visibleNav = computed(() => nav.filter(item => !item.permission || auth.ha
 const current = computed(() => (route.meta.title as string) || '概览')
 const hasStore = computed(() => !!auth.store)
 const todoCount = ref(0)
+const drawer = ref(false)
 
 async function loadTodo() {
   try {
@@ -46,6 +47,7 @@ onMounted(async () => {
 watch(() => route.fullPath, loadTodo)
 
 function go(path: string) {
+  drawer.value = false
   router.push(path)
 }
 
@@ -94,6 +96,9 @@ async function onLogout() {
 
     <main class="merchant-main">
       <header class="m-top">
+        <button class="m-menu-btn" aria-label="打开菜单" @click="drawer = true">
+          <el-icon><Menu /></el-icon>
+        </button>
         <div class="m-crumb">商家中心 / <b>{{ current }}</b></div>
         <div class="spacer" />
         <span v-if="hasStore" class="m-store-pill">● {{ auth.store?.storeName }}</span>
@@ -106,5 +111,40 @@ async function onLogout() {
         <router-view />
       </div>
     </main>
+
+    <el-drawer v-model="drawer" direction="ltr" size="240px" :with-header="false" class="m-side-drawer">
+      <div class="m-drawer-inner">
+        <div class="m-brand">
+          <div class="mark">A</div>
+          <div>
+            <div class="brand-t">Aolo 商家</div>
+            <div class="brand-s">MERCHANT_CENTER</div>
+          </div>
+        </div>
+        <nav class="m-nav">
+          <div
+            v-for="item in visibleNav"
+            :key="item.name"
+            class="m-nav-item"
+            :class="{ active: (route.meta.activeMenu || route.name) === item.name }"
+            @click="go(item.path)"
+          >
+            <el-icon><component :is="item.icon" /></el-icon>
+            <span>{{ item.label }}</span>
+            <span v-if="item.badge && todoCount > 0" class="m-badge">{{ todoCount }}</span>
+          </div>
+        </nav>
+        <div class="m-drawer-foot">
+          <div class="m-user">
+            <div class="avatar">{{ (auth.user?.username || '商').slice(0, 1).toUpperCase() }}</div>
+            <div style="min-width: 0">
+              <div class="u-name">{{ auth.user?.username || '商家' }}</div>
+              <div class="u-role">{{ auth.user?.roleKey === 'MERCHANT_ADMIN' ? '商家管理员' : auth.user?.roleKey === 'MERCHANT_MANAGER' ? '商家经理' : '商家员工' }}</div>
+            </div>
+            <el-icon class="m-logout" @click="onLogout"><SwitchButton /></el-icon>
+          </div>
+        </div>
+      </div>
+    </el-drawer>
   </div>
 </template>

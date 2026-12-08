@@ -140,9 +140,29 @@ a { color: inherit; text-decoration: none; }
 .el-table th.el-table__cell { font-weight: 600; color: var(--muted); font-size: 12px; }
 .el-dialog { border-radius: 14px; }
 
+/* 筛选 chip 通用：允许换行，按钮不压缩 */
+.chips { display: flex; gap: 8px; flex-wrap: wrap; }
+.f-chip { white-space: nowrap; flex: none; }
+.filters { flex-wrap: wrap; row-gap: 10px; }
+
+.m-menu-btn { display: none; }
+.m-drawer-inner { display: flex; flex-direction: column; height: 100%; padding: 18px 12px 14px; }
+.m-drawer-inner .m-brand { padding-bottom: 18px; }
+.m-drawer-inner .m-nav { flex: 1; overflow-y: auto; }
+.m-drawer-foot { padding-top: 12px; border-top: 1px solid var(--border); }
+
 @media (max-width: 900px) {
   .merchant-side { display: none; }
   .grid-2 { grid-template-columns: 1fr; }
   .stat-grid { grid-template-columns: 1fr; }
   .m-body { padding: 16px; }
+  .m-top { padding: 0 14px; gap: 10px; }
+  .m-menu-btn {
+    display: grid; place-items: center; width: 34px; height: 34px; flex: none;
+    border: 1px solid var(--border); border-radius: 9px; background: #fff; color: var(--muted); cursor: pointer;
+  }
+  .m-store-pill { max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .m-crumb { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .filter-right { width: 100%; }
+  .filter-right .el-input { flex: 1; }
 }
