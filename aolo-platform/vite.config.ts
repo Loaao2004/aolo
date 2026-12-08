@@ -19,4 +19,18 @@ export default defineConfig({
       },
     },
   },
+
+  build: {
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('element-plus') || id.includes('@element-plus')) return 'element-plus'
+          if (id.includes('@vue') || id.includes('vue-router') || id.includes('pinia') || id.includes('vue-demi')) return 'vue-vendor'
+          return 'vendor'
+        },
+      },
+    },
+  },
 })

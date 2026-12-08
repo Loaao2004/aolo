@@ -12,4 +12,18 @@ export default defineConfig({
     strictPort: true,
     proxy: { '/api': { target: 'http://127.0.0.1:8082', changeOrigin: true } },
   },
+
+  build: {
+    chunkSizeWarningLimit: 900,
+    rollupOptions: {
+      output: {
+        manualChunks(id: string) {
+          if (!id.includes('node_modules')) return
+          if (id.includes('element-plus') || id.includes('@element-plus')) return 'element-plus'
+          if (id.includes('@vue') || id.includes('vue-router') || id.includes('pinia') || id.includes('vue-demi')) return 'vue-vendor'
+          return 'vendor'
+        },
+      },
+    },
+  },
 })
