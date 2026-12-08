@@ -1,15 +1,18 @@
 package com.aolo.product.spu.controller;
 
+import cn.dev33.satoken.stp.StpLogic;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.common.response.R;
 import com.aolo.product.spu.dto.ProductAuditDTO;
+import com.aolo.product.spu.dto.ProductOffShelfDTO;
 import com.aolo.product.spu.service.PlatformProductService;
 import com.aolo.product.spu.vo.ProductDetailVO;
 import com.aolo.product.spu.vo.ProductMerchantVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -27,9 +30,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class PlatformProductAuditController {
 
     private final PlatformProductService platformProductService;
+    private final StpLogic platformStpLogic;
 
-    public PlatformProductAuditController(PlatformProductService platformProductService) {
+    public PlatformProductAuditController(PlatformProductService platformProductService,
+                                          @Qualifier("platformStpLogic") StpLogic platformStpLogic) {
         this.platformProductService = platformProductService;
+        this.platformStpLogic = platformStpLogic;
     }
 
     @Operation(summary = "商品审核列表")
@@ -49,7 +55,8 @@ public class PlatformProductAuditController {
     @Operation(summary = "商品审核通过")
     @PostMapping("/{id}/approve")
     public R<Void> approve(@PathVariable Long id) {
-        platformProductService.approve(id);
+        platformStpLogic.checkPermission("platform:product:audit");
+        platformProductService.approve(id, platformStpLogic.getLoginIdAsLong());
         return R.ok();
     }
 
@@ -57,7 +64,17 @@ public class PlatformProductAuditController {
     @PostMapping("/{id}/reject")
     public R<Void> reject(@PathVariable Long id,
                           @Valid @RequestBody(required = false) ProductAuditDTO dto) {
-        platformProductService.reject(id, dto == null ? null : dto.getRemark());
+        platformStpLogic.checkPermission("platform:product:audit");
+        platformProductService.reject(id, dto == null ? null : dto.getRemark(),
+                platformStpLogic.getLoginIdAsLong());
+        return R.ok();
+    }
+
+    @Operation(summary = "违规强制下架")
+    @PostMapping("/{id}/force-off-shelf")
+    public R<Void> forceOffShelf(@PathVariable Long id, @Valid @RequestBody ProductOffShelfDTO dto) {
+        platformStpLogic.checkPermission("platform:product:audit");
+        platformProductService.forceOffShelf(id, dto.getReason(), platformStpLogic.getLoginIdAsLong());
         return R.ok();
     }
 }

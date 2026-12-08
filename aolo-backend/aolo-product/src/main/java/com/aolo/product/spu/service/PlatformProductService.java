@@ -2,6 +2,7 @@ package com.aolo.product.spu.service;
 
 import com.aolo.account.merchant.entity.Store;
 import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.account.platform.audit.service.AuditHistoryService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -29,13 +30,16 @@ public class PlatformProductService {
     private final ProductMapper productMapper;
     private final StoreMapper storeMapper;
     private final ProductAssembler productAssembler;
+    private final AuditHistoryService auditHistoryService;
 
     public PlatformProductService(ProductMapper productMapper,
                                   StoreMapper storeMapper,
-                                  ProductAssembler productAssembler) {
+                                  ProductAssembler productAssembler,
+                                  AuditHistoryService auditHistoryService) {
         this.productMapper = productMapper;
         this.storeMapper = storeMapper;
         this.productAssembler = productAssembler;
+        this.auditHistoryService = auditHistoryService;
     }
 
     public PageResult<ProductMerchantVO> page(String auditStatus, String keyword, PageQuery pageQuery) {
@@ -64,7 +68,7 @@ public class PlatformProductService {
     }
 
     @Transactional
-    public void approve(Long productId) {
+    public void approve(Long productId, Long operatorId) {
         Product product = getProduct(productId);
         if (!"PENDING".equals(product.getAuditStatus())) {
             throw new BizException(ErrorCode.CONFLICT, "当前商品不在待审核状态");
@@ -74,10 +78,12 @@ public class PlatformProductService {
                 .set(Product::getAuditStatus, "APPROVED")
                 .set(Product::getAuditRemark, "")
                 .set(Product::getAuditTime, LocalDateTime.now()));
+        auditHistoryService.record("PRODUCT", productId, product.getMerchantId(), String.valueOf(productId),
+                product.getName(), "APPROVE", null, operatorId);
     }
 
     @Transactional
-    public void reject(Long productId, String remark) {
+    public void reject(Long productId, String remark, Long operatorId) {
         Product product = getProduct(productId);
         if (!"PENDING".equals(product.getAuditStatus())) {
             throw new BizException(ErrorCode.CONFLICT, "当前商品不在待审核状态");
@@ -88,6 +94,18 @@ public class PlatformProductService {
                 .set(Product::getAuditRemark, remark == null ? "" : remark)
                 .set(Product::getAuditTime, LocalDateTime.now())
                 .set(Product::getSaleStatus, "OFF_SHELF"));
+        auditHistoryService.record("PRODUCT", productId, product.getMerchantId(), String.valueOf(productId),
+                product.getName(), "REJECT", remark, operatorId);
+    }
+
+    @Transactional
+    public void forceOffShelf(Long productId, String reason, Long operatorId) {
+        Product product = getProduct(productId);
+        productMapper.update(null, new LambdaUpdateWrapper<Product>()
+                .eq(Product::getId, productId)
+                .set(Product::getSaleStatus, "OFF_SHELF"));
+        auditHistoryService.record("PRODUCT", productId, product.getMerchantId(), String.valueOf(productId),
+                product.getName(), "FORCE_OFF_SHELF", reason, operatorId);
     }
 
     private Product getProduct(Long productId) {

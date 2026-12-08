@@ -9,6 +9,7 @@ import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.MerchantUserMapper;
 import com.aolo.account.merchant.vo.MerchantApplyResultVO;
 import com.aolo.account.merchant.vo.MerchantApplyVO;
+import com.aolo.account.platform.audit.service.AuditHistoryService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -38,15 +39,18 @@ public class MerchantApplyService {
     private final MerchantMapper merchantMapper;
     private final MerchantUserMapper merchantUserMapper;
     private final PasswordEncoder passwordEncoder;
+    private final AuditHistoryService auditHistoryService;
 
     public MerchantApplyService(MerchantApplyMapper merchantApplyMapper,
                                 MerchantMapper merchantMapper,
                                 MerchantUserMapper merchantUserMapper,
-                                PasswordEncoder passwordEncoder) {
+                                PasswordEncoder passwordEncoder,
+                                AuditHistoryService auditHistoryService) {
         this.merchantApplyMapper = merchantApplyMapper;
         this.merchantMapper = merchantMapper;
         this.merchantUserMapper = merchantUserMapper;
         this.passwordEncoder = passwordEncoder;
+        this.auditHistoryService = auditHistoryService;
     }
 
     @Transactional
@@ -152,11 +156,13 @@ public class MerchantApplyService {
         if (updated == 0) {
             throw new BizException(ErrorCode.CONFLICT, "申请状态已变化，审核失败");
         }
+        auditHistoryService.record("MERCHANT", apply.getId(), merchant.getId(), apply.getApplyNo(),
+                apply.getMerchantName(), "APPROVE", remark, reviewerId);
     }
 
     @Transactional
     public void reject(Long id, Long reviewerId, String remark) {
-        getPendingApply(id);
+        MerchantApply apply = getPendingApply(id);
         int updated = merchantApplyMapper.update(null, new LambdaUpdateWrapper<MerchantApply>()
                 .eq(MerchantApply::getId, id)
                 .eq(MerchantApply::getStatus, "PENDING")
@@ -167,6 +173,8 @@ public class MerchantApplyService {
         if (updated == 0) {
             throw new BizException(ErrorCode.CONFLICT, "申请状态已变化，审核失败");
         }
+        auditHistoryService.record("MERCHANT", apply.getId(), null, apply.getApplyNo(),
+                apply.getMerchantName(), "REJECT", remark, reviewerId);
     }
 
     private MerchantApply getPendingApply(Long id) {
