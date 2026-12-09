@@ -196,6 +196,7 @@ export interface SubOrder {
   storeName: string
   status: string
   totalAmount: number
+  shippingFee?: number | null
   payAmount: number
   logisticsCompany?: string | null
   logisticsNo?: string | null

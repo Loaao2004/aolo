@@ -17,6 +17,7 @@ export interface MerchantOrder {
   storeName: string
   status: string
   totalAmount: number
+  shippingFee?: number | null
   payAmount: number
   receiverName: string
   receiverPhone: string

@@ -130,7 +130,7 @@ onMounted(load)
               </div>
             </div>
             <div class="sub-total">
-              <span class="meta">商品 {{ formatMoney(sub.totalAmount) }} · 运费 {{ formatMoney(0) }}<template v-if="Number(sub.totalAmount) - Number(sub.payAmount) > 0"> · 优惠 -{{ formatMoney(Number(sub.totalAmount) - Number(sub.payAmount)) }}</template></span>
+              <span class="meta">商品 {{ formatMoney(sub.totalAmount) }} · 运费 {{ formatMoney(Number(sub.shippingFee || 0)) }}<template v-if="Number(sub.totalAmount) - Number(sub.payAmount) > 0"> · 优惠 -{{ formatMoney(Number(sub.totalAmount) - Number(sub.payAmount)) }}</template></span>
               <span class="price">{{ formatMoney(sub.payAmount) }}</span>
             </div>
             <div v-if="sub.status === 'SHIPPED' || canApply(sub)" class="sub-actions">

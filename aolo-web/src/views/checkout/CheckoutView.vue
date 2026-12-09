@@ -125,6 +125,10 @@ onMounted(() => {
             <div class="meta">× {{ item.quantity }}</div>
             <div class="price">{{ formatMoney(item.subtotal) }}</div>
           </div>
+          <div class="group-foot">
+            <span class="meta">{{ Number(group.shippingFee || 0) > 0 ? `运费 ${formatMoney(group.shippingFee)}` : '免运费' }}</span>
+            <strong class="price">{{ formatMoney(group.payAmount) }}</strong>
+          </div>
         </div>
       </section>
 
@@ -169,6 +173,7 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.group-foot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 13px; }
 .block { padding: 18px 22px; margin-bottom: 16px; }
 .block-head { font-size: 15px; font-weight: 800; margin-bottom: 14px; }
 .address-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }

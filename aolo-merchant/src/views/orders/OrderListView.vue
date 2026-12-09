@@ -228,6 +228,7 @@ function itemsSummary(row: MerchantOrder) {
           <h4>金额与时间</h4>
           <div class="info-grid">
             <div><span>商品金额</span><b>{{ formatMoney(drawer.data.totalAmount) }}</b></div>
+            <div><span>运费</span><b>{{ formatMoney(drawer.data.shippingFee ?? 0) }}</b></div>
             <div><span>实付</span><b class="money">{{ formatMoney(drawer.data.payAmount) }}</b></div>
             <div><span>下单时间</span><b class="mono">{{ formatDateTime(drawer.data.createTime) }}</b></div>
             <div><span>支付时间</span><b class="mono">{{ formatDateTime(drawer.data.payTime) }}</b></div>

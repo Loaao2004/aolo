@@ -9,10 +9,26 @@ const auth = useAuthStore()
 const loading = ref(false)
 const saving = ref(false)
 const store = ref<StoreInfo | null>(null)
-const form = reactive({ storeName: '', logo: '', description: '' })
+const form = reactive({ storeName: '', logo: '', description: '', shippingFee: 0, freeShippingThreshold: 0 })
 
 const isCreate = computed(() => !store.value)
 const statusLabel = computed(() => (store.value?.status === 'OPEN' ? '正常营业' : store.value?.status === 'CLOSED' ? '已打烊' : '已停用'))
+
+const freightHint = computed(() => {
+  const fee = Number(form.shippingFee || 0)
+  const threshold = Number(form.freeShippingThreshold || 0)
+  if (fee <= 0) return '当前全店包邮，结算时不收取运费。'
+  if (threshold > 0) return `单店商品金额满 ¥${threshold.toFixed(2)} 包邮，未满收 ¥${fee.toFixed(2)} 运费。`
+  return `每单收取 ¥${fee.toFixed(2)} 运费，不设包邮门槛。`
+})
+
+function freightLabel(data: StoreInfo | null) {
+  if (!data) return '—'
+  const fee = Number(data.shippingFee ?? 0)
+  const threshold = Number(data.freeShippingThreshold ?? 0)
+  if (fee <= 0) return '全店包邮'
+  return threshold > 0 ? `运费 ¥${fee.toFixed(2)} · 满 ¥${threshold.toFixed(2)} 包邮` : `运费 ¥${fee.toFixed(2)}`
+}
 
 function fill(data: StoreInfo | null) {
   store.value = data
@@ -20,6 +36,8 @@ function fill(data: StoreInfo | null) {
     form.storeName = data.storeName
     form.logo = data.logo || ''
     form.description = data.description || ''
+    form.shippingFee = Number(data.shippingFee ?? 0)
+    form.freeShippingThreshold = Number(data.freeShippingThreshold ?? 0)
   }
 }
 
@@ -32,24 +50,44 @@ onMounted(async () => {
   }
 })
 
-async function save() {
+async function save(kind: 'store' | 'freight' = 'store') {
   if (!form.storeName.trim()) {
     ElMessage.warning('请填写店铺名称')
     return
   }
+  if (!isCreate.value) {
+    const fee = Number(form.shippingFee || 0)
+    const threshold = Number(form.freeShippingThreshold || 0)
+    if (fee < 0 || threshold < 0) {
+      ElMessage.warning('运费与包邮门槛不能为负数')
+      return
+    }
+  }
   saving.value = true
   try {
-    const payload = {
+    const base = {
       storeName: form.storeName.trim(),
       logo: form.logo.trim() || undefined,
       description: form.description.trim() || undefined,
     }
-    const data = isCreate.value
-      ? await createStore(payload)
-      : await updateStore(payload)
-    fill(data)
-    auth.store = data
-    ElMessage.success(isCreate.value ? '店铺创建成功' : '店铺信息已保存')
+    if (isCreate.value) {
+      const data = await createStore(base)
+      fill(data)
+      auth.store = data
+    } else {
+      await updateStore({
+        ...base,
+        shippingFee: Number(form.shippingFee || 0),
+        freeShippingThreshold: Number(form.freeShippingThreshold || 0),
+      })
+      // 更新接口不返回最新店铺，重新拉取，避免把本地 store 覆盖成 null
+      const fresh = await auth.loadStore()
+      if (fresh) {
+        fill(fresh)
+        auth.store = fresh
+      }
+    }
+    ElMessage.success(isCreate.value ? '店铺创建成功' : kind === 'freight' ? '运费设置已保存' : '店铺信息已保存')
   } catch {
     /* interceptor 已提示 */
   } finally {
@@ -85,12 +123,29 @@ async function save() {
       </div>
 
       <div>
+        <div v-if="!isCreate" class="card freight-card">
+          <h2>运费设置</h2>
+          <p class="hint">{{ freightHint }}</p>
+          <el-form label-position="top">
+            <div class="freight-grid">
+              <el-form-item label="每单运费（元）">
+                <el-input-number v-model="form.shippingFee" :min="0" :precision="2" :step="1" controls-position="right" style="width: 100%" />
+              </el-form-item>
+              <el-form-item label="满额包邮门槛（元）">
+                <el-input-number v-model="form.freeShippingThreshold" :min="0" :precision="2" :step="1" controls-position="right" style="width: 100%" :disabled="Number(form.shippingFee || 0) <= 0" />
+              </el-form-item>
+            </div>
+            <el-button type="primary" :loading="saving" @click="save('freight')">保存运费</el-button>
+          </el-form>
+        </div>
+
         <div class="card">
           <h2>店铺状态</h2>
           <div v-if="store" class="kv">
             <div class="kv-row"><span>店铺 ID</span><b class="mono">{{ store.id }}</b></div>
             <div class="kv-row"><span>状态</span><span class="status-pill" :class="store.status === 'OPEN' ? 'ok' : 'bad'">● {{ statusLabel }}</span></div>
             <div class="kv-row"><span>创建时间</span><b>{{ store.createTime?.replace('T', ' ').slice(0, 16) }}</b></div>
+            <div class="kv-row"><span>运费</span><b>{{ freightLabel(store) }}</b></div>
             <div class="kv-row"><span>最近更新</span><b>{{ store.updateTime?.replace('T', ' ').slice(0, 16) }}</b></div>
           </div>
           <div v-else class="empty-state" style="padding: 28px 0">
@@ -118,6 +173,12 @@ async function save() {
 </template>
 
 <style scoped>
+.freight-card { margin-bottom: 16px; }
+.hint { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+.freight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+@media (max-width: 720px) {
+  .freight-grid { grid-template-columns: 1fr; gap: 0; }
+}
 .kv { display: grid; gap: 10px; }
 .kv-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
 .kv-row:last-child { border-bottom: none; padding-bottom: 0; }

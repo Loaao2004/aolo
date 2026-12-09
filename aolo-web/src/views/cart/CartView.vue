@@ -162,7 +162,7 @@ onMounted(load)
           <div class="side-title">结算</div>
           <div class="side-line"><span>已选商品</span><strong>{{ checkedCount }} 件</strong></div>
           <div class="side-line"><span>商品总额</span><strong class="price">{{ formatMoney(checkedAmount) }}</strong></div>
-          <div class="side-line"><span>运费</span><strong>¥0.00</strong></div>
+          <div class="side-line"><span>运费</span><strong class="meta">结算时按店铺计算</strong></div>
           <div class="side-total"><span>合计</span><span class="price">{{ formatMoney(checkedAmount) }}</span></div>
           <el-button type="primary" size="large" class="checkout-btn" :disabled="!canCheckout" @click="checkout">
             去结算

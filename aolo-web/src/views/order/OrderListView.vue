@@ -106,7 +106,7 @@ onMounted(load)
             </router-link>
           </div>
           <div class="sub-foot">
-            <span class="meta">运费 {{ formatMoney(0) }}</span>
+            <span class="meta">运费 {{ formatMoney(Number(sub.shippingFee || 0)) }}</span>
             <span class="sub-total">子订单 {{ formatMoney(sub.payAmount) }}</span>
             <el-button v-if="sub.status === 'SHIPPED'" size="small" type="primary" plain @click="confirm(order, sub.subOrderNo)">确认收货</el-button>
           </div>

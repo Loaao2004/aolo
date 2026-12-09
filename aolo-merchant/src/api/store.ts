@@ -13,6 +13,13 @@ export function createStore(data: { storeName: string; logo?: string; descriptio
   return request<StoreInfo>({ url: '/merchant/store', method: 'post', data })
 }
 
-export function updateStore(data: { storeName?: string; logo?: string; description?: string; status?: string }) {
+export function updateStore(data: {
+  storeName?: string
+  logo?: string
+  description?: string
+  status?: string
+  shippingFee?: number
+  freeShippingThreshold?: number
+}) {
   return request<StoreInfo>({ url: '/merchant/store', method: 'put', data })
 }

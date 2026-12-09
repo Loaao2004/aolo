@@ -30,6 +30,8 @@ export interface StoreInfo {
   storeName: string
   logo?: string | null
   description?: string | null
+  shippingFee?: number | null
+  freeShippingThreshold?: number | null
   status: string
   createTime: string
   updateTime: string
