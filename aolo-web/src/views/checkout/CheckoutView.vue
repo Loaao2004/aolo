@@ -18,7 +18,7 @@ const requestId = ref('')
 const addressId = ref<number | null>(null)
 const remark = ref('')
 const usableCoupons = ref<MemberCoupon[]>([])
-const couponId = ref<number | null>(null)
+const couponId = ref<number | undefined>(undefined)
 
 const address = computed(() => preview.value?.addresses.find((item) => item.id === addressId.value) || null)
 
@@ -31,7 +31,7 @@ async function load() {
     if (data.memberCouponId) couponId.value = data.memberCouponId
     const coupons = await listUsableCoupons(Number(data.totalAmount))
     usableCoupons.value = coupons
-    if (couponId.value && !coupons.some((c) => c.memberCouponId === couponId.value)) couponId.value = null
+    if (couponId.value && !coupons.some((c) => c.memberCouponId === couponId.value)) couponId.value = undefined
   } catch {
     preview.value = null
   } finally {

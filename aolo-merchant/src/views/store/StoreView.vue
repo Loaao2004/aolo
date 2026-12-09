@@ -106,7 +106,7 @@ async function save(kind: 'store' | 'freight' = 'store') {
     <div v-loading="loading" class="grid-2" style="align-items: start">
       <div class="card">
         <h2>{{ isCreate ? '创建店铺' : '店铺资料' }}</h2>
-        <el-form label-position="top" @submit.prevent="save">
+        <el-form label-position="top" @submit.prevent="save()">
           <el-form-item label="店铺名称" required>
             <el-input v-model="form.storeName" placeholder="例如：山野咖啡旗舰店" maxlength="30" show-word-limit />
           </el-form-item>
@@ -116,7 +116,7 @@ async function save(kind: 'store' | 'freight' = 'store') {
           <el-form-item label="店铺简介">
             <el-input v-model="form.description" type="textarea" :rows="4" maxlength="200" show-word-limit placeholder="一句话介绍你的店铺与主营类目" />
           </el-form-item>
-          <el-button type="primary" :loading="saving" @click="save">
+          <el-button type="primary" :loading="saving" @click="save()">
             {{ isCreate ? '创建店铺' : '保存修改' }}
           </el-button>
         </el-form>

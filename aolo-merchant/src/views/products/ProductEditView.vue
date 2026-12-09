@@ -2,6 +2,7 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import type { UploadRequestOptions } from 'element-plus'
 import { ArrowLeft, Delete, Plus } from '@element-plus/icons-vue'
 import {
   AUDIT_LABEL, createProduct, flattenLeaves, getCategoryTree, getProduct, submitAudit, updateProduct, uploadImage,
@@ -35,7 +36,7 @@ const detail = ref<{ auditStatus: string; auditRemark?: string | null } | null>(
 const form = reactive({
   name: '',
   subtitle: '',
-  categoryId: null as number | null,
+  categoryId: undefined as number | undefined,
   mainImage: '',
   detailHtml: '',
   images: [] as string[],
@@ -107,27 +108,27 @@ onMounted(async () => {
   }
 })
 
-async function onMainUpload(options: { file: File; onSuccess: () => void; onError: () => void }) {
+async function onMainUpload(options: UploadRequestOptions) {
   uploadingMain.value = true
   try {
     const res = await uploadImage(options.file)
     form.mainImage = res.url
-    options.onSuccess()
-  } catch {
-    options.onError()
+    options.onSuccess(res)
+  } catch (e) {
+    options.onError(e as any)
   } finally {
     uploadingMain.value = false
   }
 }
 
-async function onGalleryUpload(options: { file: File; onSuccess: () => void; onError: () => void }) {
+async function onGalleryUpload(options: UploadRequestOptions) {
   uploadingGallery.value = true
   try {
     const res = await uploadImage(options.file)
     form.images.push(res.url)
-    options.onSuccess()
-  } catch {
-    options.onError()
+    options.onSuccess(res)
+  } catch (e) {
+    options.onError(e as any)
   } finally {
     uploadingGallery.value = false
   }
