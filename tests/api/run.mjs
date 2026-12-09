@@ -5,6 +5,7 @@ import {
   runAuth,
   runCoupon,
   runDashboard,
+  runObservability,
   runProduct,
   runRbac,
   runSeckill,
@@ -52,6 +53,7 @@ const ctx = {
 
 await runAuth(ctx, record);
 await runProduct(ctx, record);
+await runObservability(ctx, record);
 await runTrade(ctx, record);
 await runCoupon(ctx, record);
 await runSeckill(ctx, record);

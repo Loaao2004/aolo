@@ -388,8 +388,7 @@ export async function runRbac(ctx, record) {
   });
 }
 
-export async function runDashboard(ctx, record) {
-  await record('dashboard', '平台看板', async () => {
+export async function runDashboard(ctx, record) {  await record('dashboard', '平台看板', async () => {
     const data = expectCode(
       await request('GET', '/api/platform/dashboard/overview', { token: ctx.adminToken }),
       200,
@@ -414,5 +413,58 @@ export async function runDashboard(ctx, record) {
       200,
       'staff dashboard',
     );
+  });
+}
+
+export async function runObservability(ctx, record) {
+  await record('observability', '健康检查 UP', async () => {
+    const response = await request('GET', '/api/public/health');
+    expectHttp(response, 200, 'health');
+    assert(response.json?.status === 'UP', `status=${response.json?.status}`);
+    assert(response.json?.checks?.database === 'UP', `database=${response.json?.checks?.database}`);
+    assert(response.json?.checks?.redis === 'UP', `redis=${response.json?.checks?.redis}`);
+  });
+
+  await record('observability', 'traceId 响应头', async () => {
+    const response = await request('GET', '/api/public/categories/tree');
+    expectCode(response, 200, 'category tree');
+    const traceId = response.headers.get('x-trace-id') ?? '';
+    assert(/^[A-Za-z0-9_-]{8,64}$/.test(traceId), `traceId=${traceId}`);
+  });
+
+  await record('observability', 'traceId 透传', async () => {
+    const traceId = 'api-trace-12345678';
+    const response = await request('GET', '/api/public/products/1', {
+      headers: { 'X-Trace-Id': traceId },
+    });
+    expectCode(response, 200, 'product detail');
+    assert(response.headers.get('x-trace-id') === traceId,
+      `traceId=${response.headers.get('x-trace-id')}`);
+  });
+
+  await record('contract', '商家店铺运费字段', async () => {
+    const data = expectCode(
+      await request('GET', '/api/merchant/store', { token: ctx.merchantAdminToken }),
+      200,
+      'merchant store',
+    );
+    assert(data.shippingFee !== undefined && data.freeShippingThreshold !== undefined,
+      '店铺缺少运费字段');
+    assert(typeof data.shippingFee === 'number', `shippingFee=${data.shippingFee}`);
+  });
+
+  await record('contract', '买家订单运费字段', async () => {
+    const data = expectCode(
+      await request('GET', '/api/member/orders?pageNum=1&pageSize=5', { token: ctx.buyerToken }),
+      200,
+      'member orders',
+    );
+    assert(Array.isArray(data.list), 'list 不是数组');
+    if (data.list.length > 0) {
+      assert(Object.prototype.hasOwnProperty.call(data.list[0], 'shippingFee'),
+        '订单缺少 shippingFee');
+      assert(typeof data.list[0].shippingFee === 'number',
+        `shippingFee=${data.list[0].shippingFee}`);
+    }
   });
 }

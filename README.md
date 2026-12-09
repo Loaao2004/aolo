@@ -47,8 +47,9 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 
 ```powershell
 cd F:\Projects\aolo
-node tests/api/run.mjs          # 只读回归（33 项）
-node tests/api/run.mjs --write  # 额外跑 购物车→下单→Mock 支付→仅退款（40 项）
+node tests/api/run.mjs          # 只读回归（38 项）
+node tests/api/run.mjs --write  # 额外跑 购物车→下单→Mock 支付→仅退款（45 项）
+node tests/api/load.mjs         # 轻量压测（默认 200 请求 / 并发 20，可配环境变量）
 ```
 
 - 报告默认写入 `.tmp/api-report.json`，可用 `AOLO_BASE_URL`、`AOLO_API_REPORT` 覆盖。
@@ -160,4 +161,4 @@ node tests/api/run.mjs --write  # 额外跑 购物车→下单→Mock 支付→�
 - 上传文件默认保存在后端运行目录的 `uploads/`；可用 `AOLO_FILE_UPLOAD_DIR`、`AOLO_FILE_PUBLIC_BASE`、`AOLO_FILE_DAILY_UPLOAD_LIMIT`、`AOLO_FILE_CLEANUP_ENABLED`、`AOLO_FILE_CLEANUP_DAYS` 覆盖。
 - 定时任务每 60 秒扫描一次超时订单，关闭时间可能有约 1 分钟延迟；超时订单在支付接口处已被拒绝支付。
 - 商品详情 `detailHtml` 为商家富文本，前端渲染时必须做 XSS 清洗。
-- 自动化测试：`tests/api`（Node 22 原生 fetch，只读 33 项 / 写入 40 项）；订单并发场景另有 3 条集成用例。
+- 自动化测试：`tests/api`（Node 22 原生 fetch，只读 38 项 / 写入 45 项，含健康检查/traceId/运费契约）；`tests/api/load.mjs` 轻量压测（500 请求、并发 50 实测 0 错误、RPS 992、P95 73ms）；订单并发场景另有 3 条集成用例。

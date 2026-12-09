@@ -1,7 +1,7 @@
 import { config } from './config.mjs';
 
-export async function request(method, path, { token, body } = {}) {
-  const headers = {};
+export async function request(method, path, { token, body, headers: extraHeaders } = {}) {
+  const headers = { ...(extraHeaders ?? {}) };
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
@@ -22,7 +22,7 @@ export async function request(method, path, { token, body } = {}) {
       json = null;
     }
   }
-  return { status: response.status, json };
+  return { status: response.status, json, headers: response.headers };
 }
 
 export function assert(condition, message) {
