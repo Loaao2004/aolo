@@ -7,6 +7,7 @@ import com.aolo.account.member.service.MemberAddressService;
 import com.aolo.account.member.vo.AddressVO;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
+import com.aolo.product.category.service.CategoryService;
 import com.aolo.product.spu.entity.Product;
 import com.aolo.product.spu.entity.ProductSku;
 import com.aolo.product.spu.mapper.ProductMapper;
@@ -22,6 +23,7 @@ import com.aolo.trade.cart.vo.CartVO;
 import com.aolo.trade.cart.vo.CheckoutPreviewVO;
 import com.aolo.trade.cart.vo.CheckoutStoreGroupVO;
 import com.aolo.trade.coupon.service.CouponService;
+import com.aolo.trade.order.service.FreightCalculator;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -50,6 +52,7 @@ public class CartService {
     private final StoreMapper storeMapper;
     private final MemberAddressService memberAddressService;
     private final MerchantAccessService merchantAccessService;
+    private final CategoryService categoryService;
     private final CouponService couponService;
     private final ObjectMapper objectMapper;
 
@@ -59,6 +62,7 @@ public class CartService {
                        StoreMapper storeMapper,
                        MemberAddressService memberAddressService,
                        MerchantAccessService merchantAccessService,
+                       CategoryService categoryService,
                        CouponService couponService,
                        ObjectMapper objectMapper) {
         this.cartItemMapper = cartItemMapper;
@@ -67,6 +71,7 @@ public class CartService {
         this.storeMapper = storeMapper;
         this.memberAddressService = memberAddressService;
         this.merchantAccessService = merchantAccessService;
+        this.categoryService = categoryService;
         this.couponService = couponService;
         this.objectMapper = objectMapper;
     }
@@ -216,8 +221,16 @@ public class CartService {
             });
             group.getItems().add(itemVO);
             group.setTotalAmount(group.getTotalAmount().add(subtotal));
-            group.setPayAmount(group.getPayAmount().add(subtotal));
             total = total.add(subtotal);
+        }
+
+        BigDecimal shippingTotal = BigDecimal.ZERO;
+        for (CheckoutStoreGroupVO group : groupMap.values()) {
+            Store store = storeMapper.selectById(group.getStoreId());
+            BigDecimal shipping = FreightCalculator.calculate(store, group.getTotalAmount());
+            group.setShippingFee(shipping);
+            group.setPayAmount(group.getTotalAmount().add(shipping));
+            shippingTotal = shippingTotal.add(shipping);
         }
 
         List<AddressVO> addresses = memberAddressService.list(memberId);
@@ -230,7 +243,7 @@ public class CartService {
         CheckoutPreviewVO preview = new CheckoutPreviewVO();
         preview.setGroups(new ArrayList<>(groupMap.values()));
         preview.setTotalAmount(total);
-        preview.setShippingFee(BigDecimal.ZERO);
+        preview.setShippingFee(shippingTotal);
         BigDecimal discount = BigDecimal.ZERO;
         String couponName = null;
         if (memberCouponId != null) {
@@ -239,7 +252,7 @@ public class CartService {
             couponName = couponPreview.couponName();
         }
         preview.setDiscountAmount(discount);
-        preview.setPayAmount(total.subtract(discount));
+        preview.setPayAmount(total.add(shippingTotal).subtract(discount));
         preview.setMemberCouponId(memberCouponId);
         preview.setCouponName(couponName);
         preview.setDefaultAddressId(defaultAddressId);
@@ -420,6 +433,9 @@ public class CartService {
         }
         if (!"APPROVED".equals(product.getAuditStatus()) || !"ON_SALE".equals(product.getSaleStatus())) {
             return "商品已下架";
+        }
+        if (categoryService.hiddenCategoryIds().contains(product.getCategoryId())) {
+            return "商品分类已禁用";
         }
         if (sku == null || !"NORMAL".equals(sku.getStatus())) {
             return "SKU 已停用";

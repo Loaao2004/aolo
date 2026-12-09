@@ -188,6 +188,7 @@ public class RefundService {
         if (sub == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "子订单不存在");
         }
+        String subStatusBeforeRefund = sub.getStatus();
         BigDecimal refundAmount = afterSale.getRefundAmount() == null ? BigDecimal.ZERO : afterSale.getRefundAmount();
         BigDecimal alreadyRefunded = BigDecimal.ZERO;
         List<AfterSale> completedBefore = afterSaleMapper.selectList(new LambdaQueryWrapper<AfterSale>()
@@ -208,7 +209,11 @@ public class RefundService {
 
         List<AfterSaleItem> items = afterSaleItemMapper.selectList(new LambdaQueryWrapper<AfterSaleItem>()
                 .eq(AfterSaleItem::getAfterSaleId, afterSale.getId()));
-        if (AfterSaleStatus.TYPE_RETURN_REFUND.equals(afterSale.getType())) {
+        boolean restoreStock = AfterSaleStatus.TYPE_RETURN_REFUND.equals(afterSale.getType())
+                // 仅退款但订单尚未发货（平台强制关闭）：商品未出库，需回补库存
+                || (AfterSaleStatus.TYPE_REFUND_ONLY.equals(afterSale.getType())
+                && "TO_SHIP".equals(subStatusBeforeRefund));
+        if (restoreStock) {
             for (AfterSaleItem item : items) {
                 int restored = productSkuMapper.restoreStock(item.getSkuId(), item.getQuantity());
                 if (restored == 0) {

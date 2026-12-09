@@ -4,6 +4,7 @@ import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
+import com.aolo.product.category.service.CategoryService;
 import com.aolo.product.spu.entity.Product;
 import com.aolo.product.spu.entity.ProductSku;
 import com.aolo.product.spu.mapper.ProductMapper;
@@ -48,17 +49,20 @@ public class SeckillService {
     private final ProductMapper productMapper;
     private final ProductSkuMapper productSkuMapper;
     private final SeckillStockService seckillStockService;
+    private final CategoryService categoryService;
 
     public SeckillService(SeckillActivityMapper seckillActivityMapper,
                           SeckillItemMapper seckillItemMapper,
                           ProductMapper productMapper,
                           ProductSkuMapper productSkuMapper,
-                          SeckillStockService seckillStockService) {
+                          SeckillStockService seckillStockService,
+                          CategoryService categoryService) {
         this.seckillActivityMapper = seckillActivityMapper;
         this.seckillItemMapper = seckillItemMapper;
         this.productMapper = productMapper;
         this.productSkuMapper = productSkuMapper;
         this.seckillStockService = seckillStockService;
+        this.categoryService = categoryService;
     }
 
     public PageResult<SeckillActivityVO> pagePlatform(String status, String keyword, PageQuery pageQuery) {
@@ -253,6 +257,17 @@ public class SeckillService {
         Map<Long, Product> productMap = productIds.isEmpty() ? Map.of()
                 : productMapper.selectBatchIds(productIds).stream()
                 .collect(Collectors.toMap(Product::getId, Function.identity()));
+        if (enabledItemsOnly) {
+            Set<Long> hiddenCategoryIds = categoryService.hiddenCategoryIds();
+            if (!hiddenCategoryIds.isEmpty()) {
+                items = items.stream()
+                        .filter(item -> {
+                            Product product = productMap.get(item.getProductId());
+                            return product == null || !hiddenCategoryIds.contains(product.getCategoryId());
+                        })
+                        .toList();
+            }
+        }
         Map<Long, ProductSku> skuMap = skuIds.isEmpty() ? Map.of()
                 : productSkuMapper.selectBatchIds(skuIds).stream()
                 .collect(Collectors.toMap(ProductSku::getId, Function.identity()));

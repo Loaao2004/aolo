@@ -18,6 +18,7 @@ public class OrderSubVO {
     private String storeName;
     private String status;
     private BigDecimal totalAmount;
+    private BigDecimal shippingFee;
     private BigDecimal payAmount;
     private String logisticsCompany;
     private String logisticsNo;

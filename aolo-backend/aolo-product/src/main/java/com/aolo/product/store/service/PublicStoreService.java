@@ -9,6 +9,7 @@ import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
+import com.aolo.product.category.service.CategoryService;
 import com.aolo.product.spu.entity.Product;
 import com.aolo.product.spu.mapper.ProductMapper;
 import com.aolo.product.spu.service.ProductAssembler;
@@ -19,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * 买家端公开店铺服务。
@@ -29,15 +31,18 @@ public class PublicStoreService {
     private final StoreMapper storeMapper;
     private final MerchantMapper merchantMapper;
     private final ProductMapper productMapper;
+    private final CategoryService categoryService;
     private final ProductAssembler productAssembler;
 
     public PublicStoreService(StoreMapper storeMapper,
                               MerchantMapper merchantMapper,
                               ProductMapper productMapper,
+                              CategoryService categoryService,
                               ProductAssembler productAssembler) {
         this.storeMapper = storeMapper;
         this.merchantMapper = merchantMapper;
         this.productMapper = productMapper;
+        this.categoryService = categoryService;
         this.productAssembler = productAssembler;
     }
 
@@ -83,6 +88,10 @@ public class PublicStoreService {
                 .eq(Product::getStoreId, storeId)
                 .eq(Product::getAuditStatus, "APPROVED")
                 .eq(Product::getSaleStatus, "ON_SALE");
+        Set<Long> hiddenCategoryIds = categoryService.hiddenCategoryIds();
+        if (!hiddenCategoryIds.isEmpty()) {
+            wrapper.notIn(Product::getCategoryId, hiddenCategoryIds);
+        }
         if ("priceAsc".equals(sort)) {
             wrapper.orderByAsc(Product::getMinPrice).orderByDesc(Product::getId);
         } else if ("priceDesc".equals(sort)) {

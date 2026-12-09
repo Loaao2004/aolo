@@ -9,6 +9,7 @@ import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
+import com.aolo.product.category.service.CategoryService;
 import com.aolo.product.spu.entity.Product;
 import com.aolo.product.spu.entity.ProductSku;
 import com.aolo.product.spu.mapper.ProductMapper;
@@ -64,6 +65,7 @@ public class SeckillOrderService {
     private final ProductSkuMapper productSkuMapper;
     private final StoreMapper storeMapper;
     private final MerchantAccessService merchantAccessService;
+    private final CategoryService categoryService;
     private final OrderMainMapper orderMainMapper;
     private final OrderSubMapper orderSubMapper;
     private final OrderItemMapper orderItemMapper;
@@ -78,6 +80,7 @@ public class SeckillOrderService {
                                ProductSkuMapper productSkuMapper,
                                StoreMapper storeMapper,
                                MerchantAccessService merchantAccessService,
+                               CategoryService categoryService,
                                OrderMainMapper orderMainMapper,
                                OrderSubMapper orderSubMapper,
                                OrderItemMapper orderItemMapper,
@@ -91,6 +94,7 @@ public class SeckillOrderService {
         this.productSkuMapper = productSkuMapper;
         this.storeMapper = storeMapper;
         this.merchantAccessService = merchantAccessService;
+        this.categoryService = categoryService;
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
         this.orderItemMapper = orderItemMapper;
@@ -358,6 +362,9 @@ public class SeckillOrderService {
         }
         if (!"APPROVED".equals(product.getAuditStatus()) || !"ON_SALE".equals(product.getSaleStatus())) {
             return "商品已下架";
+        }
+        if (categoryService.hiddenCategoryIds().contains(product.getCategoryId())) {
+            return "商品分类已禁用";
         }
         if (sku == null || !"NORMAL".equals(sku.getStatus())) {
             return "SKU 已停用";

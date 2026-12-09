@@ -20,10 +20,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * 商品分类服务。
@@ -75,6 +78,33 @@ public class CategoryService {
             }
         }
         return roots;
+    }
+
+    /**
+     * 买家端应隐藏的分类 ID：分类自身或任一祖先分类被禁用。
+     * 分类恢复 NORMAL 后自动重新可见，不修改商品数据。
+     */
+    public Set<Long> hiddenCategoryIds() {
+        List<Category> categories = categoryMapper.selectList(null);
+        if (categories.isEmpty()) {
+            return Set.of();
+        }
+        Map<Long, Category> byId = categories.stream()
+                .collect(Collectors.toMap(Category::getId, Function.identity()));
+        Set<Long> hidden = new HashSet<>();
+        for (Category category : categories) {
+            Category current = category;
+            Set<Long> visited = new HashSet<>();
+            while (current != null && visited.add(current.getId())) {
+                if ("DISABLED".equals(current.getStatus())) {
+                    hidden.add(category.getId());
+                    break;
+                }
+                Long parentId = current.getParentId();
+                current = parentId == null || parentId == 0L ? null : byId.get(parentId);
+            }
+        }
+        return hidden;
     }
 
     /**

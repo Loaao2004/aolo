@@ -71,7 +71,8 @@ public class StoreService {
             throw new BizException(ErrorCode.BAD_REQUEST, "店铺状态不合法");
         }
         if (dto.getStoreName() == null && dto.getLogo() == null
-                && dto.getDescription() == null && dto.getStatus() == null) {
+                && dto.getDescription() == null && dto.getStatus() == null
+                && dto.getShippingFee() == null && dto.getFreeShippingThreshold() == null) {
             throw new BizException(ErrorCode.BAD_REQUEST, "没有需要修改的内容");
         }
 
@@ -81,6 +82,8 @@ public class StoreService {
         update.setLogo(dto.getLogo());
         update.setDescription(dto.getDescription());
         update.setStatus(dto.getStatus());
+        update.setShippingFee(dto.getShippingFee());
+        update.setFreeShippingThreshold(dto.getFreeShippingThreshold());
         storeMapper.updateById(update);
     }
 

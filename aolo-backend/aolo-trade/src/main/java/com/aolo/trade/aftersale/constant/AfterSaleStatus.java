@@ -22,6 +22,9 @@ public final class AfterSaleStatus {
     public static final String TYPE_REFUND_ONLY = "REFUND_ONLY";
     public static final String TYPE_RETURN_REFUND = "RETURN_REFUND";
 
+    /** 平台强制关闭订单时创建的售后单原因标识。 */
+    public static final String REASON_PLATFORM_FORCE_CLOSE = "平台强制关闭订单";
+
     /** 同一子订单不允许同时存在多个进行中的售后。 */
     public static final Set<String> ACTIVE_STATUSES = Set.of(
             PENDING_MERCHANT, WAIT_BUYER_RETURN, BUYER_RETURNED,

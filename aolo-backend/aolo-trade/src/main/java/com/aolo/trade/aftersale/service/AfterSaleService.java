@@ -249,6 +249,54 @@ public class AfterSaleService {
         return afterSale.getAfterSaleNo();
     }
 
+    /**
+     * 平台强制关闭已支付未发货子订单：创建退款中的售后单，随后由 RefundService 执行渠道退款。
+     */
+    @Transactional
+    public Long createPlatformForceClose(OrderMain main, OrderSub sub, List<OrderItem> orderItems,
+                                         BigDecimal refundAmount, String description) {
+        LocalDateTime now = LocalDateTime.now();
+        AfterSale afterSale = new AfterSale();
+        afterSale.setAfterSaleNo(orderService.generateAfterSaleNo());
+        afterSale.setMainOrderId(main.getId());
+        afterSale.setSubOrderId(sub.getId());
+        afterSale.setOrderNo(main.getOrderNo());
+        afterSale.setSubOrderNo(sub.getSubOrderNo());
+        afterSale.setMemberId(main.getMemberId());
+        afterSale.setMerchantId(sub.getMerchantId());
+        afterSale.setStoreId(sub.getStoreId());
+        afterSale.setType(AfterSaleStatus.TYPE_REFUND_ONLY);
+        afterSale.setStatus(AfterSaleStatus.REFUNDING);
+        afterSale.setReason(AfterSaleStatus.REASON_PLATFORM_FORCE_CLOSE);
+        afterSale.setDescription(description);
+        afterSale.setRefundAmount(refundAmount);
+        afterSale.setPlatformRemark("平台强制关闭订单退款");
+        afterSale.setPlatformAuditTime(now);
+        afterSale.setCreateTime(now);
+        afterSale.setUpdateTime(now);
+        afterSaleMapper.insert(afterSale);
+
+        for (OrderItem orderItem : orderItems) {
+            AfterSaleItem item = new AfterSaleItem();
+            item.setAfterSaleId(afterSale.getId());
+            item.setOrderItemId(orderItem.getId());
+            item.setSkuId(orderItem.getSkuId());
+            item.setProductName(orderItem.getProductName());
+            item.setSkuSpec(orderItem.getSkuSpec());
+            item.setProductImage(orderItem.getProductImage());
+            item.setPrice(orderItem.getPrice());
+            item.setQuantity(orderItem.getQuantity());
+            item.setRefundAmount(orderItem.getPrice()
+                    .multiply(BigDecimal.valueOf(orderItem.getQuantity()))
+                    .setScale(2, RoundingMode.HALF_UP));
+            item.setCreateTime(now);
+            afterSaleItemMapper.insert(item);
+        }
+        afterSaleLogService.log(afterSale.getId(), "PLATFORM", null, "PLATFORM_FORCE_CLOSE",
+                null, AfterSaleStatus.REFUNDING, description);
+        return afterSale.getId();
+    }
+
     public PageResult<AfterSaleListVO> pageForMember(Long memberId, String status, PageQuery pageQuery) {
         LambdaQueryWrapper<AfterSale> wrapper = new LambdaQueryWrapper<AfterSale>()
                 .eq(AfterSale::getMemberId, memberId);
@@ -402,6 +450,37 @@ public class AfterSaleService {
         if (!refundService.refund(afterSale.getId())) {
             throw new BizException(ErrorCode.CONFLICT, "退款失败，请稍后重试");
         }
+    }
+
+    /**
+     * 商家超时未处理，系统自动同意：仅退款直接进入退款，退货退款转待买家退货。
+     * 状态流转带条件更新，保证与商家操作并发时幂等。
+     *
+     * @return true 表示本次完成了自动同意（仅退款还需退款成功）；false 表示状态已变化或无需处理
+     */
+    public boolean autoApproveTimeout(Long afterSaleId) {
+        AfterSale afterSale = afterSaleMapper.selectById(afterSaleId);
+        if (afterSale == null || !AfterSaleStatus.PENDING_MERCHANT.equals(afterSale.getStatus())) {
+            return false;
+        }
+        String toStatus = AfterSaleStatus.TYPE_REFUND_ONLY.equals(afterSale.getType())
+                ? AfterSaleStatus.REFUNDING : AfterSaleStatus.WAIT_BUYER_RETURN;
+        String remark = "商家超时未处理，系统自动同意";
+        int updated = afterSaleMapper.update(null, new LambdaUpdateWrapper<AfterSale>()
+                .eq(AfterSale::getId, afterSale.getId())
+                .eq(AfterSale::getStatus, AfterSaleStatus.PENDING_MERCHANT)
+                .set(AfterSale::getStatus, toStatus)
+                .set(AfterSale::getMerchantRemark, remark)
+                .set(AfterSale::getMerchantAuditTime, LocalDateTime.now()));
+        if (updated == 0) {
+            return false;
+        }
+        afterSaleLogService.log(afterSale.getId(), "SYSTEM", null, "AUTO_APPROVE_TIMEOUT",
+                AfterSaleStatus.PENDING_MERCHANT, toStatus, remark);
+        if (AfterSaleStatus.REFUNDING.equals(toStatus)) {
+            return refundService.refund(afterSale.getId());
+        }
+        return true;
     }
 
     public PageResult<AfterSaleListVO> pageForPlatform(String status, String keyword, PageQuery pageQuery) {

@@ -3,6 +3,7 @@ package com.aolo.account.merchant.vo;
 import com.aolo.account.merchant.entity.Store;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -17,6 +18,8 @@ public class StoreVO {
     private String logo;
     private String description;
     private String status;
+    private BigDecimal shippingFee;
+    private BigDecimal freeShippingThreshold;
     private LocalDateTime createTime;
     private LocalDateTime updateTime;
 
@@ -31,6 +34,8 @@ public class StoreVO {
         vo.setLogo(store.getLogo());
         vo.setDescription(store.getDescription());
         vo.setStatus(store.getStatus());
+        vo.setShippingFee(store.getShippingFee());
+        vo.setFreeShippingThreshold(store.getFreeShippingThreshold());
         vo.setCreateTime(store.getCreateTime());
         vo.setUpdateTime(store.getUpdateTime());
         return vo;

@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
@@ -27,6 +28,10 @@ public class Store {
     private String description;
 
     private String status;
+
+    private BigDecimal shippingFee;
+
+    private BigDecimal freeShippingThreshold;
 
     private LocalDateTime createTime;
 

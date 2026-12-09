@@ -4,31 +4,31 @@ import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
-import com.aolo.product.spu.mapper.ProductSkuMapper;
+import com.aolo.trade.aftersale.constant.AfterSaleStatus;
+import com.aolo.trade.aftersale.entity.AfterSale;
+import com.aolo.trade.aftersale.mapper.AfterSaleMapper;
+import com.aolo.trade.aftersale.service.AfterSaleService;
+import com.aolo.trade.aftersale.service.RefundService;
 import com.aolo.trade.commission.entity.CommissionRecord;
 import com.aolo.trade.commission.mapper.CommissionRecordMapper;
 import com.aolo.trade.order.entity.OrderItem;
 import com.aolo.trade.order.entity.OrderMain;
 import com.aolo.trade.order.entity.OrderSub;
-import com.aolo.trade.order.entity.StockReservation;
 import com.aolo.trade.order.mapper.OrderItemMapper;
 import com.aolo.trade.order.mapper.OrderMainMapper;
 import com.aolo.trade.order.mapper.OrderSubMapper;
-import com.aolo.trade.order.mapper.StockReservationMapper;
 import com.aolo.trade.order.vo.OrderMainVO;
 import com.aolo.trade.order.vo.PlatformOrderVO;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.time.LocalDateTime;
+import java.math.BigDecimal;
 import java.util.List;
 
 /**
- * 平台订单监管服务（只读）。
+ * 平台订单监管服务。
  */
 @Service
 public class PlatformOrderService {
@@ -36,24 +36,27 @@ public class PlatformOrderService {
     private final OrderMainMapper orderMainMapper;
     private final OrderSubMapper orderSubMapper;
     private final OrderItemMapper orderItemMapper;
-    private final ProductSkuMapper productSkuMapper;
-    private final StockReservationMapper stockReservationMapper;
     private final CommissionRecordMapper commissionRecordMapper;
+    private final AfterSaleMapper afterSaleMapper;
+    private final AfterSaleService afterSaleService;
+    private final RefundService refundService;
     private final OrderService orderService;
 
     public PlatformOrderService(OrderMainMapper orderMainMapper,
                                 OrderSubMapper orderSubMapper,
                                 OrderItemMapper orderItemMapper,
-                                ProductSkuMapper productSkuMapper,
-                                StockReservationMapper stockReservationMapper,
                                 CommissionRecordMapper commissionRecordMapper,
+                                AfterSaleMapper afterSaleMapper,
+                                AfterSaleService afterSaleService,
+                                RefundService refundService,
                                 OrderService orderService) {
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
         this.orderItemMapper = orderItemMapper;
-        this.productSkuMapper = productSkuMapper;
-        this.stockReservationMapper = stockReservationMapper;
         this.commissionRecordMapper = commissionRecordMapper;
+        this.afterSaleMapper = afterSaleMapper;
+        this.afterSaleService = afterSaleService;
+        this.refundService = refundService;
         this.orderService = orderService;
     }
 
@@ -94,9 +97,8 @@ public class PlatformOrderService {
     }
 
     /**
-     * 平台强制关闭已支付未发货的子订单：关单、回补库存、作废未结算佣金。
+     * 平台强制关闭已支付未发货的子订单：创建售后单并走渠道退款；退款失败保留现场，可重复调用重试。
      */
-    @Transactional
     public void closeSubOrder(String orderNo, String subOrderNo, String reason) {
         OrderMain main = orderMainMapper.selectOne(new LambdaQueryWrapper<OrderMain>()
                 .eq(OrderMain::getOrderNo, orderNo));
@@ -116,7 +118,7 @@ public class PlatformOrderService {
             throw new BizException(ErrorCode.CONFLICT, "只有已支付未发货的子订单可以强制关闭");
         }
 
-        // 锁住佣金记录，避免与平台结算并发时把已结算记录删除
+        // 佣金已结算则不允许强关，避免退款后冲销已结算佣金
         CommissionRecord record = commissionRecordMapper.selectOne(new LambdaQueryWrapper<CommissionRecord>()
                 .eq(CommissionRecord::getOrderSubId, sub.getId())
                 .last("FOR UPDATE"));
@@ -125,69 +127,39 @@ public class PlatformOrderService {
         }
 
         String closeReason = StringUtils.hasText(reason) ? reason : "平台强制关闭";
-        int updated = orderSubMapper.update(null, new LambdaUpdateWrapper<OrderSub>()
-                .eq(OrderSub::getId, sub.getId())
-                .eq(OrderSub::getStatus, "TO_SHIP")
-                .set(OrderSub::getStatus, "CANCELLED")
-                .set(OrderSub::getCancelReason, closeReason));
-        if (updated == 0) {
-            throw new BizException(ErrorCode.CONFLICT, "订单状态已变化，关闭失败");
-        }
+        AfterSale retryable = afterSaleMapper.selectOne(new LambdaQueryWrapper<AfterSale>()
+                .eq(AfterSale::getSubOrderId, sub.getId())
+                .eq(AfterSale::getType, AfterSaleStatus.TYPE_REFUND_ONLY)
+                .eq(AfterSale::getReason, AfterSaleStatus.REASON_PLATFORM_FORCE_CLOSE)
+                .in(AfterSale::getStatus, AfterSaleStatus.REFUND_FAILED, AfterSaleStatus.REFUNDING)
+                .orderByDesc(AfterSale::getId)
+                .last("LIMIT 1"));
 
-        List<OrderItem> items = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
-                .eq(OrderItem::getOrderSubId, sub.getId()));
-        for (OrderItem item : items) {
-            int restored = productSkuMapper.restoreStock(item.getSkuId(), item.getQuantity());
-            if (restored == 0) {
-                throw new BizException(ErrorCode.CONFLICT, "库存回补失败");
+        Long afterSaleId;
+        if (retryable != null) {
+            // 上次退款失败，复用原售后单重试
+            afterSaleId = retryable.getId();
+        } else {
+            Long active = afterSaleMapper.selectCount(new LambdaQueryWrapper<AfterSale>()
+                    .eq(AfterSale::getSubOrderId, sub.getId())
+                    .in(AfterSale::getStatus, AfterSaleStatus.ACTIVE_STATUSES));
+            if (active != null && active > 0) {
+                throw new BizException(ErrorCode.CONFLICT, "该子订单存在进行中的售后，不能强制关闭");
             }
-        }
-
-        // 已支付订单的预占记录同步标记为已释放，避免审计时仍显示已扣减
-        List<StockReservation> reservations = stockReservationMapper.selectList(
-                new LambdaQueryWrapper<StockReservation>()
-                        .eq(StockReservation::getSubOrderId, sub.getId())
-                        .eq(StockReservation::getStatus, "DEDUCTED"));
-        for (StockReservation reservation : reservations) {
-            reservation.setStatus("RELEASED");
-            stockReservationMapper.updateById(reservation);
-        }
-
-        if (record != null) {
-            int deleted = commissionRecordMapper.delete(new LambdaQueryWrapper<CommissionRecord>()
-                    .eq(CommissionRecord::getId, record.getId())
-                    .eq(CommissionRecord::getStatus, "PENDING"));
-            if (deleted == 0) {
-                throw new BizException(ErrorCode.CONFLICT, "佣金状态已变化，关闭失败");
+            BigDecimal refundAmount = sub.getPayAmount();
+            if (refundAmount == null || refundAmount.signum() <= 0) {
+                throw new BizException(ErrorCode.CONFLICT, "订单退款金额异常");
             }
-        }
-
-        Long notCancelled = orderSubMapper.selectCount(new LambdaQueryWrapper<OrderSub>()
-                .eq(OrderSub::getMainOrderId, main.getId())
-                .ne(OrderSub::getStatus, "CANCELLED"));
-        if (notCancelled == null || notCancelled == 0) {
-            orderMainMapper.update(null, new LambdaUpdateWrapper<OrderMain>()
-                    .eq(OrderMain::getId, main.getId())
-                    .eq(OrderMain::getStatus, "PAID")
-                    .set(OrderMain::getStatus, "CLOSED")
-                    .set(OrderMain::getCloseTime, LocalDateTime.now())
-                    .set(OrderMain::getCancelReason, closeReason));
-            return;
-        }
-
-        Long unfinished = orderSubMapper.selectCount(new LambdaQueryWrapper<OrderSub>()
-                .eq(OrderSub::getMainOrderId, main.getId())
-                .notIn(OrderSub::getStatus, "COMPLETED", "CANCELLED"));
-        if (unfinished == null || unfinished == 0) {
-            Long completed = orderSubMapper.selectCount(new LambdaQueryWrapper<OrderSub>()
-                    .eq(OrderSub::getMainOrderId, main.getId())
-                    .eq(OrderSub::getStatus, "COMPLETED"));
-            if (completed != null && completed > 0) {
-                orderMainMapper.update(null, new LambdaUpdateWrapper<OrderMain>()
-                        .eq(OrderMain::getId, main.getId())
-                        .eq(OrderMain::getStatus, "PAID")
-                        .set(OrderMain::getStatus, "COMPLETED"));
+            List<OrderItem> items = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
+                    .eq(OrderItem::getOrderSubId, sub.getId()));
+            if (items.isEmpty()) {
+                throw new BizException(ErrorCode.CONFLICT, "子订单商品不存在");
             }
+            afterSaleId = afterSaleService.createPlatformForceClose(main, sub, items, refundAmount, closeReason);
+        }
+
+        if (!refundService.refund(afterSaleId)) {
+            throw new BizException(ErrorCode.CONFLICT, "退款失败，可重试");
         }
     }
 

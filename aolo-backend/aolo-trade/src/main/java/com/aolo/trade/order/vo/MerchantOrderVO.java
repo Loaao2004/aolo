@@ -19,6 +19,7 @@ public class MerchantOrderVO {
     private String storeName;
     private String status;
     private BigDecimal totalAmount;
+    private BigDecimal shippingFee;
     private BigDecimal payAmount;
     private String receiverName;
     private String receiverPhone;

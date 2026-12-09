@@ -9,6 +9,7 @@ import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
+import com.aolo.product.category.service.CategoryService;
 import com.aolo.product.spu.entity.Product;
 import com.aolo.product.spu.entity.ProductSku;
 import com.aolo.product.spu.mapper.ProductMapper;
@@ -80,6 +81,7 @@ public class OrderService {
     private final ProductSkuMapper productSkuMapper;
     private final StoreMapper storeMapper;
     private final MerchantAccessService merchantAccessService;
+    private final CategoryService categoryService;
     private final CommissionService commissionService;
     private final PaymentGatewayRegistry paymentGatewayRegistry;
     private final CouponService couponService;
@@ -96,6 +98,7 @@ public class OrderService {
                         ProductSkuMapper productSkuMapper,
                         StoreMapper storeMapper,
                         MerchantAccessService merchantAccessService,
+                        CategoryService categoryService,
                         CommissionService commissionService,
                         PaymentGatewayRegistry paymentGatewayRegistry,
                         CouponService couponService,
@@ -111,6 +114,7 @@ public class OrderService {
         this.productSkuMapper = productSkuMapper;
         this.storeMapper = storeMapper;
         this.merchantAccessService = merchantAccessService;
+        this.categoryService = categoryService;
         this.commissionService = commissionService;
         this.paymentGatewayRegistry = paymentGatewayRegistry;
         this.couponService = couponService;
@@ -210,6 +214,7 @@ public class OrderService {
         }
 
         BigDecimal total = BigDecimal.ZERO;
+        BigDecimal shippingTotal = BigDecimal.ZERO;
         List<Long> cartIds = new ArrayList<>();
         for (Map.Entry<Long, List<CheckoutLine>> entry : groups.entrySet()) {
             List<CheckoutLine> storeLines = entry.getValue();
@@ -266,15 +271,21 @@ public class OrderService {
             }
 
             sub.setTotalAmount(storeTotal);
+            BigDecimal shipping = FreightCalculator.calculate(store, storeTotal);
+            sub.setShippingFee(shipping);
             sub.setPayAmount(storeTotal.subtract(
-                    storeDiscounts.getOrDefault(entry.getKey(), BigDecimal.ZERO)));
+                            storeDiscounts.getOrDefault(entry.getKey(), BigDecimal.ZERO))
+                    .max(BigDecimal.ZERO)
+                    .add(shipping));
             orderSubMapper.updateById(sub);
             total = total.add(storeTotal);
+            shippingTotal = shippingTotal.add(shipping);
         }
 
         order.setTotalAmount(total);
+        order.setShippingFee(shippingTotal);
         order.setDiscountAmount(discountAmount);
-        BigDecimal payAmount = total.subtract(discountAmount).max(BigDecimal.ZERO);
+        BigDecimal payAmount = total.add(shippingTotal).subtract(discountAmount).max(BigDecimal.ZERO);
         order.setPayAmount(payAmount);
         orderMainMapper.updateById(order);
         if (couponUse != null) {
@@ -670,6 +681,9 @@ public class OrderService {
         if (!"APPROVED".equals(product.getAuditStatus()) || !"ON_SALE".equals(product.getSaleStatus())) {
             return "商品已下架";
         }
+        if (categoryService.hiddenCategoryIds().contains(product.getCategoryId())) {
+            return "商品分类已禁用";
+        }
         if (sku == null || !"NORMAL".equals(sku.getStatus())) {
             return "SKU 已停用";
         }
@@ -753,6 +767,7 @@ public class OrderService {
             subVO.setStoreName(store == null ? null : store.getStoreName());
             subVO.setStatus(sub.getStatus());
             subVO.setTotalAmount(sub.getTotalAmount());
+            subVO.setShippingFee(sub.getShippingFee());
             subVO.setPayAmount(sub.getPayAmount());
             subVO.setLogisticsCompany(sub.getLogisticsCompany());
             subVO.setLogisticsNo(sub.getLogisticsNo());

@@ -168,6 +168,7 @@ public class MerchantOrderService {
         vo.setStoreName(store == null ? null : store.getStoreName());
         vo.setStatus(sub.getStatus());
         vo.setTotalAmount(sub.getTotalAmount());
+        vo.setShippingFee(sub.getShippingFee());
         vo.setPayAmount(sub.getPayAmount());
         if (main != null) {
             vo.setReceiverName(main.getReceiverName());

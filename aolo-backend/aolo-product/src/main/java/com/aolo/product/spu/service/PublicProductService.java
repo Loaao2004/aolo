@@ -10,6 +10,7 @@ import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.product.category.entity.Category;
 import com.aolo.product.category.mapper.CategoryMapper;
+import com.aolo.product.category.service.CategoryService;
 import com.aolo.product.spu.entity.Product;
 import com.aolo.product.spu.mapper.ProductMapper;
 import com.aolo.product.spu.vo.ProductCardVO;
@@ -36,17 +37,20 @@ public class PublicProductService {
     private final StoreMapper storeMapper;
     private final MerchantMapper merchantMapper;
     private final CategoryMapper categoryMapper;
+    private final CategoryService categoryService;
     private final ProductAssembler productAssembler;
 
     public PublicProductService(ProductMapper productMapper,
                                 StoreMapper storeMapper,
                                 MerchantMapper merchantMapper,
                                 CategoryMapper categoryMapper,
+                                CategoryService categoryService,
                                 ProductAssembler productAssembler) {
         this.productMapper = productMapper;
         this.storeMapper = storeMapper;
         this.merchantMapper = merchantMapper;
         this.categoryMapper = categoryMapper;
+        this.categoryService = categoryService;
         this.productAssembler = productAssembler;
     }
 
@@ -60,6 +64,7 @@ public class PublicProductService {
         if (openStores.isEmpty()) {
             return PageResult.of(pageQuery.getPageNum(), pageQuery.getPageSize(), 0, List.of());
         }
+        Set<Long> hiddenCategoryIds = categoryService.hiddenCategoryIds();
 
         Map<Long, Store> storeMap = openStores.stream()
                 .collect(Collectors.toMap(Store::getId, Function.identity()));
@@ -91,11 +96,17 @@ public class PublicProductService {
         }
 
         if (categoryId != null) {
+            if (hiddenCategoryIds.contains(categoryId)) {
+                return PageResult.of(pageQuery.getPageNum(), pageQuery.getPageSize(), 0, List.of());
+            }
             List<Long> categoryIds = categoryIds(categoryId);
             if (categoryIds.isEmpty()) {
                 return PageResult.of(pageQuery.getPageNum(), pageQuery.getPageSize(), 0, List.of());
             }
             wrapper.in(Product::getCategoryId, categoryIds);
+        }
+        if (!hiddenCategoryIds.isEmpty()) {
+            wrapper.notIn(Product::getCategoryId, hiddenCategoryIds);
         }
         if (minPrice != null) {
             wrapper.ge(Product::getMaxPrice, minPrice);
@@ -131,7 +142,8 @@ public class PublicProductService {
         Product product = productMapper.selectById(productId);
         if (product == null
                 || !"APPROVED".equals(product.getAuditStatus())
-                || !"ON_SALE".equals(product.getSaleStatus())) {
+                || !"ON_SALE".equals(product.getSaleStatus())
+                || categoryService.hiddenCategoryIds().contains(product.getCategoryId())) {
             throw new BizException(ErrorCode.NOT_FOUND, "商品不存在或已下架");
         }
         Store store = storeMapper.selectById(product.getStoreId());
