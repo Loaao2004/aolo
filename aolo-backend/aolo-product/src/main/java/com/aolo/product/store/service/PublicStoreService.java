@@ -5,6 +5,8 @@ import com.aolo.account.merchant.entity.Store;
 import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.account.merchant.vo.StoreVO;
+import com.aolo.common.cache.CacheKeys;
+import com.aolo.common.cache.CatalogCacheService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -19,6 +21,7 @@ import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -33,17 +36,20 @@ public class PublicStoreService {
     private final ProductMapper productMapper;
     private final CategoryService categoryService;
     private final ProductAssembler productAssembler;
+    private final CatalogCacheService catalogCache;
 
     public PublicStoreService(StoreMapper storeMapper,
                               MerchantMapper merchantMapper,
                               ProductMapper productMapper,
                               CategoryService categoryService,
-                              ProductAssembler productAssembler) {
+                              ProductAssembler productAssembler,
+                              CatalogCacheService catalogCache) {
         this.storeMapper = storeMapper;
         this.merchantMapper = merchantMapper;
         this.productMapper = productMapper;
         this.categoryService = categoryService;
         this.productAssembler = productAssembler;
+        this.catalogCache = catalogCache;
     }
 
     public List<StoreVO> search(String keyword, int limit) {
@@ -83,6 +89,12 @@ public class PublicStoreService {
         if (store == null || !"OPEN".equals(store.getStatus()) || !merchantApproved(store.getMerchantId())) {
             throw new BizException(ErrorCode.NOT_FOUND, "店铺不存在或已关闭");
         }
+        String cacheKey = CacheKeys.storeProducts(storeId, sort,
+                pageQuery.getPageNum(), pageQuery.getPageSize());
+        PageResult<ProductCardVO> cached = catalogCache.get(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
 
         LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<Product>()
                 .eq(Product::getStoreId, storeId)
@@ -102,10 +114,13 @@ public class PublicStoreService {
 
         Page<Product> page = new Page<>(pageQuery.getPageNum(), pageQuery.getPageSize());
         Page<Product> result = productMapper.selectPage(page, wrapper);
-        List<ProductCardVO> list = result.getRecords().stream()
+        List<ProductCardVO> list = new ArrayList<>(result.getRecords().stream()
                 .map(product -> productAssembler.card(product, store))
-                .toList();
-        return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
+                .toList());
+        PageResult<ProductCardVO> pageResult = PageResult.of(result.getCurrent(), result.getSize(),
+                result.getTotal(), list);
+        catalogCache.put(cacheKey, pageResult, CatalogCacheService.PRODUCT_LIST_TTL);
+        return pageResult;
     }
 
     private boolean merchantApproved(Long merchantId) {

@@ -8,6 +8,7 @@ import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.MerchantUserMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.account.merchant.vo.MerchantAccountVO;
+import com.aolo.common.cache.CatalogCacheService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -32,15 +33,18 @@ public class MerchantService {
     private final MerchantUserMapper merchantUserMapper;
     private final StoreMapper storeMapper;
     private final StpLogic merchantStpLogic;
+    private final CatalogCacheService catalogCache;
 
     public MerchantService(MerchantMapper merchantMapper,
                            MerchantUserMapper merchantUserMapper,
                            StoreMapper storeMapper,
-                           @Qualifier("merchantStpLogic") StpLogic merchantStpLogic) {
+                           @Qualifier("merchantStpLogic") StpLogic merchantStpLogic,
+                           CatalogCacheService catalogCache) {
         this.merchantMapper = merchantMapper;
         this.merchantUserMapper = merchantUserMapper;
         this.storeMapper = storeMapper;
         this.merchantStpLogic = merchantStpLogic;
+        this.catalogCache = catalogCache;
     }
 
     public PageResult<MerchantAccountVO> page(String status, String keyword, PageQuery pageQuery) {
@@ -83,6 +87,7 @@ public class MerchantService {
         if (updated == 0) {
             throw new BizException(ErrorCode.CONFLICT, "商家状态已变化，请重试");
         }
+        catalogCache.evictMerchantChanged();
         if ("DISABLED".equals(status)) {
             List<MerchantUser> users = merchantUserMapper.selectList(new LambdaQueryWrapper<MerchantUser>()
                     .eq(MerchantUser::getMerchantId, id));

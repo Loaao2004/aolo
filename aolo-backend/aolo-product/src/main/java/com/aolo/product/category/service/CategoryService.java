@@ -4,6 +4,8 @@ import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.Store;
 import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.common.cache.CacheKeys;
+import com.aolo.common.cache.CatalogCacheService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.product.category.dto.CategoryCreateDTO;
@@ -40,18 +42,27 @@ public class CategoryService {
     private final ProductMapper productMapper;
     private final StoreMapper storeMapper;
     private final MerchantMapper merchantMapper;
+    private final CatalogCacheService catalogCache;
 
     public CategoryService(CategoryMapper categoryMapper,
                            ProductMapper productMapper,
                            StoreMapper storeMapper,
-                           MerchantMapper merchantMapper) {
+                           MerchantMapper merchantMapper,
+                           CatalogCacheService catalogCache) {
         this.categoryMapper = categoryMapper;
         this.productMapper = productMapper;
         this.storeMapper = storeMapper;
         this.merchantMapper = merchantMapper;
+        this.catalogCache = catalogCache;
     }
 
     public List<CategoryVO> tree(boolean onlyEnabled) {
+        if (onlyEnabled) {
+            List<CategoryVO> cached = catalogCache.get(CacheKeys.CATEGORY_TREE);
+            if (cached != null) {
+                return cached;
+            }
+        }
         LambdaQueryWrapper<Category> wrapper = new LambdaQueryWrapper<Category>()
                 .orderByAsc(Category::getLevel, Category::getSort, Category::getId);
         if (onlyEnabled) {
@@ -76,6 +87,9 @@ public class CategoryService {
             if (parent != null) {
                 parent.getChildren().add(node);
             }
+        }
+        if (onlyEnabled) {
+            catalogCache.put(CacheKeys.CATEGORY_TREE, roots, CatalogCacheService.CATEGORY_TREE_TTL);
         }
         return roots;
     }
@@ -192,6 +206,7 @@ public class CategoryService {
                 : parentPath + "/" + category.getId();
         category.setPath(path);
         categoryMapper.updateById(category);
+        catalogCache.evictCategoryChanged();
         return category.getId();
     }
 
@@ -221,6 +236,7 @@ public class CategoryService {
         update.setSort(dto.getSort());
         update.setStatus(dto.getStatus());
         categoryMapper.updateById(update);
+        catalogCache.evictCategoryChanged();
     }
 
     @Transactional
@@ -242,6 +258,7 @@ public class CategoryService {
         }
 
         categoryMapper.deleteById(id);
+        catalogCache.evictCategoryChanged();
     }
 
     @Transactional
@@ -258,5 +275,6 @@ public class CategoryService {
         update.setId(id);
         update.setStatus(status);
         categoryMapper.updateById(update);
+        catalogCache.evictCategoryChanged();
     }
 }

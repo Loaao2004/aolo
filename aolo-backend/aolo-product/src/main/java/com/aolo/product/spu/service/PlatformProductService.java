@@ -3,6 +3,7 @@ package com.aolo.product.spu.service;
 import com.aolo.account.merchant.entity.Store;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.account.platform.audit.service.AuditHistoryService;
+import com.aolo.common.cache.CatalogCacheService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -31,15 +32,18 @@ public class PlatformProductService {
     private final StoreMapper storeMapper;
     private final ProductAssembler productAssembler;
     private final AuditHistoryService auditHistoryService;
+    private final CatalogCacheService catalogCache;
 
     public PlatformProductService(ProductMapper productMapper,
                                   StoreMapper storeMapper,
                                   ProductAssembler productAssembler,
-                                  AuditHistoryService auditHistoryService) {
+                                  AuditHistoryService auditHistoryService,
+                                  CatalogCacheService catalogCache) {
         this.productMapper = productMapper;
         this.storeMapper = storeMapper;
         this.productAssembler = productAssembler;
         this.auditHistoryService = auditHistoryService;
+        this.catalogCache = catalogCache;
     }
 
     public PageResult<ProductMerchantVO> page(String auditStatus, String keyword, PageQuery pageQuery) {
@@ -80,6 +84,7 @@ public class PlatformProductService {
                 .set(Product::getAuditTime, LocalDateTime.now()));
         auditHistoryService.record("PRODUCT", productId, product.getMerchantId(), String.valueOf(productId),
                 product.getName(), "APPROVE", null, operatorId);
+        catalogCache.evictProductChanged(productId);
     }
 
     @Transactional
@@ -96,6 +101,7 @@ public class PlatformProductService {
                 .set(Product::getSaleStatus, "OFF_SHELF"));
         auditHistoryService.record("PRODUCT", productId, product.getMerchantId(), String.valueOf(productId),
                 product.getName(), "REJECT", remark, operatorId);
+        catalogCache.evictProductChanged(productId);
     }
 
     @Transactional
@@ -106,6 +112,7 @@ public class PlatformProductService {
                 .set(Product::getSaleStatus, "OFF_SHELF"));
         auditHistoryService.record("PRODUCT", productId, product.getMerchantId(), String.valueOf(productId),
                 product.getName(), "FORCE_OFF_SHELF", reason, operatorId);
+        catalogCache.evictProductChanged(productId);
     }
 
     private Product getProduct(Long productId) {

@@ -8,6 +8,7 @@ import com.aolo.account.merchant.penalty.mapper.MerchantPenaltyMapper;
 import com.aolo.account.merchant.penalty.vo.MerchantPenaltyVO;
 import com.aolo.account.platform.entity.PlatformUser;
 import com.aolo.account.platform.mapper.PlatformUserMapper;
+import com.aolo.common.cache.CatalogCacheService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -35,13 +36,16 @@ public class MerchantPenaltyService {
     private final MerchantPenaltyMapper penaltyMapper;
     private final MerchantMapper merchantMapper;
     private final PlatformUserMapper platformUserMapper;
+    private final CatalogCacheService catalogCache;
 
     public MerchantPenaltyService(MerchantPenaltyMapper penaltyMapper,
                                   MerchantMapper merchantMapper,
-                                  PlatformUserMapper platformUserMapper) {
+                                  PlatformUserMapper platformUserMapper,
+                                  CatalogCacheService catalogCache) {
         this.penaltyMapper = penaltyMapper;
         this.merchantMapper = merchantMapper;
         this.platformUserMapper = platformUserMapper;
+        this.catalogCache = catalogCache;
     }
 
     public PageResult<MerchantPenaltyVO> page(String status, Long merchantId, String keyword, PageQuery pageQuery) {
@@ -89,6 +93,7 @@ public class MerchantPenaltyService {
             update.setId(merchantId);
             update.setStatus("DISABLED");
             merchantMapper.updateById(update);
+            catalogCache.evictMerchantChanged();
         }
         return penalty.getId();
     }
@@ -122,6 +127,7 @@ public class MerchantPenaltyService {
                 restore.setId(merchant.getId());
                 restore.setStatus("APPROVED");
                 merchantMapper.updateById(restore);
+                catalogCache.evictMerchantChanged();
             }
         }
     }

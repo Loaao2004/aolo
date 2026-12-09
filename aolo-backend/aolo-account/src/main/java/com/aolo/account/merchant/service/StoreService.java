@@ -6,6 +6,7 @@ import com.aolo.account.merchant.entity.MerchantUser;
 import com.aolo.account.merchant.entity.Store;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.account.merchant.vo.StoreVO;
+import com.aolo.common.cache.CatalogCacheService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -24,11 +25,14 @@ public class StoreService {
 
     private final StoreMapper storeMapper;
     private final MerchantAccessService merchantAccessService;
+    private final CatalogCacheService catalogCache;
 
     public StoreService(StoreMapper storeMapper,
-                        MerchantAccessService merchantAccessService) {
+                        MerchantAccessService merchantAccessService,
+                        CatalogCacheService catalogCache) {
         this.storeMapper = storeMapper;
         this.merchantAccessService = merchantAccessService;
+        this.catalogCache = catalogCache;
     }
 
     public StoreVO getStore(Long merchantUserId) {
@@ -55,6 +59,7 @@ public class StoreService {
         store.setDescription(dto.getDescription() == null ? "" : dto.getDescription());
         store.setStatus("OPEN");
         storeMapper.insert(store);
+        catalogCache.evictStoreChanged();
         return StoreVO.from(store);
     }
 
@@ -85,6 +90,7 @@ public class StoreService {
         update.setShippingFee(dto.getShippingFee());
         update.setFreeShippingThreshold(dto.getFreeShippingThreshold());
         storeMapper.updateById(update);
+        catalogCache.evictStoreChanged();
     }
 
     private MerchantUser getMerchantUser(Long merchantUserId) {

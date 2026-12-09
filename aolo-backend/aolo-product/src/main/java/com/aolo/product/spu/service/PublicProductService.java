@@ -4,6 +4,8 @@ import com.aolo.account.merchant.entity.Merchant;
 import com.aolo.account.merchant.entity.Store;
 import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.common.cache.CacheKeys;
+import com.aolo.common.cache.CatalogCacheService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -21,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,19 +42,22 @@ public class PublicProductService {
     private final CategoryMapper categoryMapper;
     private final CategoryService categoryService;
     private final ProductAssembler productAssembler;
+    private final CatalogCacheService catalogCache;
 
     public PublicProductService(ProductMapper productMapper,
                                 StoreMapper storeMapper,
                                 MerchantMapper merchantMapper,
                                 CategoryMapper categoryMapper,
                                 CategoryService categoryService,
-                                ProductAssembler productAssembler) {
+                                ProductAssembler productAssembler,
+                                CatalogCacheService catalogCache) {
         this.productMapper = productMapper;
         this.storeMapper = storeMapper;
         this.merchantMapper = merchantMapper;
         this.categoryMapper = categoryMapper;
         this.categoryService = categoryService;
         this.productAssembler = productAssembler;
+        this.catalogCache = catalogCache;
     }
 
     public PageResult<ProductCardVO> page(String keyword,
@@ -60,6 +66,12 @@ public class PublicProductService {
                                           BigDecimal maxPrice,
                                           String sort,
                                           PageQuery pageQuery) {
+        String cacheKey = CacheKeys.productList(categoryId, minPrice, maxPrice, keyword, sort,
+                pageQuery.getPageNum(), pageQuery.getPageSize());
+        PageResult<ProductCardVO> cached = catalogCache.get(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
         List<Store> openStores = approvedOpenStores();
         if (openStores.isEmpty()) {
             return PageResult.of(pageQuery.getPageNum(), pageQuery.getPageSize(), 0, List.of());
@@ -125,10 +137,13 @@ public class PublicProductService {
 
         Page<Product> page = new Page<>(pageQuery.getPageNum(), pageQuery.getPageSize());
         Page<Product> result = productMapper.selectPage(page, wrapper);
-        List<ProductCardVO> list = result.getRecords().stream()
+        List<ProductCardVO> list = new ArrayList<>(result.getRecords().stream()
                 .map(product -> productAssembler.card(product, storeMap.get(product.getStoreId())))
-                .toList();
-        return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
+                .toList());
+        PageResult<ProductCardVO> pageResult = PageResult.of(result.getCurrent(), result.getSize(),
+                result.getTotal(), list);
+        catalogCache.put(cacheKey, pageResult, CatalogCacheService.PRODUCT_LIST_TTL);
+        return pageResult;
     }
 
     public List<ProductCardVO> latest(int limit) {
@@ -139,6 +154,11 @@ public class PublicProductService {
     }
 
     public ProductDetailVO detail(Long productId) {
+        String cacheKey = CacheKeys.productDetail(productId);
+        ProductDetailVO cached = catalogCache.get(cacheKey);
+        if (cached != null) {
+            return cached;
+        }
         Product product = productMapper.selectById(productId);
         if (product == null
                 || !"APPROVED".equals(product.getAuditStatus())
@@ -157,6 +177,7 @@ public class PublicProductService {
         detail.setAuditStatus(null);
         detail.setAuditRemark(null);
         detail.setAuditTime(null);
+        catalogCache.put(cacheKey, detail, CatalogCacheService.PRODUCT_DETAIL_TTL);
         return detail;
     }
 

@@ -5,6 +5,7 @@ import com.aolo.account.merchant.entity.MerchantUser;
 import com.aolo.account.merchant.entity.Store;
 import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.common.cache.CatalogCacheService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -56,6 +57,7 @@ public class MerchantProductService {
     private final StoreMapper storeMapper;
     private final ProductAssembler productAssembler;
     private final ObjectMapper objectMapper;
+    private final CatalogCacheService catalogCache;
 
     public MerchantProductService(ProductMapper productMapper,
                                   ProductSkuMapper productSkuMapper,
@@ -64,7 +66,8 @@ public class MerchantProductService {
                                   MerchantAccessService merchantAccessService,
                                   StoreMapper storeMapper,
                                   ProductAssembler productAssembler,
-                                  ObjectMapper objectMapper) {
+                                  ObjectMapper objectMapper,
+                                  CatalogCacheService catalogCache) {
         this.productMapper = productMapper;
         this.productSkuMapper = productSkuMapper;
         this.productImageMapper = productImageMapper;
@@ -73,6 +76,7 @@ public class MerchantProductService {
         this.storeMapper = storeMapper;
         this.productAssembler = productAssembler;
         this.objectMapper = objectMapper;
+        this.catalogCache = catalogCache;
     }
 
     public PageResult<ProductMerchantVO> page(Long merchantUserId,
@@ -131,6 +135,7 @@ public class MerchantProductService {
 
         saveImages(product.getId(), dto.getImages());
         saveSkus(product.getId(), dto.getSkus());
+        catalogCache.evictProductChanged(product.getId());
         return product.getId();
     }
 
@@ -186,6 +191,7 @@ public class MerchantProductService {
                 .eq(ProductImage::getProductId, productId));
         saveImages(productId, dto.getImages());
         syncSkus(productId, dto.getSkus(), oldSkus);
+        catalogCache.evictProductChanged(productId);
     }
 
     @Transactional
@@ -196,6 +202,7 @@ public class MerchantProductService {
             throw new BizException(ErrorCode.CONFLICT, "商品在售中，请先下架");
         }
         productMapper.deleteById(productId);
+        catalogCache.evictProductChanged(productId);
     }
 
     @Transactional
@@ -210,6 +217,7 @@ public class MerchantProductService {
                 .set(Product::getAuditStatus, "PENDING")
                 .set(Product::getAuditRemark, "")
                 .set(Product::getAuditTime, null));
+        catalogCache.evictProductChanged(productId);
     }
 
     @Transactional
@@ -226,6 +234,7 @@ public class MerchantProductService {
                 .eq(Product::getId, productId)
                 .set(Product::getSaleStatus, "ON_SALE")
                 .set(Product::getOnSaleTime, LocalDateTime.now()));
+        catalogCache.evictProductChanged(productId);
     }
 
     @Transactional
@@ -238,6 +247,7 @@ public class MerchantProductService {
         productMapper.update(null, new LambdaUpdateWrapper<Product>()
                 .eq(Product::getId, productId)
                 .set(Product::getSaleStatus, "OFF_SHELF"));
+        catalogCache.evictProductChanged(productId);
     }
 
     private MerchantContext context(Long merchantUserId) {
