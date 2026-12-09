@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+
+DB="${MYSQL_DATABASE:-aolo}"
+SQL_DIR="/sql"
+SCRIPTS=(
+  "aolo_v1_schema.sql"
+  "v2_payment.sql"
+  "v2_after_sale.sql"
+  "v2_coupon.sql"
+  "v2_review.sql"
+  "v2_banner.sql"
+  "v2_seckill.sql"
+  "v2_rbac.sql"
+  "v2_governance.sql"
+  "v2_freight.sql"
+)
+
+for file in "${SCRIPTS[@]}"; do
+  echo "[aolo-init] applying ${file}"
+  MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql --protocol=socket -uroot "${DB}" < "${SQL_DIR}/${file}"
+done
+
+echo "[aolo-init] schema done"

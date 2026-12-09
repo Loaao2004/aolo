@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#faf0f3"/>
+      <stop offset="100%" stop-color="#e8cdd6"/>
+    </linearGradient>
+    <linearGradient id="bottle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d98aa4"/>
+      <stop offset="100%" stop-color="#8e3f5c"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="515" rx="140" ry="18" fill="#c49aa8" opacity="0.35"/>
+  <rect x="255" y="120" width="90" height="70" rx="14" fill="#5b3a47"/>
+  <rect x="270" y="180" width="60" height="30" fill="#7b5563"/>
+  <rect x="205" y="205" width="190" height="290" rx="42" fill="url(#bottle)"/>
+  <rect x="235" y="260" width="130" height="130" rx="20" fill="#fff4f7" opacity="0.9"/>
+  <text x="300" y="315" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" fill="#8e3f5c">BLOOM</text>
+  <text x="300" y="352" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="18" fill="#8e3f5c">BEAUTY</text>
+  <text x="300" y="555" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#8a6572">花漾美妆</text>
+</svg>

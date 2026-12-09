@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fdf4ee"/>
+      <stop offset="100%" stop-color="#f0dcc8"/>
+    </linearGradient>
+    <linearGradient id="bottle" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#f6d9a8"/>
+      <stop offset="100%" stop-color="#d9a25c"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="515" rx="140" ry="18" fill="#c9ab8d" opacity="0.35"/>
+  <rect x="245" y="115" width="110" height="55" rx="24" fill="#f7e6cd"/>
+  <rect x="262" y="168" width="76" height="42" fill="#e9c79a"/>
+  <path d="M215 210 Q215 195 230 195 L370 195 Q385 195 385 210 L385 430 Q385 480 335 480 L265 480 Q215 480 215 430 Z" fill="url(#bottle)"/>
+  <rect x="240" y="260" width="120" height="120" rx="20" fill="#fffaf2" opacity="0.85"/>
+  <text x="300" y="318" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="26" fill="#a76b2c">BABY</text>
+  <text x="300" y="350" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="16" fill="#a76b2c">CARE</text>
+  <text x="300" y="555" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#8a6a4d">童趣母婴</text>
+</svg>

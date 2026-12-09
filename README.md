@@ -43,6 +43,24 @@ java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar
 
 数据库和 Redis 连接配置在 `aolo-admin/src/main/resources/application-dev.yml`（本地文件，不提交）。
 
+## Docker 部署
+
+```powershell
+copy docker\env.example .env
+# 修改 .env 中的 MySQL/Redis 密码与端口
+docker compose up -d --build
+```
+
+- 访问：买家 `http://localhost:5173`、商家 `http://localhost:5174`、平台 `http://localhost:5175`、后端 `http://localhost:8082`、健康检查 `/api/public/health`。
+- MySQL/Redis 仅在 Compose 内网使用，不映射宿主机端口；数据保存在 `mysql-data`/`redis-data` 卷，上传文件挂载到 `./uploads`。
+- 首次启动自动执行 `db/*.sql` 建表（按依赖顺序），随后执行 `docker/mysql-init/02-demo-data.sql` 导入演示数据（15 个商家/店铺、75 个商品、90 笔订单、Banner/优惠券/秒杀/售后等）；不需要演示数据时，删除该文件后 `docker compose down -v` 重新初始化即可。
+- 平台超管 `admin` 会自动创建，密码由 `PLATFORM_ADMIN_PASSWORD` 控制（默认 `admin123`，部署时请修改）；演示买家 `buyer01/123456`、商家 `merchant01/123456`。
+- 演示图片放在 `docker/demo-uploads`，后端容器启动时自动复制到 `/app/uploads`（已存在文件不覆盖），无需手工准备。
+- 三端 Nginx 将 `/api/` 与 `/uploads/` 反代到 `backend:8082`，无跨域问题；后端使用 `docker` profile（`application-docker.yml`，已提交）。
+- 常用命令：`docker compose logs -f backend`、`docker compose down`（保留数据）、`docker compose down -v`（清空数据）。
+- CI：`.github/workflows/ci.yml` 在 push/PR 时构建后端与三端前端，并校验 `docker compose config`。
+- 已在 Windows Docker Desktop 验证：`health UP`、三端首页 200、平台 `admin` 登录 200、首页 Banner/商品/店铺与演示图片（`/uploads/demo/*.svg`）正常返回、Nginx 反代与 SPA fallback 正常。
+
 ## 接口自动化
 
 ```powershell

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef2f6"/>
+      <stop offset="100%" stop-color="#ccd6e2"/>
+    </linearGradient>
+    <linearGradient id="car" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#3f6fa0"/>
+      <stop offset="100%" stop-color="#173654"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="500" rx="210" ry="20" fill="#93a5ba" opacity="0.35"/>
+  <path d="M110 360 Q120 300 190 285 L235 220 Q250 200 275 200 L360 200 Q390 200 410 225 L450 285 Q510 300 515 360 L510 410 L95 410 Z" fill="url(#car)"/>
+  <path d="M250 232 L285 232 L285 292 L225 292 Z" fill="#bcd8ef" opacity="0.85"/>
+  <path d="M305 232 L355 232 Q372 232 384 250 L400 292 L305 292 Z" fill="#bcd8ef" opacity="0.85"/>
+  <circle cx="190" cy="415" r="45" fill="#1a222b"/>
+  <circle cx="190" cy="415" r="22" fill="#6b7c8f"/>
+  <circle cx="425" cy="415" r="45" fill="#1a222b"/>
+  <circle cx="425" cy="415" r="22" fill="#6b7c8f"/>
+  <text x="300" y="555" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#5f7186">驰骋汽车用品</text>
+</svg>

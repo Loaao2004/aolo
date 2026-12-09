@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f4f1ec"/>
+      <stop offset="100%" stop-color="#ddd6cb"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4a5563"/>
+      <stop offset="100%" stop-color="#232a34"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="505" rx="170" ry="18" fill="#a79d8f" opacity="0.35"/>
+  <ellipse cx="300" cy="170" rx="150" ry="42" fill="#5c6877"/>
+  <rect x="150" y="170" width="300" height="300" rx="54" fill="url(#body)"/>
+  <ellipse cx="300" cy="178" rx="132" ry="30" fill="#39434f"/>
+  <rect x="220" y="300" width="160" height="66" rx="18" fill="#101720" stroke="#54657a"/>
+  <rect x="242" y="322" width="70" height="10" rx="5" fill="#6f9fd8" opacity="0.8"/>
+  <circle cx="370" cy="327" r="9" fill="#6f9fd8"/>
+  <text x="300" y="545" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#6b6257">悦享厨房电器</text>
+</svg>

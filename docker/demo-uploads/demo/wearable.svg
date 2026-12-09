@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="600" height="600" viewBox="0 0 600 600">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#eef3f9"/>
+      <stop offset="100%" stop-color="#d5dfea"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#2c4f78"/>
+      <stop offset="100%" stop-color="#0d1c2e"/>
+    </linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#bg)"/>
+  <ellipse cx="300" cy="510" rx="150" ry="18" fill="#93a5ba" opacity="0.35"/>
+  <rect x="238" y="100" width="124" height="110" rx="40" fill="#2b3542"/>
+  <rect x="238" y="390" width="124" height="110" rx="40" fill="#2b3542"/>
+  <rect x="180" y="185" width="240" height="230" rx="64" fill="#161d27"/>
+  <rect x="198" y="203" width="204" height="194" rx="52" fill="url(#face)"/>
+  <circle cx="300" cy="300" r="58" fill="none" stroke="#79b6ff" stroke-width="8"/>
+  <path d="M282 300 L296 314 L322 286" fill="none" stroke="#d8ecff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="300" y="545" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="24" fill="#5f7186">青禾智能手表</text>
+</svg>
