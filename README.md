@@ -91,11 +91,12 @@ node tests/api/run.mjs --write  # 额外跑 购物车→下单→Mock 支付→�
 | 买家体验补全 | ✅ | 结算预览、支付信息查询、首页聚合（有效分类树 + 最新商品） |
 | 缓存 | ✅ | 买家端分类树、商品列表/详情、店铺商品、首页 Redis 缓存；分类/商品/店铺/商家写操作精准失效，Redis 异常自动降级查库 |
 | 公开店铺 | ✅ | 店铺搜索、店铺详情、店铺商品列表 |
-| 基础设施 | ✅ | 统一响应 `R<T>`、分页、全局异常、参数校验、三端权限隔离、OpenAPI 141 个路径、Apifox 同步脚本 |
+| 基础设施 | ✅ | 统一响应 `R<T>`、分页、全局异常、参数校验、三端权限隔离、OpenAPI 142 个路径、Apifox 同步脚本 |
+| 可观测性 | ✅ | 请求 traceId（`X-Trace-Id` + MDC 日志）、`GET /api/public/health`（数据库/Redis 连通性）、慢 SQL 日志（默认 500ms，`app.slow-sql.threshold-ms` 可配） |
 
 ### 第一版后端状态
 
-第一版后端功能已全部完成，当前 OpenAPI 共 141 个路径，3 条并发集成测试已通过。
+第一版后端功能已全部完成，当前 OpenAPI 共 142 个路径，3 条并发集成测试已通过。
 
 #### 后续增强（非第一版）
 
@@ -140,6 +141,7 @@ node tests/api/run.mjs --write  # 额外跑 购物车→下单→Mock 支付→�
 18. **Sa-Token 会话**：已保存到 Redis，后端重启后旧 Token 仍有效，多实例共享；禁用商家/子账号、重置子账号密码会立即踢出对应账号，需重新登录。
 19. **运费**：商家通过 `PUT /api/merchant/store` 设置 `shippingFee`（固定运费）和 `freeShippingThreshold`（满额包邮门槛，0/null 表示不包邮）；结算预览按店铺返回 `shippingFee/payAmount`，下单写入 `order_main/order_sub.shipping_fee` 快照；优惠券只抵商品金额，不抵运费。
 20. **售后超时**：商家超过 `app.after-sale.auto-approve-days`（默认 7 天，可用同名启动参数/环境变量覆盖）未处理，系统自动同意；仅退款自动退款，退货退款转 `WAIT_BUYER_RETURN`，操作人记录为 `SYSTEM`。
+21. **可观测性**：所有请求响应头带 `X-Trace-Id`（可透传），日志格式含 traceId；`GET /api/public/health` 返回数据库/Redis 状态（UP 200 / DOWN 503）；SQL 超过 `app.slow-sql.threshold-ms`（默认 500ms）输出慢 SQL 日志。
 
 ## 文档与工具
 

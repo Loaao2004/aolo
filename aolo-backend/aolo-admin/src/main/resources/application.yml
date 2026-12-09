@@ -17,6 +17,8 @@ spring:
 app:
   after-sale:
     auto-approve-days: ${AOLO_AFTER_SALE_AUTO_APPROVE_DAYS:7}
+  slow-sql:
+    threshold-ms: ${AOLO_SLOW_SQL_THRESHOLD_MS:500}
   file:
     upload-dir: ${AOLO_FILE_UPLOAD_DIR:./uploads}
     public-base: ${AOLO_FILE_PUBLIC_BASE:http://127.0.0.1:8082}
@@ -51,6 +53,10 @@ springdoc:
       paths-to-match: /api/platform/**
     - group: all
       paths-to-match: /api/**
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{traceId:-}] %logger{40} - %msg%n"
 
 sa-token:
   token-name: Authorization
