@@ -214,4 +214,16 @@ onMounted(load)
   .cart-row { grid-template-columns: 24px 64px 1fr 90px; }
   .row-subtotal, .row-price { display: none; }
 }
+@media (max-width: 720px) {
+  .cart-row {
+    grid-template-columns: 24px 64px minmax(0, 1fr);
+    grid-template-areas: "chk thumb main" "act act act";
+    row-gap: 10px;
+  }
+  .cart-row :deep(.el-checkbox) { grid-area: chk; }
+  .cart-row .thumb { grid-area: thumb; }
+  .cart-row .row-main { grid-area: main; }
+  .cart-row :deep(.el-input-number) { grid-area: act; justify-self: start; width: 112px; }
+  .cart-row :deep(.el-button) { grid-area: act; justify-self: end; }
+}
 </style>

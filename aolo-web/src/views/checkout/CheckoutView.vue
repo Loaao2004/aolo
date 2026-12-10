@@ -29,7 +29,10 @@ async function load() {
     preview.value = data
     if (!addressId.value) addressId.value = data.defaultAddressId || data.addresses[0]?.id || null
     if (data.memberCouponId) couponId.value = data.memberCouponId
-    const coupons = await listUsableCoupons(Number(data.totalAmount))
+    const storeAmounts = data.groups
+      .map((group) => `${group.storeId}:${group.totalAmount}`)
+      .join(',')
+    const coupons = await listUsableCoupons(Number(data.totalAmount), storeAmounts)
     usableCoupons.value = coupons
     if (couponId.value && !coupons.some((c) => c.memberCouponId === couponId.value)) couponId.value = undefined
   } catch {
@@ -139,7 +142,7 @@ onMounted(() => {
             v-for="c in usableCoupons"
             :key="c.memberCouponId"
             :value="c.memberCouponId"
-            :label="`${c.name}（满 ${formatMoney(c.thresholdAmount)} 减 ${formatMoney(c.discountAmount)}）`"
+            :label="`${c.name}（满 ${formatMoney(c.thresholdAmount)} 减 ${formatMoney(c.discountAmount)}）${c.scope === 'STORE' ? '｜店铺券' : '｜平台券'}`"
           />
         </el-select>
         <div v-if="!usableCoupons.length" class="meta" style="margin-top: 8px">当前订单暂无可用优惠券</div>
@@ -196,4 +199,13 @@ onMounted(() => {
 .submit { margin-top: 10px; }
 .ship-to { margin-top: 4px; }
 .empty-btn { margin-top: 16px; }
+
+@media (max-width: 720px) {
+  .block { padding: 16px 14px; }
+  .address-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .address-card { padding: 12px; min-width: 0; }
+  .address-card.add { grid-column: 1 / -1; }
+  .addr-top { flex-wrap: wrap; row-gap: 2px; }
+  .addr-top strong { word-break: break-all; }
+}
 </style>

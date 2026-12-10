@@ -90,6 +90,9 @@ async function load() {
     if (closed.value) return
     const firstEnabled = displayChannels.value.find((item) => item.enabled)
     if (firstEnabled) channel.value = firstEnabled.code
+    if (info.status !== 'PAID' && info.status !== 'CLOSED' && info.status !== 'CANCELLED') {
+      startPolling()
+    }
   } catch (error) {
     const err = error as { code?: number; msg?: string }
     loadError.value = err?.msg || '收银台信息加载失败'

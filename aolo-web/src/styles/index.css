@@ -156,6 +156,7 @@ button { font-family: inherit; }
 }
 @media (max-width: 1100px) { .product-grid { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 860px) { .product-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 720px) { .product-grid { grid-template-columns: 1fr; gap: 14px; } }
 
 .product-card {
   background: var(--surface);
@@ -216,3 +217,8 @@ button { font-family: inherit; }
   color: var(--muted);
 }
 .empty-box .big { font-size: 40px; margin-bottom: 10px; }
+
+/* ---------- 移动端商品卡 ---------- */
+@media (max-width: 720px) {
+  .product-grid .product-card .thumb { height: 200px; aspect-ratio: auto; }
+}

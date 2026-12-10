@@ -6,6 +6,8 @@ export interface MemberCoupon {
   couponNo: string
   name: string
   type: string
+  scope?: string
+  storeId?: number | null
   thresholdAmount: number
   discountAmount: number
   status: string
@@ -77,10 +79,10 @@ export function listMyCoupons(status?: string) {
   })
 }
 
-export function listUsableCoupons(amount: number) {
+export function listUsableCoupons(amount: number, storeAmounts?: string) {
   return request<MemberCoupon[]>({
     url: '/member/coupons/usable',
     method: 'get',
-    params: { amount },
+    params: storeAmounts ? { amount, storeAmounts } : { amount },
   })
 }
