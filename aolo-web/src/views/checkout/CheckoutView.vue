@@ -2,7 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { checkoutPreview, createOrder } from '@/api/member'
+import { checkoutPreview, createOrder, getCart } from '@/api/member'
 import { listUsableCoupons, type MemberCoupon } from '@/api/coupons'
 import { useCartStore } from '@/stores/cart'
 import { formatMoney, specEntries } from '@/utils/format'
@@ -25,6 +25,12 @@ const address = computed(() => preview.value?.addresses.find((item) => item.id =
 async function load() {
   loading.value = true
   try {
+    const cart = await getCart()
+    const checked = cart.stores.flatMap((s) => s.items).filter((i) => i.checked && !i.invalid)
+    if (!checked.length) {
+      preview.value = null
+      return
+    }
     const data = await checkoutPreview(couponId.value ? { memberCouponId: couponId.value } : undefined)
     preview.value = data
     if (!addressId.value) addressId.value = data.defaultAddressId || data.addresses[0]?.id || null
@@ -87,9 +93,21 @@ onMounted(() => {
 </script>
 
 <template>
-  <div v-loading="loading" class="container page">
-    <h1 class="page-title">确认订单</h1>
-    <p class="page-sub">核对收货信息与商品清单</p>
+  <div v-loading="loading" class="container page checkout-page">
+    <nav class="crumbs">
+      <router-link to="/">首页</router-link>
+      <span class="sep">/</span>
+      <router-link to="/cart">购物车</router-link>
+      <span class="sep">/</span>
+      <span class="current">确认订单</span>
+    </nav>
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">CHECKOUT</p>
+        <h1 class="page-title">确认订单</h1>
+        <p class="page-sub">核对收货信息与商品清单，提交后进入支付。</p>
+      </div>
+    </header>
 
     <template v-if="preview">
       <section class="block card">
@@ -176,6 +194,14 @@ onMounted(() => {
 </template>
 
 <style scoped>
+.crumbs { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); padding: 24px 0 0; }
+.crumbs a:hover { color: var(--accent); }
+.crumbs .current { color: var(--fg); }
+.crumbs .sep { color: var(--border-strong); }
+.page-head { padding: 14px 0 22px; }
+.eyebrow { font: 700 10.5px/1 var(--font-mono, monospace); letter-spacing: 0.22em; color: var(--accent-deep); margin: 0 0 10px; }
+.page-title { font-size: clamp(26px, 3.2vw, 36px); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; }
+.page-sub { color: var(--muted); font-size: 13px; margin: 0; }
 .group-foot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 13px; }
 .block { padding: 18px 22px; margin-bottom: 16px; }
 .block-head { font-size: 15px; font-weight: 800; margin-bottom: 14px; }

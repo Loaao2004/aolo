@@ -202,8 +202,10 @@ button { font-family: inherit; }
 .el-tabs__active-bar { background: var(--accent); }
 .el-checkbox__input.is-checked .el-checkbox__inner,
 .el-checkbox__input.is-indeterminate .el-checkbox__inner {
-  background: var(--accent); border-color: var(--accent);
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
 }
+.el-checkbox__input.is-checked .el-checkbox__inner::after { border-color: #fff; }
 .el-checkbox__input.is-checked + .el-checkbox__label { color: var(--fg); }
 .el-empty__description { color: var(--meta); }
 

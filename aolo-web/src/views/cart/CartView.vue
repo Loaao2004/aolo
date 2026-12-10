@@ -107,9 +107,19 @@ onMounted(load)
 </script>
 
 <template>
-  <div v-loading="loading" class="container page">
-    <h1 class="page-title">购物车</h1>
-    <p class="page-sub">共 {{ cart?.totalQuantity || 0 }} 件商品</p>
+  <div v-loading="loading" class="container page cart-page">
+    <nav class="crumbs">
+      <router-link to="/">首页</router-link>
+      <span class="sep">/</span>
+      <span class="current">购物车</span>
+    </nav>
+    <header class="page-head">
+      <div>
+        <p class="eyebrow">CART</p>
+        <h1 class="page-title">购物车</h1>
+        <p class="page-sub">共 {{ cart?.totalQuantity || 0 }} 件商品，勾选后一起结算。</p>
+      </div>
+    </header>
 
     <template v-if="cart && validStores.length">
       <div class="cart-layout">
@@ -181,6 +191,14 @@ onMounted(load)
 </template>
 
 <style scoped>
+.crumbs { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); padding: 24px 0 0; }
+.crumbs a:hover { color: var(--accent); }
+.crumbs .current { color: var(--fg); }
+.crumbs .sep { color: var(--border-strong); }
+.page-head { padding: 14px 0 22px; }
+.eyebrow { font: 700 10.5px/1 var(--font-mono, monospace); letter-spacing: 0.22em; color: var(--accent-deep); margin: 0 0 10px; }
+.page-title { font-size: clamp(26px, 3.2vw, 36px); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; }
+.page-sub { color: var(--muted); font-size: 13px; margin: 0; }
 .cart-layout { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
 .cart-main { display: flex; flex-direction: column; gap: 16px; }
 .store-block { padding: 6px 18px 12px; }
