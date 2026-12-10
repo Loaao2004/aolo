@@ -38,7 +38,7 @@ img { display: block; max-width: 100%; }
 button { font-family: inherit; }
 
 .container {
-  width: min(1200px, calc(100% - 48px));
+  width: min(1240px, calc(100% - 48px));
   margin: 0 auto;
 }
 
@@ -206,6 +206,10 @@ button { font-family: inherit; }
 }
 .el-checkbox__input.is-checked + .el-checkbox__label { color: var(--fg); }
 .el-empty__description { color: var(--meta); }
+
+/* ---------- V3.2 抽屉内容区 ---------- */
+.shell-drawer .el-drawer__body { padding: 20px; }
+.cart-drawer .el-drawer__body { padding: 20px 20px 16px; display: flex; flex-direction: column; }
 
 /* ---------- 空状态 ---------- */
 .empty-box {

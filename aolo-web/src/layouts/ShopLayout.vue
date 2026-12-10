@@ -1,11 +1,14 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
-import { ArrowRight, ChatDotSquare, Goods, HomeFilled, Location, Menu, RefreshLeft, Search, ShoppingCart, Star, Ticket, Tickets, Timer, User } from '@element-plus/icons-vue'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
+import { getCart, removeCartItem, updateCartItem } from '@/api/member'
 import { getCategoryTree } from '@/api/public'
-import type { Category } from '@/api/types'
+import { formatMoney } from '@/utils/format'
+import type { Cart, CartItem, Category } from '@/api/types'
+import Icon from '@/components/Icon.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -14,13 +17,52 @@ const cart = useCartStore()
 
 const keyword = ref('')
 const categories = ref<Category[]>([])
-const drawer = ref(false)
+const menuOpen = ref(false)
+const cartOpen = ref(false)
+const cartLoading = ref(false)
+const cartData = ref<Cart | null>(null)
+const scrolled = ref(false)
+const isMobile = ref(false)
+
+const navs = [
+  { to: '/', label: '首页' },
+  { to: '/products', label: '全部商品' },
+  { to: '/seckill', label: '限时秒杀' },
+  { to: '/orders', label: '我的订单' },
+  { to: '/after-sales', label: '退款售后' },
+]
+const tabs = [
+  { to: '/', label: '首页', icon: 'home' },
+  { to: '/products', label: '全部商品', icon: 'grid' },
+  { to: '/cart', label: '购物车', icon: 'bag' },
+  { to: '/orders', label: '我的订单', icon: 'package' },
+  { to: '/profile', label: '我的', icon: 'user' },
+]
+
 const activePath = computed(() => {
-  if (route.path.startsWith('/products')) return '/products'
-  if (route.path.startsWith('/stores')) return '/products'
-  if (route.path.startsWith('/after-sales')) return '/after-sales'
-  return route.path
+  const path = route.path
+  if (path === '/') return '/'
+  if (path.startsWith('/products') || path.startsWith('/stores')) return '/products'
+  if (path.startsWith('/seckill')) return '/seckill'
+  if (path.startsWith('/orders') || path.startsWith('/checkout') || path.startsWith('/pay')) return '/orders'
+  if (path.startsWith('/after-sales')) return '/after-sales'
+  if (path.startsWith('/cart')) return '/cart'
+  return path
 })
+
+const memberNavPaths = ['/profile', '/addresses', '/coupons', '/favorites', '/reviews']
+const tabActive = computed(() => {
+  if (route.path.startsWith('/cart')) return '/cart'
+  if (route.path.startsWith('/orders') || route.path.startsWith('/after-sales') || route.path.startsWith('/checkout')) return '/orders'
+  if (route.path.startsWith('/profile') || memberNavPaths.includes(route.path)) return '/profile'
+  if (route.path.startsWith('/products') || route.path.startsWith('/stores') || route.path.startsWith('/seckill')) return '/products'
+  return '/'
+})
+
+const initial = computed(() => (auth.user?.nickname || auth.user?.username || 'U').slice(0, 1).toUpperCase())
+const flatItems = computed<CartItem[]>(() => cartData.value?.stores.flatMap((store) => store.items) ?? [])
+const cartTotal = computed(() => cartData.value?.checkedAmount ?? 0)
+const drawerSize = computed(() => (isMobile.value ? '92vw' : '420px'))
 
 watch(
   () => route.query.keyword,
@@ -30,21 +72,27 @@ watch(
   { immediate: true },
 )
 
+function onScroll() {
+  scrolled.value = window.scrollY > 8
+}
+
+function isActive(to: string) {
+  return activePath.value === to
+}
+
+function go(path: string) {
+  menuOpen.value = false
+  router.push(path)
+}
+
 function search() {
   const value = keyword.value.trim()
   router.push(value ? { path: '/products', query: { keyword: value } } : { path: '/products' })
 }
 
 function goCategory(item: Category) {
-  drawer.value = false
+  menuOpen.value = false
   router.push({ path: '/products', query: { categoryId: String(item.id) } })
-}
-
-function logout() {
-  auth.logout().then(() => {
-    cart.count = 0
-    router.push('/')
-  })
 }
 
 function onCommand(command: string) {
@@ -55,12 +103,75 @@ function onCommand(command: string) {
   router.push(command)
 }
 
-function go(path: string) {
-  drawer.value = false
-  router.push(path)
+function logout() {
+  menuOpen.value = false
+  auth.logout().then(() => {
+    cart.count = 0
+    router.push('/')
+  })
+}
+
+async function loadCart() {
+  if (!auth.isLogin) return
+  cartLoading.value = true
+  try {
+    cartData.value = await getCart()
+  } catch {
+    cartData.value = null
+  } finally {
+    cartLoading.value = false
+  }
+}
+
+async function openCart() {
+  if (!auth.isLogin) {
+    router.push({ path: '/login', query: { redirect: '/cart' } })
+    return
+  }
+  cartOpen.value = true
+  await loadCart()
+}
+
+async function changeQty(item: CartItem, delta: number) {
+  const next = Math.max(1, Math.min(item.availableStock || 99, item.quantity + delta))
+  if (next === item.quantity) return
+  try {
+    await updateCartItem(item.id, { quantity: next })
+    await loadCart()
+    cart.refresh()
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '更新数量失败')
+  }
+}
+
+async function removeItem(item: CartItem) {
+  try {
+    await removeCartItem(item.id)
+    await loadCart()
+    cart.refresh()
+    ElMessage.success('已移出购物车')
+  } catch (error) {
+    ElMessage.error(error instanceof Error ? error.message : '删除失败')
+  }
+}
+
+function toCheckout() {
+  cartOpen.value = false
+  router.push('/checkout')
+}
+
+function toCart() {
+  cartOpen.value = false
+  router.push('/cart')
 }
 
 onMounted(async () => {
+  window.addEventListener('scroll', onScroll, { passive: true })
+  const media = window.matchMedia('(max-width: 899px)')
+  isMobile.value = media.matches
+  media.addEventListener('change', (event) => {
+    isMobile.value = event.matches
+  })
   if (auth.isLogin) {
     auth.loadProfile()
     cart.refresh()
@@ -71,325 +182,368 @@ onMounted(async () => {
     categories.value = []
   }
 })
+
+onUnmounted(() => {
+  window.removeEventListener('scroll', onScroll)
+})
 </script>
 
 <template>
   <div class="shop-shell">
-    <aside class="shop-side">
-      <router-link to="/" class="side-brand">
-        <img src="/logo.svg" alt="Aolo" />
-        <span>Aolo<em>商城</em></span>
-      </router-link>
-
-      <nav class="side-nav">
-        <router-link to="/" class="side-item" :class="{ active: activePath === '/' }">
-          <el-icon><HomeFilled /></el-icon><span>首页</span>
-        </router-link>
-        <router-link to="/products" class="side-item" :class="{ active: activePath === '/products' }">
-          <el-icon><Goods /></el-icon><span>全部商品</span>
-        </router-link>
-        <router-link to="/seckill" class="side-item" :class="{ active: activePath === '/seckill' }">
-          <el-icon><Timer /></el-icon><span>限时秒杀</span>
-        </router-link>
-        <router-link to="/cart" class="side-item" :class="{ active: activePath === '/cart' }">
-          <el-icon><ShoppingCart /></el-icon><span>购物车</span>
-          <span v-if="cart.count" class="side-count">{{ cart.count > 99 ? '99+' : cart.count }}</span>
-        </router-link>
-        <router-link to="/orders" class="side-item" :class="{ active: activePath === '/orders' }">
-          <el-icon><Tickets /></el-icon><span>我的订单</span>
-        </router-link>
-        <router-link to="/coupons" class="side-item" :class="{ active: activePath === '/coupons' }">
-          <el-icon><Ticket /></el-icon><span>优惠券</span>
-        </router-link>
-        <router-link to="/after-sales" class="side-item" :class="{ active: activePath === '/after-sales' }">
-          <el-icon><RefreshLeft /></el-icon><span>退款/售后</span>
-        </router-link>
-        <router-link to="/reviews" class="side-item" :class="{ active: activePath === '/reviews' }">
-          <el-icon><ChatDotSquare /></el-icon><span>我的评价</span>
-        </router-link>
-        <router-link to="/favorites" class="side-item" :class="{ active: activePath === '/favorites' }">
-          <el-icon><Star /></el-icon><span>我的收藏</span>
-        </router-link>
-        <router-link to="/addresses" class="side-item" :class="{ active: activePath === '/addresses' }">
-          <el-icon><Location /></el-icon><span>收货地址</span>
-        </router-link>
-        <router-link to="/profile" class="side-item" :class="{ active: activePath === '/profile' }">
-          <el-icon><User /></el-icon><span>个人中心</span>
-        </router-link>
-      </nav>
-
-      <div class="side-cats">
-        <div class="side-cats-head">
-          <span>分类逛</span>
-          <router-link to="/products" class="side-cats-all">全部 <el-icon><ArrowRight /></el-icon></router-link>
+    <!-- 顶部公告 -->
+    <div class="notice">
+      <div class="container notice-inner">
+        <div class="notice-values">
+          <span><Icon name="badge-check" :size="14" />平台逐件审核</span>
+          <span><Icon name="shield-check" :size="14" />正品保障</span>
+          <span><Icon name="truck" :size="14" />48 小时发货</span>
+          <span><Icon name="refresh-ccw" :size="14" />7 天无理由</span>
         </div>
-        <button v-for="item in categories" :key="item.id" class="side-cat" @click="goCategory(item)">
-          <span class="side-dot"></span>
-          <span>{{ item.name }}</span>
-        </button>
+        <a class="notice-link" href="javascript:void(0)">
+          <Icon name="headphones" :size="14" />
+          客服中心
+        </a>
       </div>
+    </div>
 
-      <div class="side-user">
-        <template v-if="auth.isLogin">
-          <span class="avatar">{{ (auth.user?.nickname || auth.user?.username || 'U').slice(0, 1).toUpperCase() }}</span>
-          <div class="side-user-meta">
-            <div class="side-user-name">{{ auth.user?.nickname || auth.user?.username }}</div>
-            <div class="side-user-sub">买家账号</div>
-          </div>
-          <el-dropdown trigger="click" @command="onCommand">
-            <button class="side-more" aria-label="账号菜单">···</button>
+    <!-- 顶部商城导航 -->
+    <header class="site-header" :class="{ 'is-scrolled': scrolled }">
+      <div class="container header-inner">
+        <button class="icon-btn menu-btn" aria-label="打开导航" @click="menuOpen = true">
+          <Icon name="menu" :size="20" />
+        </button>
+
+        <router-link to="/" class="logo" aria-label="Aolo 商城首页">
+          <span class="logo-mark">A</span>
+          <span class="logo-word">Aolo<em>商城</em></span>
+        </router-link>
+
+        <nav class="main-nav" aria-label="商城主导航">
+          <router-link
+            v-for="item in navs"
+            :key="item.to"
+            :to="item.to"
+            class="nav-link"
+            :class="{ 'is-active': isActive(item.to) }"
+          >
+            {{ item.label }}
+          </router-link>
+        </nav>
+
+        <div class="header-search">
+          <el-input
+            v-model="keyword"
+            placeholder="搜索商品、店铺"
+            clearable
+            @keyup.enter="search"
+          >
+            <template #prefix>
+              <Icon name="search" :size="16" class="search-prefix" />
+            </template>
+            <template #suffix>
+              <button class="search-go" aria-label="搜索" @click="search">搜索</button>
+            </template>
+          </el-input>
+        </div>
+
+        <div class="header-actions">
+          <button class="head-cart" aria-label="购物车" @click="openCart">
+            <Icon name="bag" :size="20" />
+            <span v-if="cart.count" class="badge">{{ cart.count > 99 ? '99+' : cart.count }}</span>
+          </button>
+
+          <el-dropdown v-if="auth.isLogin" trigger="click" @command="onCommand">
+            <button class="head-user">
+              <span class="avatar">{{ initial }}</span>
+              <span class="name">{{ auth.user?.nickname || auth.user?.username }}</span>
+              <Icon name="chevron-down" :size="14" class="chev" />
+            </button>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item command="/profile">个人资料</el-dropdown-item>
+                <el-dropdown-item command="/profile">个人中心</el-dropdown-item>
                 <el-dropdown-item command="/orders">我的订单</el-dropdown-item>
+                <el-dropdown-item command="/after-sales">退款售后</el-dropdown-item>
+                <el-dropdown-item command="/coupons">优惠券</el-dropdown-item>
                 <el-dropdown-item command="logout" divided>退出登录</el-dropdown-item>
               </el-dropdown-menu>
             </template>
           </el-dropdown>
-        </template>
-        <router-link v-else class="side-login" :to="{ path: '/login', query: { redirect: route.fullPath } }">登录 / 注册</router-link>
+          <router-link v-else class="btn-login" :to="{ path: '/login', query: { redirect: route.fullPath } }">
+            登录 / 注册
+          </router-link>
+        </div>
       </div>
-    </aside>
+    </header>
 
-    <div class="shop-main">
-      <header class="shop-top">
-        <button class="menu-btn" aria-label="打开菜单" @click="drawer = true">
-          <el-icon><Menu /></el-icon>
+    <main class="shop-content">
+      <router-view />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <span class="logo-mark small">A</span>
+          <div>
+            <b>Aolo 商城</b>
+            <span>好物精选 · 平台直营 · 售后无忧</span>
+          </div>
+        </div>
+        <div class="footer-links">
+          <a href="javascript:void(0)">关于 Aolo</a>
+          <a href="javascript:void(0)">帮助中心</a>
+          <a href="javascript:void(0)">配送与退货</a>
+          <a href="javascript:void(0)">联系客服</a>
+        </div>
+        <div class="footer-copy">© 2026 Aolo · 平台审核制商城</div>
+      </div>
+    </footer>
+
+    <!-- 移动端导航抽屉 -->
+    <el-drawer v-model="menuOpen" direction="ltr" size="300px" :with-header="false" class="shell-drawer">
+      <div class="drawer-head">
+        <router-link to="/" class="logo" @click="menuOpen = false">
+          <span class="logo-mark">A</span>
+          <span class="logo-word">Aolo<em>商城</em></span>
+        </router-link>
+        <button class="icon-btn" aria-label="关闭" @click="menuOpen = false">
+          <Icon name="x" :size="18" />
         </button>
-        <div class="shop-search">
-          <el-input v-model="keyword" placeholder="搜索商品、店铺" clearable @keyup.enter="search">
-            <template #prefix><el-icon><Search /></el-icon></template>
-          </el-input>
+      </div>
+
+      <nav class="drawer-nav">
+        <button
+          v-for="item in navs"
+          :key="item.to"
+          class="drawer-link"
+          :class="{ 'is-active': isActive(item.to) }"
+          @click="go(item.to)"
+        >
+          {{ item.label }}
+        </button>
+      </nav>
+
+      <div class="drawer-cats">
+        <div class="drawer-cats-head">
+          <span>分类逛</span>
+          <button class="link-muted" @click="go('/products')">全部</button>
         </div>
-        <router-link to="/cart" class="top-cart" aria-label="购物车">
-          <el-icon><ShoppingCart /></el-icon>
-          <span v-if="cart.count" class="count">{{ cart.count > 99 ? '99+' : cart.count }}</span>
-        </router-link>
-      </header>
-
-      <main class="shop-content">
-        <router-view />
-      </main>
-
-      <footer class="shop-foot">
-        <div class="foot-inner">
-          <div class="foot-brand">Aolo 商城</div>
-          <div class="foot-note">好物精选 · 平台直营 · 售后无忧</div>
-          <div class="foot-copy">© 2026 Aolo</div>
-        </div>
-      </footer>
-    </div>
-
-    <el-drawer v-model="drawer" direction="ltr" size="260px" :with-header="false" class="side-drawer">
-      <div class="drawer-inner">
-        <router-link to="/" class="side-brand" @click="drawer = false">
-          <img src="/logo.svg" alt="Aolo" />
-          <span>Aolo<em>商城</em></span>
-        </router-link>
-        <nav class="side-nav">
-          <button class="side-item" :class="{ active: activePath === '/' }" @click="go('/')"><el-icon><HomeFilled /></el-icon><span>首页</span></button>
-          <button class="side-item" :class="{ active: activePath === '/products' }" @click="go('/products')"><el-icon><Goods /></el-icon><span>全部商品</span></button>
-          <button class="side-item" :class="{ active: activePath === '/seckill' }" @click="go('/seckill')"><el-icon><Timer /></el-icon><span>限时秒杀</span></button>
-          <button class="side-item" :class="{ active: activePath === '/cart' }" @click="go('/cart')"><el-icon><ShoppingCart /></el-icon><span>购物车</span></button>
-          <button class="side-item" :class="{ active: activePath === '/orders' }" @click="go('/orders')"><el-icon><Tickets /></el-icon><span>我的订单</span></button>
-          <button class="side-item" :class="{ active: activePath === '/coupons' }" @click="go('/coupons')"><el-icon><Ticket /></el-icon><span>优惠券</span></button>
-          <button class="side-item" :class="{ active: activePath === '/after-sales' }" @click="go('/after-sales')"><el-icon><RefreshLeft /></el-icon><span>退款/售后</span></button>
-          <button class="side-item" :class="{ active: activePath === '/reviews' }" @click="go('/reviews')"><el-icon><ChatDotSquare /></el-icon><span>我的评价</span></button>
-          <button class="side-item" :class="{ active: activePath === '/favorites' }" @click="go('/favorites')"><el-icon><Star /></el-icon><span>我的收藏</span></button>
-          <button class="side-item" :class="{ active: activePath === '/addresses' }" @click="go('/addresses')"><el-icon><Location /></el-icon><span>收货地址</span></button>
-          <button class="side-item" :class="{ active: activePath === '/profile' }" @click="go('/profile')"><el-icon><User /></el-icon><span>个人中心</span></button>
-        </nav>
-        <div class="side-cats">
-          <div class="side-cats-head"><span>分类逛</span></div>
-          <button v-for="item in categories" :key="item.id" class="side-cat" @click="goCategory(item)">
-            <span class="side-dot"></span><span>{{ item.name }}</span>
+        <div class="cat-grid">
+          <button v-for="item in categories" :key="item.id" class="cat-chip" @click="goCategory(item)">
+            {{ item.name }}
           </button>
         </div>
-        <div class="side-user">
-          <template v-if="auth.isLogin">
-            <span class="avatar">{{ (auth.user?.nickname || auth.user?.username || 'U').slice(0, 1).toUpperCase() }}</span>
-            <div class="side-user-meta">
-              <div class="side-user-name">{{ auth.user?.nickname || auth.user?.username }}</div>
-              <div class="side-user-sub">买家账号</div>
+      </div>
+
+      <div class="drawer-user">
+        <template v-if="auth.isLogin">
+          <span class="avatar">{{ initial }}</span>
+          <div class="drawer-user-meta">
+            <b>{{ auth.user?.nickname || auth.user?.username }}</b>
+            <span>买家账号</span>
+          </div>
+          <button class="link-muted" @click="logout">退出</button>
+        </template>
+        <router-link
+          v-else
+          class="btn-login wide"
+          :to="{ path: '/login', query: { redirect: route.fullPath } }"
+          @click="menuOpen = false"
+        >
+          登录 / 注册
+        </router-link>
+      </div>
+    </el-drawer>
+
+    <!-- 购物车抽屉 -->
+    <el-drawer
+      v-model="cartOpen"
+      direction="rtl"
+      :size="drawerSize"
+      :with-header="false"
+      class="cart-drawer"
+    >
+      <div class="cart-head">
+        <div>
+          <b>购物车</b>
+          <span v-if="cartData" class="meta">共 {{ cartData.totalQuantity }} 件</span>
+        </div>
+        <button class="icon-btn" aria-label="关闭" @click="cartOpen = false">
+          <Icon name="x" :size="18" />
+        </button>
+      </div>
+
+      <div v-if="!auth.isLogin" class="cart-empty">
+        <Icon name="bag" :size="40" />
+        <p>登录后查看购物车</p>
+        <router-link class="btn-primary" :to="{ path: '/login', query: { redirect: '/cart' } }" @click="cartOpen = false">
+          去登录
+        </router-link>
+      </div>
+      <div v-else-if="cartLoading" class="cart-loading">加载中…</div>
+      <div v-else-if="!flatItems.length" class="cart-empty">
+        <Icon name="bag" :size="40" />
+        <p>购物车还是空的</p>
+        <button class="btn-primary" @click="go('/products')">去逛逛</button>
+      </div>
+      <div v-else class="cart-list">
+        <div v-for="item in flatItems" :key="item.id" class="cart-item">
+          <router-link
+            class="cart-thumb"
+            :to="{ name: 'product-detail', params: { id: item.productId } }"
+            @click="cartOpen = false"
+          >
+            <img v-if="item.mainImage" :src="item.mainImage" :alt="item.productName" />
+            <span v-else class="thumb-fallback">{{ item.productName.slice(0, 2) }}</span>
+          </router-link>
+          <div class="cart-item-main">
+            <div class="cart-item-name">{{ item.productName }}</div>
+            <div class="cart-item-spec">{{ item.specText || item.skuCode }}</div>
+            <div class="cart-item-bottom">
+              <span class="price">{{ formatMoney(item.price) }}</span>
+              <div class="qty">
+                <button aria-label="减少数量" @click="changeQty(item, -1)"><Icon name="minus" :size="12" /></button>
+                <span>{{ item.quantity }}</span>
+                <button aria-label="增加数量" @click="changeQty(item, 1)"><Icon name="plus" :size="12" /></button>
+              </div>
             </div>
-            <button class="side-more" @click="logout">退出</button>
-          </template>
-          <router-link v-else class="side-login" :to="{ path: '/login', query: { redirect: route.fullPath } }" @click="drawer = false">登录 / 注册</router-link>
+          </div>
+          <button class="cart-remove" aria-label="移出购物车" @click="removeItem(item)">
+            <Icon name="trash" :size="15" />
+          </button>
+        </div>
+      </div>
+
+      <div v-if="flatItems.length" class="cart-foot">
+        <div class="cart-total">
+          <span>合计（已选）</span>
+          <b>{{ formatMoney(cartTotal) }}</b>
+        </div>
+        <div class="cart-actions">
+          <button class="btn-secondary" @click="toCart">查看购物车</button>
+          <button class="btn-primary" @click="toCheckout">去结算</button>
         </div>
       </div>
     </el-drawer>
+
+    <!-- 移动端底部 Tabbar -->
+    <nav class="tabbar" aria-label="底部导航">
+      <button
+        v-for="item in tabs"
+        :key="item.to"
+        class="tab"
+        :class="{ 'is-active': tabActive === item.to }"
+        @click="go(item.to)"
+      >
+        <span class="tab-icon">
+          <Icon :name="item.icon" :size="20" />
+          <span v-if="item.to === '/cart' && cart.count" class="tab-badge">
+            {{ cart.count > 99 ? '99+' : cart.count }}
+          </span>
+        </span>
+        <span>{{ item.label }}</span>
+      </button>
+    </nav>
   </div>
 </template>
 
 <style scoped>
 .shop-shell {
   display: flex;
+  flex-direction: column;
   min-height: 100vh;
-  background: var(--bg);
 }
 
-/* ---------- 左侧栏 ---------- */
-.shop-side {
-  width: 236px;
-  flex: none;
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 20px 14px 16px;
-  overflow-y: auto;
-  background: var(--surface);
-  border-right: 1px solid var(--border);
+/* ---------- 公告 ---------- */
+.notice {
+  background: var(--ink);
+  color: #f4efe7;
+  font-size: 12.5px;
 }
-.side-brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 2px 10px 10px;
-  font-weight: 800;
-  font-size: 19px;
-  letter-spacing: -0.02em;
-}
-.side-brand img { width: 28px; height: 28px; border-radius: 8px; }
-.side-brand em { font-style: normal; font-size: 11px; font-weight: 600; color: var(--meta); margin-left: 3px; letter-spacing: 0.08em; }
-.side-nav { display: flex; flex-direction: column; gap: 2px; }
-.side-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 12px;
-  border: 0;
-  border-radius: 10px;
-  background: none;
-  color: var(--muted);
-  font-size: 13.5px;
-  font-weight: 500;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.side-item .el-icon { font-size: 16px; }
-.side-item:hover { background: var(--surface-2); color: var(--fg); }
-.side-item.active { background: var(--accent-soft); color: var(--accent-dark); font-weight: 700; }
-.side-count {
-  margin-left: auto;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: #fff;
-  font-size: 11px;
-  line-height: 18px;
-  text-align: center;
-  font-weight: 700;
-}
-.side-cats { display: flex; flex-direction: column; gap: 1px; }
-.side-cats-head {
+.notice-inner {
+  height: 36px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px 6px;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  color: var(--meta);
+  gap: 16px;
 }
-.side-cats-all { display: inline-flex; align-items: center; gap: 2px; color: var(--meta); font-size: 11px; letter-spacing: 0; }
-.side-cats-all:hover { color: var(--accent); }
-.side-cat {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  padding: 7px 12px;
-  border: 0;
-  border-radius: 8px;
-  background: none;
-  color: var(--muted);
-  font-size: 13px;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.side-cat:hover { background: var(--surface-2); color: var(--fg); }
-.side-dot { width: 6px; height: 6px; border-radius: 2px; background: var(--accent); opacity: 0.45; }
-.side-user {
-  margin-top: auto;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 10px 4px;
-  border-top: 1px solid var(--border);
-}
-.side-user .avatar {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 13px;
-  flex: none;
-}
-.side-user-meta { min-width: 0; flex: 1; }
-.side-user-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.side-user-sub { font-size: 11px; color: var(--meta); }
-.side-more {
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--muted);
-  border-radius: 999px;
-  width: 28px;
-  height: 28px;
-  cursor: pointer;
-  font-size: 14px;
-  line-height: 1;
-}
-.side-more:hover { color: var(--accent); border-color: var(--accent); }
-.side-login {
-  display: block;
-  width: 100%;
-  padding: 9px 12px;
-  border-radius: 9px;
-  background: var(--accent);
-  color: #fff;
-  text-align: center;
-  font-size: 13px;
-  font-weight: 700;
-}
+.notice-values { display: flex; align-items: center; gap: 22px; }
+.notice-values span { display: inline-flex; align-items: center; gap: 6px; color: #d8d0c4; }
+.notice-values :deep(.aolo-icon) { color: var(--gold); }
+.notice-link { display: inline-flex; align-items: center; gap: 5px; color: #f4efe7; opacity: 0.9; }
+.notice-link:hover { opacity: 1; color: var(--gold); }
 
-/* ---------- 右侧主区 ---------- */
-.shop-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.shop-top {
+/* ---------- 顶栏 ---------- */
+.site-header {
   position: sticky;
   top: 0;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  height: 64px;
-  padding: 0 28px;
-  background: rgba(255, 255, 255, 0.9);
-  backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--border);
+  z-index: 60;
+  background: rgba(246, 242, 235, 0.9);
+  backdrop-filter: blur(14px);
+  border-bottom: 1px solid transparent;
+  transition: box-shadow 0.2s var(--ease), border-color 0.2s var(--ease);
 }
-.shop-search { flex: 1; max-width: 560px; }
-.shop-search :deep(.el-input__wrapper) {
+.site-header.is-scrolled { border-color: var(--border); box-shadow: var(--shadow-sm); }
+.header-inner { height: var(--header-h); display: flex; align-items: center; gap: 20px; }
+.logo { display: inline-flex; align-items: center; gap: 10px; flex: none; }
+.logo-mark {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--primary);
+  color: #fff;
+  font-weight: 900;
+  font-size: 18px;
+  box-shadow: 0 6px 14px rgba(227, 93, 47, 0.26);
+}
+.logo-mark.small { width: 30px; height: 30px; font-size: 15px; border-radius: 9px; }
+.logo-word { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+.logo-word em { font-style: normal; font-size: 12px; font-weight: 500; color: var(--sub); margin-left: 4px; letter-spacing: 0.08em; }
+.main-nav { display: flex; align-items: center; gap: 2px; }
+.nav-link {
+  position: relative;
+  padding: 8px 12px;
   border-radius: 999px;
-  background: var(--surface-2);
+  font-size: 14px;
+  color: var(--ink-soft);
+  transition: color 0.16s, background 0.16s;
+  white-space: nowrap;
+}
+.nav-link:hover { color: var(--primary); background: rgba(227, 93, 47, 0.06); }
+.nav-link.is-active { color: var(--primary-deep); font-weight: 600; }
+.nav-link.is-active::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--primary);
+}
+.header-search { flex: 1; max-width: 380px; margin-left: auto; }
+.header-search :deep(.el-input__wrapper) {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.72);
   box-shadow: none;
   border: 1px solid var(--border);
-  padding: 2px 16px;
+  padding: 2px 6px 2px 14px;
+  height: 40px;
 }
-.shop-search :deep(.el-input__wrapper.is-focus) { border-color: var(--accent); }
-.top-cart {
-  position: relative;
+.header-search :deep(.el-input__wrapper.is-focus) { border-color: var(--primary); background: #fff; }
+.search-prefix { color: var(--muted-c); }
+.search-go {
+  border: 0;
+  background: none;
+  color: var(--sub);
+  font-size: 13px;
+  padding: 0 6px;
+  cursor: pointer;
+}
+.search-go:hover { color: var(--primary); }
+.header-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.icon-btn {
   display: grid;
   place-items: center;
   width: 40px;
@@ -397,57 +551,272 @@ onMounted(async () => {
   border-radius: 50%;
   border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--muted);
-  font-size: 18px;
+  color: var(--ink-soft);
+  cursor: pointer;
 }
-.top-cart:hover { color: var(--accent); border-color: var(--accent); }
-.top-cart .count {
+.icon-btn:hover { color: var(--primary); border-color: var(--primary); }
+.head-cart {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+.head-cart:hover { color: var(--primary); border-color: var(--primary); }
+.badge {
   position: absolute;
-  top: -5px;
-  right: -5px;
+  top: -4px;
+  right: -4px;
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--accent);
+  background: var(--primary);
   color: #fff;
   font-size: 11px;
   line-height: 18px;
   text-align: center;
   font-weight: 700;
 }
-.menu-btn {
-  display: none;
+.head-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
-  width: 38px;
-  height: 38px;
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+.head-user:hover { border-color: var(--primary); color: var(--primary-deep); }
+.head-user .avatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+  flex: none;
+}
+.head-user .name { max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.head-user .chev { color: var(--muted-c); }
+.btn-login {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 6px 14px rgba(227, 93, 47, 0.2);
+}
+.btn-login:hover { background: var(--primary-hover); }
+.btn-login.wide { width: 100%; height: 44px; }
+
+/* ---------- 内容 / 页脚 ---------- */
+.shop-content { flex: 1; min-height: 60vh; }
+.site-footer { margin-top: 64px; border-top: 1px solid var(--border); background: rgba(255, 255, 255, 0.6); }
+.footer-inner { display: flex; align-items: center; gap: 28px; padding: 30px 0; font-size: 12.5px; color: var(--muted-c); }
+.footer-brand { display: flex; align-items: center; gap: 10px; }
+.footer-brand b { display: block; color: var(--ink); font-size: 14px; }
+.footer-brand span { color: var(--sub); }
+.footer-links { display: flex; gap: 18px; margin-left: auto; }
+.footer-links a:hover { color: var(--primary); }
+.footer-copy { color: var(--muted-c); }
+
+/* ---------- 抽屉共用 ---------- */
+.drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 16px; }
+.drawer-nav { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 10px 0; }
+.drawer-link {
+  display: block;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
   border-radius: 10px;
-  color: var(--muted);
+  background: none;
+  text-align: left;
+  font-size: 15px;
+  color: var(--ink-soft);
   cursor: pointer;
 }
-.shop-content { flex: 1; }
-.shop-foot { margin-top: 56px; border-top: 1px solid var(--border); background: var(--surface); }
-.foot-inner {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 26px 28px;
-  font-size: 12px;
-  color: var(--meta);
+.drawer-link:hover, .drawer-link.is-active { background: var(--primary-soft); color: var(--primary-deep); font-weight: 600; }
+.drawer-cats { padding: 16px 0; }
+.drawer-cats-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; letter-spacing: 0.14em; color: var(--muted-c); margin-bottom: 10px; }
+.cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cat-chip {
+  padding: 9px 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--sub);
+  font-size: 12.5px;
+  cursor: pointer;
 }
-.foot-brand { font-weight: 700; color: var(--fg); font-size: 13px; }
-.foot-note { color: var(--muted); }
-.foot-copy { margin-left: auto; }
+.cat-chip:hover { border-color: var(--primary); color: var(--primary-deep); background: var(--primary-soft); }
+.link-muted { border: 0; background: none; color: var(--muted-c); font-size: 12px; cursor: pointer; }
+.link-muted:hover { color: var(--primary); }
+.drawer-user { display: flex; align-items: center; gap: 10px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--border); }
+.drawer-user .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--primary-soft); color: var(--primary-deep); display: grid; place-items: center; font-weight: 700; }
+.drawer-user-meta { flex: 1; min-width: 0; }
+.drawer-user-meta b { display: block; font-size: 14px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.drawer-user-meta span { font-size: 12px; color: var(--muted-c); }
 
-/* ---------- 抽屉 ---------- */
-.drawer-inner { display: flex; flex-direction: column; gap: 16px; padding: 4px; }
+/* ---------- 购物车抽屉 ---------- */
+.cart-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+.cart-head b { font-size: 17px; }
+.cart-head .meta { margin-left: 8px; }
+.cart-loading { padding: 40px 0; text-align: center; color: var(--muted-c); font-size: 13px; }
+.cart-empty { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; color: var(--muted-c); }
+.cart-empty p { margin: 0; font-size: 14px; }
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 42px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-soft);
+  font-size: 14px;
+  cursor: pointer;
+}
+.btn-secondary:hover { border-color: var(--ink); }
+.cart-list { flex: 1; overflow-y: auto; padding: 6px 0; display: flex; flex-direction: column; gap: 12px; }
+.cart-item { display: flex; gap: 12px; align-items: flex-start; padding: 12px 0; border-bottom: 1px dashed var(--border); }
+.cart-thumb {
+  flex: none;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface-warm);
+  display: grid;
+  place-items: center;
+}
+.cart-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.thumb-fallback { font-size: 12px; color: var(--muted-c); }
+.cart-item-main { flex: 1; min-width: 0; }
+.cart-item-name { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cart-item-spec { margin-top: 3px; font-size: 11.5px; color: var(--muted-c); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cart-item-bottom { margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cart-item-bottom .price { color: var(--primary); font-weight: 700; font-size: 14px; }
+.qty { display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+.qty button { display: grid; place-items: center; width: 26px; height: 26px; border: 0; background: none; color: var(--sub); cursor: pointer; }
+.qty button:hover { color: var(--primary); background: var(--primary-soft); }
+.qty span { min-width: 26px; text-align: center; font-size: 12.5px; }
+.cart-remove { flex: none; border: 0; background: none; color: var(--muted-c); cursor: pointer; padding: 4px; }
+.cart-remove:hover { color: var(--danger); }
+.cart-foot { flex: none; border-top: 1px solid var(--border); padding-top: 14px; }
+.cart-total { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; font-size: 13px; color: var(--sub); }
+.cart-total b { font-size: 20px; color: var(--primary); }
+.cart-actions { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; }
 
-@media (max-width: 960px) {
-  .shop-side { display: none; }
+/* ---------- Tabbar ---------- */
+.tabbar { display: none; }
+
+/* ---------- 响应式 ---------- */
+@media (max-width: 1100px) {
+  .header-search { max-width: 260px; }
+  .head-user .name { display: none; }
+}
+@media (max-width: 1023px) {
+  .header-search { display: none; }
+  .nav-link { padding: 8px 9px; font-size: 13.5px; }
+}
+@media (max-width: 899px) {
   .menu-btn { display: grid; place-items: center; }
-  .shop-top { padding: 0 16px; }
-  .foot-inner { flex-wrap: wrap; padding: 22px 16px; }
-  .foot-copy { margin-left: 0; }
+  .main-nav { display: none; }
+  .header-inner { height: 60px; gap: 12px; }
+  .site-footer { margin-bottom: 64px; }
+  .footer-inner { flex-wrap: wrap; gap: 14px; padding: 24px 0; }
+  .footer-links { margin-left: 0; flex-wrap: wrap; }
+  .footer-copy { width: 100%; }
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 55;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 56px;
+    border: 0;
+    background: none;
+    color: var(--muted-c);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .tab.is-active { color: var(--primary); }
+  .tab-icon { position: relative; display: inline-flex; }
+  .tab-badge {
+    position: absolute;
+    top: -6px;
+    right: -10px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+    font-weight: 700;
+  }
+}
+@media (max-width: 680px) {
+  .notice { font-size: 11.5px; }
+  .notice-inner { height: 32px; }
+  .notice-values { gap: 12px; }
+  .notice-values span:nth-child(n + 3) { display: none; }
+  .notice-link { display: none; }
+  .logo-word { font-size: 17px; }
+  .logo-word em { display: none; }
+  .head-cart, .icon-btn { width: 38px; height: 38px; }
+}
+
+/* 桌面端隐藏移动按钮 */
+@media (min-width: 900px) {
+  .menu-btn { display: none; }
 }
 </style>
