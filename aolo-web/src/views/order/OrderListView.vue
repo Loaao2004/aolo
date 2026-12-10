@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import Icon from '@/components/Icon.vue'
 import { cancelOrder, confirmSubOrder, listOrders } from '@/api/member'
@@ -8,6 +8,7 @@ import { formatDateTime, formatMoney, ORDER_STATUS, statusTone } from '@/utils/f
 import type { Order } from '@/api/types'
 
 const router = useRouter()
+const route = useRoute()
 const tabs = [
   { label: '全部', value: 'ALL' },
   { label: '待支付', value: 'UNPAID' },
@@ -15,7 +16,8 @@ const tabs = [
   { label: '已完成', value: 'COMPLETED' },
   { label: '已关闭', value: 'CLOSED' },
 ]
-const activeTab = ref('ALL')
+const initialStatus = typeof route.query.status === 'string' && tabs.some((t) => t.value === route.query.status) ? (route.query.status as string) : 'ALL'
+const activeTab = ref(initialStatus)
 const orders = ref<Order[]>([])
 const total = ref(0)
 const pageNum = ref(1)
