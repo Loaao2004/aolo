@@ -49,6 +49,8 @@ export interface AfterSaleListItem {
   storeName: string
   createTime: string
   updateTime: string
+  items?: AfterSaleItem[]
+  itemCount?: number
 }
 
 export interface AfterSaleDetail extends AfterSaleListItem {

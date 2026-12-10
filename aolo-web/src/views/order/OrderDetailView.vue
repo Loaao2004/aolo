@@ -88,6 +88,13 @@ onMounted(load)
 <template>
   <div v-loading="loading" class="container page">
     <template v-if="order">
+      <nav class="crumbs">
+        <router-link to="/">首页</router-link>
+        <span class="sep">/</span>
+        <router-link to="/orders">我的订单</router-link>
+        <span class="sep">/</span>
+        <span class="current">订单详情</span>
+      </nav>
       <div class="detail-head">
         <div>
           <h1 class="page-title">订单详情</h1>
@@ -170,6 +177,11 @@ onMounted(load)
 </template>
 
 <style scoped>
+.crumbs { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); padding: 24px 0 0; }
+.crumbs a:hover { color: var(--accent); }
+.crumbs .current { color: var(--fg); }
+.crumbs .sep { color: var(--border-strong); }
+
 .detail-head { display: flex; justify-content: space-between; align-items: flex-start; }
 .mono { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--fg); }
 .grid { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
