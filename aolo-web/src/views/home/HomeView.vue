@@ -3,16 +3,21 @@ import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import Icon from '@/components/Icon.vue'
 import ProductCard from '@/components/ProductCard.vue'
-import { getBanners, getHome, getProducts, type PublicBanner } from '@/api/public'
+import { getBanners, getHome, getProducts, searchStores, type PublicBanner } from '@/api/public'
 import type { Category, HomeData, ProductCard as ProductCardType } from '@/api/types'
 import { listSeckillActivities, type SeckillActivity } from '@/api/seckill'
 import { formatMoney } from '@/utils/format'
+import { useCategories } from '@/composables/useCategories'
 
 const router = useRouter()
+const { tree: catTree, covers: catCovers, categoryIcon, loadCategories } = useCategories()
 
 const loading = ref(true)
 const home = ref<HomeData>({ banners: [], categoryTree: [], latestProducts: [] })
 const banners = ref<PublicBanner[]>([])
+const heroActive = ref<number | null>(null)
+const storeTotal = ref(0)
+const productTotal = ref(0)
 const seckill = ref<SeckillActivity | null>(null)
 const seckillLeft = ref('')
 const products = ref<ProductCardType[]>([])
@@ -22,7 +27,25 @@ const bannerIndex = ref(0)
 
 let timer = 0
 
-const categoryList = computed<Category[]>(() => (home.value.categoryTree || []).slice(0, 12))
+const categoryList = computed<Category[]>(() => {
+  const source = catTree.value.length ? catTree.value : home.value.categoryTree || []
+  return source.slice(0, 12)
+})
+const heroActiveCat = computed<Category | null>(() => {
+  return categoryList.value.find((c) => c.id === heroActive.value) || categoryList.value[0] || null
+})
+const zones = computed(() => {
+  const defs = [
+    { key: 'digital', eyebrow: 'DIGITAL PICKS', title: '数码上新', sub: '手机 / 电脑 / 智能穿戴', name: '数码', cls: 'zone-digital' },
+    { key: 'home', eyebrow: 'HOME EDIT', title: '家居焕新', sub: '厨房 / 餐具 / 卧室', name: '家居生活', cls: 'zone-home' },
+    { key: 'beauty', eyebrow: 'BEAUTY GIFT', title: '美妆礼遇', sub: '护肤 / 彩妆 / 香氛', name: '美妆个护', cls: 'zone-beauty' },
+    { key: 'food', eyebrow: 'FRESH DAILY', title: '食品尝鲜', sub: '零食 / 生鲜 / 茶饮', name: '食品生鲜', cls: 'zone-food' },
+  ]
+  return defs.map((def) => {
+    const cat = categoryList.value.find((c) => c.name === def.name)
+    return { ...def, id: cat?.id, image: cat ? catCovers.value[cat.id] || '' : '' }
+  })
+})
 const featured = computed(() => home.value.latestProducts?.[0] || products.value[0] || null)
 const floatProduct = computed(() => home.value.latestProducts?.[1] || home.value.latestProducts?.[0] || null)
 const heroChip = computed(() => (banners.value.length ? banners.value[bannerIndex.value]?.title || '本期精选' : featured.value?.name || '精选好物'))
@@ -41,21 +64,15 @@ const stores = computed(() => {
   return [...map.values()].slice(0, 4)
 })
 
-const categoryIcons: Record<string, string> = {
-  数码: 'smartphone',
-  家用电器: 'laptop',
-  服饰: 'shirt',
-  美妆个护: 'sparkles',
-  食品生鲜: 'apple',
-  家居生活: 'sofa',
-  运动户外: 'dumbbell',
-  母婴玩具: 'baby',
-  图书文具: 'book-open',
-  汽车用品: 'car',
-  宠物用品: 'paw-print',
-  珠宝配饰: 'gem',
+
+function goCat(cat?: Category | null) {
+  if (!cat) return
+  router.push({ path: '/products', query: { categoryId: String(cat.id) } })
 }
-const catIcon = (name: string) => categoryIcons[name] || 'grid'
+
+function goLeaf(cat: Category) {
+  router.push({ path: '/products', query: { categoryId: String(cat.id) } })
+}
 
 function openBanner(b: PublicBanner) {
   if (!b.linkUrl) return
@@ -101,6 +118,14 @@ onMounted(async () => {
     ])
     home.value = h
     banners.value = bs || []
+    await loadCategories()
+    if (categoryList.value.length && !heroActive.value) heroActive.value = categoryList.value[0].id
+    searchStores(undefined, 100)
+      .then((list) => { storeTotal.value = list?.length || 0 })
+      .catch(() => { storeTotal.value = 0 })
+    getProducts({ pageNum: 1, pageSize: 1 })
+      .then((res) => { productTotal.value = res.total || 0 })
+      .catch(() => { productTotal.value = 0 })
     seckill.value = (acts || []).find((a) => a.phase === 'ONGOING') || null
     if (seckill.value) {
       tickSeckill()
@@ -120,6 +145,54 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
     <!-- Hero -->
     <section class="hero">
       <div class="container hero-inner">
+        <aside class="hero-cats" aria-label="全部分类">
+          <div class="hero-cats-head">
+            <Icon name="grid" :size="16" />
+            <span>全部分类</span>
+          </div>
+          <div class="hero-cat-list">
+            <button
+              v-for="cat in categoryList"
+              :key="cat.id"
+              type="button"
+              class="hero-cat"
+              :class="{ 'is-active': heroActiveCat?.id === cat.id }"
+              @mouseenter="heroActive = cat.id"
+              @click="goCat(cat)"
+            >
+              <Icon :name="categoryIcon(cat.name)" :size="16" />
+              <span>{{ cat.name }}</span>
+              <Icon name="chevron-right" :size="13" class="hero-cat-arrow" />
+            </button>
+          </div>
+          <div v-if="heroActiveCat" class="hero-cat-flyout">
+            <div class="flyout-head">
+              <div>
+                <span class="eyebrow">ALL CATEGORIES</span>
+                <b>{{ heroActiveCat.name }}</b>
+              </div>
+              <button class="flyout-more" type="button" @click="goCat(heroActiveCat)">查看全部 →</button>
+            </div>
+            <div class="flyout-groups">
+              <div v-for="group in heroActiveCat.children || []" :key="group.id" class="flyout-group">
+                <b>{{ group.name }}</b>
+                <div class="cat-links">
+                  <button
+                    v-for="leaf in group.children || []"
+                    :key="leaf.id"
+                    class="cat-leaf"
+                    type="button"
+                    @click="goLeaf(leaf)"
+                  >
+                    {{ leaf.name }}
+                  </button>
+                  <span v-if="!group.children?.length" class="cat-leaf is-muted">进入 {{ group.name }}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </aside>
+
         <div class="hero-copy">
           <span class="eyebrow">AOLO SELECT</span>
           <h1 class="hero-title">把好物，<br /><em>带回家。</em></h1>
@@ -151,59 +224,41 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
               @click="router.push(`/products/${featured.id}`)"
             />
           </div>
-          <div v-if="floatProduct" class="hero-float" @click="router.push(`/products/${floatProduct.id}`)">
-            <img :src="floatProduct.mainImage || '/logo.svg'" :alt="floatProduct.name" />
-            <b>{{ floatProduct.name }}</b>
-            <div class="price">{{ formatMoney(floatProduct.minPrice) }}</div>
+          <div class="hero-stat">
+            <b>{{ storeTotal || '—' }}</b>
+            <span>家精选店铺</span>
+            <em>{{ productTotal || '—' }} 件在售</em>
           </div>
           <div class="hero-rating"><Icon name="star" :size="14" />精选店铺直发 · 售后无忧</div>
         </div>
       </div>
     </section>
 
-    <!-- 价值条 -->
-    <div class="container">
-      <section class="value-strip" aria-label="平台保障">
-        <div class="value-item">
-          <span class="value-icon"><Icon name="badge-check" :size="20" /></span>
-          <div><b>平台逐件审核</b><span>商品上架前人工审核</span></div>
-        </div>
-        <div class="value-item">
-          <span class="value-icon"><Icon name="shield-check" :size="20" /></span>
-          <div><b>正品保障</b><span>假一赔十，品牌直供</span></div>
-        </div>
-        <div class="value-item">
-          <span class="value-icon"><Icon name="zap" :size="20" /></span>
-          <div><b>极速退款</b><span>售后审核后原路退回</span></div>
-        </div>
-        <div class="value-item">
-          <span class="value-icon"><Icon name="truck" :size="20" /></span>
-          <div><b>多店直发</b><span>满 99 包邮，48 小时发货</span></div>
-        </div>
-      </section>
-    </div>
-
-    <!-- 分类 -->
+    <!-- 分类专区 -->
     <section class="container section">
       <div class="section-head">
         <div>
           <span class="eyebrow">SHOP BY CATEGORY</span>
-          <h2 class="section-title">按分类逛</h2>
+          <h2 class="section-title">分类专区</h2>
           <p class="section-sub">从 12 个大类出发，找到你的下一件好物。</p>
         </div>
         <router-link class="section-link" to="/products">全部商品 <Icon name="arrow-right" :size="15" /></router-link>
       </div>
-      <div class="category-rail">
-        <button
-          v-for="cat in categoryList"
-          :key="cat.id"
-          type="button"
-          class="cat-item"
-          @click="router.push({ path: '/products', query: { categoryId: cat.id } })"
+      <div class="category-zone">
+        <router-link
+          v-for="zone in zones"
+          :key="zone.key"
+          class="zone-card"
+          :class="zone.cls"
+          :to="{ path: '/products', query: { categoryId: zone.id } }"
         >
-          <span class="cat-icon"><Icon :name="catIcon(cat.name)" :size="21" /></span>
-          {{ cat.name }}
-        </button>
+          <div class="zone-copy">
+            <span class="eyebrow">{{ zone.eyebrow }}</span>
+            <b>{{ zone.title }}</b>
+            <span>{{ zone.sub }}</span>
+          </div>
+          <img v-if="zone.image" :src="zone.image" :alt="zone.title" loading="lazy" />
+        </router-link>
       </div>
     </section>
 
@@ -329,7 +384,7 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
   mask-image: radial-gradient(900px 480px at 60% 30%, #000 20%, transparent 75%);
   pointer-events: none;
 }
-.hero-inner { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; gap: 40px; align-items: center; padding: 58px 0 46px; }
+.hero-inner { position: relative; display: grid; grid-template-columns: 208px minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center; padding: 48px 0 40px; }
 .hero-copy { max-width: 560px; }
 .hero-title { margin: 14px 0 18px; font-size: clamp(40px, 4.6vw, 62px); line-height: 1.06; letter-spacing: -.03em; font-weight: 900; color: var(--fg); }
 .hero-title em { font-style: normal; color: var(--accent); }
@@ -354,14 +409,33 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
 .hero-banner, .hero-product { width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
 .hero-product { object-fit: contain; padding: 40px; }
 .hero-main-card::after { content: ""; position: absolute; inset: auto 0 0 0; height: 30%; background: linear-gradient(180deg, transparent, rgba(251, 247, 241, .9)); pointer-events: none; }
-.hero-float {
-  position: absolute; left: 0; bottom: 42px; width: 210px; padding: 14px;
-  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-  box-shadow: var(--shadow-md); transform: rotate(2deg); cursor: pointer;
-}
-.hero-float img { width: 100%; height: 110px; object-fit: contain; }
-.hero-float b { display: block; font-size: 13px; margin-top: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hero-float .price { font-size: 15px; font-weight: 700; color: var(--price); margin-top: 2px; }
+.hero-cats { position: relative; z-index: 6; align-self: stretch; display: flex; flex-direction: column; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-sm); }
+.hero-cats-head { display: flex; align-items: center; gap: 8px; padding: 2px 6px 10px; color: var(--muted); font-size: 11.5px; letter-spacing: .08em; }
+.hero-cats-head :deep(svg) { color: var(--accent); }
+.hero-cat-list { display: flex; flex-direction: column; gap: 2px; }
+.hero-cat { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 0; border-radius: 10px; background: transparent; color: var(--fg); font-size: 13px; cursor: pointer; text-align: left; transition: background .16s, color .16s; }
+.hero-cat span { flex: 1; }
+.hero-cat :deep(svg) { color: var(--muted); transition: color .16s; }
+.hero-cat-arrow { opacity: 0; transition: opacity .16s; }
+.hero-cat:hover, .hero-cat.is-active { background: var(--accent-soft); color: var(--accent-dark); }
+.hero-cat:hover :deep(svg), .hero-cat.is-active :deep(svg) { color: var(--accent); }
+.hero-cat:hover .hero-cat-arrow, .hero-cat.is-active .hero-cat-arrow { opacity: 1; }
+.hero-cat-flyout { position: absolute; left: calc(100% + 10px); top: 0; width: 480px; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-lg); z-index: 40; visibility: hidden; opacity: 0; transform: translateX(6px); pointer-events: none; transition: opacity .16s, transform .16s, visibility .16s; }
+.hero-cats:hover .hero-cat-flyout, .hero-cats:focus-within .hero-cat-flyout { visibility: visible; opacity: 1; transform: none; pointer-events: auto; }
+.flyout-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
+.flyout-head .eyebrow { font-size: 10.5px; }
+.flyout-head b { display: block; font-size: 17px; margin-top: 2px; color: var(--fg); }
+.flyout-more { border: 0; background: transparent; color: var(--accent); font-size: 12px; cursor: pointer; padding: 0; }
+.flyout-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+.flyout-group b { font-size: 13px; color: var(--fg); }
+.cat-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.cat-leaf { border: 0; background: transparent; color: var(--muted); font-size: 12px; padding: 2px 4px; border-radius: 6px; cursor: pointer; transition: all .14s; }
+.cat-leaf:hover { color: var(--accent); background: var(--accent-soft); }
+.cat-leaf.is-muted { cursor: default; }
+.hero-stat { position: absolute; left: 0; bottom: 40px; z-index: 2; display: flex; flex-direction: column; gap: 2px; padding: 14px 18px; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow-md); }
+.hero-stat b { font-size: 30px; font-weight: 900; letter-spacing: -.02em; color: var(--fg); line-height: 1.05; }
+.hero-stat span { font-size: 12px; color: var(--muted); }
+.hero-stat em { font-style: normal; font-size: 11.5px; color: var(--accent-dark); margin-top: 4px; }
 .hero-chip {
   position: absolute; top: 28px; left: 8%; z-index: 2;
   display: flex; align-items: center; gap: 8px; padding: 10px 14px;
@@ -400,12 +474,18 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
 .section-link { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; white-space: nowrap; text-decoration: none; }
 .section-link:hover { color: var(--accent); }
 
-/* ---------- 分类 ---------- */
-.category-rail { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; padding: 18px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); box-shadow: var(--shadow-sm); }
-.cat-item { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 4px; border-radius: var(--radius); font-size: 12.5px; color: var(--fg); background: transparent; border: 0; cursor: pointer; transition: background .16s, color .16s, transform .16s; }
-.cat-item:hover { background: var(--surface-warm); color: var(--accent-dark); transform: translateY(-2px); }
-.cat-icon { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; background: var(--surface-warm); color: var(--fg); transition: background .16s, color .16s; }
-.cat-item:hover .cat-icon { background: var(--accent-soft); color: var(--accent); }
+/* ---------- 分类专区 ---------- */
+.category-zone { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.zone-card { position: relative; display: flex; align-items: center; justify-content: space-between; min-height: 132px; padding: 22px 24px; border-radius: 20px; overflow: hidden; text-decoration: none; border: 1px solid var(--border); transition: transform .18s, box-shadow .18s; }
+.zone-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.zone-copy { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 3px; max-width: 62%; }
+.zone-copy b { font-size: 22px; font-weight: 900; color: var(--fg); letter-spacing: -.02em; line-height: 1.2; }
+.zone-copy span:last-child { font-size: 12.5px; color: var(--muted); }
+.zone-card img { position: absolute; right: 0; top: 0; width: 45%; height: 100%; object-fit: cover; z-index: 1; -webkit-mask-image: linear-gradient(to left, #000 52%, transparent 100%); mask-image: linear-gradient(to left, #000 52%, transparent 100%); }
+.zone-digital { background: linear-gradient(120deg, #f2f5fb 0%, #faf5ef 100%); }
+.zone-home { background: linear-gradient(120deg, #f6f0e5 0%, #fcf8f1 100%); }
+.zone-beauty { background: linear-gradient(120deg, #f9eef0 0%, #fdf7f2 100%); }
+.zone-food { background: linear-gradient(120deg, #eef4e9 0%, #faf6ee 100%); }
 
 /* ---------- 秒杀 ---------- */
 .seckill-block { margin-top: 56px; padding: 28px 28px 30px; background: linear-gradient(135deg, #fdf3ec 0%, #fbf7f1 55%, #f7efe2 100%); border: 1px solid #f0dfd2; border-radius: 28px; position: relative; overflow: hidden; }
@@ -467,9 +547,10 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
 @media (max-width: 1023px) {
   .hero-inner { grid-template-columns: 1fr; padding: 44px 0 36px; }
   .hero-stage { display: none; }
+  .hero-cats { display: none; }
   .value-strip { grid-template-columns: repeat(2, 1fr); }
   .value-item:nth-child(3) { border-left: 0; }
-  .category-rail { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .category-zone { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .seckill-grid { grid-template-columns: repeat(2, 1fr); }
   .store-grid { grid-template-columns: repeat(2, 1fr); }
   .editorial { grid-template-columns: 1fr; }
@@ -496,9 +577,11 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
   .value-item b { font-size: 12.5px; }
   .value-item span { font-size: 11.5px; }
   .value-item + .value-item { border-left: 0; }
-  .category-rail { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 14px 8px; }
-  .cat-item { font-size: 11.5px; }
-  .cat-icon { width: 40px; height: 40px; }
+  .category-zone { grid-template-columns: 1fr; gap: 12px; }
+  .zone-card { min-height: 112px; padding: 16px 18px; }
+  .zone-copy b { font-size: 19px; }
+  .zone-card img { width: 38%; }
+  .hero-stat { display: none; }
   .seckill-block { padding: 18px 16px 20px; border-radius: 22px; }
   .seckill-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .seckill-media { height: 110px; }

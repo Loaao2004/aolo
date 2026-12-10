@@ -5,7 +5,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
 import { getCart, removeCartItem, updateCartItem } from '@/api/member'
-import { getCategoryTree } from '@/api/public'
+import { useCategories } from '@/composables/useCategories'
 import { formatMoney } from '@/utils/format'
 import type { Cart, CartItem, Category } from '@/api/types'
 import Icon from '@/components/Icon.vue'
@@ -14,9 +14,9 @@ const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 const cart = useCartStore()
+const { tree: categories, counts: catCounts, loadCategories, categoryIcon } = useCategories()
 
 const keyword = ref('')
-const categories = ref<Category[]>([])
 const menuOpen = ref(false)
 const cartOpen = ref(false)
 const cartLoading = ref(false)
@@ -38,6 +38,47 @@ const tabs = [
   { to: '/orders', label: '我的订单', icon: 'package' },
   { to: '/profile', label: '我的', icon: 'user' },
 ]
+
+const catLocked = ref(false)
+const activeTop = ref<number | null>(null)
+const topCats = computed(() => categories.value)
+const activeTopCat = computed<Category | null>(() => {
+  return categories.value.find((c) => c.id === activeTop.value) || categories.value[0] || null
+})
+const activeGroups = computed<Category[]>(() => activeTopCat.value?.children || [])
+
+function toggleCat() {
+  catLocked.value = !catLocked.value
+  if (catLocked.value && !activeTop.value && categories.value[0]) activeTop.value = categories.value[0].id
+}
+
+function closeCat() {
+  catLocked.value = false
+}
+
+function goCat(cat: Category) {
+  closeCat()
+  router.push({ path: '/products', query: { categoryId: String(cat.id) } })
+}
+
+function goLeaf(cat: Category) {
+  closeCat()
+  router.push({ path: '/products', query: { categoryId: String(cat.id) } })
+}
+
+function onDocumentClick(event: MouseEvent) {
+  const target = event.target as HTMLElement | null
+  if (!target || !target.closest('.cat-menu')) closeCat()
+}
+
+function onEscape(event: KeyboardEvent) {
+  if (event.key === 'Escape') closeCat()
+}
+
+watch(
+  () => route.fullPath,
+  () => closeCat(),
+)
 
 const activePath = computed(() => {
   const path = route.path
@@ -176,15 +217,15 @@ onMounted(async () => {
     auth.loadProfile()
     cart.refresh()
   }
-  try {
-    categories.value = (await getCategoryTree()).slice(0, 12)
-  } catch {
-    categories.value = []
-  }
+  document.addEventListener('click', onDocumentClick)
+  document.addEventListener('keydown', onEscape)
+  loadCategories()
 })
 
 onUnmounted(() => {
   window.removeEventListener('scroll', onScroll)
+  document.removeEventListener('click', onDocumentClick)
+  document.removeEventListener('keydown', onEscape)
 })
 </script>
 
@@ -217,6 +258,66 @@ onUnmounted(() => {
           <span class="logo-mark">A</span>
           <span class="logo-word">Aolo<em>商城</em></span>
         </router-link>
+
+        <div class="cat-menu" :class="{ open: catLocked }">
+          <button
+            class="cat-trigger"
+            type="button"
+            aria-haspopup="true"
+            :aria-expanded="catLocked"
+            @click="toggleCat"
+            @mouseenter="activeTop = activeTop ?? categories[0]?.id ?? null"
+          >
+            <Icon name="grid" :size="15" />
+            <span>全部分类</span>
+            <Icon name="chevron-down" :size="14" class="cat-caret" />
+          </button>
+          <div v-if="activeTopCat" class="cat-panel">
+            <div class="cat-panel-side">
+              <button
+                v-for="cat in topCats"
+                :key="cat.id"
+                class="cat-panel-item"
+                :class="{ 'is-active': cat.id === activeTopCat.id }"
+                type="button"
+                @mouseenter="activeTop = cat.id"
+                @click="goCat(cat)"
+              >
+                <Icon :name="categoryIcon(cat.name)" :size="17" />
+                <span>{{ cat.name }}</span>
+                <em>{{ catCounts[cat.id] ?? '—' }}</em>
+              </button>
+            </div>
+            <div class="cat-panel-main">
+              <div class="cat-panel-head">
+                <div>
+                  <span class="eyebrow">ALL CATEGORIES</span>
+                  <h4>{{ activeTopCat.name }}</h4>
+                </div>
+                <button class="cat-viewall" type="button" @click="goCat(activeTopCat)">
+                  查看全部 <Icon name="arrow-right" :size="14" />
+                </button>
+              </div>
+              <div class="cat-panel-groups">
+                <div v-for="group in activeGroups" :key="group.id" class="cat-panel-group">
+                  <b><button class="cat-group-link" type="button" @click="goLeaf(group)">{{ group.name }}</button></b>
+                  <div class="cat-links">
+                    <button
+                      v-for="leaf in group.children || []"
+                      :key="leaf.id"
+                      class="cat-leaf"
+                      type="button"
+                      @click="goLeaf(leaf)"
+                    >
+                      {{ leaf.name }}
+                    </button>
+                    <span v-if="!group.children?.length" class="cat-leaf is-muted">进入 {{ group.name }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
 
         <nav class="main-nav" aria-label="商城主导航">
           <router-link
@@ -501,6 +602,96 @@ onUnmounted(() => {
 .logo-word { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
 .logo-word em { font-style: normal; font-size: 12px; font-weight: 500; color: var(--sub); margin-left: 4px; letter-spacing: 0.08em; }
 .main-nav { display: flex; align-items: center; gap: 2px; }
+
+/* ---------- 全部分类大菜单 ---------- */
+.cat-menu { position: relative; flex: none; }
+.cat-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s, border-color 0.16s;
+}
+.cat-trigger:hover,
+.cat-menu.open .cat-trigger { background: var(--primary); border-color: var(--primary); }
+.cat-caret { transition: transform 0.16s; }
+.cat-menu:hover .cat-caret,
+.cat-menu.open .cat-caret { transform: rotate(180deg); }
+.cat-panel {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 14px);
+  width: 900px;
+  max-width: calc(100vw - 48px);
+  min-height: 360px;
+  display: grid;
+  grid-template-columns: 224px 1fr;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-6px);
+  transition: opacity 0.18s, transform 0.18s, visibility 0.18s;
+  z-index: 70;
+}
+.cat-menu:hover .cat-panel,
+.cat-menu.open .cat-panel { opacity: 1; visibility: visible; transform: translateY(0); }
+.cat-panel-side { padding: 10px; background: var(--surface-warm); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
+.cat-panel-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s, box-shadow 0.14s;
+}
+.cat-panel-item em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--muted); }
+.cat-panel-item:hover,
+.cat-panel-item.is-active { background: var(--surface); color: var(--primary-deep, var(--primary)); box-shadow: var(--shadow-sm); }
+.cat-panel-main { padding: 26px 30px; }
+.cat-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+.cat-panel-head .eyebrow { font-size: 11px; letter-spacing: 0.18em; color: var(--gold); font-weight: 700; }
+.cat-panel-head h4 { margin-top: 4px; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.cat-viewall { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+.cat-viewall:hover { color: var(--primary); }
+.cat-panel-groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 28px; }
+.cat-panel-group b { display: block; font-size: 13.5px; margin-bottom: 8px; }
+.cat-group-link { border: 0; background: transparent; padding: 0; color: var(--ink); font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.cat-group-link:hover { color: var(--primary); }
+.cat-links { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+.cat-leaf { border: 0; background: transparent; padding: 0; font-size: 12.5px; color: var(--sub); cursor: pointer; }
+.cat-leaf:hover { color: var(--primary); }
+.cat-leaf.is-muted { color: var(--muted); cursor: default; }
+@media (max-width: 1320px) {
+  .cat-panel {
+    position: fixed;
+    top: 108px;
+    left: 50%;
+    transform: translate(-50%, -6px);
+    width: min(900px, calc(100vw - 32px));
+  }
+  .cat-menu.open .cat-panel { transform: translate(-50%, 0); }
+}
+@media (max-width: 1023px) {
+  .cat-menu { display: none; }
+}
 .nav-link {
   position: relative;
   padding: 8px 12px;

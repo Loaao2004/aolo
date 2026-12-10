@@ -40,6 +40,10 @@ export function getProduct(id: number | string) {
   return request<ProductDetail>({ url: `/public/products/${id}`, method: 'get' })
 }
 
+export function searchStores(keyword?: string, limit = 100) {
+  return request<StoreInfo[]>({ url: '/public/stores/search', method: 'get', params: { keyword, limit } })
+}
+
 export function getStore(id: number | string) {
   return request<StoreInfo>({ url: `/public/stores/${id}`, method: 'get' })
 }
