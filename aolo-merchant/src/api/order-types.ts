@@ -29,6 +29,12 @@ export interface MerchantOrder {
   receiveTime?: string | null
   logisticsCompany?: string | null
   logisticsNo?: string | null
+  afterSaleId?: number | null
+  afterSaleNo?: string | null
+  afterSaleType?: string | null
+  afterSaleStatus?: string | null
+  afterSaleReason?: string | null
+  shippingBlocked?: boolean | null
   items: OrderItem[]
 }
 

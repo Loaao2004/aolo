@@ -45,6 +45,8 @@ export interface AfterSaleListItem {
   merchantId: number
   storeId: number
   storeName: string
+  items?: AfterSaleItem[]
+  itemCount?: number
   createTime: string
   updateTime: string
 }

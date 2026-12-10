@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Refresh, Search, Van } from '@element-plus/icons-vue'
 import { ORDER_STATUS_LABEL, getMerchantOrder, listMerchantOrders, orderTone, shipMerchantOrder } from '@/api/orders'
+import { AFTER_SALE_STATUS_LABEL, AFTER_SALE_TYPE_LABEL } from '@/api/after-sales'
 import type { MerchantOrder } from '@/api/order-types'
 import { formatDateTime, formatMoney } from '@/utils/format'
+
+const router = useRouter()
 
 const loading = ref(false)
 const rows = ref<MerchantOrder[]>([])
@@ -79,10 +83,19 @@ async function openDetail(row: MerchantOrder) {
 }
 
 function openShip(row: MerchantOrder) {
+  if (row.shippingBlocked) {
+    ElMessage.warning('该子订单存在进行中的售后，暂不能发货')
+    return
+  }
   ship.order = row
   ship.logisticsCompany = row.logisticsCompany || '顺丰速运'
   ship.logisticsNo = row.logisticsNo || ''
   ship.visible = true
+}
+
+function openAfterSale(row: MerchantOrder) {
+  if (!row.afterSaleNo) return
+  router.push({ path: '/after-sales', query: { afterSaleNo: row.afterSaleNo } })
 }
 
 async function submitShip() {
@@ -101,6 +114,17 @@ async function submitShip() {
     ship.visible = false
     drawer.visible = false
     await load()
+  } catch {
+    // 409 等失败场景：后端文案已由 request 拦截器提示，这里刷新列表与详情，避免展示过期状态。
+    ship.visible = false
+    await load()
+    if (drawer.visible && drawer.data) {
+      try {
+        drawer.data = await getMerchantOrder(drawer.data.subOrderNo)
+      } catch {
+        drawer.data = null
+      }
+    }
   } finally {
     ship.submitting = false
   }
@@ -164,19 +188,25 @@ function itemsSummary(row: MerchantOrder) {
         <el-table-column label="实付" width="110">
           <template #default="{ row }"><span class="money">{{ formatMoney(row.payAmount) }}</span></template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="状态" width="140">
           <template #default="{ row }">
             <span class="status-pill" :class="orderTone(row.status)">{{ ORDER_STATUS_LABEL[row.status] || row.status }}</span>
+            <div v-if="row.shippingBlocked" class="as-block">
+              <span class="status-pill warn">售后处理中</span>
+              <span class="sub">{{ AFTER_SALE_TYPE_LABEL[row.afterSaleType || ''] || row.afterSaleType }}</span>
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="下单时间" width="165">
           <template #default="{ row }"><span class="mono sub">{{ formatDateTime(row.createTime) }}</span></template>
         </el-table-column>
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="150" fixed="right">
           <template #default="{ row }">
             <div class="ops">
               <a @click="openDetail(row)">详情</a>
-              <a v-if="row.status === 'TO_SHIP'" class="primary" @click="openShip(row)">发货</a>
+              <a v-if="row.status === 'TO_SHIP' && !row.shippingBlocked" class="primary" @click="openShip(row)">发货</a>
+              <span v-if="row.status === 'TO_SHIP' && row.shippingBlocked" class="ops-hint">售后处理中</span>
+              <a v-if="row.afterSaleNo" class="primary" @click="openAfterSale(row)">处理售后</a>
             </div>
           </template>
         </el-table-column>
@@ -201,6 +231,25 @@ function itemsSummary(row: MerchantOrder) {
             <span class="status-pill" :class="orderTone(drawer.data.status)">{{ ORDER_STATUS_LABEL[drawer.data.status] || drawer.data.status }}</span>
             <span class="sub">主订单 {{ drawer.data.mainOrderNo }}</span>
           </div>
+
+          <div v-if="drawer.data.afterSaleNo" class="as-card">
+            <div class="as-card-head">
+              <span class="status-pill warn">售后处理中</span>
+              <span class="sub">{{ AFTER_SALE_TYPE_LABEL[drawer.data.afterSaleType || ''] || drawer.data.afterSaleType }}</span>
+              <span class="sub mono">{{ AFTER_SALE_STATUS_LABEL[drawer.data.afterSaleStatus || ''] || drawer.data.afterSaleStatus }}</span>
+            </div>
+            <div class="as-row"><span>售后单号</span><b class="mono">{{ drawer.data.afterSaleNo }}</b></div>
+            <div class="as-row"><span>申请原因</span><b>{{ drawer.data.afterSaleReason || '—' }}</b></div>
+            <el-button link type="primary" @click="openAfterSale(drawer.data)">查看售后详情 →</el-button>
+          </div>
+          <el-alert
+            v-if="drawer.data.shippingBlocked"
+            class="as-alert"
+            type="warning"
+            :closable="false"
+            show-icon
+            title="该子订单存在进行中的售后，暂不能发货。"
+          />
 
           <h4>收货信息</h4>
           <div class="info-grid">
@@ -245,7 +294,10 @@ function itemsSummary(row: MerchantOrder) {
           </template>
 
           <div v-if="drawer.data.status === 'TO_SHIP'" class="drawer-foot">
-            <el-button type="primary" :icon="Van" @click="openShip(drawer.data)">立即发货</el-button>
+            <el-button v-if="!drawer.data.shippingBlocked" type="primary" :icon="Van" @click="openShip(drawer.data)">
+              立即发货
+            </el-button>
+            <span v-else class="sub">售后处理中，暂不能发货</span>
           </div>
         </template>
       </div>
@@ -287,9 +339,17 @@ function itemsSummary(row: MerchantOrder) {
 .sub { color: var(--muted); font-size: 12px; }
 .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 .money { color: var(--accent-deep); font-weight: 600; }
-.ops { display: flex; gap: 12px; }
+.ops { display: flex; gap: 12px; align-items: center; }
 .ops a { color: var(--accent); cursor: pointer; font-size: 13px; }
 .ops a.primary { font-weight: 600; }
+.ops-hint { color: var(--muted); font-size: 12.5px; }
+.as-block { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin-top: 5px; }
+.as-card { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft, #faf9f7); }
+.as-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+.as-row { display: flex; gap: 12px; font-size: 13px; padding: 3px 0; }
+.as-row span { color: var(--muted); flex: none; }
+.as-row b { font-weight: 500; word-break: break-all; }
+.as-alert { margin-top: 12px; }
 .pager { padding: 12px 14px; display: flex; justify-content: flex-end; }
 
 .drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }

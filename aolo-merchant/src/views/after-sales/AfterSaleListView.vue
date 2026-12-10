@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
   AFTER_SALE_ACTION_LABEL,
@@ -24,6 +25,7 @@ const pageNum = ref(1)
 const pageSize = ref(10)
 const filter = ref('')
 const keyword = ref('')
+const route = useRoute()
 
 const drawer = ref(false)
 const detail = ref<AfterSaleDetail | null>(null)
@@ -134,7 +136,17 @@ async function quickReceive() {
   }
 }
 
-onMounted(load)
+const initialAfterSaleNo = String(route.query.afterSaleNo || '').trim()
+if (initialAfterSaleNo) keyword.value = initialAfterSaleNo
+
+async function bootstrap() {
+  await load()
+  if (!initialAfterSaleNo) return
+  const hit = rows.value.find((r) => r.afterSaleNo === initialAfterSaleNo)
+  if (hit) open(hit)
+}
+
+onMounted(bootstrap)
 </script>
 
 <template>
@@ -165,7 +177,24 @@ onMounted(load)
         <el-table-column label="售后单" min-width="210">
           <template #default="{ row }">
             <div class="mono no">{{ row.afterSaleNo }}</div>
+            <div class="meta order-line">订单 {{ row.orderNo }}</div>
+            <div class="meta order-line">子订单 {{ row.subOrderNo }}</div>
             <div class="meta">{{ formatDateTime(row.createTime) }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="商品" min-width="220">
+          <template #default="{ row }">
+            <div v-if="row.items && row.items.length" class="prod-cell">
+              <img class="prod-thumb" :src="row.items[0].productImage || '/logo.svg'" :alt="row.items[0].productName" />
+              <div class="prod-main">
+                <div class="prod-name">{{ row.items[0].productName }}</div>
+                <div class="meta">
+                  {{ row.items[0].skuSpec || '默认规格' }} × {{ row.items[0].quantity }}
+                  <template v-if="(row.itemCount || row.items.length) > 1">· 共 {{ row.itemCount || row.items.length }} 件</template>
+                </div>
+              </div>
+            </div>
+            <span v-else class="meta">—</span>
           </template>
         </el-table-column>
         <el-table-column label="类型" width="110">
@@ -298,6 +327,11 @@ onMounted(load)
 .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .search { display: flex; gap: 8px; }
 .no { font-weight: 600; font-size: 13px; }
+.order-line { font-size: 11.5px; margin-top: 3px; }
+.prod-cell { display: flex; align-items: center; gap: 10px; }
+.prod-thumb { width: 38px; height: 38px; border-radius: 8px; object-fit: cover; background: #f4f2ee; flex: none; }
+.prod-main { min-width: 0; }
+.prod-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .amount { color: var(--accent-dark); font-weight: 600; }
 .pager { display: flex; justify-content: flex-end; padding: 12px 16px; }
 .drawer-body { padding: 0 4px 20px; min-height: 200px; }
