@@ -2,6 +2,16 @@ import { request } from './request'
 import type { Address, AddressForm, Cart, CheckoutPreview, MemberUser, Order, OrderDetail, PageResult, PaymentCreateResult, PaymentInfo, PaymentStatus } from './types'
 
 // ---------- 个人资料 ----------
+export function uploadAvatar(file: File) {
+  const data = new FormData()
+  data.append('file', file)
+  return request<{ url: string; objectKey?: string; storageType?: string }>({
+    url: '/member/files/upload',
+    method: 'post',
+    data,
+  })
+}
+
 export function getProfile() {
   return request<MemberUser>({ url: '/member/profile', method: 'get' })
 }

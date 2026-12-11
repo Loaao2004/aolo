@@ -414,7 +414,10 @@ onUnmounted(() => {
 
           <el-dropdown v-if="auth.isLogin" trigger="click" @command="onCommand">
             <button class="head-user">
-              <span class="avatar">{{ initial }}</span>
+              <span class="avatar">
+                <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="头像" />
+                <template v-else>{{ initial }}</template>
+              </span>
               <span class="name">{{ auth.user?.nickname || auth.user?.username }}</span>
               <Icon name="chevron-down" :size="14" class="chev" />
             </button>
@@ -515,7 +518,10 @@ onUnmounted(() => {
 
       <div class="drawer-user">
         <template v-if="auth.isLogin">
-          <span class="avatar">{{ initial }}</span>
+          <span class="avatar">
+            <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="头像" />
+            <template v-else>{{ initial }}</template>
+          </span>
           <div class="drawer-user-meta">
             <b>{{ auth.user?.nickname || auth.user?.username }}</b>
             <span>买家账号</span>
@@ -885,6 +891,7 @@ onUnmounted(() => {
   color: var(--ink-soft);
 }
 .head-user:hover { border-color: var(--primary); color: var(--primary-deep); }
+.head-user .avatar img, .drawer-user .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .head-user .avatar {
   width: 30px;
   height: 30px;
