@@ -7,6 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
 const OUTPUT = path.join(ROOT, 'docker/mysql-init/02-demo-data.sql');
 const manifest = JSON.parse(await fs.readFile(path.join(__dirname, 'image-manifest.json'), 'utf8'));
+const taxonomy = JSON.parse(await fs.readFile(path.join(__dirname, 'categories.json'), 'utf8'));
 
 const MEMBER_PASSWORD = '$2a$10$IJJ.9sxPvDV18.2H2gmGdePxgbCqZ87eVCtlPQVuPCJYaT1tgRofe';
 const MERCHANT_PASSWORD = '$2a$10$8EalctorIFF.kIKA2.p.a.ZbfT24YGw.ZPNXqJfrIjuU7NXxqNy9K';
@@ -289,6 +290,16 @@ for (let i = 1; i <= 8; i += 1) {
     ]);
   }
 }
+
+// API 回归写入账号（tests/api 固定使用 id 9 / 默认地址 17）
+memberRows.push([
+  9, q('wbqa01'), q(MEMBER_PASSWORD), q('API回归买家'), q(''), q('13800000009'), q('NORMAL'),
+  sqlDate('2026-12-10 13:00:00'), sqlDate('2026-12-10 13:00:00')
+]);
+addressRows.push([
+  17, 9, q('API回归'), q('13800000009'), q('上海市'), q('上海市'), q('浦东新区'), q('测试路 1 号'),
+  1, sqlDate('2026-12-10 13:00:00'), sqlDate('2026-12-10 13:00:00')
+]);
 
 /** ---------- 商家与店铺 ---------- */
 const merchantRows = [];
@@ -808,7 +819,7 @@ for (const table of [
   'after_sale_item', 'after_sale', 'order_item', 'order_sub', 'payment', 'order_main',
   'commission_record', 'product_review', 'product_favorite', 'cart_item',
   'member_coupon', 'coupon', 'seckill_record', 'seckill_item', 'seckill_activity',
-  'banner', 'product_image', 'product_sku', 'product', 'store', 'merchant_user',
+  'banner', 'product_image', 'product_sku', 'product', 'category', 'store', 'merchant_user',
   'merchant', 'merchant_apply', 'merchant_penalty', 'audit_history',
   'platform_audit_log', 'member_address', 'member'
 ]) {
@@ -818,6 +829,13 @@ for (const table of [
 section('会员与地址');
 insert('member', ['id', 'username', 'password', 'nickname', 'avatar', 'phone', 'status', 'create_time', 'update_time'], memberRows);
 insert('member_address', ['id', 'member_id', 'receiver', 'phone', 'province', 'city', 'district', 'detail', 'is_default', 'create_time', 'update_time'], addressRows);
+
+section('商品分类（3 级，12 个一级）');
+insert(
+  'category',
+  ['id', 'parent_id', 'name', 'level', 'path', 'icon', 'sort', 'status'],
+  (taxonomy.categories || []).map((c) => [c.id, c.parentId, q(c.name), c.level, q(c.path), q(c.icon ?? ''), c.sort, q(c.status)]),
+);
 
 section('商家、商家账号、店铺');
 insert('merchant', ['id', 'merchant_no', 'merchant_name', 'contact_name', 'contact_phone', 'license_no', 'license_image', 'owner_user_id', 'status', 'audit_remark', 'audit_time', 'create_time', 'update_time', 'deleted'], merchantRows);
