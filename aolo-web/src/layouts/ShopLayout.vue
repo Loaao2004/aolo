@@ -39,21 +39,64 @@ const tabs = [
   { to: '/profile', label: '我的', icon: 'user' },
 ]
 
+const catOpen = ref(false)
 const catLocked = ref(false)
 const activeTop = ref<number | null>(null)
+let catOpenTimer: ReturnType<typeof setTimeout> | undefined
+let catCloseTimer: ReturnType<typeof setTimeout> | undefined
 const topCats = computed(() => categories.value)
 const activeTopCat = computed<Category | null>(() => {
   return categories.value.find((c) => c.id === activeTop.value) || categories.value[0] || null
 })
 const activeGroups = computed<Category[]>(() => activeTopCat.value?.children || [])
 
+function clearCatTimers() {
+  if (catOpenTimer) { clearTimeout(catOpenTimer); catOpenTimer = undefined }
+  if (catCloseTimer) { clearTimeout(catCloseTimer); catCloseTimer = undefined }
+}
+
+function ensureActiveTop() {
+  if (!activeTop.value && categories.value[0]) activeTop.value = categories.value[0].id
+}
+
+function openCatNow() {
+  clearCatTimers()
+  ensureActiveTop()
+  catOpen.value = true
+}
+
+function openCatSoon() {
+  if (catCloseTimer) { clearTimeout(catCloseTimer); catCloseTimer = undefined }
+  if (catLocked.value || catOpen.value) return
+  if (catOpenTimer) return
+  catOpenTimer = setTimeout(() => {
+    catOpenTimer = undefined
+    ensureActiveTop()
+    catOpen.value = true
+  }, 80)
+}
+
+function closeCatSoon() {
+  if (catLocked.value) return
+  if (catOpenTimer) { clearTimeout(catOpenTimer); catOpenTimer = undefined }
+  if (catCloseTimer) clearTimeout(catCloseTimer)
+  catCloseTimer = setTimeout(() => {
+    catCloseTimer = undefined
+    catOpen.value = false
+  }, 250)
+}
+
 function toggleCat() {
+  clearCatTimers()
   catLocked.value = !catLocked.value
-  if (catLocked.value && !activeTop.value && categories.value[0]) activeTop.value = categories.value[0].id
+  catOpen.value = catLocked.value
+  if (catLocked.value) ensureActiveTop()
 }
 
 function closeCat() {
+  clearCatTimers()
   catLocked.value = false
+  catOpen.value = false
 }
 
 function goCat(cat: Category) {
@@ -68,7 +111,7 @@ function goLeaf(cat: Category) {
 
 function onDocumentClick(event: MouseEvent) {
   const target = event.target as HTMLElement | null
-  if (!target || !target.closest('.cat-menu')) closeCat()
+  if (!target || !target.closest('.cat-wrap')) closeCat()
 }
 
 function onEscape(event: KeyboardEvent) {
@@ -259,13 +302,20 @@ onUnmounted(() => {
           <span class="logo-word">Aolo<em>商城</em></span>
         </router-link>
 
-        <div class="cat-menu" :class="{ open: catLocked }">
+        <div
+          class="cat-menu cat-wrap"
+          :class="{ open: catOpen || catLocked, locked: catLocked }"
+          @mouseenter="openCatSoon"
+          @mouseleave="closeCatSoon"
+          @focusin="openCatNow"
+          @focusout="closeCatSoon"
+        >
           <button
             class="cat-trigger"
             type="button"
             aria-haspopup="true"
             :aria-expanded="catLocked"
-            @click="toggleCat"
+            @click.stop="toggleCat"
             @mouseenter="activeTop = activeTop ?? categories[0]?.id ?? null"
           >
             <Icon name="grid" :size="15" />
@@ -623,17 +673,16 @@ onUnmounted(() => {
 .cat-trigger:hover,
 .cat-menu.open .cat-trigger { background: var(--primary); border-color: var(--primary); }
 .cat-caret { transition: transform 0.16s; }
-.cat-menu:hover .cat-caret,
 .cat-menu.open .cat-caret { transform: rotate(180deg); }
 .cat-panel {
   position: absolute;
   left: 0;
   top: calc(100% + 14px);
-  width: 900px;
-  max-width: calc(100vw - 48px);
+  width: min(1040px, calc(100vw - 48px));
+  max-height: calc(100vh - 120px);
   min-height: 360px;
   display: grid;
-  grid-template-columns: 224px 1fr;
+  grid-template-columns: 236px minmax(0, 1fr);
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 20px;
@@ -645,9 +694,9 @@ onUnmounted(() => {
   transition: opacity 0.18s, transform 0.18s, visibility 0.18s;
   z-index: 70;
 }
-.cat-menu:hover .cat-panel,
 .cat-menu.open .cat-panel { opacity: 1; visibility: visible; transform: translateY(0); }
-.cat-panel-side { padding: 10px; background: var(--surface-warm); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; }
+.cat-panel::before { content: ''; position: absolute; left: 0; right: 0; top: -16px; height: 16px; }
+.cat-panel-side { padding: 10px; background: var(--surface-warm); border-right: 1px solid var(--border); display: flex; flex-direction: column; gap: 2px; overflow-y: auto; }
 .cat-panel-item {
   display: flex;
   align-items: center;
@@ -665,13 +714,13 @@ onUnmounted(() => {
 .cat-panel-item em { margin-left: auto; font-style: normal; font-size: 11px; color: var(--muted); }
 .cat-panel-item:hover,
 .cat-panel-item.is-active { background: var(--surface); color: var(--primary-deep, var(--primary)); box-shadow: var(--shadow-sm); }
-.cat-panel-main { padding: 26px 30px; }
+.cat-panel-main { padding: 24px 28px; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 .cat-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
 .cat-panel-head .eyebrow { font-size: 11px; letter-spacing: 0.18em; color: var(--gold); font-weight: 700; }
 .cat-panel-head h4 { margin-top: 4px; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
 .cat-viewall { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer; white-space: nowrap; }
 .cat-viewall:hover { color: var(--primary); }
-.cat-panel-groups { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px 28px; }
+.cat-panel-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 18px 24px; align-content: start; overflow-y: auto; max-height: calc(100vh - 250px); padding-right: 4px; }
 .cat-panel-group b { display: block; font-size: 13.5px; margin-bottom: 8px; }
 .cat-group-link { border: 0; background: transparent; padding: 0; color: var(--ink); font-weight: 700; font-size: 13.5px; cursor: pointer; }
 .cat-group-link:hover { color: var(--primary); }
@@ -685,7 +734,8 @@ onUnmounted(() => {
     top: 108px;
     left: 50%;
     transform: translate(-50%, -6px);
-    width: min(900px, calc(100vw - 32px));
+    width: min(1040px, calc(100vw - 32px));
+    max-height: calc(100vh - 128px);
   }
   .cat-menu.open .cat-panel { transform: translate(-50%, 0); }
 }

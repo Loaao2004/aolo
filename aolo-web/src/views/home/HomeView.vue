@@ -16,6 +16,36 @@ const loading = ref(true)
 const home = ref<HomeData>({ banners: [], categoryTree: [], latestProducts: [] })
 const banners = ref<PublicBanner[]>([])
 const heroActive = ref<number | null>(null)
+const heroFlyoutOpen = ref(false)
+let heroOpenTimer: ReturnType<typeof setTimeout> | undefined
+let heroCloseTimer: ReturnType<typeof setTimeout> | undefined
+
+function clearHeroTimers() {
+  if (heroOpenTimer) { clearTimeout(heroOpenTimer); heroOpenTimer = undefined }
+  if (heroCloseTimer) { clearTimeout(heroCloseTimer); heroCloseTimer = undefined }
+}
+function openHeroNow() {
+  clearHeroTimers()
+  heroFlyoutOpen.value = true
+}
+function openHeroSoon(id: number) {
+  heroActive.value = id
+  if (heroCloseTimer) { clearTimeout(heroCloseTimer); heroCloseTimer = undefined }
+  if (heroFlyoutOpen.value || heroOpenTimer) return
+  heroOpenTimer = setTimeout(() => {
+    heroOpenTimer = undefined
+    heroFlyoutOpen.value = true
+  }, 80)
+}
+function closeHeroSoon() {
+  if (heroOpenTimer) { clearTimeout(heroOpenTimer); heroOpenTimer = undefined }
+  if (heroCloseTimer) clearTimeout(heroCloseTimer)
+  heroCloseTimer = setTimeout(() => {
+    heroCloseTimer = undefined
+    heroFlyoutOpen.value = false
+  }, 250)
+}
+onUnmounted(clearHeroTimers)
 const storeTotal = ref(0)
 const productTotal = ref(0)
 const seckill = ref<SeckillActivity | null>(null)
@@ -145,7 +175,13 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
     <!-- Hero -->
     <section class="hero">
       <div class="container hero-inner">
-        <aside class="hero-cats" aria-label="全部分类">
+        <aside
+          class="hero-cats"
+          :class="{ 'is-open': heroFlyoutOpen }"
+          aria-label="全部分类"
+          @mouseleave="closeHeroSoon"
+          @focusout="closeHeroSoon"
+        >
           <div class="hero-cats-head">
             <Icon name="grid" :size="16" />
             <span>全部分类</span>
@@ -157,7 +193,8 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
               type="button"
               class="hero-cat"
               :class="{ 'is-active': heroActiveCat?.id === cat.id }"
-              @mouseenter="heroActive = cat.id"
+              @mouseenter="openHeroSoon(cat.id)"
+              @focus="openHeroSoon(cat.id)"
               @click="goCat(cat)"
             >
               <Icon :name="categoryIcon(cat.name)" :size="16" />
@@ -165,7 +202,7 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
               <Icon name="chevron-right" :size="13" class="hero-cat-arrow" />
             </button>
           </div>
-          <div v-if="heroActiveCat" class="hero-cat-flyout">
+          <div v-if="heroActiveCat" class="hero-cat-flyout" @mouseenter="openHeroNow">
             <div class="flyout-head">
               <div>
                 <span class="eyebrow">ALL CATEGORIES</span>
@@ -421,7 +458,10 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
 .hero-cat:hover :deep(svg), .hero-cat.is-active :deep(svg) { color: var(--accent); }
 .hero-cat:hover .hero-cat-arrow, .hero-cat.is-active .hero-cat-arrow { opacity: 1; }
 .hero-cat-flyout { position: absolute; left: calc(100% + 10px); top: 0; width: 480px; padding: 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 20px; box-shadow: var(--shadow-lg); z-index: 40; visibility: hidden; opacity: 0; transform: translateX(6px); pointer-events: none; transition: opacity .16s, transform .16s, visibility .16s; }
-.hero-cats:hover .hero-cat-flyout, .hero-cats:focus-within .hero-cat-flyout { visibility: visible; opacity: 1; transform: none; pointer-events: auto; }
+.hero-cats.is-open .hero-cat-flyout { visibility: visible; opacity: 1; transform: none; pointer-events: auto; }
+.hero-cat-flyout::before { content: ''; position: absolute; left: -12px; top: 0; bottom: 0; width: 12px; }
+/* 侧栏与抽屉之间的无缝悬停走廊：避免鼠标移向抽屉途中触发 mouseleave */
+.hero-cats::after { content: ''; position: absolute; top: 0; bottom: 0; right: -12px; width: 12px; }
 .flyout-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; }
 .flyout-head .eyebrow { font-size: 10.5px; }
 .flyout-head b { display: block; font-size: 17px; margin-top: 2px; color: var(--fg); }
