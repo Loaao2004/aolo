@@ -8,8 +8,10 @@ import type { Category, HomeData, ProductCard as ProductCardType } from '@/api/t
 import { listSeckillActivities, type SeckillActivity } from '@/api/seckill'
 import { formatMoney } from '@/utils/format'
 import { useCategories } from '@/composables/useCategories'
+import { useAuthStore } from '@/stores/auth'
 
 const router = useRouter()
+const auth = useAuthStore()
 const { tree: catTree, covers: catCovers, categoryIcon, loadCategories } = useCategories()
 
 const loading = ref(true)
@@ -94,6 +96,14 @@ const stores = computed(() => {
   return [...map.values()].slice(0, 4)
 })
 
+
+function goSeckill() {
+  if (auth.isLogin) {
+    router.push('/seckill')
+  } else {
+    router.push({ path: '/login', query: { redirect: '/seckill' } })
+  }
+}
 
 function goCat(cat?: Category | null) {
   if (!cat) return
@@ -326,7 +336,7 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
               <div class="seckill-price"><b>{{ formatMoney(item.seckillPrice) }}</b><s>{{ formatMoney(item.originalPrice) }}</s></div>
               <div class="progress"><span :style="{ width: `${item.seckillStock ? Math.min(100, Math.round((item.soldCount / item.seckillStock) * 100)) : 0}%` }" /></div>
               <div class="seckill-meta"><span>已抢 {{ item.soldCount }} 件</span><span>剩 {{ item.remainingStock }} 件</span></div>
-              <button class="btn btn-primary btn-sm" type="button" @click.prevent="router.push('/seckill')">立即抢购</button>
+              <button class="btn btn-primary btn-sm" type="button" @click.prevent="goSeckill">立即抢购</button>
             </div>
           </router-link>
         </div>

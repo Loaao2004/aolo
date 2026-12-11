@@ -23,7 +23,8 @@ async function submit() {
     await auth.login(form.value.username.trim(), form.value.password)
     await cart.refresh()
     ElMessage.success('登录成功')
-    const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+    const raw = typeof route.query.redirect === 'string' ? route.query.redirect : '/'
+    const redirect = raw.startsWith('/') && !raw.startsWith('//') ? raw : '/'
     router.push(redirect)
   } finally {
     loading.value = false

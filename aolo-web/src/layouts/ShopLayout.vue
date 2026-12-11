@@ -18,6 +18,7 @@ const { tree: categories, counts: catCounts, loadCategories, categoryIcon } = us
 
 const keyword = ref('')
 const menuOpen = ref(false)
+const searchOpen = ref(false)
 const cartOpen = ref(false)
 const cartLoading = ref(false)
 const cartData = ref<Cart | null>(null)
@@ -172,6 +173,11 @@ function go(path: string) {
 function search() {
   const value = keyword.value.trim()
   router.push(value ? { path: '/products', query: { keyword: value } } : { path: '/products' })
+}
+
+function submitSearch() {
+  searchOpen.value = false
+  search()
 }
 
 function goCategory(item: Category) {
@@ -398,6 +404,9 @@ onUnmounted(() => {
         </div>
 
         <div class="header-actions">
+          <button class="icon-btn head-search-btn" aria-label="搜索" @click="searchOpen = true">
+            <Icon name="search" :size="19" />
+          </button>
           <button class="head-cart" aria-label="购物车" @click="openCart">
             <Icon name="bag" :size="20" />
             <span v-if="cart.count" class="badge">{{ cart.count > 99 ? '99+' : cart.count }}</span>
@@ -448,6 +457,25 @@ onUnmounted(() => {
         <div class="footer-copy">© 2026 Aolo · 平台审核制商城</div>
       </div>
     </footer>
+
+    <!-- 移动端搜索抽屉 -->
+    <el-drawer v-model="searchOpen" direction="ttb" size="auto" :with-header="false" class="search-drawer">
+      <div class="search-drawer-inner">
+        <el-input
+          v-model="keyword"
+          size="large"
+          placeholder="搜索商品、店铺"
+          clearable
+          autofocus
+          @keyup.enter="submitSearch"
+        >
+          <template #prefix>
+            <Icon name="search" :size="16" class="search-prefix" />
+          </template>
+        </el-input>
+        <button class="search-submit" type="button" @click="submitSearch">搜索</button>
+      </div>
+    </el-drawer>
 
     <!-- 移动端导航抽屉 -->
     <el-drawer v-model="menuOpen" direction="ltr" size="300px" :with-header="false" class="shell-drawer">
@@ -784,6 +812,26 @@ onUnmounted(() => {
 }
 .search-go:hover { color: var(--primary); }
 .header-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.header-actions .head-search-btn { display: none; }
+@media (max-width: 1023px) {
+  .header-actions .head-search-btn { display: grid; place-items: center; }
+}
+.search-drawer-inner { display: flex; align-items: center; gap: 10px; padding: 18px 16px; }
+.search-drawer-inner :deep(.el-input) { flex: 1; }
+.search-submit {
+  flex: none;
+  height: 40px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.search-submit:hover { background: var(--primary-hover); }
+
 .icon-btn {
   display: grid;
   place-items: center;

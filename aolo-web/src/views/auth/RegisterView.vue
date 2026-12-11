@@ -32,6 +32,7 @@ async function submit() {
     await register({
       username: username.trim(),
       password,
+      confirmPassword: confirm,
       nickname: nickname.trim() || undefined,
       phone: phone.trim() || undefined,
     })

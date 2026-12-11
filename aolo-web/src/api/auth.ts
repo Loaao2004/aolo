@@ -4,6 +4,7 @@ import type { LoginResult, MemberUser } from './types'
 export interface RegisterPayload {
   username: string
   password: string
+  confirmPassword: string
   nickname?: string
   phone?: string
 }
