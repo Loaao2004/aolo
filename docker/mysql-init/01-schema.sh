@@ -18,7 +18,7 @@ SCRIPTS=(
 
 for file in "${SCRIPTS[@]}"; do
   echo "[aolo-init] applying ${file}"
-  MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql --protocol=socket -uroot "${DB}" < "${SQL_DIR}/${file}"
+  MYSQL_PWD="${MYSQL_ROOT_PASSWORD}" mysql --protocol=socket --default-character-set=utf8mb4 -uroot "${DB}" < "${SQL_DIR}/${file}"
 done
 
 echo "[aolo-init] schema done"
