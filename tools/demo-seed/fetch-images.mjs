@@ -5,6 +5,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import { catalog } from './catalog.mjs';
+import { buildExtras, storeLayout } from './extras.mjs';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -40,7 +41,22 @@ const CATEGORY_TERMS = {
   66: 'novel book', 67: 'children book', 69: 'ballpoint pen', 70: 'notebook stationery',
   73: 'dash camera car', 74: 'car charger', 76: 'windshield washer fluid', 77: 'phone holder car',
   80: 'cat food', 81: 'dog food', 83: 'cat litter', 84: 'pet water fountain',
-  87: 'silver necklace', 88: 'pearl necklace', 90: 'silver bracelet', 91: 'pearl bracelet'
+  87: 'silver necklace', 88: 'pearl necklace', 90: 'silver bracelet', 91: 'pearl bracelet',
+  102: 'mirrorless camera', 103: 'action camera',
+  112: 'vacuum cleaner', 113: 'air purifier', 115: 'refrigerator', 116: 'washing machine',
+  117: 'air conditioner', 119: 'electric toothbrush', 120: 'hair dryer',
+  132: 'hat cap', 133: 'scarf', 135: 'underwear', 136: 'loungewear pajama',
+  142: 'perfume bottle', 143: 'aroma diffuser candle', 145: 'shampoo bottle', 146: 'body lotion',
+  152: 'coffee beans', 153: 'tea leaves', 155: 'instant noodles', 156: 'self heating food',
+  162: 'storage box', 163: 'cleaning supplies', 165: 'carpet rug', 166: 'wall art print',
+  172: 'basketball ball', 173: 'badminton shuttlecock', 175: 'bicycle', 176: 'swimming goggles',
+  182: 'baby food puree', 183: 'baby bath product', 185: 'kids clothing', 186: 'kids shoes',
+  192: 'printer', 193: 'paper shredder', 195: 'art supplies paint', 196: 'journal notebook',
+  202: 'car floor mat', 203: 'car perfume', 205: 'tire inflator pump', 206: 'car jump starter',
+  212: 'cat toy wand', 213: 'dog chew toy', 215: 'pet carrier backpack', 216: 'dog leash',
+  222: 'gold ring', 223: 'diamond ring', 224: 'silver ring',
+  226: 'earrings stud', 227: 'hoop earrings', 228: 'drop earrings',
+  230: 'brooch pin', 231: 'hair accessory clip', 232: 'anklet'
 };
 
 const BRAND_EN = {
@@ -518,16 +534,43 @@ async function main() {
     }
   }
 
+  // 补齐商品（每个三级类目到 12 件）与 catalog 商品共用同一套 key
+  const storeBySeq = new Map(storeLayout(catalog).map((item) => [item.seq, item]));
+  for (const extra of buildExtras(catalog)) {
+    const item = storeBySeq.get(extra.storeSeq);
+    const productIndex = index;
+    index += 1;
+    if (LIMIT > 0 && index > LIMIT) continue;
+    tasks.push({
+      key: extra.key,
+      productIndex,
+      top: item.top,
+      topSlug: TOP_SLUG[item.top.topCategoryId] || 'other',
+      product: extra,
+      store: item.store,
+      storeKey: `store-${String(item.seq).padStart(2, '0')}`
+    });
+  }
+
   console.log(`[images] products to process: ${tasks.length}`);
   let completed = 0;
 
   async function processOne(task) {
-    const shouldRetry = RETRY_CATEGORIES.length === 0
-      || RETRY_CATEGORIES.includes(task.product.categoryId);
-    if (!shouldRetry && previous?.products?.[task.key]) {
-      manifest.products[task.key] = previous.products[task.key];
-      completed += 1;
-      return;
+    // 已有图片且文件存在时直接复用（新商品无记录才抓取）
+    const previousRecord = previous?.products?.[task.key];
+    const forcedRetry = RETRY_CATEGORIES.length > 0
+      && RETRY_CATEGORIES.includes(task.product.categoryId);
+    if (!forcedRetry && previousRecord?.file) {
+      try {
+        const relative = previousRecord.file.replace(/^demo\//, '');
+        await fs.access(path.join(OUT_DIR, relative));
+        manifest.products[task.key] = previousRecord;
+        completed += 1;
+        if (completed % 50 === 0) console.log(`[images] reuse progress ${completed}/${tasks.length}`);
+        return;
+      } catch {
+        // 文件缺失，重新抓取
+      }
     }
     if (RETRY_NON_BAIDU && previous?.products?.[task.key]?.source === 'baidu') {
       manifest.products[task.key] = previous.products[task.key];

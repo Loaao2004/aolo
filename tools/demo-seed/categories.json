@@ -879,6 +879,796 @@
    "icon": "",
    "sort": 20,
    "status": "NORMAL"
+  },
+  {
+   "id": 101,
+   "parentId": 1,
+   "name": "摄影摄像",
+   "level": 2,
+   "path": "1/101",
+   "icon": "",
+   "sort": 40,
+   "status": "NORMAL"
+  },
+  {
+   "id": 102,
+   "parentId": 101,
+   "name": "微单相机",
+   "level": 3,
+   "path": "1/101/102",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 103,
+   "parentId": 101,
+   "name": "运动相机",
+   "level": 3,
+   "path": "1/101/103",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 111,
+   "parentId": 16,
+   "name": "生活电器",
+   "level": 2,
+   "path": "16/111",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 112,
+   "parentId": 111,
+   "name": "吸尘器",
+   "level": 3,
+   "path": "16/111/112",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 113,
+   "parentId": 111,
+   "name": "空气净化器",
+   "level": 3,
+   "path": "16/111/113",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 114,
+   "parentId": 16,
+   "name": "大家电",
+   "level": 2,
+   "path": "16/114",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 115,
+   "parentId": 114,
+   "name": "冰箱",
+   "level": 3,
+   "path": "16/114/115",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 116,
+   "parentId": 114,
+   "name": "洗衣机",
+   "level": 3,
+   "path": "16/114/116",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 117,
+   "parentId": 114,
+   "name": "空调",
+   "level": 3,
+   "path": "16/114/117",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 118,
+   "parentId": 16,
+   "name": "个护电器",
+   "level": 2,
+   "path": "16/118",
+   "icon": "",
+   "sort": 40,
+   "status": "NORMAL"
+  },
+  {
+   "id": 119,
+   "parentId": 118,
+   "name": "电动牙刷",
+   "level": 3,
+   "path": "16/118/119",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 120,
+   "parentId": 118,
+   "name": "吹风机",
+   "level": 3,
+   "path": "16/118/120",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 131,
+   "parentId": 22,
+   "name": "配饰",
+   "level": 2,
+   "path": "22/131",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 132,
+   "parentId": 131,
+   "name": "帽子",
+   "level": 3,
+   "path": "22/131/132",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 133,
+   "parentId": 131,
+   "name": "围巾",
+   "level": 3,
+   "path": "22/131/133",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 134,
+   "parentId": 22,
+   "name": "内衣家居服",
+   "level": 2,
+   "path": "22/134",
+   "icon": "",
+   "sort": 40,
+   "status": "NORMAL"
+  },
+  {
+   "id": 135,
+   "parentId": 134,
+   "name": "内衣",
+   "level": 3,
+   "path": "22/134/135",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 136,
+   "parentId": 134,
+   "name": "家居服",
+   "level": 3,
+   "path": "22/134/136",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 141,
+   "parentId": 29,
+   "name": "香氛",
+   "level": 2,
+   "path": "29/141",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 142,
+   "parentId": 141,
+   "name": "香水",
+   "level": 3,
+   "path": "29/141/142",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 143,
+   "parentId": 141,
+   "name": "香薰",
+   "level": 3,
+   "path": "29/141/143",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 144,
+   "parentId": 29,
+   "name": "个人护理",
+   "level": 2,
+   "path": "29/144",
+   "icon": "",
+   "sort": 40,
+   "status": "NORMAL"
+  },
+  {
+   "id": 145,
+   "parentId": 144,
+   "name": "洗护发",
+   "level": 3,
+   "path": "29/144/145",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 146,
+   "parentId": 144,
+   "name": "身体护理",
+   "level": 3,
+   "path": "29/144/146",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 151,
+   "parentId": 36,
+   "name": "饮品冲调",
+   "level": 2,
+   "path": "36/151",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 152,
+   "parentId": 151,
+   "name": "咖啡",
+   "level": 3,
+   "path": "36/151/152",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 153,
+   "parentId": 151,
+   "name": "茶饮",
+   "level": 3,
+   "path": "36/151/153",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 154,
+   "parentId": 36,
+   "name": "方便速食",
+   "level": 2,
+   "path": "36/154",
+   "icon": "",
+   "sort": 40,
+   "status": "NORMAL"
+  },
+  {
+   "id": 155,
+   "parentId": 154,
+   "name": "方便面",
+   "level": 3,
+   "path": "36/154/155",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 156,
+   "parentId": 154,
+   "name": "自热食品",
+   "level": 3,
+   "path": "36/154/156",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 161,
+   "parentId": 43,
+   "name": "收纳清洁",
+   "level": 2,
+   "path": "43/161",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 162,
+   "parentId": 161,
+   "name": "收纳箱",
+   "level": 3,
+   "path": "43/161/162",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 163,
+   "parentId": 161,
+   "name": "清洁用品",
+   "level": 3,
+   "path": "43/161/163",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 164,
+   "parentId": 43,
+   "name": "家饰软装",
+   "level": 2,
+   "path": "43/164",
+   "icon": "",
+   "sort": 40,
+   "status": "NORMAL"
+  },
+  {
+   "id": 165,
+   "parentId": 164,
+   "name": "地毯",
+   "level": 3,
+   "path": "43/164/165",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 166,
+   "parentId": 164,
+   "name": "装饰画",
+   "level": 3,
+   "path": "43/164/166",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 171,
+   "parentId": 50,
+   "name": "球类运动",
+   "level": 2,
+   "path": "50/171",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 172,
+   "parentId": 171,
+   "name": "篮球",
+   "level": 3,
+   "path": "50/171/172",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 173,
+   "parentId": 171,
+   "name": "羽毛球",
+   "level": 3,
+   "path": "50/171/173",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 174,
+   "parentId": 50,
+   "name": "骑行游泳",
+   "level": 2,
+   "path": "50/174",
+   "icon": "",
+   "sort": 40,
+   "status": "NORMAL"
+  },
+  {
+   "id": 175,
+   "parentId": 174,
+   "name": "自行车",
+   "level": 3,
+   "path": "50/174/175",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 176,
+   "parentId": 174,
+   "name": "泳镜",
+   "level": 3,
+   "path": "50/174/176",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 181,
+   "parentId": 57,
+   "name": "喂养洗护",
+   "level": 2,
+   "path": "57/181",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 182,
+   "parentId": 181,
+   "name": "辅食",
+   "level": 3,
+   "path": "57/181/182",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 183,
+   "parentId": 181,
+   "name": "洗护用品",
+   "level": 3,
+   "path": "57/181/183",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 184,
+   "parentId": 57,
+   "name": "童装童鞋",
+   "level": 2,
+   "path": "57/184",
+   "icon": "",
+   "sort": 40,
+   "status": "NORMAL"
+  },
+  {
+   "id": 185,
+   "parentId": 184,
+   "name": "童装",
+   "level": 3,
+   "path": "57/184/185",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 186,
+   "parentId": 184,
+   "name": "童鞋",
+   "level": 3,
+   "path": "57/184/186",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 191,
+   "parentId": 64,
+   "name": "办公设备",
+   "level": 2,
+   "path": "64/191",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 192,
+   "parentId": 191,
+   "name": "打印机",
+   "level": 3,
+   "path": "64/191/192",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 193,
+   "parentId": 191,
+   "name": "碎纸机",
+   "level": 3,
+   "path": "64/191/193",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 194,
+   "parentId": 64,
+   "name": "绘图文创",
+   "level": 2,
+   "path": "64/194",
+   "icon": "",
+   "sort": 40,
+   "status": "NORMAL"
+  },
+  {
+   "id": 195,
+   "parentId": 194,
+   "name": "画材",
+   "level": 3,
+   "path": "64/194/195",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 196,
+   "parentId": 194,
+   "name": "手账",
+   "level": 3,
+   "path": "64/194/196",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 201,
+   "parentId": 71,
+   "name": "汽车配件",
+   "level": 2,
+   "path": "71/201",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 202,
+   "parentId": 201,
+   "name": "脚垫",
+   "level": 3,
+   "path": "71/201/202",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 203,
+   "parentId": 201,
+   "name": "车载香水",
+   "level": 3,
+   "path": "71/201/203",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 204,
+   "parentId": 71,
+   "name": "应急工具",
+   "level": 2,
+   "path": "71/204",
+   "icon": "",
+   "sort": 40,
+   "status": "NORMAL"
+  },
+  {
+   "id": 205,
+   "parentId": 204,
+   "name": "充气泵",
+   "level": 3,
+   "path": "71/204/205",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 206,
+   "parentId": 204,
+   "name": "应急电源",
+   "level": 3,
+   "path": "71/204/206",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 211,
+   "parentId": 78,
+   "name": "宠物玩具",
+   "level": 2,
+   "path": "78/211",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 212,
+   "parentId": 211,
+   "name": "逗猫棒",
+   "level": 3,
+   "path": "78/211/212",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 213,
+   "parentId": 211,
+   "name": "磨牙玩具",
+   "level": 3,
+   "path": "78/211/213",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 214,
+   "parentId": 78,
+   "name": "宠物出行",
+   "level": 2,
+   "path": "78/214",
+   "icon": "",
+   "sort": 40,
+   "status": "NORMAL"
+  },
+  {
+   "id": 215,
+   "parentId": 214,
+   "name": "宠物背包",
+   "level": 3,
+   "path": "78/214/215",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 216,
+   "parentId": 214,
+   "name": "牵引绳",
+   "level": 3,
+   "path": "78/214/216",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 221,
+   "parentId": 85,
+   "name": "戒指",
+   "level": 2,
+   "path": "85/221",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 222,
+   "parentId": 221,
+   "name": "黄金戒指",
+   "level": 3,
+   "path": "85/221/222",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 223,
+   "parentId": 221,
+   "name": "钻石戒指",
+   "level": 3,
+   "path": "85/221/223",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 224,
+   "parentId": 221,
+   "name": "银戒指",
+   "level": 3,
+   "path": "85/221/224",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 225,
+   "parentId": 85,
+   "name": "耳饰",
+   "level": 2,
+   "path": "85/225",
+   "icon": "",
+   "sort": 40,
+   "status": "NORMAL"
+  },
+  {
+   "id": 226,
+   "parentId": 225,
+   "name": "耳钉",
+   "level": 3,
+   "path": "85/225/226",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 227,
+   "parentId": 225,
+   "name": "耳环",
+   "level": 3,
+   "path": "85/225/227",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 228,
+   "parentId": 225,
+   "name": "耳坠",
+   "level": 3,
+   "path": "85/225/228",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
+  },
+  {
+   "id": 229,
+   "parentId": 85,
+   "name": "配饰",
+   "level": 2,
+   "path": "85/229",
+   "icon": "",
+   "sort": 50,
+   "status": "NORMAL"
+  },
+  {
+   "id": 230,
+   "parentId": 229,
+   "name": "胸针",
+   "level": 3,
+   "path": "85/229/230",
+   "icon": "",
+   "sort": 10,
+   "status": "NORMAL"
+  },
+  {
+   "id": 231,
+   "parentId": 229,
+   "name": "发饰",
+   "level": 3,
+   "path": "85/229/231",
+   "icon": "",
+   "sort": 20,
+   "status": "NORMAL"
+  },
+  {
+   "id": 232,
+   "parentId": 229,
+   "name": "脚链",
+   "level": 3,
+   "path": "85/229/232",
+   "icon": "",
+   "sort": 30,
+   "status": "NORMAL"
   }
  ]
 }

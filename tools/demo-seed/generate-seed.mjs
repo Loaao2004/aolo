@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { catalog } from './catalog.mjs';
+import { buildExtras } from './extras.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -97,6 +98,14 @@ for (const top of catalog) {
   }
 }
 
+// 补齐商品：每个三级分类补到 12 件（新分类整类生成）
+const extras = buildExtras(catalog);
+for (const extra of extras) {
+  const image = manifest.products[extra.key]?.file
+    || `demo/${TOP_SLUG[extra.topId] || 'other'}/${extra.key}.jpg`;
+  products.push({ ...extra, image: `/${image}` });
+}
+
 const topSlugOf = (topId) => TOP_SLUG[topId] || 'other';
 const htmlEscape = (value) => String(value)
   .replace(/&/g, '&amp;')
@@ -105,13 +114,15 @@ const htmlEscape = (value) => String(value)
 
 for (const product of products) {
   const profile = product.id % 43;
-  if (product.id > 20 && profile === 0) {
+  // 审核/下架样本只保留在原始目录商品（id<=432），扩充商品全部在售
+  const canDraft = product.id > 20 && product.id <= 432;
+  if (canDraft && profile === 0) {
     product.auditStatus = 'PENDING';
     product.saleStatus = 'OFF_SHELF';
-  } else if (product.id > 20 && profile === 1) {
+  } else if (canDraft && profile === 1) {
     product.auditStatus = 'REJECTED';
     product.saleStatus = 'OFF_SHELF';
-  } else if (product.id > 20 && profile === 2) {
+  } else if (canDraft && profile === 2) {
     product.auditStatus = 'APPROVED';
     product.saleStatus = 'OFF_SHELF';
   } else {
@@ -130,13 +141,19 @@ let skuId = 0;
 function variantSet(product) {
   const top = product.topId;
   const cat = product.categoryId;
-  if (top === 64) {
+  if (top === 64 && (cat === 66 || cat === 67)) {
     return [
       { spec: { 装帧: '平装' }, text: '平装', inc: 0 },
       { spec: { 装帧: '精装' }, text: '精装', inc: 0.35 }
     ];
   }
   if (top === 22) {
+    if (cat === 132 || cat === 133) {
+      const colors = ['黑色', '米白', '卡其'];
+      return [0, 1, 2].map((i) => ({
+        spec: { 颜色: colors[i] }, text: colors[i], inc: i * 0.1
+      }));
+    }
     const colors = ['黑色', '白色', '藏青'];
     const sizes = cat === 27 ? ['40', '41', '42', '43'] : ['M', 'L', 'XL', '2XL'];
     return [0, 1, 2].map((i) => ({
@@ -145,7 +162,7 @@ function variantSet(product) {
       inc: i * 0.1
     }));
   }
-  if (top === 57) {
+  if (top === 57 && (cat === 59 || cat === 60)) {
     const colors = ['奶油白', '浅粉', '云灰'];
     const sizes = ['59', '66', '73', '80'];
     return [0, 1].map((i) => ({
@@ -161,6 +178,18 @@ function variantSet(product) {
     ];
   }
   if (top === 29) {
+    if (cat === 142 || cat === 143) {
+      return [
+        { spec: { 规格: '50ml' }, text: '50ml', inc: 0 },
+        { spec: { 规格: '100ml' }, text: '100ml', inc: 0.45 }
+      ];
+    }
+    if (cat === 145 || cat === 146) {
+      return [
+        { spec: { 规格: '400ml' }, text: '400ml', inc: 0 },
+        { spec: { 规格: '750ml' }, text: '750ml', inc: 0.3 }
+      ];
+    }
     return [
       { spec: { 规格: '30ml' }, text: '30ml', inc: 0 },
       { spec: { 规格: '50ml' }, text: '50ml', inc: 0.4 }
@@ -221,6 +250,24 @@ function variantSet(product) {
     ];
   }
   if (top === 85) {
+    if ([222, 223, 224].includes(cat)) {
+      return [
+        { spec: { 颜色: '金色', 圈号: '12号' }, text: '金色 / 12号', inc: 0 },
+        { spec: { 颜色: '银色', 圈号: '15号' }, text: '银色 / 15号', inc: 0.25 }
+      ];
+    }
+    if ([226, 227, 228].includes(cat)) {
+      return [
+        { spec: { 材质: '925银' }, text: '925银', inc: 0 },
+        { spec: { 材质: '足金' }, text: '足金', inc: 0.6 }
+      ];
+    }
+    if ([230, 231, 232].includes(cat)) {
+      return [
+        { spec: { 颜色: '金色' }, text: '金色', inc: 0 },
+        { spec: { 颜色: '银色' }, text: '银色', inc: 0.1 }
+      ];
+    }
     return [
       { spec: { 颜色: '银色', 长度: '40cm' }, text: '银色 / 40cm', inc: 0 },
       { spec: { 颜色: '金色', 长度: '45cm' }, text: '金色 / 45cm', inc: 0.3 }
