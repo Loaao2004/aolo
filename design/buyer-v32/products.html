@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Aolo 商城全部商品 · 12 大品类，平台逐件审核。" />
+  <title>全部商品 · Aolo 商城</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="products">
+  <main class="page">
+    <div class="container page-head">
+      <nav class="crumbs" aria-label="面包屑">
+        <a href="index.html">首页</a>
+        <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        <span>全部商品</span>
+      </nav>
+      <h1 class="page-title">全部商品</h1>
+      <p class="page-desc">12 大品类，36 家精选店铺；每一件都经过平台审核。</p>
+    </div>
+
+    <div class="container products-layout">
+      <div class="products-shell">
+        <aside class="filter-card" data-filter-card aria-label="筛选">
+          <div class="filter-card-head">
+            <span class="eyebrow">FILTER</span>
+            <h3>筛选</h3>
+          </div>
+          <div class="filter-block">
+            <div class="filter-block-title">分类</div>
+            <div class="filter-cats" data-filter-cats></div>
+          </div>
+          <div class="filter-block">
+            <div class="filter-block-title">价格区间</div>
+            <div class="filter-range">
+              <input class="input" type="number" min="0" placeholder="最低" data-price-min aria-label="最低价" />
+              <span class="muted">—</span>
+              <input class="input" type="number" min="0" placeholder="最高" data-price-max aria-label="最高价" />
+            </div>
+            <button class="btn btn-secondary btn-sm btn-block" type="button" data-price-apply>应用价格</button>
+          </div>
+          <div class="filter-block">
+            <div class="filter-block-title">服务</div>
+            <label class="filter-check"><input type="checkbox" data-filter-free /> 仅看包邮</label>
+            <label class="filter-check"><input type="checkbox" data-filter-stock /> 仅看有货</label>
+          </div>
+          <p class="filter-tip">共 20 件演示商品 · 平台审核后上架</p>
+        </aside>
+
+        <div class="products-main">
+          <div class="filter-mobile-head">
+            <div class="chips" data-category-chips></div>
+            <button class="btn btn-secondary btn-sm" type="button" data-toggle-filter>筛选</button>
+          </div>
+          <div class="search-note" data-search-note hidden></div>
+
+          <div class="toolbar">
+            <div class="sort-tabs" role="tablist" aria-label="排序">
+              <button type="button" class="is-active" data-sort="default">综合</button>
+              <button type="button" data-sort="sales">销量</button>
+              <button type="button" data-sort="price-asc">价格从低到高</button>
+              <button type="button" data-sort="price-desc">价格从高到低</button>
+            </div>
+            <div class="result-meta">
+              <span data-result-title>全部商品</span>
+              <span>·</span>
+              <span data-result-count>0 件商品</span>
+            </div>
+          </div>
+
+          <div class="product-grid" data-product-grid></div>
+          <div class="pager" data-pager></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="mock.js"></script>
+  <script src="api.js"></script>
+  <script src="shell.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

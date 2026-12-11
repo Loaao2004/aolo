@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Aolo 商城退款与售后 · 查看申请进度与退款记录。" />
+  <title>退款 / 售后 · Aolo 商城</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="after-sales">
+  <main class="page">
+    <div class="container page-head">
+      <nav class="crumbs" aria-label="面包屑">
+        <a href="index.html">首页</a>
+        <svg class="ic" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+        <span>退款 / 售后</span>
+      </nav>
+      <h1 class="page-title">退款 / 售后</h1>
+      <p class="page-desc">仅退款与退货退款都在这里查看；列表直接展示商品，不用点开才知道是哪一件。</p>
+    </div>
+
+    <div class="container">
+      <div class="order-tabs" data-as-tabs role="tablist" aria-label="售后状态"></div>
+      <div class="as-list" data-as-list></div>
+    </div>
+  </main>
+
+  <script src="mock.js"></script>
+  <script src="api.js"></script>
+  <script src="shell.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

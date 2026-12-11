@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Aolo 商城 · 12 大品类、36 家精选店铺、平台逐件审核，把好物带回家。" />
+  <title>Aolo 商城 · 把好物，带回家</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="home">
+  <main class="page">
+    <section class="hero">
+      <div class="container hero-inner">
+        <aside class="hero-cats" data-hero-cats aria-label="全部分类">
+          <div class="hero-cats-head">
+            <svg class="ic" aria-hidden="true"><use href="#i-grid"></use></svg>
+            <span>全部分类</span>
+          </div>
+          <div class="hero-cat-list" data-hero-cat-list></div>
+          <div class="hero-cat-flyout" data-hero-cat-flyout></div>
+        </aside>
+        <div class="hero-copy">
+          <span class="eyebrow">AOLO SELECT · 2026 冬季精选</span>
+          <h1 class="hero-title">把好物，<br /><em>带回家。</em></h1>
+          <p class="hero-sub">12 大品类、36 家精选店铺，平台逐件审核。数码、家居、美妆、食品，挑真正值得买的那一件。</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="products.html">开始逛逛</a>
+            <a class="btn btn-secondary btn-lg" href="#seckill">抢限时秒杀</a>
+          </div>
+          <div class="hero-note">
+            <span>平台审核</span>
+            <span>36 家精选店铺</span>
+            <span>48 小时发货</span>
+            <span>7 天无理由</span>
+          </div>
+        </div>
+        <div class="hero-stage" aria-hidden="true">
+          <div class="hero-chip">本期主推 · 华为 Mate 70 Pro</div>
+          <div class="hero-main-card">
+            <img src="assets/products/p001.jpg" alt="华为 Mate 70 Pro" />
+          </div>
+          <div class="hero-stat">
+            <b>36</b>
+            <span>家精选店铺</span>
+            <em>432 件在售</em>
+          </div>
+          <div class="hero-rating">★ 4.9 · 2.3 万人已购</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="zone-title">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">SHOP BY CATEGORY</span>
+          <h2 class="section-title" id="zone-title">分类专区</h2>
+          <p class="section-sub">从 12 个大类出发，找到你的下一件好物。</p>
+        </div>
+        <a class="section-link" href="products.html">全部商品
+          <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+        </a>
+      </div>
+      <div class="category-zone" aria-label="分类专区">
+        <a class="zone-card zone-digital" href="products.html?cat=digital">
+          <div class="zone-copy">
+            <span class="eyebrow">DIGITAL PICKS</span>
+            <b>数码上新</b>
+            <span>手机 / 电脑 / 智能穿戴</span>
+          </div>
+          <img src="assets/products/p001.jpg" alt="数码上新" loading="lazy" />
+        </a>
+        <a class="zone-card zone-home" href="products.html?cat=home">
+          <div class="zone-copy">
+            <span class="eyebrow">HOME EDIT</span>
+            <b>家居焕新</b>
+            <span>厨房 / 餐具 / 卧室</span>
+          </div>
+          <img src="assets/products/p191.jpg" alt="家居焕新" loading="lazy" />
+        </a>
+        <a class="zone-card zone-beauty" href="products.html?cat=beauty">
+          <div class="zone-copy">
+            <span class="eyebrow">BEAUTY GIFT</span>
+            <b>美妆礼遇</b>
+            <span>护肤 / 彩妆 / 香氛</span>
+          </div>
+          <img src="assets/products/p126.jpg" alt="美妆礼遇" loading="lazy" />
+        </a>
+        <a class="zone-card zone-food" href="products.html?cat=food">
+          <div class="zone-copy">
+            <span class="eyebrow">FRESH DAILY</span>
+            <b>食品尝鲜</b>
+            <span>坚果 / 水果 / 粮油</span>
+          </div>
+          <img src="assets/products/p179.jpg" alt="食品尝鲜" loading="lazy" />
+        </a>
+      </div>
+    </section>
+
+    <section class="container" id="seckill" aria-labelledby="seckill-title">
+      <div class="seckill-block">
+        <div class="seckill-head">
+          <div class="seckill-title">
+            <span class="seckill-badge">
+              <svg class="ic" aria-hidden="true"><use href="#i-zap"></use></svg>
+              限时秒杀
+            </span>
+            <h2 id="seckill-title">双十二数码狂欢</h2>
+            <span class="sub">手机 · 耳机 · 手表限时直降</span>
+          </div>
+          <div class="countdown">距结束 <b data-countdown>06:18:56</b>
+            <a class="section-link" href="products.html?cat=digital">全部秒杀
+              <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+            </a>
+          </div>
+        </div>
+        <div class="seckill-grid" data-seckill-list></div>
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="recommend-title">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">FOR YOU</span>
+          <h2 class="section-title" id="recommend-title">为你推荐</h2>
+          <p class="section-sub">按你的浏览和订单，挑了这些真正值得买的。</p>
+        </div>
+        <div class="chips" data-recommend-chips></div>
+      </div>
+      <div class="product-grid" data-recommend-grid></div>
+    </section>
+
+    <section class="container section" aria-labelledby="store-title">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">CURATED STORES</span>
+          <h2 class="section-title" id="store-title">精选店铺</h2>
+          <p class="section-sub">36 家平台审核店铺，各有所长。</p>
+        </div>
+        <a class="section-link" href="products.html">逛逛全部
+          <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+        </a>
+      </div>
+      <div class="store-grid" data-store-list></div>
+    </section>
+
+    <section class="container">
+      <div class="editorial">
+        <div class="editorial-copy">
+          <span class="eyebrow">WEEKLY EDIT</span>
+          <h2>每周上新，<br />慢慢挑，不着急。</h2>
+          <p>从数码到家居，从美妆到食品，编辑每周替你筛一遍。只留下经得起复购的那几件。</p>
+          <a class="btn btn-primary" href="products.html">查看全部商品</a>
+        </div>
+        <div class="editorial-media" aria-hidden="true">
+          <img src="assets/products/p002.jpg" alt="" />
+          <img src="assets/products/p068.jpg" alt="" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="mock.js"></script>
+  <script src="api.js"></script>
+  <script src="shell.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

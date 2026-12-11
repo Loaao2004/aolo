@@ -43,3 +43,4 @@ dist/
 
 # Vite dep cache
 **/.vite/
+*.tsbuildinfo

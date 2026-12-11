@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="description" content="Aolo 商城商品详情 · 平台审核、正品保障、7 天无理由。" />
+  <title>商品详情 · Aolo 商城</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="product">
+  <main class="page">
+    <div class="container page-head">
+      <nav class="crumbs" data-breadcrumb aria-label="面包屑"></nav>
+    </div>
+
+    <div class="container detail-layout">
+      <section class="gallery" aria-label="商品图片">
+        <div class="gallery-main">
+          <img data-product-main src="assets/products/p001.jpg" alt="商品主图" />
+        </div>
+        <div class="thumbs" data-product-thumbs></div>
+      </section>
+      <section class="detail-info" data-product-info aria-label="商品信息"></section>
+    </div>
+
+    <div class="container">
+      <div class="detail-tabs" role="tablist" aria-label="商品信息标签">
+        <button type="button" class="is-active" data-detail-tab="desc">商品详情</button>
+        <button type="button" data-detail-tab="spec">规格参数</button>
+        <button type="button" data-detail-tab="reviews">评价 128</button>
+      </div>
+
+      <section class="detail-panel" data-detail-panel="desc">
+        <div class="detail-copy">
+          <p>平台审核通过后上架，品牌直供，正品保障，假一赔十。商品图片为实物拍摄，因光线与显示设备差异，颜色可能略有偏差，请以实物为准。</p>
+          <p>下单后 48 小时内发货，满 99 元包邮；支持 7 天无理由退货，售后审核通过后原路退款。</p>
+          <img data-detail-image src="assets/products/p001.jpg" alt="商品详情图" />
+        </div>
+      </section>
+
+      <section class="detail-panel" data-detail-panel="spec" hidden>
+        <table class="spec-table">
+          <tbody>
+            <tr><th>发货店铺</th><td>平台审核精选店铺，多店直发</td></tr>
+            <tr><th>发货时效</th><td>付款后 48 小时内发货</td></tr>
+            <tr><th>运费说明</th><td>满 99 元包邮，偏远地区以结算页为准</td></tr>
+            <tr><th>正品保障</th><td>品牌直供，假一赔十</td></tr>
+            <tr><th>售后政策</th><td>7 天无理由，极速退款</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section class="detail-panel" data-detail-panel="reviews" hidden>
+        <div class="review-summary">
+          <div>
+            <div class="review-score">4.9</div>
+            <p class="sub">综合评分</p>
+          </div>
+          <div>
+            <b>98% 好评</b>
+            <p class="sub">共 128 条评价 · 近 30 天 26 条</p>
+          </div>
+        </div>
+        <div data-review-list></div>
+      </section>
+    </div>
+
+    <section class="container related-section">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">YOU MAY ALSO LIKE</span>
+          <h2 class="section-title">看了又看</h2>
+        </div>
+        <a class="section-link" href="products.html">更多商品
+          <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+        </a>
+      </div>
+      <div class="product-grid" data-related></div>
+    </section>
+
+    <div class="mobile-buybar">
+      <a class="icon-btn" href="orders.html" aria-label="我的订单">
+        <svg class="ic" aria-hidden="true"><use href="#i-package"></use></svg>
+      </a>
+      <button class="btn btn-primary" type="button" data-mobile-add>加入购物车</button>
+      <button class="btn btn-dark" type="button" data-mobile-buy>立即购买</button>
+    </div>
+  </main>
+
+  <script src="mock.js"></script>
+  <script src="api.js"></script>
+  <script src="shell.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

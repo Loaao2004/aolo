@@ -3,7 +3,7 @@
 多商户电商系统：买家端、商家端、平台端三端分离；后端 Spring Boot 模块化单体，前端独立 Vue 3 工程。
 
 - 远程仓库：<https://github.com/Loaao2004/aolo>
-- 当前版本（2026-12-09）：V1、V2.0~V2.4、V2.1-E、V2.3 全部完成；Docker/CI 部署链路已收口，OpenAPI 142 路径。
+- 当前版本（2026-12-10）：V1、V2.0~V2.4、V2.1-E、V2.3、V3 演示数据、V3.1 商家售后可见性、V3.2/V3.2.1 买家端重构全部完成；Docker/CI 部署链路已收口，OpenAPI 142 路径。
 - 接口文档：[docs/api-v1.md](docs/api-v1.md)｜OpenAPI `docs/openapi-all.json`｜Swagger UI `http://127.0.0.1:8082/swagger-ui/index.html`
 - 数据库脚本：[db/aolo_v1_schema.sql](db/aolo_v1_schema.sql)（增量脚本见 `db/v2_*.sql`）
 
@@ -47,11 +47,11 @@ docker compose up -d --build
 ```
 
 - 访问：买家 `http://localhost:5173`、商家 `5174`、平台 `5175`、后端 `8082`；健康检查 `/api/public/health`。
-- 首次启动按顺序执行 `db/*.sql` 建表，再导入 `docker/mysql-init/02-demo-data.sql` 演示数据（15 商家/75 商品/90 订单/Banner/券/秒杀/售后）；不需要时删除该文件并 `docker compose down -v` 重建。
-- 平台超管 `admin` 自动创建，密码由 `PLATFORM_ADMIN_PASSWORD` 控制（默认 `admin123`）；演示账号 `buyer01/123456`、`merchant01/123456`。
-- 演示图片在 `docker/demo-uploads`，容器启动时自动复制到 `/app/uploads`；MySQL/Redis 仅内网，数据在 `mysql-data`/`redis-data` 卷。
-- 三端 Nginx 反代 `/api/`、`/uploads/` 到 `backend:8082` 并做 SPA fallback；后端使用 `docker` profile。
-- 已验证：6 容器 healthy、三端 200、admin 登录 200、演示图片/接口正常；[GitHub Actions CI](https://github.com/Loaao2004/aolo/actions) 首跑全绿（后端 + 三端构建 + compose config）。
+- 首次启动按顺序执行 `db/*.sql` 建表，再导入 `docker/mysql-init/02-demo-data.sql` 演示数据（36 商家/36 店铺/432 商品/906 SKU/360 订单/73 售后/189 评价）；不需要时删除该文件并 `docker compose down -v` 重建。
+- 平台超管 `admin` 自动创建，密码由 `PLATFORM_ADMIN_PASSWORD` 控制（默认 `admin123`）；演示买家 `buyer01~08/123456`、商家 `merchant01~36/123456`。
+- 演示图片在 `aolo-admin/src/main/resources/static/demo`，随 jar 打包并通过 `/demo/**` 访问；MySQL/Redis 仅内网，数据在 `mysql-data`/`redis-data` 卷。
+- 三端 Nginx 反代 `/api/`、`/uploads/`、`/demo/` 到 `backend:8082` 并做 SPA fallback；后端使用 `docker` profile。
+- 本地已验证：432 张商品图、首页/商品/店铺/Banner、三端登录与看板正常；Docker 镜像与种子已更新，待 Docker Desktop 引擎启动后复验。
 - 常用命令：`docker compose logs -f backend`、`docker compose down`（保留数据）、`docker compose down -v`（清空数据）。
 
 ## 接口自动化与账号
@@ -63,7 +63,8 @@ node tests/api/load.mjs         # 轻量压测（默认 200 请求 / 并发 20�
 ```
 
 - 报告写入 `.tmp/api-report.json`，可用 `AOLO_BASE_URL` / `AOLO_API_REPORT` 覆盖。
-- 账号：买家 `buyer01/123456`；商家 `merchant01/123456`；平台 `admin/admin123`。
+- 账号：买家 `buyer01/123456`；商家 `merchant01~36/123456`；平台 `admin/admin123`。
+- 本地开发没有公网支付回调时，支付状态接口会主动查询支付宝完成补偿；生产部署仍需配置可公网访问的 `ALIPAY_NOTIFY_URL`。
 - `--write` 使用 `wbqa01/123456`，会新增已退款测试订单与已完成售后。
 
 ## 功能概览
@@ -90,6 +91,7 @@ node tests/api/load.mjs         # 轻量压测（默认 200 请求 / 并发 20�
 8. 售后超时：商家超 `app.after-sale.auto-approve-days`（默认 7 天）未处理自动同意；仅退款自动退款，退货退款转 `WAIT_BUYER_RETURN`。
 9. 平台强关：仅 `TO_SHIP` 子订单可关闭，创建 `REFUND_ONLY` 售后并退款，成功回补库存/释放预占/作废未结算佣金；失败可重试。
 10. 其他：开发跨域仅放行 `localhost:5173/5174/5175`；响应头含 `X-Trace-Id`；`GET /api/public/health` 返回 DB/Redis 状态。
+11. 优惠券范围：`PLATFORM` 券作用于全单；`STORE` 券只作用于 `storeId` 对应店铺商品，门槛按该店铺小计计算，折扣也只分摊到该店铺子单。
 
 ## 已知限制
 

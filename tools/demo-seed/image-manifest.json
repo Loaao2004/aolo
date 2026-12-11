@@ -1,0 +1,5106 @@
+{
+  "generatedAt": "2026-12-10T03:38:57.550Z",
+  "products": {
+    "p001": {
+      "file": "demo/digital/p001.jpg",
+      "source": "baidu",
+      "query": "华为 Mate 70 Pro 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=3020879190,1859336225&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "低于国补huawei/华为 mate 70 pro鸿蒙2025新款官方mate70手机",
+      "name": "华为 Mate 70 Pro",
+      "brand": "HUAWEI",
+      "categoryId": 3,
+      "storeKey": "store-01"
+    },
+    "p002": {
+      "file": "demo/digital/p002.jpg",
+      "source": "baidu",
+      "query": "小米 15 Pro 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2018833118,1794522469&fm=253&fmt=auto&app=138&f=JPEG?w=750&h=500",
+      "title": "小米15 pro外观图赏:精致设计,手感更出众",
+      "name": "小米 15 Pro",
+      "brand": "Xiaomi",
+      "categoryId": 3,
+      "storeKey": "store-01"
+    },
+    "p003": {
+      "file": "demo/digital/p003.jpg",
+      "source": "baidu",
+      "query": "荣耀 Magic7 Pro 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1292893172,2584366725&fm=253&fmt=auto&app=120&f=JPEG?w=1053&h=800",
+      "title": "荣耀magic7pro:跌破冰点价,3248元体验无短板的顶级旗舰!",
+      "name": "荣耀 Magic7 Pro",
+      "brand": "HONOR",
+      "categoryId": 3,
+      "storeKey": "store-01"
+    },
+    "p004": {
+      "file": "demo/digital/p004.png",
+      "source": "baidu",
+      "query": "OPPO Find X8 Pro 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=1632960691,4188149378&fm=253&fmt=auto&app=138&f=PNG?w=500&h=500",
+      "title": "oppo放大招,findx8pro超强旗舰手机,销量大涨!",
+      "name": "OPPO Find X8 Pro",
+      "brand": "OPPO",
+      "categoryId": 3,
+      "storeKey": "store-01"
+    },
+    "p005": {
+      "file": "demo/digital/p005.jpg",
+      "source": "baidu",
+      "query": "联想拯救者 Y9000P 2024 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=740094075,2739308323&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=612",
+      "title": "联想拯救者y9000p2024款y7000pr9000p4060游戏本笔记本电脑官方",
+      "name": "联想拯救者 Y9000P 2024",
+      "brand": "联想",
+      "categoryId": 8,
+      "storeKey": "store-01"
+    },
+    "p006": {
+      "file": "demo/digital/p006.jpg",
+      "source": "baidu",
+      "query": "华为 MateBook X Pro 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=2097531891,3857571319&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": " p data-id=\"gn0ikzgpaf\">huawei matebook x pro 2020系列是华为2020",
+      "name": "华为 MateBook X Pro",
+      "brand": "HUAWEI",
+      "categoryId": 8,
+      "storeKey": "store-01"
+    },
+    "p007": {
+      "file": "demo/digital/p007.jpg",
+      "source": "baidu",
+      "query": "Apple MacBook Air 13 英寸 M3 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3831368496,3405580627&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": "深空灰色 8g 256gb 8核集显 apple m3 苹果 macbook air m3版 13英寸",
+      "name": "Apple MacBook Air 13 英寸 M3",
+      "brand": "Apple",
+      "categoryId": 8,
+      "storeKey": "store-01"
+    },
+    "p008": {
+      "file": "demo/digital/p008.jpg",
+      "source": "baidu",
+      "query": "Apple iPad Pro 11 英寸 M4 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1048799611,4180578851&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "现货新款apple/苹果 11 英寸 ipad pro平板电脑m4芯片正品pro13寸",
+      "name": "Apple iPad Pro 11 英寸 M4",
+      "brand": "Apple",
+      "categoryId": 9,
+      "storeKey": "store-01"
+    },
+    "p009": {
+      "file": "demo/digital/p009.jpg",
+      "source": "baidu",
+      "query": "华为 MatePad Pro 13.2 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=545354729,504283020&fm=253&fmt=auto&app=120&f=JPEG?w=667&h=500",
+      "title": "huawei matepad pro 13.2图赏 超大屏幕大展想象",
+      "name": "华为 MatePad Pro 13.2",
+      "brand": "HUAWEI",
+      "categoryId": 9,
+      "storeKey": "store-01"
+    },
+    "p010": {
+      "file": "demo/digital/p010.jpg",
+      "source": "baidu",
+      "query": "AOC 27 英寸 2K 显示器 Q27G3S 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1977888963,3677170583&fm=253&fmt=auto&app=120&f=JPEG?w=520&h=500",
+      "title": "aoc推出\"q27g4zd\"27 英寸显示器,搭 2k 280hz qd-oled 面板",
+      "name": "AOC 27 英寸 2K 显示器 Q27G3S",
+      "brand": "AOC",
+      "categoryId": 21,
+      "storeKey": "store-01"
+    },
+    "p011": {
+      "file": "demo/digital/p011.jpg",
+      "source": "baidu",
+      "query": "戴尔 U2723QE 4K 显示器 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=74558484,2018216037&fm=253&fmt=auto&app=120&f=JPEG?w=744&h=500",
+      "title": "戴尔u2717d显示器卖499元,九年前的老旗舰还值得捡吗",
+      "name": "戴尔 U2723QE 4K 显示器",
+      "brand": "戴尔",
+      "categoryId": 21,
+      "storeKey": "store-01"
+    },
+    "p012": {
+      "file": "demo/digital/p012.jpg",
+      "source": "baidu",
+      "query": "华硕 ROG 27 英寸电竞显示器 XG27ACS 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2423107005,4194198675&fm=253&fmt=auto&app=120&f=JPEG?w=589&h=500",
+      "title": "华硕rog xg27ucgr显示器测评",
+      "name": "华硕 ROG 27 英寸电竞显示器 XG27ACS",
+      "brand": "华硕",
+      "categoryId": 21,
+      "storeKey": "store-01"
+    },
+    "p013": {
+      "file": "demo/digital/p013.jpg",
+      "source": "baidu",
+      "query": "索尼 WH-1000XM5 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3843603389,1900617807&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=520",
+      "title": "新款旗舰tws降噪耳机索尼wf1000xm5正式发布",
+      "name": "索尼 WH-1000XM5",
+      "brand": "索尼",
+      "categoryId": 11,
+      "storeKey": "store-02"
+    },
+    "p014": {
+      "file": "demo/digital/p014.jpg",
+      "source": "baidu",
+      "query": "Apple AirPods Pro 2 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=89307325,2576099553&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "apple 苹果 airpods pro 2 蓝牙耳机官方正品新品双重优惠1359元",
+      "name": "Apple AirPods Pro 2",
+      "brand": "Apple",
+      "categoryId": 11,
+      "storeKey": "store-02"
+    },
+    "p015": {
+      "file": "demo/digital/p015.jpg",
+      "source": "baidu",
+      "query": "华为 FreeBuds Pro 4 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=593601495,3568406061&fm=253&fmt=auto&app=138&f=JPEG?w=1067&h=800",
+      "title": "freebudspro4黑色样张外观,金标huawei 支持 - 抖音",
+      "name": "华为 FreeBuds Pro 4",
+      "brand": "HUAWEI",
+      "categoryId": 11,
+      "storeKey": "store-02"
+    },
+    "p016": {
+      "file": "demo/digital/p016.jpg",
+      "source": "baidu",
+      "query": "小米 Buds 5 Pro 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=20892746,2568254482&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "目前,xiaomi buds 5 pro和xiaomi buds 5 pro wi-fi版已在小米官方",
+      "name": "小米 Buds 5 Pro",
+      "brand": "小米",
+      "categoryId": 11,
+      "storeKey": "store-02"
+    },
+    "p017": {
+      "file": "demo/digital/p017.jpg",
+      "source": "baidu",
+      "query": "Bose QuietComfort Ultra 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1876011404,2031400126&fm=253&fmt=auto&app=120&f=JPEG?w=800&h=901",
+      "title": "bose quietcomfort ultra 头戴式耳机预售,首发 3599 元",
+      "name": "Bose QuietComfort Ultra",
+      "brand": "Bose",
+      "categoryId": 11,
+      "storeKey": "store-02"
+    },
+    "p018": {
+      "file": "demo/digital/p018.jpg",
+      "source": "baidu",
+      "query": "JBL Charge 5 音乐金砖 5 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=19661121,1200939426&fm=253&fmt=auto&app=120&f=JPEG?w=750&h=500",
+      "title": "徒步骑行标配 | jbl音乐金砖五代是真的\"野\"!",
+      "name": "JBL Charge 5 音乐金砖 5",
+      "brand": "JBL",
+      "categoryId": 12,
+      "storeKey": "store-02"
+    },
+    "p019": {
+      "file": "demo/digital/p019.jpg",
+      "source": "baidu",
+      "query": "Bose SoundLink Flex 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=23342236,2955630125&fm=253&fmt=auto&app=120&f=JPEG?w=664&h=500",
+      "title": "bose soundlink flex ii限定色图赏:拎去海边太出片",
+      "name": "Bose SoundLink Flex",
+      "brand": "Bose",
+      "categoryId": 12,
+      "storeKey": "store-02"
+    },
+    "p020": {
+      "file": "demo/digital/p020.jpg",
+      "source": "baidu",
+      "query": "小米小爱音箱 Pro 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=4190820087,1171953531&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "01小米小爱音箱pro智能音箱优惠",
+      "name": "小米小爱音箱 Pro",
+      "brand": "小米",
+      "categoryId": 12,
+      "storeKey": "store-02"
+    },
+    "p021": {
+      "file": "demo/digital/p021.png",
+      "source": "baidu",
+      "query": "哈曼卡顿 Aura Studio 4 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=4003941538,781073924&fm=253&fmt=auto&app=138&f=PNG?w=500&h=500",
+      "title": "31日开始:哈曼卡顿 aura studio4 音乐琉璃四代 桌面蓝牙音箱 黑金",
+      "name": "哈曼卡顿 Aura Studio 4",
+      "brand": "哈曼卡顿",
+      "categoryId": 12,
+      "storeKey": "store-02"
+    },
+    "p022": {
+      "file": "demo/digital/p022.jpg",
+      "source": "baidu",
+      "query": "漫步者 S1000MKII 书架音箱 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1468170403,3335569195&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "漫步者【2026年新款】s1000mkiii hi-fi有源书架音箱 发烧级2.",
+      "name": "漫步者 S1000MKII 书架音箱",
+      "brand": "漫步者",
+      "categoryId": 12,
+      "storeKey": "store-02"
+    },
+    "p023": {
+      "file": "demo/digital/p023.jpg",
+      "source": "baidu",
+      "query": "Apple Watch Series 9 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=767634539,888257415&fm=253&fmt=auto&app=120&f=JPEG?w=1471&h=800",
+      "title": "apple watch series 9 新曾粉色版,这次在外观上依然没有太大的改变.",
+      "name": "Apple Watch Series 9",
+      "brand": "Apple",
+      "categoryId": 14,
+      "storeKey": "store-02"
+    },
+    "p024": {
+      "file": "demo/digital/p024.jpg",
+      "source": "baidu",
+      "query": "华为 Watch GT 5 Pro 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=4021551843,1348451059&fm=253&fmt=auto&app=120&f=JPEG?w=800&h=800",
+      "title": "5元[经销商]天猫商城适用于华为手表gt5pro表带官方同款液态硅胶watch",
+      "name": "华为 Watch GT 5 Pro",
+      "brand": "HUAWEI",
+      "categoryId": 14,
+      "storeKey": "store-02"
+    },
+    "p025": {
+      "file": "demo/digital/p025.jpg",
+      "source": "baidu",
+      "query": "vivo X200 Pro 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=2202520276,3288676479&fm=253&fmt=auto&app=138&f=JPEG?w=575&h=500",
+      "title": "【vivo x200 pro,一款集影像,性能,续航,设计于一身的旗舰手机】vivo",
+      "name": "vivo X200 Pro",
+      "brand": "vivo",
+      "categoryId": 3,
+      "storeKey": "store-03"
+    },
+    "p026": {
+      "file": "demo/digital/p026.jpg",
+      "source": "baidu",
+      "query": "三星 Galaxy S24 Ultra 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=201446508,1595163274&fm=253&fmt=auto&app=138&f=JPEG?w=750&h=500",
+      "title": "三星galaxys24ultra图赏全新钛金属加持握持更舒适",
+      "name": "三星 Galaxy S24 Ultra",
+      "brand": "三星",
+      "categoryId": 3,
+      "storeKey": "store-03"
+    },
+    "p027": {
+      "file": "demo/digital/p027.jpg",
+      "source": "baidu",
+      "query": "华硕天选 5 Pro 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2931104985,3103987893&fm=253&fmt=auto&app=138&f=JPEG?w=750&h=500",
+      "title": "华硕天选5 pro图赏:hx55标压处理器 窄边框电竞屏,体验大升级",
+      "name": "华硕天选 5 Pro",
+      "brand": "华硕",
+      "categoryId": 8,
+      "storeKey": "store-03"
+    },
+    "p028": {
+      "file": "demo/digital/p028.jpg",
+      "source": "baidu",
+      "query": "戴尔 XPS 13 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=618110418,1532534266&fm=253&fmt=auto&app=120&f=JPEG?w=972&h=729",
+      "title": "戴尔xps 13(9350)",
+      "name": "戴尔 XPS 13",
+      "brand": "戴尔",
+      "categoryId": 8,
+      "storeKey": "store-03"
+    },
+    "p029": {
+      "file": "demo/digital/p029.jpg",
+      "source": "baidu",
+      "query": "小米平板 6S Pro 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2042077062,2433618837&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": "小米平板6pro远山蓝图赏全金属一体化机身28k护眼屏",
+      "name": "小米平板 6S Pro",
+      "brand": "小米",
+      "categoryId": 9,
+      "storeKey": "store-03"
+    },
+    "p030": {
+      "file": "demo/digital/p030.jpg",
+      "source": "baidu",
+      "query": "三星 Galaxy Tab S9 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1618126224,1970864753&fm=253&fmt=auto&app=120&f=JPEG?w=889&h=500",
+      "title": "14.6英寸巨幕安卓板皇 三星galaxy tab s9 ultra图赏",
+      "name": "三星 Galaxy Tab S9",
+      "brand": "三星",
+      "categoryId": 9,
+      "storeKey": "store-03"
+    },
+    "p031": {
+      "file": "demo/digital/p031.jpg",
+      "source": "baidu",
+      "query": "小米 Redmi 显示器 27 英寸 2K 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1933077685,2637405232&fm=253&fmt=auto&app=138&f=JPEG?w=619&h=500",
+      "title": "小米redmi 27英寸4k超清显示器性能如何",
+      "name": "小米 Redmi 显示器 27 英寸 2K",
+      "brand": "小米",
+      "categoryId": 21,
+      "storeKey": "store-03"
+    },
+    "p032": {
+      "file": "demo/digital/p032.jpg",
+      "source": "baidu",
+      "query": "小米 Watch S4 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1024788742,4037049415&fm=253&fmt=auto&app=138&f=JPEG?w=750&h=500",
+      "title": "小米watch s4 sport图赏,这是小米今年与专业户外运动品牌颂拓合作的",
+      "name": "小米 Watch S4",
+      "brand": "小米",
+      "categoryId": 14,
+      "storeKey": "store-03"
+    },
+    "p033": {
+      "file": "demo/digital/p033.jpg",
+      "source": "baidu",
+      "query": "三星 Galaxy Watch6 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=2275096098,445337813&fm=253&fmt=auto&app=120&f=JPEG?w=804&h=800",
+      "title": "三星galaxy watch 6系列官方渲染图首曝:经典物理表盘回归",
+      "name": "三星 Galaxy Watch6",
+      "brand": "三星",
+      "categoryId": 14,
+      "storeKey": "store-03"
+    },
+    "p034": {
+      "file": "demo/digital/p034.jpg",
+      "source": "baidu",
+      "query": "小米手环 9 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3013029920,3953504564&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=537",
+      "title": "小米手环9深度测评性价比战神",
+      "name": "小米手环 9",
+      "brand": "小米",
+      "categoryId": 15,
+      "storeKey": "store-03"
+    },
+    "p035": {
+      "file": "demo/digital/p035.jpg",
+      "source": "baidu",
+      "query": "华为手环 9 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3559010963,2820092963&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "new huawei band 9 smart band wristband 1.",
+      "name": "华为手环 9",
+      "brand": "HUAWEI",
+      "categoryId": 15,
+      "storeKey": "store-03"
+    },
+    "p036": {
+      "file": "demo/digital/p036.png",
+      "source": "baidu",
+      "query": "荣耀手环 9 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2493867726,2864415576&fm=253&fmt=auto&app=138&f=PNG?w=706&h=500",
+      "title": "荣耀手环9-产品功能介绍-价格-多少钱 | 荣耀官方网站",
+      "name": "荣耀手环 9",
+      "brand": "荣耀",
+      "categoryId": 15,
+      "storeKey": "store-03"
+    },
+    "p037": {
+      "file": "demo/appliance/p037.png",
+      "source": "baidu",
+      "query": "美的 5L 电饭煲 MB-RE517 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=4096911918,3974899454&fm=253&fmt=auto&app=138&f=PNG?w=500&h=500",
+      "title": "美的ih全智能电饭煲 mb-cfb4097h【价格 图片 正品 报价】-邮乐网",
+      "name": "美的 5L 电饭煲 MB-RE517",
+      "brand": "美的",
+      "categoryId": 18,
+      "storeKey": "store-04"
+    },
+    "p038": {
+      "file": "demo/appliance/p038.jpg",
+      "source": "baidu",
+      "query": "苏泊尔 4L 球釜电饭煲 CFXB40FC8353-75 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=758346931,1296698811&fm=253&fmt=auto&app=138&f=JPEG?w=750&h=500",
+      "title": "cfxb40fc8155-75是苏泊尔品牌下的一款电饭煲",
+      "name": "苏泊尔 4L 球釜电饭煲 CFXB40FC8353-75",
+      "brand": "苏泊尔",
+      "categoryId": 18,
+      "storeKey": "store-04"
+    },
+    "p039": {
+      "file": "demo/appliance/p039.jpg",
+      "source": "baidu",
+      "query": "九阳 4L 铁釜电饭煲 F-40T5 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1705805340,2169568816&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "九阳40fs35适用f-40t5家用电饭煲ih加热铁釜内胆4l电饭锅全新正品",
+      "name": "九阳 4L 铁釜电饭煲 F-40T5",
+      "brand": "九阳",
+      "categoryId": 18,
+      "storeKey": "store-04"
+    },
+    "p040": {
+      "file": "demo/appliance/p040.jpg",
+      "source": "baidu",
+      "query": "松下 SR-AC071 电饭煲 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2543231233,1087655466&fm=224&app=112&f=JPEG?w=500&h=340",
+      "title": "松下电饭煲sr-ac071原装银色内胆 ac072通用 全新原装正品",
+      "name": "松下 SR-AC071 电饭煲",
+      "brand": "松下",
+      "categoryId": 18,
+      "storeKey": "store-04"
+    },
+    "p041": {
+      "file": "demo/appliance/p041.jpg",
+      "source": "baidu",
+      "query": "美的 5.5L 空气炸锅 KFR-55 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3400894153,3583613468&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=608",
+      "title": "美的空气炸锅kz50m4-707b大容量5l家用多功能双旋控制全新正品-淘宝网",
+      "name": "美的 5.5L 空气炸锅 KFR-55",
+      "brand": "美的",
+      "categoryId": 19,
+      "storeKey": "store-04"
+    },
+    "p042": {
+      "file": "demo/appliance/p042.jpg",
+      "source": "baidu",
+      "query": "苏泊尔 5L 空气炸锅 KJ50D808 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1794606327,3147464376&fm=253&fmt=auto&app=120&f=JPEG?w=800&h=800",
+      "title": "苏泊尔(supor)空气炸锅 家用5l大容量 无油低脂煎炸锅 精准控温 大",
+      "name": "苏泊尔 5L 空气炸锅 KJ50D808",
+      "brand": "苏泊尔",
+      "categoryId": 19,
+      "storeKey": "store-04"
+    },
+    "p043": {
+      "file": "demo/appliance/p043.jpg",
+      "source": "baidu",
+      "query": "九阳 5.5L 空气炸锅 VF516 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2069893147,2592944653&fm=253&fmt=auto&app=120&f=JPEG?w=800&h=800",
+      "title": "九阳(joyoung)【肖战同款】 太空空气炸锅 不用翻面 可视窗口 5.",
+      "name": "九阳 5.5L 空气炸锅 VF516",
+      "brand": "九阳",
+      "categoryId": 19,
+      "storeKey": "store-04"
+    },
+    "p044": {
+      "file": "demo/appliance/p044.jpg",
+      "source": "baidu",
+      "query": "飞利浦 HD9252 空气炸锅 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1541988334,1724428709&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "飞利浦(philips)空气炸锅hd9252电炸锅4.",
+      "name": "飞利浦 HD9252 空气炸锅",
+      "brand": "飞利浦",
+      "categoryId": 19,
+      "storeKey": "store-04"
+    },
+    "p045": {
+      "file": "demo/appliance/p045.jpg",
+      "source": "baidu",
+      "query": "九阳破壁机 L18-P132 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=636111041,4092894581&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "九阳破壁机l18-p132豆浆机多功能破壁机配件 研磨套餐(原装热杯 专用",
+      "name": "九阳破壁机 L18-P132",
+      "brand": "九阳",
+      "categoryId": 20,
+      "storeKey": "store-04"
+    },
+    "p046": {
+      "file": "demo/appliance/p046.jpg",
+      "source": "baidu",
+      "query": "美的破壁机 MJ-BL1543A 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=3775010013,3995816412&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "美的mj-bl1543a/bl1542a破壁机家用轻音多功能加热豆浆料理机",
+      "name": "美的破壁机 MJ-BL1543A",
+      "brand": "美的",
+      "categoryId": 20,
+      "storeKey": "store-04"
+    },
+    "p047": {
+      "file": "demo/appliance/p047.jpg",
+      "source": "baidu",
+      "query": "苏泊尔破壁机 SP902S 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2556262649,2207839220&fm=253&fmt=auto&app=120&f=JPEG?w=808&h=800",
+      "title": "苏泊尔破壁机sp902s(苏泊尔sp902s)怎么样,质量咋样,功能解析",
+      "name": "苏泊尔破壁机 SP902S",
+      "brand": "苏泊尔",
+      "categoryId": 20,
+      "storeKey": "store-04"
+    },
+    "p048": {
+      "file": "demo/appliance/p048.jpg",
+      "source": "baidu",
+      "query": "Vitamix 破壁机 5200 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=179054428,2164398748&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "国行正品vitamix tnc5200维他美仕破壁机家用加热果汁豆浆料理机",
+      "name": "Vitamix 破壁机 5200",
+      "brand": "Vitamix",
+      "categoryId": 20,
+      "storeKey": "store-04"
+    },
+    "p049": {
+      "file": "demo/appliance/p049.jpg",
+      "source": "baidu",
+      "query": "福库 CRP-HP065SR 电饭煲 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=2903310976,2940282715&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "福库 crp-hp0660sr/h",
+      "name": "福库 CRP-HP065SR 电饭煲",
+      "brand": "福库",
+      "categoryId": 18,
+      "storeKey": "store-05"
+    },
+    "p050": {
+      "file": "demo/appliance/p050.jpg",
+      "source": "baidu",
+      "query": "小米米家电饭煲 4L 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2347326700,2199588986&fm=253&fmt=auto&app=120&f=JPEG?w=667&h=500",
+      "title": "小米米家智能电饭煲ih微压版4l!多功能实用,满足家庭日常煲汤煮饭需求",
+      "name": "小米米家电饭煲 4L",
+      "brand": "小米",
+      "categoryId": 18,
+      "storeKey": "store-05"
+    },
+    "p051": {
+      "file": "demo/appliance/p051.jpg",
+      "source": "baidu",
+      "query": "象印 NS-ZCH10HC 电饭煲 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1732617130,2801853125&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "实体店zojirushi/象印 ns-zch18hc电饭煲  ns-zch10hc电饭锅正品",
+      "name": "象印 NS-ZCH10HC 电饭煲",
+      "brand": "象印",
+      "categoryId": 18,
+      "storeKey": "store-05"
+    },
+    "p052": {
+      "file": "demo/appliance/p052.jpg",
+      "source": "baidu",
+      "query": "虎牌 JAX-B10C 电饭煲 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=3950928702,2314065775&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "tiger/虎牌 jax-b10c微电脑智能电饭煲/电饭锅3-4人正品附蒸格3l",
+      "name": "虎牌 JAX-B10C 电饭煲",
+      "brand": "虎牌",
+      "categoryId": 18,
+      "storeKey": "store-05"
+    },
+    "p053": {
+      "file": "demo/appliance/p053.jpg",
+      "source": "baidu",
+      "query": "小米米家空气炸锅 3.5L 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=724353117,2651541341&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=509",
+      "title": "小米米家空气炸锅5l n1双旋钮嫩烤可视免翻面大容量多功能电炸锅-淘宝",
+      "name": "小米米家空气炸锅 3.5L",
+      "brand": "小米",
+      "categoryId": 19,
+      "storeKey": "store-05"
+    },
+    "p054": {
+      "file": "demo/appliance/p054.jpg",
+      "source": "baidu",
+      "query": "摩飞 MR8100 空气炸锅 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=451406864,2393108416&fm=253&fmt=auto&app=120&f=JPEG?w=800&h=803",
+      "title": "摩飞空气炸锅,双导风系统,立体搅动热风",
+      "name": "摩飞 MR8100 空气炸锅",
+      "brand": "摩飞",
+      "categoryId": 19,
+      "storeKey": "store-05"
+    },
+    "p055": {
+      "file": "demo/appliance/p055.jpg",
+      "source": "baidu",
+      "query": "小熊 4.5L 空气炸锅 QZG-C45D1 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2578801810,2010153498&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667",
+      "title": "小熊可视空气炸锅家用新款免翻面空气电炸锅烤箱大容量官方旗舰店",
+      "name": "小熊 4.5L 空气炸锅 QZG-C45D1",
+      "brand": "小熊",
+      "categoryId": 19,
+      "storeKey": "store-05"
+    },
+    "p056": {
+      "file": "demo/appliance/p056.jpg",
+      "source": "baidu",
+      "query": "山本 5L 空气炸锅 6916 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=3483006433,1361129643&fm=253&fmt=auto&app=120&f=JPEG?w=800&h=800",
+      "title": "山本(shanben) 空气炸锅6l大容量家用智能无油烟电炸锅多功能大功率",
+      "name": "山本 5L 空气炸锅 6916",
+      "brand": "山本",
+      "categoryId": 19,
+      "storeKey": "store-05"
+    },
+    "p057": {
+      "file": "demo/appliance/p057.jpg",
+      "source": "baidu",
+      "query": "摩飞榨汁杯 MR9800 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3813284237,198590425&fm=253&fmt=auto&app=138&f=JPEG?w=554&h=500",
+      "title": "摩飞mr9800便携榨汁杯:随时随地畅享新鲜果汁",
+      "name": "摩飞榨汁杯 MR9800",
+      "brand": "摩飞",
+      "categoryId": 20,
+      "storeKey": "store-05"
+    },
+    "p058": {
+      "file": "demo/appliance/p058.png",
+      "source": "baidu",
+      "query": "小熊料理棒 JBQ-B50T1 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=578449898,1374756177&fm=253&fmt=auto&app=120&f=PNG?w=500&h=500",
+      "title": "如何挑选榨汁机与手持料理棒?博朗小熊家用厨房好物推荐",
+      "name": "小熊料理棒 JBQ-B50T1",
+      "brand": "小熊",
+      "categoryId": 20,
+      "storeKey": "store-05"
+    },
+    "p059": {
+      "file": "demo/appliance/p059.jpg",
+      "source": "baidu",
+      "query": "西屋破壁机 WFB-HS0465 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=4001597940,1172218908&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "美国西屋(westinghouse)破壁料理机wfb-hs0465 可预约",
+      "name": "西屋破壁机 WFB-HS0465",
+      "brand": "西屋",
+      "categoryId": 20,
+      "storeKey": "store-05"
+    },
+    "p060": {
+      "file": "demo/appliance/p060.jpg",
+      "source": "baidu",
+      "query": "松下破壁机 MX-ZX1800 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=648185480,3256099696&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": " p>松下mx-zx1800是松下品牌下的一款破壁机. /p>",
+      "name": "松下破壁机 MX-ZX1800",
+      "brand": "松下",
+      "categoryId": 20,
+      "storeKey": "store-05"
+    },
+    "p061": {
+      "file": "demo/appliance/p061.jpg",
+      "source": "baidu",
+      "query": "格兰仕 4L 电饭煲 B401T-30 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3366987231,3408830207&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=569",
+      "title": "适用于格兰仕全自动保温式电饭锅3l内胆b401t-30f12am/30f5am锅胆",
+      "name": "格兰仕 4L 电饭煲 B401T-30",
+      "brand": "格兰仕",
+      "categoryId": 18,
+      "storeKey": "store-06"
+    },
+    "p062": {
+      "file": "demo/appliance/p062.jpg",
+      "source": "baidu",
+      "query": "小熊 3L 迷你电饭煲 DFB-B30R1 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=2029578835,1413318600&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "适用小熊电饭煲3l升内胆dfb-b30r1/c30c1/30l3柴火元釜316l不锈钢",
+      "name": "小熊 3L 迷你电饭煲 DFB-B30R1",
+      "brand": "小熊",
+      "categoryId": 18,
+      "storeKey": "store-06"
+    },
+    "p063": {
+      "file": "demo/appliance/p063.jpg",
+      "source": "baidu",
+      "query": "东芝 4L 多功能电饭煲 RC-10HPC 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1644276196,2049474949&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "适用东芝电饭煲 rc-10hpc rc-10ht原装内胆正品全新配件锅胆非整机3升",
+      "name": "东芝 4L 多功能电饭煲 RC-10HPC",
+      "brand": "东芝",
+      "categoryId": 18,
+      "storeKey": "store-06"
+    },
+    "p064": {
+      "file": "demo/appliance/p064.jpg",
+      "source": "baidu",
+      "query": "半球 5L 电饭煲 CFXB50-2 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=433050998,1806180863&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": " p data-id=\"gmwy9dlm7n\">半球cfxb50-10是半球品牌下的一款电饭煲.",
+      "name": "半球 5L 电饭煲 CFXB50-2",
+      "brand": "半球",
+      "categoryId": 18,
+      "storeKey": "store-06"
+    },
+    "p065": {
+      "file": "demo/appliance/p065.jpg",
+      "source": "baidu",
+      "query": "利仁 5L 空气炸锅 KZ-5500 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=4111623621,4088369855&fm=253&fmt=auto&app=120&f=JPEG?w=800&h=800",
+      "title": "利仁 (liven)空气炸锅家用5升大容量无油电炸锅蒸汽炸锅 多功能空气炸",
+      "name": "利仁 5L 空气炸锅 KZ-5500",
+      "brand": "利仁",
+      "categoryId": 19,
+      "storeKey": "store-06"
+    },
+    "p066": {
+      "file": "demo/appliance/p066.jpg",
+      "source": "baidu",
+      "query": "法格 6L 空气炸锅 AFG-60 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=650615004,3683675486&fm=253&fmt=auto&app=138&f=JPEG?w=688&h=500",
+      "title": "法格空气炸锅使用体验:功能强大,操作简单",
+      "name": "法格 6L 空气炸锅 AFG-60",
+      "brand": "法格",
+      "categoryId": 19,
+      "storeKey": "store-06"
+    },
+    "p067": {
+      "file": "demo/appliance/p067.jpg",
+      "source": "baidu",
+      "query": "大宇 4L 空气炸锅 K6 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1626148637,733555657&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "大宇玻璃空气炸锅家用2026新款可视化大容量多功能免翻面电炸锅",
+      "name": "大宇 4L 空气炸锅 K6",
+      "brand": "大宇",
+      "categoryId": 19,
+      "storeKey": "store-06"
+    },
+    "p068": {
+      "file": "demo/appliance/p068.jpg",
+      "source": "baidu",
+      "query": "格兰仕 5L 空气炸锅 KG50Y 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=539645607,162993178&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "热销5l机械空气炸锅大容量多功能薯条机电烤箱电炸锅_飞越电子贸易",
+      "name": "格兰仕 5L 空气炸锅 KG50Y",
+      "brand": "格兰仕",
+      "categoryId": 19,
+      "storeKey": "store-06"
+    },
+    "p069": {
+      "file": "demo/appliance/p069.jpg",
+      "source": "baidu",
+      "query": "倍科破壁机 KTM 8930 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3679334614,2944615282&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=625",
+      "title": "图赏|ktm390系列美图",
+      "name": "倍科破壁机 KTM 8930",
+      "brand": "倍科",
+      "categoryId": 20,
+      "storeKey": "store-06"
+    },
+    "p070": {
+      "file": "demo/appliance/p070.jpg",
+      "source": "baidu",
+      "query": "飞利浦搅拌机 HR3652 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2878720785,520096643&fm=224&app=112&f=JPEG?w=476&h=500",
+      "title": "飞利浦破壁料理机hr3653hr3652搅拌机主机底座电机线路板原装配件",
+      "name": "飞利浦搅拌机 HR3652",
+      "brand": "飞利浦",
+      "categoryId": 20,
+      "storeKey": "store-06"
+    },
+    "p071": {
+      "file": "demo/appliance/p071.jpg",
+      "source": "baidu",
+      "query": "惠而浦破壁机 WBL-C81E 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3765751109,1004583861&fm=253&fmt=auto&app=138&f=JPEG?w=593&h=500",
+      "title": "惠而浦破壁机",
+      "name": "惠而浦破壁机 WBL-C81E",
+      "brand": "惠而浦",
+      "categoryId": 20,
+      "storeKey": "store-06"
+    },
+    "p072": {
+      "file": "demo/appliance/p072.jpg",
+      "source": "baidu",
+      "query": "奥克斯破壁机 HX-PB921 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1296325960,1674253468&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667",
+      "title": "奥克斯破壁机豆浆家用全自动多功能免煮新款2025官方正品旗舰店-淘宝",
+      "name": "奥克斯破壁机 HX-PB921",
+      "brand": "奥克斯",
+      "categoryId": 20,
+      "storeKey": "store-06"
+    },
+    "p073": {
+      "file": "demo/apparel/p073.jpg",
+      "source": "baidu",
+      "query": "优衣库 男士纯棉圆领T恤 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1753651006,2348166850&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "正品 优衣库 男款100%棉休闲圆领短袖t恤 套头衫",
+      "name": "优衣库 男士纯棉圆领T恤",
+      "brand": "优衣库",
+      "categoryId": 24,
+      "storeKey": "store-07"
+    },
+    "p074": {
+      "file": "demo/apparel/p074.jpg",
+      "source": "baidu",
+      "query": "优衣库 男士轻型羽绒服 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=985769516,1264187936&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667",
+      "title": "产品详情 - 优衣库网络旗舰店",
+      "name": "优衣库 男士轻型羽绒服",
+      "brand": "优衣库",
+      "categoryId": 24,
+      "storeKey": "store-07"
+    },
+    "p075": {
+      "file": "demo/apparel/p075.jpg",
+      "source": "baidu",
+      "query": "海澜之家 男士休闲夹克 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1231672002,1869495839&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "hla/海澜之家新街潮时尚休闲夹克26秋季新翻领工装风易打理外套男",
+      "name": "海澜之家 男士休闲夹克",
+      "brand": "海澜之家",
+      "categoryId": 24,
+      "storeKey": "store-07"
+    },
+    "p076": {
+      "file": "demo/apparel/p076.jpg",
+      "source": "baidu",
+      "query": "太平鸟 男士宽松卫衣 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=2691409963,555803028&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "太平鸟男装 休闲卫衣2025秋季重磅刺绣圆领宽松卫衣男士卫衣",
+      "name": "太平鸟 男士宽松卫衣",
+      "brand": "太平鸟",
+      "categoryId": 24,
+      "storeKey": "store-07"
+    },
+    "p077": {
+      "file": "demo/apparel/p077.jpg",
+      "source": "baidu",
+      "query": "森马 男士牛仔裤 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2443221940,1291889490&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "森马(senma)官方正品美式春秋季款水洗男生宽松直筒潮牌牛仔裤男士",
+      "name": "森马 男士牛仔裤",
+      "brand": "森马",
+      "categoryId": 24,
+      "storeKey": "store-07"
+    },
+    "p078": {
+      "file": "demo/apparel/p078.jpg",
+      "source": "baidu",
+      "query": "杰克琼斯 男士修身衬衫 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3727852448,3435964169&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "jackjones杰克琼斯早秋男装纯棉修身时尚印花长袖衬衫e216105019",
+      "name": "杰克琼斯 男士修身衬衫",
+      "brand": "杰克琼斯",
+      "categoryId": 24,
+      "storeKey": "store-07"
+    },
+    "p079": {
+      "file": "demo/apparel/p079.jpg",
+      "source": "baidu",
+      "query": "GXG 男士商务西装 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1785528923,1236246586&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "gxg男装 春季灰色羊毛混纺商务西装男正装通勤男士西装外套",
+      "name": "GXG 男士商务西装",
+      "brand": "GXG",
+      "categoryId": 24,
+      "storeKey": "store-07"
+    },
+    "p080": {
+      "file": "demo/apparel/p080.jpg",
+      "source": "baidu",
+      "query": "罗蒙 男士羊毛大衣 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3036016346,502400992&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "罗蒙羊毛呢子大衣不仅外观大气,还能抵御寒冷,是中老年男士的理想选择",
+      "name": "罗蒙 男士羊毛大衣",
+      "brand": "罗蒙",
+      "categoryId": 24,
+      "storeKey": "store-07"
+    },
+    "p081": {
+      "file": "demo/apparel/p081.jpg",
+      "source": "baidu",
+      "query": "七匹狼 男士夹克外套 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=2575442775,1406377828&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "七匹狼官方正品夹棉夹克男秋冬款男士爸爸装休闲男款高端立领外套",
+      "name": "七匹狼 男士夹克外套",
+      "brand": "七匹狼",
+      "categoryId": 24,
+      "storeKey": "store-07"
+    },
+    "p082": {
+      "file": "demo/apparel/p082.jpg",
+      "source": "baidu",
+      "query": "新秀丽 商务双肩包 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=666983770,1278223190&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "【官方授权】新秀丽(samsonite) wharton 都市休闲商务电脑双肩背包",
+      "name": "新秀丽 商务双肩包",
+      "brand": "新秀丽",
+      "categoryId": 28,
+      "storeKey": "store-07"
+    },
+    "p083": {
+      "file": "demo/apparel/p083.jpg",
+      "source": "baidu",
+      "query": "威戈 15 英寸电脑背包 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=694446813,4204131303&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "正品瑞士军刀威戈wenger男女商务15寸电脑包双肩包背包中学生书包",
+      "name": "威戈 15 英寸电脑背包",
+      "brand": "威戈",
+      "categoryId": 28,
+      "storeKey": "store-07"
+    },
+    "p084": {
+      "file": "demo/apparel/p084.jpg",
+      "source": "baidu",
+      "query": "小米 极简都市双肩包 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=637895398,900788287&fm=253&fmt=auto&app=138&f=JPEG?w=476&h=543",
+      "title": "6英寸双肩包 这款小米极简都市双肩包,采用方形立体式设计,外观看起来",
+      "name": "小米 极简都市双肩包",
+      "brand": "小米",
+      "categoryId": 28,
+      "storeKey": "store-07"
+    },
+    "p085": {
+      "file": "demo/apparel/p085.jpg",
+      "source": "baidu",
+      "query": "优衣库 女士摇粒绒外套 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1756327768,3766087003&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "大促销正品优衣库女士长绒摇粒绒拉链夹克长袖外套自发热爆款百搭",
+      "name": "优衣库 女士摇粒绒外套",
+      "brand": "优衣库",
+      "categoryId": 25,
+      "storeKey": "store-08"
+    },
+    "p086": {
+      "file": "demo/apparel/p086.jpg",
+      "source": "baidu",
+      "query": "太平鸟 女士针织连衣裙 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3122345789,1204129730&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "太平鸟条纹针织连衣裙舒适透气",
+      "name": "太平鸟 女士针织连衣裙",
+      "brand": "太平鸟",
+      "categoryId": 25,
+      "storeKey": "store-08"
+    },
+    "p087": {
+      "file": "demo/apparel/p087.jpg",
+      "source": "baidu",
+      "query": "伊芙丽 女士风衣外套 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1312863146,3247888436&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "【经典升级】伊芙丽双排扣廓形长款风衣焦糖色外套26秋季新款",
+      "name": "伊芙丽 女士风衣外套",
+      "brand": "伊芙丽",
+      "categoryId": 25,
+      "storeKey": "store-08"
+    },
+    "p088": {
+      "file": "demo/apparel/p088.jpg",
+      "source": "baidu",
+      "query": "韩都衣舍 女士宽松毛衣 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2753446810,4007668834&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "韩都衣舍温柔甜美风绣花圆领毛衣女秋冬慵懒宽松软糯针织上衣显瘦",
+      "name": "韩都衣舍 女士宽松毛衣",
+      "brand": "韩都衣舍",
+      "categoryId": 25,
+      "storeKey": "store-08"
+    },
+    "p089": {
+      "file": "demo/apparel/p089.jpg",
+      "source": "baidu",
+      "query": "乐町 女士百褶半身裙 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=3730348344,1499334527&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "乐町学院风压褶长裙女装四季款半身裙绣花西装裙jk风格雷系百褶裙",
+      "name": "乐町 女士百褶半身裙",
+      "brand": "乐町",
+      "categoryId": 25,
+      "storeKey": "store-08"
+    },
+    "p090": {
+      "file": "demo/apparel/p090.jpg",
+      "source": "baidu",
+      "query": "波司登 女士轻薄羽绒服 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=282671432,3858097216&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": "波司登(bosideng)25新款轻薄短款羽绒服女鹅绒无缝胶囊轻便保暖连帽",
+      "name": "波司登 女士轻薄羽绒服",
+      "brand": "波司登",
+      "categoryId": 25,
+      "storeKey": "store-08"
+    },
+    "p091": {
+      "file": "demo/apparel/p091.jpg",
+      "source": "baidu",
+      "query": "ONLY 女士修身牛仔裤 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1355024732,4047434192&fm=224&app=112&f=JPEG?w=486&h=500",
+      "title": "only专柜正品修身小直筒修身磨破 做旧牛仔裤042 b3 辣妹性感低腰",
+      "name": "ONLY 女士修身牛仔裤",
+      "brand": "ONLY",
+      "categoryId": 25,
+      "storeKey": "store-08"
+    },
+    "p092": {
+      "file": "demo/apparel/p092.jpg",
+      "source": "baidu",
+      "query": "茵曼 女士棉麻衬衫 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2072073149,1879611687&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667",
+      "title": "茵曼官方旗舰店2017款棉麻衬衫,穿出度假感的夏日呼吸感🍃",
+      "name": "茵曼 女士棉麻衬衫",
+      "brand": "茵曼",
+      "categoryId": 25,
+      "storeKey": "store-08"
+    },
+    "p093": {
+      "file": "demo/apparel/p093.jpg",
+      "source": "baidu",
+      "query": "歌莉娅 女士羊毛大衣 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=589797425,447412556&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "歌莉娅 冬季新品 真丝羊毛翻领双面呢大衣",
+      "name": "歌莉娅 女士羊毛大衣",
+      "brand": "歌莉娅",
+      "categoryId": 25,
+      "storeKey": "store-08"
+    },
+    "p094": {
+      "file": "demo/apparel/p094.jpg",
+      "source": "baidu",
+      "query": "国家地理 双肩摄影包 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=557293180,1225581130&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "5年质保 国家地理 ng 5158 双肩 摄影包 单反相机包 正品行货",
+      "name": "国家地理 双肩摄影包",
+      "brand": "国家地理",
+      "categoryId": 28,
+      "storeKey": "store-08"
+    },
+    "p095": {
+      "file": "demo/apparel/p095.jpg",
+      "source": "baidu",
+      "query": "迪卡侬 徒步双肩包 30L 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=613802084,1851020448&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "迪卡侬双肩包男女山地徒步背包登山包透气大容量30升arpenaz500",
+      "name": "迪卡侬 徒步双肩包 30L",
+      "brand": "迪卡侬",
+      "categoryId": 28,
+      "storeKey": "store-08"
+    },
+    "p096": {
+      "file": "demo/apparel/p096.jpg",
+      "source": "baidu",
+      "query": "耐克 运动双肩包 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1993053165,1930682887&fm=253&fmt=auto&app=138&f=JPEG?w=456&h=456",
+      "title": "nike 耐克 官方双肩包2024新款运动旅行包大容量背包小学生初中学生",
+      "name": "耐克 运动双肩包",
+      "brand": "Nike",
+      "categoryId": 28,
+      "storeKey": "store-08"
+    },
+    "p097": {
+      "file": "demo/apparel/p097.jpg",
+      "source": "baidu",
+      "query": "耐克 Air Force 1 运动鞋 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=2065043961,577516912&fm=253&fmt=auto&app=138&f=JPEG?w=800&h=1067",
+      "title": "nike耐克官方air force 1男子空军一号运动鞋秋季 - 抖音",
+      "name": "耐克 Air Force 1 运动鞋",
+      "brand": "Nike",
+      "categoryId": 27,
+      "storeKey": "store-09"
+    },
+    "p098": {
+      "file": "demo/apparel/p098.jpg",
+      "source": "baidu",
+      "query": "阿迪达斯 Ultraboost 22 跑鞋 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1750858663,2213692577&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "adidas/阿迪达斯正品ultraboost 22男女轻便缓震健步跑步鞋gx3062",
+      "name": "阿迪达斯 Ultraboost 22 跑鞋",
+      "brand": "adidas",
+      "categoryId": 27,
+      "storeKey": "store-09"
+    },
+    "p099": {
+      "file": "demo/apparel/p099.jpg",
+      "source": "baidu",
+      "query": "安踏 冠军跑鞋 3.0 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=1456068815,4001938697&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667",
+      "title": "穿这双回头率超高 到店实拍,安踏冠军纪念版运动跑鞋,外观设计和焉",
+      "name": "安踏 冠军跑鞋 3.0",
+      "brand": "安踏",
+      "categoryId": 27,
+      "storeKey": "store-09"
+    },
+    "p100": {
+      "file": "demo/apparel/p100.jpg",
+      "source": "baidu",
+      "query": "李宁 飞电 4 碳板跑鞋 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=3506549872,6728155&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "李宁(li-ning)正品飞电4竞速跑鞋碳板跑步鞋四季通用男男女女款户外",
+      "name": "李宁 飞电 4 碳板跑鞋",
+      "brand": "李宁",
+      "categoryId": 27,
+      "storeKey": "store-09"
+    },
+    "p101": {
+      "file": "demo/apparel/p101.jpg",
+      "source": "baidu",
+      "query": "特步 160X 5.0 竞速跑鞋 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=551364554,1855024013&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "特步160x竞速旗舰跑鞋展示",
+      "name": "特步 160X 5.0 竞速跑鞋",
+      "brand": "特步",
+      "categoryId": 27,
+      "storeKey": "store-09"
+    },
+    "p102": {
+      "file": "demo/apparel/p102.jpg",
+      "source": "baidu",
+      "query": "鸿星尔克 芷境 2 跑鞋 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2165582227,1120988887&fm=253&fmt=auto&app=138&f=JPEG?w=584&h=500",
+      "title": "鸿星尔克芷境2代跑鞋:全掌碳板pb竞速跑鞋",
+      "name": "鸿星尔克 芷境 2 跑鞋",
+      "brand": "鸿星尔克",
+      "categoryId": 27,
+      "storeKey": "store-09"
+    },
+    "p103": {
+      "file": "demo/apparel/p103.jpg",
+      "source": "baidu",
+      "query": "彪马 RS-X 复古运动鞋 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=2031162889,4032397667&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "puma/彪马官方正品 rs-x 男女同款复古厚底减震休闲运动鞋374294",
+      "name": "彪马 RS-X 复古运动鞋",
+      "brand": "PUMA",
+      "categoryId": 27,
+      "storeKey": "store-09"
+    },
+    "p104": {
+      "file": "demo/apparel/p104.jpg",
+      "source": "baidu",
+      "query": "新百伦 574 复古鞋 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1136877524,2775043582&fm=253&fmt=auto&app=120&f=JPEG?w=749&h=500",
+      "title": "新百伦 stone island x new balance nb574 legacy ghost 石头岛联名",
+      "name": "新百伦 574 复古鞋",
+      "brand": "New Balance",
+      "categoryId": 27,
+      "storeKey": "store-09"
+    },
+    "p105": {
+      "file": "demo/apparel/p105.jpg",
+      "source": "baidu",
+      "query": "斯凯奇 熊猫鞋 D'Lites 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=125447265,2937065106&fm=224&app=112&f=JPEG?w=500&h=454",
+      "title": "【官方鉴别】skechers斯凯奇 d\\'lites 1.0 熊猫鞋奶茶熊休闲鞋",
+      "name": "斯凯奇 熊猫鞋 D'Lites",
+      "brand": "斯凯奇",
+      "categoryId": 27,
+      "storeKey": "store-09"
+    },
+    "p106": {
+      "file": "demo/apparel/p106.jpg",
+      "source": "baidu",
+      "query": "阿迪达斯 经典双肩包 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=77740327,2523596935&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "adidas/阿迪达斯官方正品经典新款女士户外旅行运动双肩包jx7393",
+      "name": "阿迪达斯 经典双肩包",
+      "brand": "adidas",
+      "categoryId": 28,
+      "storeKey": "store-09"
+    },
+    "p107": {
+      "file": "demo/apparel/p107.jpg",
+      "source": "baidu",
+      "query": "李宁 运动双肩包 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2080393316,3909370666&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "李宁乒乓球包国家队同款运动包专用双肩背包训练比赛教练多用正品",
+      "name": "李宁 运动双肩包",
+      "brand": "李宁",
+      "categoryId": 28,
+      "storeKey": "store-09"
+    },
+    "p108": {
+      "file": "demo/apparel/p108.jpg",
+      "source": "baidu",
+      "query": "途明 TUMI 电脑双肩包 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=3546028656,1087744292&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "tumi/途明dfo fremont男士翻盖双肩背包电脑包",
+      "name": "途明 TUMI 电脑双肩包",
+      "brand": "TUMI",
+      "categoryId": 28,
+      "storeKey": "store-09"
+    },
+    "p109": {
+      "file": "demo/beauty/p109.jpg",
+      "source": "baidu",
+      "query": "兰蔻 小黑瓶面霜 50ml 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2921532681,744121719&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "欧洲直邮lancome 兰蔻 小黑瓶面霜 精华肌底面霜 日霜 50ml-淘宝网",
+      "name": "兰蔻 小黑瓶面霜 50ml",
+      "brand": "兰蔻",
+      "categoryId": 31,
+      "storeKey": "store-10"
+    },
+    "p110": {
+      "file": "demo/beauty/p110.jpg",
+      "source": "baidu",
+      "query": "雅诗兰黛 多效智妍面霜 75ml 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1057121810,718719243&fm=253&fmt=auto&app=138&f=JPEG?w=512&h=500",
+      "title": "雅诗兰黛多效智妍面霜75ml空瓶分享",
+      "name": "雅诗兰黛 多效智妍面霜 75ml",
+      "brand": "雅诗兰黛",
+      "categoryId": 31,
+      "storeKey": "store-10"
+    },
+    "p111": {
+      "file": "demo/beauty/p111.jpg",
+      "source": "baidu",
+      "query": "海蓝之谜 精华面霜 60ml 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=4202416311,3746938824&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "la mer海蓝之谜精华经典面霜60mllamer神奇面霜国内专柜正品cream",
+      "name": "海蓝之谜 精华面霜 60ml",
+      "brand": "海蓝之谜",
+      "categoryId": 31,
+      "storeKey": "store-10"
+    },
+    "p112": {
+      "file": "demo/beauty/p112.jpg",
+      "source": "baidu",
+      "query": "珂润 润浸保湿面霜 40g 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=3682078948,2857900213&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "curel珂润面霜润浸保湿滋养乳霜面霜40g 干燥敏感肌用日本土正品",
+      "name": "珂润 润浸保湿面霜 40g",
+      "brand": "珂润",
+      "categoryId": 31,
+      "storeKey": "store-10"
+    },
+    "p113": {
+      "file": "demo/beauty/p113.jpg",
+      "source": "baidu",
+      "query": "兰蔻 小黑瓶精华肌底液 50ml 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1218402182,3342048992&fm=224&app=112&f=JPEG?w=404&h=499",
+      "title": "国内专柜正品兰蔻超修小黑瓶精华肌底液50ml修护淡纹保湿维稳精华",
+      "name": "兰蔻 小黑瓶精华肌底液 50ml",
+      "brand": "兰蔻",
+      "categoryId": 32,
+      "storeKey": "store-10"
+    },
+    "p114": {
+      "file": "demo/beauty/p114.jpg",
+      "source": "baidu",
+      "query": "雅诗兰黛 小棕瓶精华 50ml 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1704886860,1047829479&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "【正品行货】estee lauder雅诗兰黛第七代小棕瓶精华50ml抗皱紧致",
+      "name": "雅诗兰黛 小棕瓶精华 50ml",
+      "brand": "雅诗兰黛",
+      "categoryId": 32,
+      "storeKey": "store-10"
+    },
+    "p115": {
+      "file": "demo/beauty/p115.jpg",
+      "source": "baidu",
+      "query": "修丽可 紫米精华 30ml 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2716532562,2650910270&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667",
+      "title": "国内柜台正品代购修丽可紫米精华30ml 10%玻色因抗老紧致-淘宝网",
+      "name": "修丽可 紫米精华 30ml",
+      "brand": "修丽可",
+      "categoryId": 32,
+      "storeKey": "store-10"
+    },
+    "p116": {
+      "file": "demo/beauty/p116.jpg",
+      "source": "baidu",
+      "query": "欧莱雅 黑精华 50ml 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=3789228785,2540943839&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "欧莱雅第四代小黑瓶黑精华50ml青春密码酵素精华肌底液紧致 50ml【1瓶",
+      "name": "欧莱雅 黑精华 50ml",
+      "brand": "欧莱雅",
+      "categoryId": 32,
+      "storeKey": "store-10"
+    },
+    "p117": {
+      "file": "demo/beauty/p117.jpg",
+      "source": "baidu",
+      "query": "迪奥 烈艳蓝金口红 999 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2654311076,3385889377&fm=224&app=112&f=JPEG?w=500&h=495",
+      "title": "dior/迪奥 口红999# 烈艳蓝金唇膏口红 金属哑光 滋润 丝绒 999",
+      "name": "迪奥 烈艳蓝金口红 999",
+      "brand": "迪奥",
+      "categoryId": 34,
+      "storeKey": "store-10"
+    },
+    "p118": {
+      "file": "demo/beauty/p118.jpg",
+      "source": "baidu",
+      "query": "香奈儿 炫亮魅力唇膏 58 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=4074953854,1599643603&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "chanel香奈儿58#口红中小样1g 炫亮魅力黑丝绒唇膏体验装专柜正品",
+      "name": "香奈儿 炫亮魅力唇膏 58",
+      "brand": "香奈儿",
+      "categoryId": 34,
+      "storeKey": "store-10"
+    },
+    "p119": {
+      "file": "demo/beauty/p119.jpg",
+      "source": "baidu",
+      "query": "圣罗兰 小金条口红 21 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=3227445312,2151771329&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "ysl圣罗兰口红小金条1966 21小黑条314 302杨树林大牌正品礼盒装",
+      "name": "圣罗兰 小金条口红 21",
+      "brand": "圣罗兰",
+      "categoryId": 34,
+      "storeKey": "store-10"
+    },
+    "p120": {
+      "file": "demo/beauty/p120.jpg",
+      "source": "baidu",
+      "query": "阿玛尼 红管唇釉 405 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=3630365107,1411594754&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "armani阿玛尼红管唇釉 405 419 201 401 415 209 214 311 530 200",
+      "name": "阿玛尼 红管唇釉 405",
+      "brand": "阿玛尼",
+      "categoryId": 34,
+      "storeKey": "store-10"
+    },
+    "p121": {
+      "file": "demo/beauty/p121.jpg",
+      "source": "baidu",
+      "query": "玉兰油 大红瓶面霜 50g 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=2672046800,3526245539&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "olay玉兰油塑颜金纯大红瓶面霜50g保湿紧致淡化细纹第6代胜肽正品",
+      "name": "玉兰油 大红瓶面霜 50g",
+      "brand": "玉兰油",
+      "categoryId": 31,
+      "storeKey": "store-11"
+    },
+    "p122": {
+      "file": "demo/beauty/p122.jpg",
+      "source": "baidu",
+      "query": "百雀羚 水嫩倍现面霜 50g 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1080043201,326101527&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "百雀羚水嫩倍现补水保湿精华面霜女滋润草本清爽护肤品50g正品",
+      "name": "百雀羚 水嫩倍现面霜 50g",
+      "brand": "百雀羚",
+      "categoryId": 31,
+      "storeKey": "store-11"
+    },
+    "p123": {
+      "file": "demo/beauty/p123.jpg",
+      "source": "baidu",
+      "query": "薇诺娜 舒敏保湿特护霜 50g 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=932298989,2522867318&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "薇诺娜舒敏保湿特护霜50g正品有防伪码经典款一代清仓特价",
+      "name": "薇诺娜 舒敏保湿特护霜 50g",
+      "brand": "薇诺娜",
+      "categoryId": 31,
+      "storeKey": "store-11"
+    },
+    "p124": {
+      "file": "demo/beauty/p124.jpg",
+      "source": "baidu",
+      "query": "科颜氏 高保湿面霜 50ml 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2512770333,2289207842&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "kiehl\\'s科颜氏高保湿面霜契尔氏补水保湿滋润50ml/125ml",
+      "name": "科颜氏 高保湿面霜 50ml",
+      "brand": "科颜氏",
+      "categoryId": 31,
+      "storeKey": "store-11"
+    },
+    "p125": {
+      "file": "demo/beauty/p125.jpg",
+      "source": "baidu",
+      "query": "资生堂 百优精纯面霜 50ml 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1306406815,2521165898&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "资生堂百优精纯面霜提拉紧致乳液抗皱修护抗老不油腻50ml正品-淘宝网",
+      "name": "资生堂 百优精纯面霜 50ml",
+      "brand": "资生堂",
+      "categoryId": 31,
+      "storeKey": "store-11"
+    },
+    "p126": {
+      "file": "demo/beauty/p126.jpg",
+      "source": "baidu",
+      "query": "珀莱雅 双抗精华 30ml 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2438911692,2293007154&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "珀莱雅双抗精华液3.0版本30ml/50ml去黄提亮肤色亢氧替换装虾青素",
+      "name": "珀莱雅 双抗精华 30ml",
+      "brand": "珀莱雅",
+      "categoryId": 32,
+      "storeKey": "store-11"
+    },
+    "p127": {
+      "file": "demo/beauty/p127.jpg",
+      "source": "baidu",
+      "query": "自然堂 雪域精粹精华 40ml 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=3547300187,2279879739&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "自然堂精华液正品雪域精粹纯粹滋润精华液40ml滋润补水保湿专卖",
+      "name": "自然堂 雪域精粹精华 40ml",
+      "brand": "自然堂",
+      "categoryId": 32,
+      "storeKey": "store-11"
+    },
+    "p128": {
+      "file": "demo/beauty/p128.jpg",
+      "source": "baidu",
+      "query": "资生堂 红腰子精华 50ml 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=4238452596,4244790983&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "资生堂红妍精华肌底液红腰子精华液面部修护紧致保湿50ml75ml",
+      "name": "资生堂 红腰子精华 50ml",
+      "brand": "资生堂",
+      "categoryId": 32,
+      "storeKey": "store-11"
+    },
+    "p129": {
+      "file": "demo/beauty/p129.jpg",
+      "source": "baidu",
+      "query": "SK-II 神仙水精华 230ml 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=810591819,3737311548&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "skii sk-iisk2护肤精华露神仙水爽肤水230ml舒缓保湿收缩毛孔正品",
+      "name": "SK-II 神仙水精华 230ml",
+      "brand": "SK-II",
+      "categoryId": 32,
+      "storeKey": "store-11"
+    },
+    "p130": {
+      "file": "demo/beauty/p130.jpg",
+      "source": "baidu",
+      "query": "赫莲娜 绿宝瓶精华 50ml 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2895027118,3501891983&fm=224&app=112&f=JPEG?w=467&h=500",
+      "title": "【正品现货】hr赫莲娜新版pro绿宝瓶精华50ml/100ml",
+      "name": "赫莲娜 绿宝瓶精华 50ml",
+      "brand": "赫莲娜",
+      "categoryId": 32,
+      "storeKey": "store-11"
+    },
+    "p131": {
+      "file": "demo/beauty/p131.jpg",
+      "source": "baidu",
+      "query": "雅诗兰黛 DW 粉底液 30ml 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=710744074,1087777852&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "正品estee lauder雅诗兰黛dw全新二代粉底液 持妆控油30ml",
+      "name": "雅诗兰黛 DW 粉底液 30ml",
+      "brand": "雅诗兰黛",
+      "categoryId": 35,
+      "storeKey": "store-11"
+    },
+    "p132": {
+      "file": "demo/beauty/p132.jpg",
+      "source": "baidu",
+      "query": "兰蔻 菁纯粉底液 30ml 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=134330019,4238199716&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": "正品包邮兰蔻菁纯粉底液 细腻服帖滋润干皮油皮自带高光底妆35ml-淘宝",
+      "name": "兰蔻 菁纯粉底液 30ml",
+      "brand": "兰蔻",
+      "categoryId": 35,
+      "storeKey": "store-11"
+    },
+    "p133": {
+      "file": "demo/beauty/p133.jpg",
+      "source": "baidu",
+      "query": "魅可 子弹头口红 Chili 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=2038492042,2865701486&fm=253&fmt=auto&app=138&f=JPG?w=500&h=438",
+      "title": "m·a·c魅可口红子弹头 #chili小辣椒 京东秒杀价 ￥128",
+      "name": "魅可 子弹头口红 Chili",
+      "brand": "魅可",
+      "categoryId": 34,
+      "storeKey": "store-12"
+    },
+    "p134": {
+      "file": "demo/beauty/p134.jpg",
+      "source": "baidu",
+      "query": "花西子 同心锁口红 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=944095600,3567015959&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "花西子同心锁口红唇膏不易沾杯掉色哑光送女朋友生日爱情人礼物官方",
+      "name": "花西子 同心锁口红",
+      "brand": "花西子",
+      "categoryId": 34,
+      "storeKey": "store-12"
+    },
+    "p135": {
+      "file": "demo/beauty/p135.jpg",
+      "source": "baidu",
+      "query": "完美日记 小细跟口红 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1752319742,3064673687&fm=253&fmt=auto&app=138&f=JPEG?w=501&h=500",
+      "title": "完美日记小细跟口红l01 l02玫瑰豆沙大牌正品赤狐l04哑光丝绒雾面",
+      "name": "完美日记 小细跟口红",
+      "brand": "完美日记",
+      "categoryId": 34,
+      "storeKey": "store-12"
+    },
+    "p136": {
+      "file": "demo/beauty/p136.jpg",
+      "source": "baidu",
+      "query": "珂拉琪 空气唇釉 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=3493051176,2212885981&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "colorkey珂拉琪丝绒空气唇釉镜面水光雾面哑光显白显色口红女正品",
+      "name": "珂拉琪 空气唇釉",
+      "brand": "珂拉琪",
+      "categoryId": 34,
+      "storeKey": "store-12"
+    },
+    "p137": {
+      "file": "demo/beauty/p137.jpg",
+      "source": "baidu",
+      "query": "纪梵希 小羊皮口红 306 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2142470279,41054914&fm=253&fmt=auto&app=138&f=JPEG?w=511&h=500",
+      "title": "竟然是它…  纪梵希小羊皮 n306 是一款橘调番茄红口红",
+      "name": "纪梵希 小羊皮口红 306",
+      "brand": "纪梵希",
+      "categoryId": 34,
+      "storeKey": "store-12"
+    },
+    "p138": {
+      "file": "demo/beauty/p138.jpg",
+      "source": "baidu",
+      "query": "阿玛尼 权力粉底液 30ml 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=523391294,1071229938&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "阿玛尼大师粉底液蓝标权利红标权力纯净uv2 3号持妆遮瑕正品30ml",
+      "name": "阿玛尼 权力粉底液 30ml",
+      "brand": "阿玛尼",
+      "categoryId": 35,
+      "storeKey": "store-12"
+    },
+    "p139": {
+      "file": "demo/beauty/p139.jpg",
+      "source": "baidu",
+      "query": "圣罗兰 超模粉底液 25ml 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3339243646,610927687&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "正品专柜新款ysl圣罗兰浮雕恒久无瑕遮瑕逆龄女神超模粉底液25ml",
+      "name": "圣罗兰 超模粉底液 25ml",
+      "brand": "圣罗兰",
+      "categoryId": 35,
+      "storeKey": "store-12"
+    },
+    "p140": {
+      "file": "demo/beauty/p140.jpg",
+      "source": "baidu",
+      "query": "玫珂菲 高清粉底液 30ml 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=621174933,2137856003&fm=224&app=112&f=JPEG?w=500&h=375",
+      "title": "玫珂菲高清无痕水光持妆粉底液/氧气粉底1y00 30ml 国柜正品",
+      "name": "玫珂菲 高清粉底液 30ml",
+      "brand": "玫珂菲",
+      "categoryId": 35,
+      "storeKey": "store-12"
+    },
+    "p141": {
+      "file": "demo/beauty/p141.jpg",
+      "source": "baidu",
+      "query": "植村秀 小方瓶粉底液 30ml 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1000568325,2813781216&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "二代植村秀雾面持妆小方瓶粉底液30ml哑光584旅行装10ml控油 现货",
+      "name": "植村秀 小方瓶粉底液 30ml",
+      "brand": "植村秀",
+      "categoryId": 35,
+      "storeKey": "store-12"
+    },
+    "p142": {
+      "file": "demo/beauty/p142.jpg",
+      "source": "baidu",
+      "query": "欧莱雅 吸油棒粉底液 30ml 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=550652288,1166880300&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "泰国l\\'oreal 欧莱雅32h 哑光遮瑕粉底液 spf 25 30ml 正品吸油棒",
+      "name": "欧莱雅 吸油棒粉底液 30ml",
+      "brand": "欧莱雅",
+      "categoryId": 35,
+      "storeKey": "store-12"
+    },
+    "p143": {
+      "file": "demo/beauty/p143.jpg",
+      "source": "baidu",
+      "query": "卡姿兰 小夜猫粉底液 30ml 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=2293270707,1287211174&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "卡姿兰小夜猫小奶猫粉底液昼夜锁妆遮瑕水润日常持妆保湿bb霜30ml",
+      "name": "卡姿兰 小夜猫粉底液 30ml",
+      "brand": "卡姿兰",
+      "categoryId": 35,
+      "storeKey": "store-12"
+    },
+    "p144": {
+      "file": "demo/beauty/p144.jpg",
+      "source": "baidu",
+      "query": "毛戈平 光感滋润粉底液 30ml 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=2662776644,3255555970&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "毛戈平光感柔润粉底液30ml爆款水奶油遮瑕混干皮持久滋润专柜正品",
+      "name": "毛戈平 光感滋润粉底液 30ml",
+      "brand": "毛戈平",
+      "categoryId": 35,
+      "storeKey": "store-12"
+    },
+    "p145": {
+      "file": "demo/food/p145.jpg",
+      "source": "baidu",
+      "query": "三只松鼠 每日坚果 750g 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3504487937,3218331266&fm=253&fmt=auto&app=138&f=JPEG?w=808&h=800",
+      "title": "三只松鼠每日坚果750g(30包)新鲜,全球精选,精准烘烤, - 抖音",
+      "name": "三只松鼠 每日坚果 750g",
+      "brand": "三只松鼠",
+      "categoryId": 38,
+      "storeKey": "store-13"
+    },
+    "p146": {
+      "file": "demo/food/p146.jpg",
+      "source": "baidu",
+      "query": "良品铺子 混合坚果 750g 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=3904096793,3605271969&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "良品铺子每日坚果750g独立小包装低gi混合干果孕妇妈妈健康小零食",
+      "name": "良品铺子 混合坚果 750g",
+      "brand": "良品铺子",
+      "categoryId": 38,
+      "storeKey": "store-13"
+    },
+    "p147": {
+      "file": "demo/food/p147.jpg",
+      "source": "baidu",
+      "query": "百草味 每日坚果 750g 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1679711666,2331074656&fm=253&fmt=auto&app=138&f=JPEG?w=709&h=500",
+      "title": "百草味每日坚果750g礼盒装",
+      "name": "百草味 每日坚果 750g",
+      "brand": "百草味",
+      "categoryId": 38,
+      "storeKey": "store-13"
+    },
+    "p148": {
+      "file": "demo/food/p148.jpg",
+      "source": "baidu",
+      "query": "洽洽 小黄袋每日坚果 780g 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3830655785,2858475518&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=567",
+      "title": "正品保障售后无忧增票服务洽洽 小黄袋每日坚果7日装 (161g*3袋)/组",
+      "name": "洽洽 小黄袋每日坚果 780g",
+      "brand": "洽洽",
+      "categoryId": 38,
+      "storeKey": "store-13"
+    },
+    "p149": {
+      "file": "demo/food/p149.jpg",
+      "source": "baidu",
+      "query": "沃隆 每日坚果 750g 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=3789645946,1105165125&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "沃隆坚果星球a-每日坚果750g混合坚果炒货零食大礼包坚果烘烤精选",
+      "name": "沃隆 每日坚果 750g",
+      "brand": "沃隆",
+      "categoryId": 38,
+      "storeKey": "store-13"
+    },
+    "p150": {
+      "file": "demo/food/p150.png",
+      "source": "baidu",
+      "query": "奥利奥 夹心饼干 原味 466g 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3729991128,3720620738&fm=253&fmt=auto&app=138&f=PNG?w=500&h=500",
+      "title": "奥利奥夹心原味家庭装466g怎么样",
+      "name": "奥利奥 夹心饼干 原味 466g",
+      "brand": "奥利奥",
+      "categoryId": 39,
+      "storeKey": "store-13"
+    },
+    "p151": {
+      "file": "demo/food/p151.jpg",
+      "source": "baidu",
+      "query": "达利园 法式小面包 1kg 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=941780061,1426479987&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "达利园法式软面包早餐整箱小面包零食小吃休闲糕点官方旗舰同款",
+      "name": "达利园 法式小面包 1kg",
+      "brand": "达利园",
+      "categoryId": 39,
+      "storeKey": "store-13"
+    },
+    "p152": {
+      "file": "demo/food/p152.jpg",
+      "source": "baidu",
+      "query": "盼盼 手撕面包 1kg 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=3787205416,4050072132&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "【盼盼--手撕面包1kg 约24枚】",
+      "name": "盼盼 手撕面包 1kg",
+      "brand": "盼盼",
+      "categoryId": 39,
+      "storeKey": "store-13"
+    },
+    "p153": {
+      "file": "demo/food/p153.jpg",
+      "source": "baidu",
+      "query": "好丽友 派 巧克力味 12 枚 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=3752004040,1680893026&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": "2025-03-24 12:45:40 0点赞 0收藏 0评论 好丽友巧克力派可以说是",
+      "name": "好丽友 派 巧克力味 12 枚",
+      "brand": "好丽友",
+      "categoryId": 39,
+      "storeKey": "store-13"
+    },
+    "p154": {
+      "file": "demo/food/p154.png",
+      "source": "baidu",
+      "query": "趣多多 曲奇饼干 454g 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3395555510,939552866&fm=253&fmt=auto&app=120&f=PNG?w=500&h=500",
+      "title": "尽享巧克力的奢华:趣多多大块巧克力味曲奇饼干,您的完美零食伴侣!",
+      "name": "趣多多 曲奇饼干 454g",
+      "brand": "趣多多",
+      "categoryId": 39,
+      "storeKey": "store-13"
+    },
+    "p155": {
+      "file": "demo/food/p155.jpg",
+      "source": "baidu",
+      "query": "金龙鱼 五常大米 5kg 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1363304575,1660994164&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=935",
+      "title": "",
+      "name": "金龙鱼 五常大米 5kg",
+      "brand": "金龙鱼",
+      "categoryId": 41,
+      "storeKey": "store-13"
+    },
+    "p156": {
+      "file": "demo/food/p156.jpg",
+      "source": "baidu",
+      "query": "福临门 秋田小町大米 5kg 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=3125024177,4222990436&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "福临门大米秋田小町东北大米旗舰店新米大米5kg寿司米10斤吉林",
+      "name": "福临门 秋田小町大米 5kg",
+      "brand": "福临门",
+      "categoryId": 41,
+      "storeKey": "store-13"
+    },
+    "p157": {
+      "file": "demo/food/p157.jpg",
+      "source": "baidu",
+      "query": "稻香村 京八件糕点礼盒 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1295664174,1067810231&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "稻香村糕点礼盒官方老北京中式点心京八件旗舰店特产送长辈稻花村",
+      "name": "稻香村 京八件糕点礼盒",
+      "brand": "稻香村",
+      "categoryId": 39,
+      "storeKey": "store-14"
+    },
+    "p158": {
+      "file": "demo/food/p158.jpg",
+      "source": "baidu",
+      "query": "徐福记 沙琪玛 1kg 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=2451180435,1476659226&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "徐福记沙琪玛散装1kg萨其玛混合果仁坚果棒散称糕点解馋零食整箱",
+      "name": "徐福记 沙琪玛 1kg",
+      "brand": "徐福记",
+      "categoryId": 39,
+      "storeKey": "store-14"
+    },
+    "p159": {
+      "file": "demo/food/p159.jpg",
+      "source": "baidu",
+      "query": "康师傅 3+2 饼干 500g 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=3180959559,3174530796&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "康师傅3 2苏打夹心饼干混合口味独立小袋装500g追剧解馋休闲食品",
+      "name": "康师傅 3+2 饼干 500g",
+      "brand": "康师傅",
+      "categoryId": 39,
+      "storeKey": "store-14"
+    },
+    "p160": {
+      "file": "demo/food/p160.jpg",
+      "source": "baidu",
+      "query": "桃李 醇熟吐司面包 400g 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=4192319172,1114468757&fm=253&fmt=auto&app=138&f=JPEG?w=512&h=500",
+      "title": "桃李面包就醇熟切片抽检不合格致歉,官方旗舰店暂无此款销售",
+      "name": "桃李 醇熟吐司面包 400g",
+      "brand": "桃李",
+      "categoryId": 39,
+      "storeKey": "store-14"
+    },
+    "p161": {
+      "file": "demo/food/p161.jpg",
+      "source": "baidu",
+      "query": "北大荒 五常稻花香大米 10kg 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=4210593254,2886475211&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "北大荒五常大米20斤  东北大米10kg 2026新米",
+      "name": "北大荒 五常稻花香大米 10kg",
+      "brand": "北大荒",
+      "categoryId": 41,
+      "storeKey": "store-14"
+    },
+    "p162": {
+      "file": "demo/food/p162.jpg",
+      "source": "baidu",
+      "query": "十月稻田 稻花香大米 5kg 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1308277361,984786590&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "十月稻田 五常大米官方旗舰店东北稻花香大米5kg10斤黑龙江米包邮",
+      "name": "十月稻田 稻花香大米 5kg",
+      "brand": "十月稻田",
+      "categoryId": 41,
+      "storeKey": "store-14"
+    },
+    "p163": {
+      "file": "demo/food/p163.jpg",
+      "source": "baidu",
+      "query": "乔府大院 五常大米 5kg 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=4140243452,2549625138&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "乔府大院五常大米5kg真空装超市正品当季新米",
+      "name": "乔府大院 五常大米 5kg",
+      "brand": "乔府大院",
+      "categoryId": 41,
+      "storeKey": "store-14"
+    },
+    "p164": {
+      "file": "demo/food/p164.jpg",
+      "source": "baidu",
+      "query": "香满园 东北大米 5kg 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1949984498,3331346942&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "香满园御品国珍稻花香5kg袋装东北原粮粳米日常煮饭食用大米",
+      "name": "香满园 东北大米 5kg",
+      "brand": "香满园",
+      "categoryId": 41,
+      "storeKey": "store-14"
+    },
+    "p165": {
+      "file": "demo/food/p165.jpg",
+      "source": "baidu",
+      "query": "柴火大院 五常大米 5kg 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=3220105848,3338611975&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "2026新大米柴火大院五常大米5kg/袋官方旗舰店双层真空装家用囤货",
+      "name": "柴火大院 五常大米 5kg",
+      "brand": "柴火大院",
+      "categoryId": 41,
+      "storeKey": "store-14"
+    },
+    "p166": {
+      "file": "demo/food/p166.jpg",
+      "source": "baidu",
+      "query": "苏垦 南粳 46 大米 5kg 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2982881755,982849351&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "苏垦 南粳46大米20斤 稻香粳米10kg 官方溯源 国企品质",
+      "name": "苏垦 南粳 46 大米 5kg",
+      "brand": "苏垦",
+      "categoryId": 41,
+      "storeKey": "store-14"
+    },
+    "p167": {
+      "file": "demo/food/p167.jpg",
+      "source": "baidu",
+      "query": "太粮 靓虾王香米 5kg 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1799225127,3087713886&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "太粮红香靓虾王香软米5kg",
+      "name": "太粮 靓虾王香米 5kg",
+      "brand": "太粮",
+      "categoryId": 41,
+      "storeKey": "store-14"
+    },
+    "p168": {
+      "file": "demo/food/p168.jpg",
+      "source": "baidu",
+      "query": "佳沛 阳光金果奇异果 12 粒 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=928139718,2548627350&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "佳沛奇异果新西兰阳光金果【jd/sf 多地次日达】应季孕妇水果礼盒 12",
+      "name": "佳沛 阳光金果奇异果 12 粒",
+      "brand": "佳沛",
+      "categoryId": 42,
+      "storeKey": "store-14"
+    },
+    "p169": {
+      "file": "demo/food/p169.jpg",
+      "source": "baidu",
+      "query": "来伊份 每日坚果 750g 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1318222345,1148085836&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "来伊份零食礼包礼盒 每日坚果30日装750g",
+      "name": "来伊份 每日坚果 750g",
+      "brand": "来伊份",
+      "categoryId": 38,
+      "storeKey": "store-15"
+    },
+    "p170": {
+      "file": "demo/food/p170.jpg",
+      "source": "baidu",
+      "query": "姚生记 碧根果 500g 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=3540899556,3554208598&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "姚生记手剥碧根果500g罐装坚果 零食干果炒货每日坚果长寿果 【薄皮易",
+      "name": "姚生记 碧根果 500g",
+      "brand": "姚生记",
+      "categoryId": 38,
+      "storeKey": "store-15"
+    },
+    "p171": {
+      "file": "demo/food/p171.jpg",
+      "source": "baidu",
+      "query": "恒康 巴旦木 500g 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=562514452,2109386892&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "新货恒康开口巴旦木120g原味扁桃仁手剥巴旦木开口杏仁坚果炒货",
+      "name": "恒康 巴旦木 500g",
+      "brand": "恒康",
+      "categoryId": 38,
+      "storeKey": "store-15"
+    },
+    "p172": {
+      "file": "demo/food/p172.jpg",
+      "source": "baidu",
+      "query": "甘源 蟹黄味瓜子仁 500g 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=3221526053,2347927527&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "甘源瓜子仁500g蟹黄什锦牛肉味零食坚果无壳办公追剧下酒独立包装",
+      "name": "甘源 蟹黄味瓜子仁 500g",
+      "brand": "甘源",
+      "categoryId": 38,
+      "storeKey": "store-15"
+    },
+    "p173": {
+      "file": "demo/food/p173.jpg",
+      "source": "baidu",
+      "query": "农夫山泉 17.5° 鲜橙 5kg 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=953236723,463608654&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500",
+      "title": "【旗舰店】农夫山泉  17.5° 春橙 脐橙 礼盒装 3kg",
+      "name": "农夫山泉 17.5° 鲜橙 5kg",
+      "brand": "农夫山泉",
+      "categoryId": 42,
+      "storeKey": "store-15"
+    },
+    "p174": {
+      "file": "demo/food/p174.jpg",
+      "source": "baidu",
+      "query": "褚橙 冰糖橙礼盒 5kg 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=4220138537,3402536345&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "云南实建褚橙正品冰糖橙高甜爆汁高端新鲜水果5kg礼盒装送女朋友",
+      "name": "褚橙 冰糖橙礼盒 5kg",
+      "brand": "褚橙",
+      "categoryId": 42,
+      "storeKey": "store-15"
+    },
+    "p175": {
+      "file": "demo/food/p175.jpg",
+      "source": "baidu",
+      "query": "都乐 菲律宾香蕉 1kg 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=1290267002,1253275997&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "【会员6.9/斤】dole都乐菲律宾进口香蕉(大把) 商品图2",
+      "name": "都乐 菲律宾香蕉 1kg",
+      "brand": "都乐",
+      "categoryId": 42,
+      "storeKey": "store-15"
+    },
+    "p176": {
+      "file": "demo/food/p176.jpg",
+      "source": "baidu",
+      "query": "怡颗莓 秘鲁蓝莓 125g×4 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=442636254,2772950499&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500",
+      "title": "driscoll\\'s 怡颗莓 秘鲁蓝莓 jumbo超大果 4盒装 125g/盒,￥99.9.",
+      "name": "怡颗莓 秘鲁蓝莓 125g×4",
+      "brand": "怡颗莓",
+      "categoryId": 42,
+      "storeKey": "store-15"
+    },
+    "p177": {
+      "file": "demo/food/p177.jpg",
+      "source": "baidu",
+      "query": "百果园 智利车厘子 2kg 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=879927260,989493342&fm=253&fmt=auto&app=138&f=JPEG?w=1067&h=800",
+      "title": "50买智利进口双j j车厘子!百果园年终特惠全国多店通用#又 - 抖音",
+      "name": "百果园 智利车厘子 2kg",
+      "brand": "百果园",
+      "categoryId": 42,
+      "storeKey": "store-15"
+    },
+    "p178": {
+      "file": "demo/food/p178.jpg",
+      "source": "baidu",
+      "query": "洪九果品 泰国金枕榴莲 1 个 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1663250086,2031199472&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "泰国金枕榴莲:一口解锁热带的\"黄金宝藏\".",
+      "name": "洪九果品 泰国金枕榴莲 1 个",
+      "brand": "洪九果品",
+      "categoryId": 42,
+      "storeKey": "store-15"
+    },
+    "p179": {
+      "file": "demo/food/p179.jpg",
+      "source": "baidu",
+      "query": "疆果果 新疆阿克苏苹果 5kg 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3333371229,2060640837&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "新疆阿克苏苹果 商品图0",
+      "name": "疆果果 新疆阿克苏苹果 5kg",
+      "brand": "疆果果",
+      "categoryId": 42,
+      "storeKey": "store-15"
+    },
+    "p180": {
+      "file": "demo/food/p180.jpg",
+      "source": "baidu",
+      "query": "果琳 海南贵妃芒 5kg 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=2327684472,3768988117&fm=253&fmt=auto&app=138&f=JPEG?w=800&h=996",
+      "title": "海南贵妃芒.",
+      "name": "果琳 海南贵妃芒 5kg",
+      "brand": "果琳",
+      "categoryId": 42,
+      "storeKey": "store-15"
+    },
+    "p181": {
+      "file": "demo/home/p181.jpg",
+      "source": "baidu",
+      "query": "水星家纺 60 支长绒棉四件套 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=884354527,562610333&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "水星家纺莫里斯·牡丹国色套件60支长绒棉磨毛四件套a类纯棉冬用",
+      "name": "水星家纺 60 支长绒棉四件套",
+      "brand": "水星家纺",
+      "categoryId": 45,
+      "storeKey": "store-16"
+    },
+    "p182": {
+      "file": "demo/home/p182.png",
+      "source": "baidu",
+      "query": "罗莱家纺 全棉四件套 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=2879741185,1443304572&fm=253&fmt=auto&app=120&f=PNG?w=500&h=500",
+      "title": "",
+      "name": "罗莱家纺 全棉四件套",
+      "brand": "罗莱",
+      "categoryId": 45,
+      "storeKey": "store-16"
+    },
+    "p183": {
+      "file": "demo/home/p183.jpg",
+      "source": "baidu",
+      "query": "富安娜 60 支纯棉四件套 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1012303913,2614656551&fm=253&fmt=auto&app=120&f=JPEG?w=667&h=500",
+      "title": "富安娜60支长绒棉床上四件套 纯棉贡缎高端床单全棉被套枕套 双人被罩",
+      "name": "富安娜 60 支纯棉四件套",
+      "brand": "富安娜",
+      "categoryId": 45,
+      "storeKey": "store-16"
+    },
+    "p184": {
+      "file": "demo/home/p184.jpg",
+      "source": "baidu",
+      "query": "梦洁家纺 磨毛四件套 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=428366762,924196149&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "梦洁家纺正品全棉秋冬加厚磨毛双面四件套件纯棉加厚保暖田园新品",
+      "name": "梦洁家纺 磨毛四件套",
+      "brand": "梦洁",
+      "categoryId": 45,
+      "storeKey": "store-16"
+    },
+    "p185": {
+      "file": "demo/home/p185.jpg",
+      "source": "baidu",
+      "query": "博洋家纺 水洗棉四件套 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=153738215,2482279121&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "博洋家纺a类全棉水洗棉提花四件套被套床单床上用品冬季床品简约",
+      "name": "博洋家纺 水洗棉四件套",
+      "brand": "博洋",
+      "categoryId": 45,
+      "storeKey": "store-16"
+    },
+    "p186": {
+      "file": "demo/home/p186.jpg",
+      "source": "baidu",
+      "query": "邓禄普 天然乳胶枕 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2812825102,1192998941&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "清仓特价邓禄普天然乳胶枕套装94%天然乳胶高弹柔软舒适可水洗枕",
+      "name": "邓禄普 天然乳胶枕",
+      "brand": "邓禄普",
+      "categoryId": 46,
+      "storeKey": "store-16"
+    },
+    "p187": {
+      "file": "demo/home/p187.jpg",
+      "source": "baidu",
+      "query": "睡眠博士 记忆棉枕 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=125666166,3984338034&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "睡眠博士臻享深睡记忆绵宽枕护颈椎慢回弹侧睡助眠枕头零压力",
+      "name": "睡眠博士 记忆棉枕",
+      "brand": "睡眠博士",
+      "categoryId": 46,
+      "storeKey": "store-16"
+    },
+    "p188": {
+      "file": "demo/home/p188.jpg",
+      "source": "baidu",
+      "query": "诺伊曼 乳胶枕 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2397586680,3187097936&fm=253&fmt=auto?w=801&h=800",
+      "title": "诺伊曼noyoke乳胶枕 平板乳胶枕",
+      "name": "诺伊曼 乳胶枕",
+      "brand": "诺伊曼",
+      "categoryId": 46,
+      "storeKey": "store-16"
+    },
+    "p189": {
+      "file": "demo/home/p189.jpg",
+      "source": "baidu",
+      "query": "富安娜 慢回弹记忆枕 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=255912383,342667925&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "富安娜馨而乐慢回弹柔软护颈助眠丝韵深睡记忆枕 学生宿舍家庭租房",
+      "name": "富安娜 慢回弹记忆枕",
+      "brand": "富安娜",
+      "categoryId": 46,
+      "storeKey": "store-16"
+    },
+    "p190": {
+      "file": "demo/home/p190.jpg",
+      "source": "baidu",
+      "query": "水星家纺 决明子枕头 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1837425730,3217867068&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "水星家纺官网正品决明子枕头抗菌枕芯家用睡眠枕单双人一对装对枕",
+      "name": "水星家纺 决明子枕头",
+      "brand": "水星家纺",
+      "categoryId": 46,
+      "storeKey": "store-16"
+    },
+    "p191": {
+      "file": "demo/home/p191.jpg",
+      "source": "baidu",
+      "query": "苏泊尔 不粘炒锅 32cm 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2379249170,972859576&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "苏泊尔不粘锅32cm钛不粘火红点晶铸炒锅电磁炉燃气灶通用平底锅",
+      "name": "苏泊尔 不粘炒锅 32cm",
+      "brand": "苏泊尔",
+      "categoryId": 48,
+      "storeKey": "store-16"
+    },
+    "p192": {
+      "file": "demo/home/p192.jpg",
+      "source": "baidu",
+      "query": "炊大皇 无涂层铁锅 32cm 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=3345444208,1828621505&fm=224&app=112&f=JPEG?w=385&h=500",
+      "title": "炊大皇臻钻铁炒锅32cm正品无涂层精铁锅",
+      "name": "炊大皇 无涂层铁锅 32cm",
+      "brand": "炊大皇",
+      "categoryId": 48,
+      "storeKey": "store-16"
+    },
+    "p193": {
+      "file": "demo/home/p193.jpg",
+      "source": "baidu",
+      "query": "南极人 全棉四件套 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=1528497910,2420388716&fm=253&fmt=auto?w=800&h=800",
+      "title": "南极人全棉磨毛四件套质量好吗?",
+      "name": "南极人 全棉四件套",
+      "brand": "南极人",
+      "categoryId": 45,
+      "storeKey": "store-17"
+    },
+    "p194": {
+      "file": "demo/home/p194.jpg",
+      "source": "baidu",
+      "query": "恒源祥 纯棉四件套 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2336640172,3556039635&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "恒源祥四件套正品纯棉全棉",
+      "name": "恒源祥 纯棉四件套",
+      "brand": "恒源祥",
+      "categoryId": 45,
+      "storeKey": "store-17"
+    },
+    "p195": {
+      "file": "demo/home/p195.jpg",
+      "source": "baidu",
+      "query": "无印良品 水洗棉被套四件套 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2742506327,1140164075&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "无印良品全棉水洗棉四件套纯棉2026新款主卧室极简风床单被套被罩",
+      "name": "无印良品 水洗棉被套四件套",
+      "brand": "无印良品",
+      "categoryId": 45,
+      "storeKey": "store-17"
+    },
+    "p196": {
+      "file": "demo/home/p196.jpg",
+      "source": "baidu",
+      "query": "雅鹿 抗菌四件套 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=3095266245,2648256959&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "雅鹿10a抗菌皱皱纱夏凉被四件套2026新款夏季宿舍可机洗空调被子a",
+      "name": "雅鹿 抗菌四件套",
+      "brand": "雅鹿",
+      "categoryId": 45,
+      "storeKey": "store-17"
+    },
+    "p197": {
+      "file": "demo/home/p197.jpg",
+      "source": "baidu",
+      "query": "罗莱 荞麦枕 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=811646262,1572336941&fm=253&fmt=auto&app=138&f=JPEG?w=515&h=500",
+      "title": "自制罗莱家纺同款荞麦枕,舒适度爆棚!",
+      "name": "罗莱 荞麦枕",
+      "brand": "罗莱",
+      "categoryId": 46,
+      "storeKey": "store-17"
+    },
+    "p198": {
+      "file": "demo/home/p198.jpg",
+      "source": "baidu",
+      "query": "泰普尔 记忆棉枕 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=3155028144,60320923&fm=253&fmt=auto&app=120&f=JPEG?w=667&h=500",
+      "title": "泰普尔记忆棉护颈枕,慢回弹材质,深度养护睡眠,l码特定尺寸设计.",
+      "name": "泰普尔 记忆棉枕",
+      "brand": "泰普尔",
+      "categoryId": 46,
+      "storeKey": "store-17"
+    },
+    "p199": {
+      "file": "demo/home/p199.jpg",
+      "source": "baidu",
+      "query": "8H 小米乳胶枕 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1897133023,2963258245&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "小米8h可水洗特拉雷成人乳胶枕可机洗三曲线高低护颈枕单人枕芯zt",
+      "name": "8H 小米乳胶枕",
+      "brand": "8H",
+      "categoryId": 46,
+      "storeKey": "store-17"
+    },
+    "p200": {
+      "file": "demo/home/p200.jpg",
+      "source": "baidu",
+      "query": "南极人 羽丝绒枕芯 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=3520908040,2957197921&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "南极人枕头立体绗缝羽丝绒枕芯 一对 白色 中枕 10cm 48*74cm",
+      "name": "南极人 羽丝绒枕芯",
+      "brand": "南极人",
+      "categoryId": 46,
+      "storeKey": "store-17"
+    },
+    "p201": {
+      "file": "demo/home/p201.jpg",
+      "source": "baidu",
+      "query": "景德镇 青花瓷餐具套装 56 件 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=817044225,2977623470&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "景德镇青花瓷餐具套装56头人间富贵牡丹图新中式碗盘乔迁家用送礼",
+      "name": "景德镇 青花瓷餐具套装 56 件",
+      "brand": "景德镇",
+      "categoryId": 49,
+      "storeKey": "store-17"
+    },
+    "p202": {
+      "file": "demo/home/p202.jpg",
+      "source": "baidu",
+      "query": "华光陶瓷 骨瓷餐具 56 件 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1722309727,3422969144&fm=253&fmt=auto&app=138&f=JPEG?w=596&h=500",
+      "title": "陶瓷餐具华光国瓷骨瓷餐具单品健康釉中彩家用中式骨瓷碗盘碟_马腾",
+      "name": "华光陶瓷 骨瓷餐具 56 件",
+      "brand": "华光",
+      "categoryId": 49,
+      "storeKey": "store-17"
+    },
+    "p203": {
+      "file": "demo/home/p203.jpg",
+      "source": "baidu",
+      "query": "康宁 玻璃餐具套装 10 件 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1330758581,4029068096&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "正品costco代购美国康宁餐具pyrex晶彩餐具耐热玻璃琥珀碗10件套",
+      "name": "康宁 玻璃餐具套装 10 件",
+      "brand": "康宁",
+      "categoryId": 49,
+      "storeKey": "store-17"
+    },
+    "p204": {
+      "file": "demo/home/p204.jpg",
+      "source": "baidu",
+      "query": "双立人 刀具砧板套装 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3520483638,2026478896&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "德国双立人feel菜刀砧板2件套 官方旗舰店厨房家用不锈钢刀具套装",
+      "name": "双立人 刀具砧板套装",
+      "brand": "双立人",
+      "categoryId": 49,
+      "storeKey": "store-17"
+    },
+    "p205": {
+      "file": "demo/home/p205.jpg",
+      "source": "baidu",
+      "query": "爱仕达 不粘炒锅 30cm 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1978784594,25895847&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "微瑕爱仕达钛熔射金刚旋风不粘炒锅30cm家用控少油烟大容量不粘锅",
+      "name": "爱仕达 不粘炒锅 30cm",
+      "brand": "爱仕达",
+      "categoryId": 48,
+      "storeKey": "store-18"
+    },
+    "p206": {
+      "file": "demo/home/p206.jpg",
+      "source": "baidu",
+      "query": "双立人 不锈钢炒锅 30cm 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=99552185,19602536&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "双立人nova plus30cm不锈钢炒锅家用无涂层燃气灶电磁炉通用 nova",
+      "name": "双立人 不锈钢炒锅 30cm",
+      "brand": "双立人",
+      "categoryId": 48,
+      "storeKey": "store-18"
+    },
+    "p207": {
+      "file": "demo/home/p207.jpg",
+      "source": "baidu",
+      "query": "美的 麦饭石不粘锅 32cm 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2923014002,2246048008&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "美的(midea)32cm不粘锅无油烟炒菜316l不锈钢双面蜂窝平底炒菜锅电磁",
+      "name": "美的 麦饭石不粘锅 32cm",
+      "brand": "美的",
+      "categoryId": 48,
+      "storeKey": "store-18"
+    },
+    "p208": {
+      "file": "demo/home/p208.jpg",
+      "source": "baidu",
+      "query": "九阳 铁锅 32cm 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=1505181955,3584398966&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "九阳官方旗舰店九阳joyoungctw3202真不锈32cm无涂层铁锅炒锅防刮耐磨",
+      "name": "九阳 铁锅 32cm",
+      "brand": "九阳",
+      "categoryId": 48,
+      "storeKey": "store-18"
+    },
+    "p209": {
+      "file": "demo/home/p209.jpg",
+      "source": "baidu",
+      "query": "康巴赫 蜂窝不粘锅 32cm 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1267601828,859409251&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "康巴赫炒锅32cm旗舰款304不锈钢蜂窝不粘锅lpb32b1",
+      "name": "康巴赫 蜂窝不粘锅 32cm",
+      "brand": "康巴赫",
+      "categoryId": 48,
+      "storeKey": "store-18"
+    },
+    "p210": {
+      "file": "demo/home/p210.jpg",
+      "source": "baidu",
+      "query": "菲仕乐 不锈钢炒锅 30cm 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1338317123,2239662561&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": "9楼菲仕乐 30cm鎏金炒锅含滤油架 吊牌价5980元 现4186元 - 云上泰富",
+      "name": "菲仕乐 不锈钢炒锅 30cm",
+      "brand": "菲仕乐",
+      "categoryId": 48,
+      "storeKey": "store-18"
+    },
+    "p211": {
+      "file": "demo/home/p211.jpg",
+      "source": "baidu",
+      "query": "卡赛尔 麦饭石炒锅 30cm 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1928928140,34875294&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "30cm麦饭石炒锅不粘锅平底锅家用煎蛋煎鱼炒菜锅电磁炉燃气灶通用",
+      "name": "卡赛尔 麦饭石炒锅 30cm",
+      "brand": "卡赛尔",
+      "categoryId": 48,
+      "storeKey": "store-18"
+    },
+    "p212": {
+      "file": "demo/home/p212.jpg",
+      "source": "baidu",
+      "query": "摩登主妇 北欧餐具套装 16 件 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=439881659,941007664&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=533",
+      "title": "摩登主妇曼丽金边菜盘陶瓷西餐餐具家用饭碗汤碗北欧盘子餐盘套装",
+      "name": "摩登主妇 北欧餐具套装 16 件",
+      "brand": "摩登主妇",
+      "categoryId": 49,
+      "storeKey": "store-18"
+    },
+    "p213": {
+      "file": "demo/home/p213.jpg",
+      "source": "baidu",
+      "query": "川岛屋 日式餐具套装 12 件 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=4057274421,4120995463&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "川岛屋日式餐具套装家用陶瓷米饭碗面碗汤碗菜盘乔迁新居碗碟碗盘",
+      "name": "川岛屋 日式餐具套装 12 件",
+      "brand": "川岛屋",
+      "categoryId": 49,
+      "storeKey": "store-18"
+    },
+    "p214": {
+      "file": "demo/home/p214.jpg",
+      "source": "baidu",
+      "query": "瓷魂 中式餐具套装 28 件 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1797571162,2773393917&fm=253&fmt=auto&app=138&f=JPEG?w=562&h=500",
+      "title": "瓷魂餐具套装",
+      "name": "瓷魂 中式餐具套装 28 件",
+      "brand": "瓷魂",
+      "categoryId": 49,
+      "storeKey": "store-18"
+    },
+    "p215": {
+      "file": "demo/home/p215.jpg",
+      "source": "baidu",
+      "query": "苏泊尔 不锈钢餐具套装 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1148332202,384874397&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "苏泊尔保温饭盒上班族饭桶不锈钢餐盒套装新款学生便当碗官方正品",
+      "name": "苏泊尔 不锈钢餐具套装",
+      "brand": "苏泊尔",
+      "categoryId": 49,
+      "storeKey": "store-18"
+    },
+    "p216": {
+      "file": "demo/home/p216.jpg",
+      "source": "baidu",
+      "query": "顺祥 陶瓷餐具套装 32 件 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1334247882,1593039247&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "顺祥陶瓷碗盘套装家用团圆拼盘餐具组合碗碟乔迁之喜入宅礼物全套",
+      "name": "顺祥 陶瓷餐具套装 32 件",
+      "brand": "顺祥",
+      "categoryId": 49,
+      "storeKey": "store-18"
+    },
+    "p217": {
+      "file": "demo/sports/p217.jpg",
+      "source": "baidu",
+      "query": "lululemon The Mat 瑜伽垫 5mm 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2888089734,3691247669&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=548",
+      "title": "露露lululemon官方旗舰同款初学者瑜伽垫加厚加宽双色双层女男士无味",
+      "name": "lululemon The Mat 瑜伽垫 5mm",
+      "brand": "lululemon",
+      "categoryId": 52,
+      "storeKey": "store-19"
+    },
+    "p218": {
+      "file": "demo/sports/p218.jpg",
+      "source": "baidu",
+      "query": "Keep 初学者加厚瑜伽垫 10mm 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=3598074603,2114789573&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "keep瑜伽垫健身垫家用新款加厚减震耐磨垫子锻炼地垫子宿舍可睡觉",
+      "name": "Keep 初学者加厚瑜伽垫 10mm",
+      "brand": "Keep",
+      "categoryId": 52,
+      "storeKey": "store-19"
+    },
+    "p219": {
+      "file": "demo/sports/p219.jpg",
+      "source": "baidu",
+      "query": "迪卡侬 防滑瑜伽垫 8mm 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=3175139162,2895418016&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "迪卡侬(decathlon)瑜伽垫 5mm 入门款初学者防滑减震家用健身舞蹈垫",
+      "name": "迪卡侬 防滑瑜伽垫 8mm",
+      "brand": "迪卡侬",
+      "categoryId": 52,
+      "storeKey": "store-19"
+    },
+    "p220": {
+      "file": "demo/sports/p220.jpg",
+      "source": "baidu",
+      "query": "李宁 双面防滑瑜伽垫 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2093773057,2861768273&fm=253&fmt=auto&app=120&f=JPEG?w=667&h=500",
+      "title": "李宁瑜伽垫,款式多多,有折扣,需要的球友可以联系",
+      "name": "李宁 双面防滑瑜伽垫",
+      "brand": "李宁",
+      "categoryId": 52,
+      "storeKey": "store-19"
+    },
+    "p221": {
+      "file": "demo/sports/p221.jpg",
+      "source": "baidu",
+      "query": "海德 可调节哑铃 20kg 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2522159607,2096828062&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "head海德哑铃男士健身家用可调节杠铃壶铃女包胶拆卸组合套装20kg",
+      "name": "海德 可调节哑铃 20kg",
+      "brand": "海德",
+      "categoryId": 53,
+      "storeKey": "store-19"
+    },
+    "p222": {
+      "file": "demo/sports/p222.jpg",
+      "source": "baidu",
+      "query": "迪卡侬 包胶哑铃 10kg 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=863602693,478560277&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=609",
+      "title": "decathlon 迪卡侬 哑铃男士健身家用六角铸铁10kg一个可选包胶器材",
+      "name": "迪卡侬 包胶哑铃 10kg",
+      "brand": "迪卡侬",
+      "categoryId": 53,
+      "storeKey": "store-19"
+    },
+    "p223": {
+      "file": "demo/sports/p223.jpg",
+      "source": "baidu",
+      "query": "李宁 六角哑铃 15kg 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=3419828434,1197724121&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "臂肌组合套装一对六角包胶哑铃 李宁正品【实心哑铃】【共8斤-2kg*2】",
+      "name": "李宁 六角哑铃 15kg",
+      "brand": "李宁",
+      "categoryId": 53,
+      "storeKey": "store-19"
+    },
+    "p224": {
+      "file": "demo/sports/p224.jpg",
+      "source": "baidu",
+      "query": "Keep 可调节哑铃 24kg 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=4083060683,507752951&fm=253&fmt=auto&app=138&f=JPEG?w=515&h=500",
+      "title": "keep哑铃:出租屋健身神器",
+      "name": "Keep 可调节哑铃 24kg",
+      "brand": "Keep",
+      "categoryId": 53,
+      "storeKey": "store-19"
+    },
+    "p225": {
+      "file": "demo/sports/p225.jpg",
+      "source": "baidu",
+      "query": "舒华 家用哑铃套装 20kg 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=448945359,193033089&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "舒华(shua)【官方直发】舒华可调节哑铃家用安全耐摔组合健身房 11kg",
+      "name": "舒华 家用哑铃套装 20kg",
+      "brand": "舒华",
+      "categoryId": 53,
+      "storeKey": "store-19"
+    },
+    "p226": {
+      "file": "demo/sports/p226.jpg",
+      "source": "baidu",
+      "query": "锐步 软壶铃哑铃 12kg 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1255470989,3962474852&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "壶铃女士健身家用负重深蹲练臀力量训练运动器材提壶哑铃翘臀神器",
+      "name": "锐步 软壶铃哑铃 12kg",
+      "brand": "锐步",
+      "categoryId": 53,
+      "storeKey": "store-19"
+    },
+    "p227": {
+      "file": "demo/sports/p227.jpg",
+      "source": "baidu",
+      "query": "马西 浸塑哑铃 10kg 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=4026248359,3866156676&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "10kg浸塑哑铃",
+      "name": "马西 浸塑哑铃 10kg",
+      "brand": "马西",
+      "categoryId": 53,
+      "storeKey": "store-19"
+    },
+    "p228": {
+      "file": "demo/sports/p228.jpg",
+      "source": "baidu",
+      "query": "康乐佳 包胶哑铃 20kg 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=812704739,3383817611&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "正品康乐佳k-yl健身房固定哑铃工作室专业cpu包胶哑铃全套哑铃架",
+      "name": "康乐佳 包胶哑铃 20kg",
+      "brand": "康乐佳",
+      "categoryId": 53,
+      "storeKey": "store-19"
+    },
+    "p229": {
+      "file": "demo/sports/p229.jpg",
+      "source": "baidu",
+      "query": "牧高笛 冷山 3 帐篷 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=607220374,2894898719&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "牧高笛帐篷冷山3",
+      "name": "牧高笛 冷山 3 帐篷",
+      "brand": "牧高笛",
+      "categoryId": 55,
+      "storeKey": "store-20"
+    },
+    "p230": {
+      "file": "demo/sports/p230.jpg",
+      "source": "baidu",
+      "query": "挪客 云尚 2 帐篷 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=182766292,32697202&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": "naturehike挪客云尚系列超轻徒步帐篷户外单双人露营野营装备",
+      "name": "挪客 云尚 2 帐篷",
+      "brand": "挪客",
+      "categoryId": 55,
+      "storeKey": "store-20"
+    },
+    "p231": {
+      "file": "demo/sports/p231.jpg",
+      "source": "baidu",
+      "query": "探路者 自动帐篷 3-4 人 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3173030445,3656923972&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "探路者toread 正品 户外装备三人一层半帐篷 3-4人休闲郊游 tedb80615",
+      "name": "探路者 自动帐篷 3-4 人",
+      "brand": "探路者",
+      "categoryId": 55,
+      "storeKey": "store-20"
+    },
+    "p232": {
+      "file": "demo/sports/p232.jpg",
+      "source": "baidu",
+      "query": "迪卡侬 快开帐篷 2 人 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=1927276713,1136936616&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "【省30元】双人帐篷_decathlon 迪卡侬 旗舰店帐篷户外野营装备3-4人",
+      "name": "迪卡侬 快开帐篷 2 人",
+      "brand": "迪卡侬",
+      "categoryId": 55,
+      "storeKey": "store-20"
+    },
+    "p233": {
+      "file": "demo/sports/p233.jpg",
+      "source": "baidu",
+      "query": "骆驼 户外帐篷 3-4 人 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2964291229,4289413666&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "骆驼(camel)帐篷户外露营便携式折叠速开野营过夜装备防雨3-4人野餐",
+      "name": "骆驼 户外帐篷 3-4 人",
+      "brand": "骆驼",
+      "categoryId": 55,
+      "storeKey": "store-20"
+    },
+    "p234": {
+      "file": "demo/sports/p234.jpg",
+      "source": "baidu",
+      "query": "黑鹿 轻量化帐篷 2 人 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1440328269,2746423639&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=501",
+      "title": "黑鹿旗舰店双人帐篷天幕二合一:户外野营的完美伴侣",
+      "name": "黑鹿 轻量化帐篷 2 人",
+      "brand": "黑鹿",
+      "categoryId": 55,
+      "storeKey": "store-20"
+    },
+    "p235": {
+      "file": "demo/sports/p235.jpg",
+      "source": "baidu",
+      "query": "凯乐石 高山帐篷 2 人 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=1857037944,1471514804&fm=253&fmt=auto&app=138&f=JPEG?w=600&h=450",
+      "title": "正品凯乐石kailas户外双人双层野营帐篷春晖加强版kt300112",
+      "name": "凯乐石 高山帐篷 2 人",
+      "brand": "凯乐石",
+      "categoryId": 55,
+      "storeKey": "store-20"
+    },
+    "p236": {
+      "file": "demo/sports/p236.jpg",
+      "source": "baidu",
+      "query": "北山狼 全自动帐篷 3 人 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2601769150,394518879&fm=253&fmt=auto&app=138&f=JPEG?w=750&h=500",
+      "title": "浙江北山狼户外用品有限公司",
+      "name": "北山狼 全自动帐篷 3 人",
+      "brand": "北山狼",
+      "categoryId": 55,
+      "storeKey": "store-20"
+    },
+    "p237": {
+      "file": "demo/sports/p237.jpg",
+      "source": "baidu",
+      "query": "原始人 户外帐篷 3-4 人 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=95114316,3308945599&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "原始人帐篷户外折叠便携式露营装备全套野黑胶速开自动沙滩3一4人",
+      "name": "原始人 户外帐篷 3-4 人",
+      "brand": "原始人",
+      "categoryId": 55,
+      "storeKey": "store-20"
+    },
+    "p238": {
+      "file": "demo/sports/p238.jpg",
+      "source": "baidu",
+      "query": "哥伦比亚 防水登山鞋 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2140118490,2741872104&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "columbia哥伦比亚正品男防水耐磨防滑登山鞋/徒步鞋ym4574033",
+      "name": "哥伦比亚 防水登山鞋",
+      "brand": "哥伦比亚",
+      "categoryId": 56,
+      "storeKey": "store-20"
+    },
+    "p239": {
+      "file": "demo/sports/p239.jpg",
+      "source": "baidu",
+      "query": "北面 徒步登山鞋 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3219111484,865265466&fm=253&fmt=auto&app=138&f=JPEG?w=750&h=500",
+      "title": "北面the north face glenclyffe 越野户外轻旅者登山纯原运动鞋",
+      "name": "北面 徒步登山鞋",
+      "brand": "北面",
+      "categoryId": 56,
+      "storeKey": "store-20"
+    },
+    "p240": {
+      "file": "demo/sports/p240.jpg",
+      "source": "baidu",
+      "query": "狼爪 户外登山鞋 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2852814105,2772759180&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "正品卡迪 狼爪户外登山鞋男防滑耐磨徒步爬山运动休闲透气网面鞋",
+      "name": "狼爪 户外登山鞋",
+      "brand": "狼爪",
+      "categoryId": 56,
+      "storeKey": "store-20"
+    },
+    "p241": {
+      "file": "demo/sports/p241.jpg",
+      "source": "baidu",
+      "query": "奥义 天然橡胶瑜伽垫 5mm 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1712614249,2553142128&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=544",
+      "title": "2022新款5mm奥义微瑕疵天然橡胶pu土豪瑜伽垫加厚加宽防滑初学者健身",
+      "name": "奥义 天然橡胶瑜伽垫 5mm",
+      "brand": "奥义",
+      "categoryId": 52,
+      "storeKey": "store-21"
+    },
+    "p242": {
+      "file": "demo/sports/p242.jpg",
+      "source": "baidu",
+      "query": "哈他 加宽防滑瑜伽垫 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1163421254,406244425&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "哈他新款正品天赋天然橡胶瑜伽垫专业超薄便携折叠加宽防滑健身",
+      "name": "哈他 加宽防滑瑜伽垫",
+      "brand": "哈他",
+      "categoryId": 52,
+      "storeKey": "store-21"
+    },
+    "p243": {
+      "file": "demo/sports/p243.jpg",
+      "source": "baidu",
+      "query": "悦步 初学瑜伽垫 10mm 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=909174814,2315499169&fm=253&fmt=auto&app=138&f=JPEG?w=491&h=500",
+      "title": "悦步加宽85cm瑜伽垫加长健身垫初学者无味防滑运动加厚10mm瑜珈垫",
+      "name": "悦步 初学瑜伽垫 10mm",
+      "brand": "悦步",
+      "categoryId": 52,
+      "storeKey": "store-21"
+    },
+    "p244": {
+      "file": "demo/sports/p244.jpg",
+      "source": "baidu",
+      "query": "远阳 环保瑜伽垫 6mm 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3083503432,1900646605&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "远阳瑜伽正品 tpe6mm瑜伽垫加长加厚防滑健身垫舞蹈垫毯子",
+      "name": "远阳 环保瑜伽垫 6mm",
+      "brand": "远阳",
+      "categoryId": 52,
+      "storeKey": "store-21"
+    },
+    "p245": {
+      "file": "demo/sports/p245.jpg",
+      "source": "baidu",
+      "query": "途斯博 专业瑜伽垫 5mm 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=637835771,3859862910&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=533",
+      "title": "5mm(型) 品牌: 名曼(mingman) 商品名称:杰朴森天然橡胶瑜伽垫防滑女",
+      "name": "途斯博 专业瑜伽垫 5mm",
+      "brand": "途斯博",
+      "categoryId": 52,
+      "storeKey": "store-21"
+    },
+    "p246": {
+      "file": "demo/sports/p246.jpg",
+      "source": "baidu",
+      "query": "汇祥 可调哑铃 30kg 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=4086904211,2551261422&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "汇祥 hx-6124  可调式哑铃椅",
+      "name": "汇祥 可调哑铃 30kg",
+      "brand": "汇祥",
+      "categoryId": 53,
+      "storeKey": "store-21"
+    },
+    "p247": {
+      "file": "demo/sports/p247.jpg",
+      "source": "baidu",
+      "query": "探路者 防滑登山鞋 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=30246781,2803156208&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "探路者登山鞋秋冬户外防泼水防滑徒步鞋tfbbbm91760/tfbbbm92760",
+      "name": "探路者 防滑登山鞋",
+      "brand": "探路者",
+      "categoryId": 56,
+      "storeKey": "store-21"
+    },
+    "p248": {
+      "file": "demo/sports/p248.jpg",
+      "source": "baidu",
+      "query": "凯乐石 徒步登山鞋 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2767739239,3220468077&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "凯乐石独家登山鞋",
+      "name": "凯乐石 徒步登山鞋",
+      "brand": "凯乐石",
+      "categoryId": 56,
+      "storeKey": "store-21"
+    },
+    "p249": {
+      "file": "demo/sports/p249.jpg",
+      "source": "baidu",
+      "query": "迪卡侬 轻便登山鞋 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1548636690,3940247649&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "迪卡侬官方旗舰店mh900登山鞋男户外轻便徒步运动春秋越野鞋ods",
+      "name": "迪卡侬 轻便登山鞋",
+      "brand": "迪卡侬",
+      "categoryId": 56,
+      "storeKey": "store-21"
+    },
+    "p250": {
+      "file": "demo/sports/p250.jpg",
+      "source": "baidu",
+      "query": "骆驼 真皮登山鞋 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3367936106,2500427823&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500",
+      "title": "骆驼官方登山鞋,218入!__财经头条",
+      "name": "骆驼 真皮登山鞋",
+      "brand": "骆驼",
+      "categoryId": 56,
+      "storeKey": "store-21"
+    },
+    "p251": {
+      "file": "demo/sports/p251.jpg",
+      "source": "baidu",
+      "query": "萨洛蒙 越野跑鞋 XA Pro 3D 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1826531985,1643267844&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "salomon/萨洛蒙 xa pro 3d 黑灰粉 户外耐磨稳定越野跑鞋 491841",
+      "name": "萨洛蒙 越野跑鞋 XA Pro 3D",
+      "brand": "萨洛蒙",
+      "categoryId": 56,
+      "storeKey": "store-21"
+    },
+    "p252": {
+      "file": "demo/sports/p252.jpg",
+      "source": "baidu",
+      "query": "始祖鸟 徒步鞋 Aerios 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1399349235,505055967&fm=253&fmt=auto&app=138&f=JPEG?w=749&h=500",
+      "title": "arcteryx aerios gtx 始祖鸟户外防水透气徒步登山鞋 看头arcteryx",
+      "name": "始祖鸟 徒步鞋 Aerios",
+      "brand": "始祖鸟",
+      "categoryId": 56,
+      "storeKey": "store-21"
+    },
+    "p253": {
+      "file": "demo/baby/p253.jpg",
+      "source": "baidu",
+      "query": "巴拉巴拉 婴儿纯棉连体衣 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=583355185,1465479193&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "巴拉巴拉婴儿连体衣宝宝爬服哈衣新生儿纯棉衣服春秋新款满月童装",
+      "name": "巴拉巴拉 婴儿纯棉连体衣",
+      "brand": "巴拉巴拉",
+      "categoryId": 59,
+      "storeKey": "store-22"
+    },
+    "p254": {
+      "file": "demo/baby/p254.jpg",
+      "source": "baidu",
+      "query": "全棉时代 新生儿连体衣 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=1816817419,2612443946&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500",
+      "title": "连体衣,全棉时代婴儿加棉连体衣春秋宝宝衣服和尚服薄棉哈衣新生 - 抖",
+      "name": "全棉时代 新生儿连体衣",
+      "brand": "全棉时代",
+      "categoryId": 59,
+      "storeKey": "store-22"
+    },
+    "p255": {
+      "file": "demo/baby/p255.jpg",
+      "source": "baidu",
+      "query": "好孩子 婴儿长袖连体衣 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=686277045,1786862317&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "好孩子婴儿衣服纯棉宝宝连体衣春秋长袖保暖新生儿居家打底爬服",
+      "name": "好孩子 婴儿长袖连体衣",
+      "brand": "好孩子",
+      "categoryId": 59,
+      "storeKey": "store-22"
+    },
+    "p256": {
+      "file": "demo/baby/p256.jpg",
+      "source": "baidu",
+      "query": "英氏 婴儿纯棉哈衣 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=4129517465,192816034&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=512",
+      "title": "英氏婴儿衣服秋季纯棉宝宝连体衣春秋新生儿哈衣爬服ylhaj0q012a y",
+      "name": "英氏 婴儿纯棉哈衣",
+      "brand": "英氏",
+      "categoryId": 59,
+      "storeKey": "store-22"
+    },
+    "p257": {
+      "file": "demo/baby/p257.jpg",
+      "source": "baidu",
+      "query": "童泰 新生儿连体衣 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1508162697,1609888973&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "童泰新生婴儿连体衣双层夹里纯棉开裆哈衣小童男女宝宝连身衣爬服",
+      "name": "童泰 新生儿连体衣",
+      "brand": "童泰",
+      "categoryId": 59,
+      "storeKey": "store-22"
+    },
+    "p258": {
+      "file": "demo/baby/p258.jpg",
+      "source": "baidu",
+      "query": "戴维贝拉 婴儿夹棉连体衣 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=326658521,3215841060&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "戴维贝拉童装婴儿冬装新款新生儿衣服宝宝哈衣夹棉连体衣爬爬服女",
+      "name": "戴维贝拉 婴儿夹棉连体衣",
+      "brand": "戴维贝拉",
+      "categoryId": 59,
+      "storeKey": "store-22"
+    },
+    "p259": {
+      "file": "demo/baby/p259.jpg",
+      "source": "baidu",
+      "query": "贝亲 宽口径玻璃奶瓶 240ml 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=2270296621,1684346162&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "贝亲(pigeon)宽口径玻璃婴儿奶瓶 母乳耐热奶瓶 0-3个月 黄色 240ml",
+      "name": "贝亲 宽口径玻璃奶瓶 240ml",
+      "brand": "贝亲",
+      "categoryId": 60,
+      "storeKey": "store-22"
+    },
+    "p260": {
+      "file": "demo/baby/p260.jpg",
+      "source": "baidu",
+      "query": "新安怡 自然玻璃奶瓶 240ml 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=946340759,3279718058&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "英国飞利浦新安怡玻璃奶瓶 自然原生婴儿新生儿正品防爆防摔240ml",
+      "name": "新安怡 自然玻璃奶瓶 240ml",
+      "brand": "新安怡",
+      "categoryId": 60,
+      "storeKey": "store-22"
+    },
+    "p261": {
+      "file": "demo/baby/p261.jpg",
+      "source": "baidu",
+      "query": "布朗博士 防胀气奶瓶 270ml 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2083113040,601864209&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "布朗博士 brown\\'s 布朗博士新生婴儿防胀气宽口径奶瓶270ml4个装 防呛",
+      "name": "布朗博士 防胀气奶瓶 270ml",
+      "brand": "布朗博士",
+      "categoryId": 60,
+      "storeKey": "store-22"
+    },
+    "p262": {
+      "file": "demo/baby/p262.jpg",
+      "source": "baidu",
+      "query": "可么多么 硅胶奶瓶 250ml 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=53944314,1671964143&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "comotomo可么多么全硅胶软奶瓶250ml美国正品韩国造防摔宽口径",
+      "name": "可么多么 硅胶奶瓶 250ml",
+      "brand": "可么多么",
+      "categoryId": 60,
+      "storeKey": "store-22"
+    },
+    "p263": {
+      "file": "demo/baby/p263.jpg",
+      "source": "baidu",
+      "query": "汤美星 防胀气奶瓶 260ml 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=882782894,3236886869&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "英国汤美星婴儿奶瓶pp防胀气新生儿母乳实感奶嘴超软宽口径260ml",
+      "name": "汤美星 防胀气奶瓶 260ml",
+      "brand": "汤美星",
+      "categoryId": 60,
+      "storeKey": "store-22"
+    },
+    "p264": {
+      "file": "demo/baby/p264.jpg",
+      "source": "baidu",
+      "query": "hegen 奶瓶 240ml 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=3140772021,2814662218&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "自营hegen婴儿ppsu奶瓶240ml2新生儿宝宝防胀气硅胶奶嘴正品",
+      "name": "hegen 奶瓶 240ml",
+      "brand": "hegen",
+      "categoryId": 60,
+      "storeKey": "store-22"
+    },
+    "p265": {
+      "file": "demo/baby/p265.jpg",
+      "source": "baidu",
+      "query": "乐高 城市系列 消防局 60375 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2719865729,1320572933&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "lego 乐高 city城市系列 60375 消防局和消防车 225元 - 逛丢",
+      "name": "乐高 城市系列 消防局 60375",
+      "brand": "乐高",
+      "categoryId": 62,
+      "storeKey": "store-23"
+    },
+    "p266": {
+      "file": "demo/baby/p266.jpg",
+      "source": "baidu",
+      "query": "乐高 得宝系列 创意箱 10913 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1476387759,1779596413&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "4元】乐高积木拼插_lego 乐高 得宝豪华缤纷桶10914儿童拼装积木官方",
+      "name": "乐高 得宝系列 创意箱 10913",
+      "brand": "乐高",
+      "categoryId": 62,
+      "storeKey": "store-23"
+    },
+    "p267": {
+      "file": "demo/baby/p267.jpg",
+      "source": "baidu",
+      "query": "布鲁可 大颗粒积木 110 粒 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2656597885,2527672756&fm=224&app=112&f=JPEG?w=498&h=500",
+      "title": "全新正品布鲁可积木剑齿虎坦克航空母舰海陆空系列大颗粒拼搭玩具",
+      "name": "布鲁可 大颗粒积木 110 粒",
+      "brand": "布鲁可",
+      "categoryId": 62,
+      "storeKey": "store-23"
+    },
+    "p268": {
+      "file": "demo/baby/p268.jpg",
+      "source": "baidu",
+      "query": "森宝 军事积木 运输车 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=2933240644,751029702&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "正品森宝拼装积木流浪地球军事运兵车运载车模型男孩创意拼插玩具",
+      "name": "森宝 军事积木 运输车",
+      "brand": "森宝",
+      "categoryId": 62,
+      "storeKey": "store-23"
+    },
+    "p269": {
+      "file": "demo/baby/p269.jpg",
+      "source": "baidu",
+      "query": "启蒙 小颗粒积木 城市系列 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2562551652,4247343553&fm=253&fmt=auto&app=138&f=JPEG?w=514&h=500",
+      "title": "启蒙积木街景系列:国产积木的新标杆",
+      "name": "启蒙 小颗粒积木 城市系列",
+      "brand": "启蒙",
+      "categoryId": 62,
+      "storeKey": "store-23"
+    },
+    "p270": {
+      "file": "demo/baby/p270.jpg",
+      "source": "baidu",
+      "query": "邦宝 益智积木 1000 粒 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=264699204,278144093&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=603",
+      "title": "邦宝旗舰店邦宝多功能积木桌游戏桌启智系列拼装积木大颗粒36岁儿童",
+      "name": "邦宝 益智积木 1000 粒",
+      "brand": "邦宝",
+      "categoryId": 62,
+      "storeKey": "store-23"
+    },
+    "p271": {
+      "file": "demo/baby/p271.jpg",
+      "source": "baidu",
+      "query": "万代 高达模型 强袭自由 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=665156974,64873836&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "正品现货 万代 mgex 1/100 强袭自由高达 突击自由高达 拼装 模型",
+      "name": "万代 高达模型 强袭自由",
+      "brand": "万代",
+      "categoryId": 62,
+      "storeKey": "store-23"
+    },
+    "p272": {
+      "file": "demo/baby/p272.jpg",
+      "source": "baidu",
+      "query": "费乐 磁力片积木 100 片 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=2754732421,927749853&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=653",
+      "title": "磁力积木的100种搭法",
+      "name": "费乐 磁力片积木 100 片",
+      "brand": "费乐",
+      "categoryId": 62,
+      "storeKey": "store-23"
+    },
+    "p273": {
+      "file": "demo/baby/p273.jpg",
+      "source": "baidu",
+      "query": "奥迪双钻 超级飞侠积木 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=3504461360,1561267424&fm=224&app=112&f=JPEG?w=500&h=477",
+      "title": "正版奥迪双钻超级飞侠世界扭蛋盲盒乐迪酷威小爱超级飞侠拼装积木",
+      "name": "奥迪双钻 超级飞侠积木",
+      "brand": "奥迪双钻",
+      "categoryId": 62,
+      "storeKey": "store-23"
+    },
+    "p274": {
+      "file": "demo/baby/p274.jpg",
+      "source": "baidu",
+      "query": "Jellycat 邦尼兔 中号 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2480184176,271451130&fm=253&fmt=auto&app=120&f=JPEG?w=800&h=800",
+      "title": "闺蜜生日送了这只jellycat乳白邦尼兔,她抱着一整晚没撒手",
+      "name": "Jellycat 邦尼兔 中号",
+      "brand": "Jellycat",
+      "categoryId": 63,
+      "storeKey": "store-23"
+    },
+    "p275": {
+      "file": "demo/baby/p275.jpg",
+      "source": "baidu",
+      "query": "迪士尼 米奇毛绒公仔 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2408924947,2161960715&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "迪士尼官方 圣诞系列米奇米妮史迪奇玩偶毛绒公仔圣诞节新年礼物",
+      "name": "迪士尼 米奇毛绒公仔",
+      "brand": "迪士尼",
+      "categoryId": 63,
+      "storeKey": "store-23"
+    },
+    "p276": {
+      "file": "demo/baby/p276.jpg",
+      "source": "baidu",
+      "query": "泡泡玛特 MOLLY 毛绒公仔 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=2501450476,4196648755&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "popmart泡泡玛特babymolly口袋朋友系列搪胶毛绒挂件盲盒礼物玩偶",
+      "name": "泡泡玛特 MOLLY 毛绒公仔",
+      "brand": "泡泡玛特",
+      "categoryId": 63,
+      "storeKey": "store-23"
+    },
+    "p277": {
+      "file": "demo/baby/p277.jpg",
+      "source": "baidu",
+      "query": "衣拉拉 宝宝纯棉连体衣 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=967913281,2005577008&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "衣拉拉纯棉婴儿连体衣男女春秋季纯棉长袖打底哈衣宝宝衣服爬服",
+      "name": "衣拉拉 宝宝纯棉连体衣",
+      "brand": "衣拉拉",
+      "categoryId": 59,
+      "storeKey": "store-24"
+    },
+    "p278": {
+      "file": "demo/baby/p278.jpg",
+      "source": "baidu",
+      "query": "米乐熊 婴儿连体衣 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1817956260,2060966452&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "米乐熊长袖爬服纯棉连体衣(66-90)春秋新生儿男女宝宝哈衣",
+      "name": "米乐熊 婴儿连体衣",
+      "brand": "米乐熊",
+      "categoryId": 59,
+      "storeKey": "store-24"
+    },
+    "p279": {
+      "file": "demo/baby/p279.jpg",
+      "source": "baidu",
+      "query": "贝贝怡 婴儿长袖连体衣 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2730775249,871647847&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "贝贝怡宝宝连体衣春秋长袖纯棉婴儿衣服侧开秋装秋冬贴身打底睡衣",
+      "name": "贝贝怡 婴儿长袖连体衣",
+      "brand": "贝贝怡",
+      "categoryId": 59,
+      "storeKey": "store-24"
+    },
+    "p280": {
+      "file": "demo/baby/p280.jpg",
+      "source": "baidu",
+      "query": "世喜 断奶神器奶瓶 240ml 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=486931663,3233616527&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "方世喜新官方旗舰店硅胶奶瓶大宝宝新生断奶神器ppsu一1-2岁以上",
+      "name": "世喜 断奶神器奶瓶 240ml",
+      "brand": "世喜",
+      "categoryId": 60,
+      "storeKey": "store-24"
+    },
+    "p281": {
+      "file": "demo/baby/p281.jpg",
+      "source": "baidu",
+      "query": "b.box 重力球奶瓶 240ml 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=603476341,1170136865&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "【直邮】b.box儿童水杯迪士尼限定重力球吸管杯防漏奶瓶240ml日本",
+      "name": "b.box 重力球奶瓶 240ml",
+      "brand": "b.box",
+      "categoryId": 60,
+      "storeKey": "store-24"
+    },
+    "p282": {
+      "file": "demo/baby/p282.jpg",
+      "source": "baidu",
+      "query": "NUK 宽口玻璃奶瓶 240ml 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=394897149,3158269128&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "德国nuk240ml纤巧宽口耐高温玻璃彩色奶瓶",
+      "name": "NUK 宽口玻璃奶瓶 240ml",
+      "brand": "NUK",
+      "categoryId": 60,
+      "storeKey": "store-24"
+    },
+    "p283": {
+      "file": "demo/baby/p283.jpg",
+      "source": "baidu",
+      "query": "名创优品 草莓熊毛绒玩具 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=1572534733,413927089&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "miniso 名创优品  毛绒玩具草莓熊 44cm",
+      "name": "名创优品 草莓熊毛绒玩具",
+      "brand": "名创优品",
+      "categoryId": 63,
+      "storeKey": "store-24"
+    },
+    "p284": {
+      "file": "demo/baby/p284.jpg",
+      "source": "baidu",
+      "query": "巴布豆 小熊毛绒公仔 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=347127430,485435289&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "doudou 小熊系列28cm/40cm玩偶 商品图6",
+      "name": "巴布豆 小熊毛绒公仔",
+      "brand": "巴布豆",
+      "categoryId": 63,
+      "storeKey": "store-24"
+    },
+    "p285": {
+      "file": "demo/baby/p285.jpg",
+      "source": "baidu",
+      "query": "邦尼兔 安抚毛绒兔 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3905238021,3052713162&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "原jellycat大号邦尼兔玩偶可爱兔公仔送儿童宝宝安抚毛绒玩具礼物详情",
+      "name": "邦尼兔 安抚毛绒兔",
+      "brand": "邦尼兔",
+      "categoryId": 63,
+      "storeKey": "store-24"
+    },
+    "p286": {
+      "file": "demo/baby/p286.jpg",
+      "source": "baidu",
+      "query": "泰迪熊 经典毛绒熊 60cm 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=1683165122,4036828646&fm=253&fmt=auto&app=138&f=JPEG?w=501&h=500",
+      "title": "邂逅经典挚爱永恒德国steiff史戴芙泰迪熊哈尼毛绒玩具玩偶",
+      "name": "泰迪熊 经典毛绒熊 60cm",
+      "brand": "泰迪熊",
+      "categoryId": 63,
+      "storeKey": "store-24"
+    },
+    "p287": {
+      "file": "demo/baby/p287.jpg",
+      "source": "baidu",
+      "query": "澳捷尔 泰迪熊公仔 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2329443497,3926920316&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "澳捷尔草莓熊有香味毛绒玩具玩偶玩具总动员公仔泰迪熊抱安抚可爱",
+      "name": "澳捷尔 泰迪熊公仔",
+      "brand": "澳捷尔",
+      "categoryId": 63,
+      "storeKey": "store-24"
+    },
+    "p288": {
+      "file": "demo/baby/p288.jpg",
+      "source": "baidu",
+      "query": "灵动创想 皮卡丘毛绒玩偶 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2913808035,4019549346&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "新品灵动创想宝可梦宝可恬磁吸毛绒公仔皮卡丘波加曼周边磁吸毛绒",
+      "name": "灵动创想 皮卡丘毛绒玩偶",
+      "brand": "灵动创想",
+      "categoryId": 63,
+      "storeKey": "store-24"
+    },
+    "p289": {
+      "file": "demo/books/p289.jpg",
+      "source": "baidu",
+      "query": "《活着》余华 封面",
+      "sourceUrl": "https://img2.baidu.com/it/u=1310234754,957255387&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=652",
+      "title": "📚《活着》封面设计灵感",
+      "name": "《活着》余华",
+      "brand": "作家出版社",
+      "categoryId": 66,
+      "storeKey": "store-25"
+    },
+    "p292": {
+      "file": "demo/books/p292.jpg",
+      "source": "baidu",
+      "query": "《三体》刘慈欣 封面",
+      "sourceUrl": "https://img0.baidu.com/it/u=738783227,3711876891&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500",
+      "title": "[正版]三 体1地球往事三部曲之一全集典藏版纪念版三体书刘慈欣科幻",
+      "name": "《三体》刘慈欣",
+      "brand": "重庆出版社",
+      "categoryId": 66,
+      "storeKey": "store-25"
+    },
+    "p290": {
+      "file": "demo/books/p290.jpg",
+      "source": "baidu",
+      "query": "《百年孤独》加西亚·马尔克斯 封面",
+      "sourceUrl": "https://img0.baidu.com/it/u=3195591016,4034051140&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667",
+      "title": "克雷斯皮百年孤独封面《百年孤独》百年孤独图片百年孤独书封面百年",
+      "name": "《百年孤独》加西亚·马尔克斯",
+      "brand": "南海出版公司",
+      "categoryId": 66,
+      "storeKey": "store-25"
+    },
+    "p291": {
+      "file": "demo/books/p291.jpg",
+      "source": "baidu",
+      "query": "《平凡的世界》路遥 封面",
+      "sourceUrl": "https://img1.baidu.com/it/u=1872663159,637562015&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=617",
+      "title": "小水推荐#【书籍《平凡的世界》】《平凡的世界》是中国作家路遥创作",
+      "name": "《平凡的世界》路遥",
+      "brand": "北京十月文艺出版社",
+      "categoryId": 66,
+      "storeKey": "store-25"
+    },
+    "p293": {
+      "file": "demo/books/p293.jpg",
+      "source": "baidu",
+      "query": "《白夜行》东野圭吾 封面",
+      "sourceUrl": "https://img2.baidu.com/it/u=3734710477,1375236644&fm=253&fmt=auto&app=120&f=JPEG?w=809&h=800",
+      "title": "读后感:黑暗中的救赎与孤独 📚 当我翻开《白夜行》的封面,首先映入",
+      "name": "《白夜行》东野圭吾",
+      "brand": "南海出版公司",
+      "categoryId": 66,
+      "storeKey": "store-25"
+    },
+    "p295": {
+      "file": "demo/books/p295.jpg",
+      "source": "baidu",
+      "query": "《窗边的小豆豆》黑柳彻子 封面",
+      "sourceUrl": "http://t13.baidu.com/it/u=2008234882,2801821526&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "正版包邮《窗边的小豆豆》[日]黑柳彻子著;赵玉皎译;[日]岩崎千",
+      "name": "《窗边的小豆豆》黑柳彻子",
+      "brand": "南海出版公司",
+      "categoryId": 67,
+      "storeKey": "store-25"
+    },
+    "p296": {
+      "file": "demo/books/p296.jpg",
+      "source": "baidu",
+      "query": "《小王子》圣埃克苏佩里 封面",
+      "sourceUrl": "https://img1.baidu.com/it/u=3320393933,85849350&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500",
+      "title": "[正版]小王子书原著 完整版圣埃克苏佩里著中文全译本青少年中小学生",
+      "name": "《小王子》圣埃克苏佩里",
+      "brand": "人民文学出版社",
+      "categoryId": 67,
+      "storeKey": "store-25"
+    },
+    "p294": {
+      "file": "demo/books/p294.jpg",
+      "source": "baidu",
+      "query": "《围城》钱钟书 封面",
+      "sourceUrl": "http://t13.baidu.com/it/u=324961602,1766076812&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "【官方正版】围城原著正版 人民文学出版社围城钱钟书正版代表作完整",
+      "name": "《围城》钱钟书",
+      "brand": "人民文学出版社",
+      "categoryId": 66,
+      "storeKey": "store-25"
+    },
+    "p298": {
+      "file": "demo/books/p298.jpg",
+      "source": "baidu",
+      "query": "国誉 Campus 笔记本 A5 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2679355775,1338655030&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "日本kokuyo国誉campus四孔活页本波点音符a5可拆卸笔记本子日记本",
+      "name": "国誉 Campus 笔记本 A5",
+      "brand": "国誉",
+      "categoryId": 70,
+      "storeKey": "store-25"
+    },
+    "p299": {
+      "file": "demo/books/p299.jpg",
+      "source": "baidu",
+      "query": "无印良品 周计划本 A5 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1025875407,3929484804&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "日本文具正品无印良品muji pp活页资料夹 a5/b5活页册 2件包邮",
+      "name": "无印良品 周计划本 A5",
+      "brand": "无印良品",
+      "categoryId": 70,
+      "storeKey": "store-25"
+    },
+    "p300": {
+      "file": "demo/books/p300.jpg",
+      "source": "baidu",
+      "query": "得力 皮面笔记本 A5 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1535822909,4271008676&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "得力a5商务笔记本2026年新款学生用日记本办公会议本磁搭扣皮面本加厚",
+      "name": "得力 皮面笔记本 A5",
+      "brand": "得力",
+      "categoryId": 70,
+      "storeKey": "store-25"
+    },
+    "p297": {
+      "file": "demo/books/p297.jpg",
+      "source": "baidu",
+      "query": "《夏洛的网》E.B.怀特 封面",
+      "sourceUrl": "https://img2.baidu.com/it/u=1819292277,3774152905&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "夏洛的网 [正版]夏洛的网上海译文出版社非注音版怀特著儿童文学世界",
+      "name": "《夏洛的网》E.B.怀特",
+      "brand": "上海译文出版社",
+      "categoryId": 67,
+      "storeKey": "store-25"
+    },
+    "p301": {
+      "file": "demo/books/p301.jpg",
+      "source": "baidu",
+      "query": "《草房子》曹文轩 封面",
+      "sourceUrl": "http://t15.baidu.com/it/u=2187918654,1849819755&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "曹文轩纯美小说  草房子  中国作家榜   正版",
+      "name": "《草房子》曹文轩",
+      "brand": "江苏凤凰少年儿童出版社",
+      "categoryId": 67,
+      "storeKey": "store-26"
+    },
+    "p303": {
+      "file": "demo/books/p303.jpg",
+      "source": "baidu",
+      "query": "《哈利·波特与魔法石》J.K.罗琳 封面",
+      "sourceUrl": "http://t13.baidu.com/it/u=894749092,1856791832&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "正版老书旧书 哈利.波特与魔法石(纪念版) [英]j.k.罗琳 著;苏农",
+      "name": "《哈利·波特与魔法石》J.K.罗琳",
+      "brand": "人民文学出版社",
+      "categoryId": 67,
+      "storeKey": "store-26"
+    },
+    "p302": {
+      "file": "demo/books/p302.jpg",
+      "source": "baidu",
+      "query": "《神奇校车》乔安娜·柯尔 封面",
+      "sourceUrl": "https://img1.baidu.com/it/u=2801488643,1654537728&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "神奇校车 阅读版(全16册) 贵州人民出版社 (美)乔安娜·柯尔,(美)",
+      "name": "《神奇校车》乔安娜·柯尔",
+      "brand": "贵州人民出版社",
+      "categoryId": 67,
+      "storeKey": "store-26"
+    },
+    "p304": {
+      "file": "demo/books/p304.jpg",
+      "source": "baidu",
+      "query": "《不一样的卡梅拉》克利斯提昂·约里波瓦 封面",
+      "sourceUrl": "https://img2.baidu.com/it/u=339220607,1942223036&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "正版现货直发不一样的卡梅拉12我爱平底锅法克里斯提昂约里波瓦文法",
+      "name": "《不一样的卡梅拉》克利斯提昂·约里波瓦",
+      "brand": "二十一世纪出版社",
+      "categoryId": 67,
+      "storeKey": "store-26"
+    },
+    "p307": {
+      "file": "demo/books/p307.jpg",
+      "source": "baidu",
+      "query": "《尘埃落定》阿来 封面",
+      "sourceUrl": "http://t13.baidu.com/it/u=479668008,274256974&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "正版旧书 尘埃落定 阿来 9787020033645 85新",
+      "name": "《尘埃落定》阿来",
+      "brand": "人民文学出版社",
+      "categoryId": 66,
+      "storeKey": "store-26"
+    },
+    "p308": {
+      "file": "demo/books/p308.jpg",
+      "source": "baidu",
+      "query": "《明朝那些事儿》当年明月 封面",
+      "sourceUrl": "http://t14.baidu.com/it/u=1529197612,1828651552&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "明朝那些事儿(增补版共9册印次封面随机)   当年明月 z",
+      "name": "《明朝那些事儿》当年明月",
+      "brand": "北京联合出版公司",
+      "categoryId": 66,
+      "storeKey": "store-26"
+    },
+    "p305": {
+      "file": "demo/books/p305.jpg",
+      "source": "baidu",
+      "query": "《DK 博物大百科》英国 DK 公司 封面",
+      "sourceUrl": "http://t14.baidu.com/it/u=3231420587,3477700217&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "正版9新 dk博物大百科 9787110092743科学普及出版社 英国dk公司",
+      "name": "《DK 博物大百科》英国 DK 公司",
+      "brand": "科学普及出版社",
+      "categoryId": 67,
+      "storeKey": "store-26"
+    },
+    "p306": {
+      "file": "demo/books/p306.jpg",
+      "source": "baidu",
+      "query": "《米小圈上学记》北猫 封面",
+      "sourceUrl": "https://img1.baidu.com/it/u=1216041952,3090446301&fm=253&fmt=auto&app=120&f=JPEG?w=509&h=500",
+      "title": "《米小圈上学记》是由北猫所著,四川少年儿童出版社于2012年推出的",
+      "name": "《米小圈上学记》北猫",
+      "brand": "四川少年儿童出版社",
+      "categoryId": 67,
+      "storeKey": "store-26"
+    },
+    "p310": {
+      "file": "demo/books/p310.jpg",
+      "source": "baidu",
+      "query": "百乐 中性笔 P500 0.5mm 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=79570196,2523757093&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "日本百乐(pilot) 百乐bl-p50 p500中性笔顺滑针嘴水笔中高考考试笔0.",
+      "name": "百乐 中性笔 P500 0.5mm",
+      "brand": "百乐",
+      "categoryId": 69,
+      "storeKey": "store-26"
+    },
+    "p311": {
+      "file": "demo/books/p311.jpg",
+      "source": "baidu",
+      "query": "斑马 中性笔 JJ15 0.5mm 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=4111396036,144337559&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "新品zebra斑马jj15中性笔梵高限定diy星月夜向日葵印象油画黑色笔",
+      "name": "斑马 中性笔 JJ15 0.5mm",
+      "brand": "斑马",
+      "categoryId": 69,
+      "storeKey": "store-26"
+    },
+    "p312": {
+      "file": "demo/books/p312.jpg",
+      "source": "baidu",
+      "query": "派通 中性笔 EnerGel 0.5mm 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=3693395982,2099165697&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=538",
+      "title": "日本pentel派通energel速干黑色中性笔05mm学生用按动考试专用水笔bln",
+      "name": "派通 中性笔 EnerGel 0.5mm",
+      "brand": "派通",
+      "categoryId": 69,
+      "storeKey": "store-26"
+    },
+    "p309": {
+      "file": "demo/books/p309.jpg",
+      "source": "baidu",
+      "query": "《局外人》阿尔贝·加缪 封面",
+      "sourceUrl": "https://img1.baidu.com/it/u=397641867,2155147721&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667",
+      "title": "加缪加缪局外人加缪图片阿尔贝·加缪局外人书籍封面加缪 局外人加缪",
+      "name": "《局外人》阿尔贝·加缪",
+      "brand": "上海译文出版社",
+      "categoryId": 66,
+      "storeKey": "store-26"
+    },
+    "p313": {
+      "file": "demo/books/p313.jpg",
+      "source": "baidu",
+      "query": "三菱 中性笔 UB-150 0.5mm 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=111106376,1427683754&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "【官方授权】日本uni-ball签字笔三菱中性笔黑色水笔ub-150直液式走珠",
+      "name": "三菱 中性笔 UB-150 0.5mm",
+      "brand": "三菱",
+      "categoryId": 69,
+      "storeKey": "store-27"
+    },
+    "p314": {
+      "file": "demo/books/p314.jpg",
+      "source": "baidu",
+      "query": "晨光 中性笔 K35 0.5mm 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=632103202,3679802487&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "晨光mg文具05mm中性笔经典k35按动子弹头笔办公水笔12支盒墨蓝色盒装",
+      "name": "晨光 中性笔 K35 0.5mm",
+      "brand": "晨光",
+      "categoryId": 69,
+      "storeKey": "store-27"
+    },
+    "p315": {
+      "file": "demo/books/p315.jpg",
+      "source": "baidu",
+      "query": "得力 中性笔 S01 0.5mm 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=2987581013,3908274469&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "得力s01中性笔0.5mm黑色签字笔 12支/盒(1盒)",
+      "name": "得力 中性笔 S01 0.5mm",
+      "brand": "得力",
+      "categoryId": 69,
+      "storeKey": "store-27"
+    },
+    "p316": {
+      "file": "demo/books/p316.jpg",
+      "source": "bing",
+      "query": "齐心 中性笔 GP306 0.5mm 官方图",
+      "sourceUrl": "https://img14.360buyimg.com/pop/s500x500_jfs/t1/210184/15/35334/90780/65267949Fd14e30df/175864547c02a6db.jpg",
+      "name": "齐心 中性笔 GP306 0.5mm",
+      "brand": "齐心",
+      "categoryId": 69,
+      "storeKey": "store-27"
+    },
+    "p317": {
+      "file": "demo/books/p317.jpg",
+      "source": "bing",
+      "query": "广博 中性笔 0.5mm 官方图",
+      "sourceUrl": "https://m.360buyimg.com/mobilecms/s750x750_jfs/t1/102743/35/3506/114015/5de10012E0af16d48/f2d38effad1cc5b0.jpg!q80.dpg",
+      "name": "广博 中性笔 0.5mm",
+      "brand": "广博",
+      "categoryId": 69,
+      "storeKey": "store-27"
+    },
+    "p318": {
+      "file": "demo/books/p318.jpg",
+      "source": "baidu",
+      "query": "白雪 中性笔 直液式 0.5mm 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=959489891,1903690496&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "白雪snowhite直液式走珠笔05mm中性笔签字笔速干笔学生全针管考试高考",
+      "name": "白雪 中性笔 直液式 0.5mm",
+      "brand": "白雪",
+      "categoryId": 69,
+      "storeKey": "store-27"
+    },
+    "p319": {
+      "file": "demo/books/p319.jpg",
+      "source": "baidu",
+      "query": "晨光 活页笔记本 B5 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=4208921286,1828436009&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "晨光(m&g)晨光超轻薄b5活页本不硌手40张可换芯学生横线英语笔记本加",
+      "name": "晨光 活页笔记本 B5",
+      "brand": "晨光",
+      "categoryId": 70,
+      "storeKey": "store-27"
+    },
+    "p320": {
+      "file": "demo/books/p320.jpg",
+      "source": "baidu",
+      "query": "九口山 原创笔记本 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=4099806531,1224806070&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "九口山x原本生活 2027井田志全年笔记本自填日期原创方格b6手帐本",
+      "name": "九口山 原创笔记本",
+      "brand": "九口山",
+      "categoryId": 70,
+      "storeKey": "store-27"
+    },
+    "p321": {
+      "file": "demo/books/p321.jpg",
+      "source": "baidu",
+      "query": "灯塔 笔记本 A5 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1218461298,2726231494&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "官方授权灯塔leuchtturm1917百年100年纪念款笔记本点阵a5手帐本",
+      "name": "灯塔 笔记本 A5",
+      "brand": "灯塔",
+      "categoryId": 70,
+      "storeKey": "store-27"
+    },
+    "p322": {
+      "file": "demo/books/p322.jpg",
+      "source": "baidu",
+      "query": "金万年 康奈尔笔记本 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2237812835,3518353718&fm=253&fmt=auto&app=138&f=JPEG?w=728&h=500",
+      "title": "自制a4横版康奈尔笔记模板",
+      "name": "金万年 康奈尔笔记本",
+      "brand": "金万年",
+      "categoryId": 70,
+      "storeKey": "store-27"
+    },
+    "p323": {
+      "file": "demo/books/p323.jpg",
+      "source": "baidu",
+      "query": "广博 软抄本 A5 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=4056097278,697027133&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": "广博a5加厚b5笔记本子文具软抄wenxiaohong",
+      "name": "广博 软抄本 A5",
+      "brand": "广博",
+      "categoryId": 70,
+      "storeKey": "store-27"
+    },
+    "p324": {
+      "file": "demo/books/p324.jpg",
+      "source": "bing",
+      "query": "齐心 线圈笔记本 A5 官方图",
+      "sourceUrl": "https://cbu01.alicdn.com/img/ibank/O1CN010IPRw128x8hWVzQVB_!!2216917347998-0-cib.jpg",
+      "name": "齐心 线圈笔记本 A5",
+      "brand": "齐心",
+      "categoryId": 70,
+      "storeKey": "store-27"
+    },
+    "p325": {
+      "file": "demo/auto/p325.jpg",
+      "source": "baidu",
+      "query": "盯盯拍 MINI5 行车记录仪 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2551483082,362506547&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": "4k超高清行车记录仪 盯盯拍mini5美图赏",
+      "name": "盯盯拍 MINI5 行车记录仪",
+      "brand": "盯盯拍",
+      "categoryId": 73,
+      "storeKey": "store-28"
+    },
+    "p326": {
+      "file": "demo/auto/p326.jpg",
+      "source": "baidu",
+      "query": "70迈 A810 行车记录仪 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=786685703,646734925&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": "70迈a810记录仪超棒\n这款70迈a810行车记录仪真心不错",
+      "name": "70迈 A810 行车记录仪",
+      "brand": "70迈",
+      "categoryId": 73,
+      "storeKey": "store-28"
+    },
+    "p327": {
+      "file": "demo/auto/p327.jpg",
+      "source": "baidu",
+      "query": "360 G900 行车记录仪 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1795306308,163995446&fm=253&fmt=auto&app=120&f=JPEG?w=684&h=500",
+      "title": "乘风破浪2022-圣诞好礼提前备#安全智驾好搭档-360 g900行车记录仪",
+      "name": "360 G900 行车记录仪",
+      "brand": "360",
+      "categoryId": 73,
+      "storeKey": "store-28"
+    },
+    "p328": {
+      "file": "demo/auto/p328.jpg",
+      "source": "baidu",
+      "query": "海康威视 C6 行车记录仪 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2116312847,832948168&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=526",
+      "title": "hikvision海康威视行车记录仪c6lite实用又省心的出行伴侣",
+      "name": "海康威视 C6 行车记录仪",
+      "brand": "海康威视",
+      "categoryId": 73,
+      "storeKey": "store-28"
+    },
+    "p329": {
+      "file": "demo/auto/p329.jpg",
+      "source": "baidu",
+      "query": "凌度 4K 行车记录仪 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1284230707,2640734314&fm=253&fmt=auto&app=138&f=JPEG?w=676&h=500",
+      "title": "凌度行车记录仪:清晰夜视,语音控制超方便",
+      "name": "凌度 4K 行车记录仪",
+      "brand": "凌度",
+      "categoryId": 73,
+      "storeKey": "store-28"
+    },
+    "p330": {
+      "file": "demo/auto/p330.jpg",
+      "source": "baidu",
+      "query": "倍思 65W 车载充电器 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=4214849593,3154516974&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "诚意之作,倍思推出自带线65w双向快充笔记本移动电源",
+      "name": "倍思 65W 车载充电器",
+      "brand": "倍思",
+      "categoryId": 74,
+      "storeKey": "store-28"
+    },
+    "p331": {
+      "file": "demo/auto/p331.jpg",
+      "source": "baidu",
+      "query": "绿联 45W 双口车充 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=292757955,4165666122&fm=253&fmt=auto&app=120&f=JPEG?w=800&h=800",
+      "title": "绿联两款45w新品有点意思!",
+      "name": "绿联 45W 双口车充",
+      "brand": "绿联",
+      "categoryId": 74,
+      "storeKey": "store-28"
+    },
+    "p332": {
+      "file": "demo/auto/p332.jpg",
+      "source": "baidu",
+      "query": "安克 40W 车载充电器 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2692938046,2078785512&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667",
+      "title": "高手来看看这个安克车载充电器是正品吗",
+      "name": "安克 40W 车载充电器",
+      "brand": "安克",
+      "categoryId": 74,
+      "storeKey": "store-28"
+    },
+    "p333": {
+      "file": "demo/auto/p333.jpg",
+      "source": "baidu",
+      "query": "小米 100W 车载充电器 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3068542388,2834487108&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "双十一汽车好物推荐:小米车载充电器快充版1a1c(100w)",
+      "name": "小米 100W 车载充电器",
+      "brand": "小米",
+      "categoryId": 74,
+      "storeKey": "store-28"
+    },
+    "p334": {
+      "file": "demo/auto/p334.jpg",
+      "source": "baidu",
+      "query": "华为 66W 车载充电器 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3123321842,3911619638&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667",
+      "title": "全新华为66w充电器 原装正品\np50pro/mate40pro/nova9/m",
+      "name": "华为 66W 车载充电器",
+      "brand": "华为",
+      "categoryId": 74,
+      "storeKey": "store-28"
+    },
+    "p335": {
+      "file": "demo/auto/p335.jpg",
+      "source": "baidu",
+      "query": "倍思 磁吸车载支架 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1944919079,3449447590&fm=253&fmt=auto&app=138&f=JPEG?w=554&h=500",
+      "title": "倍思maxview 车载磁吸无线充支架 大屏专用 - 倍思数码旗舰店",
+      "name": "倍思 磁吸车载支架",
+      "brand": "倍思",
+      "categoryId": 77,
+      "storeKey": "store-28"
+    },
+    "p336": {
+      "file": "demo/auto/p336.jpg",
+      "source": "baidu",
+      "query": "绿联 出风口手机支架 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2036328761,3790170105&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "绿联车载手机支架空调出风口2026新款汽车用导航车上支撑架手机架",
+      "name": "绿联 出风口手机支架",
+      "brand": "绿联",
+      "categoryId": 77,
+      "storeKey": "store-28"
+    },
+    "p337": {
+      "file": "demo/auto/p337.jpg",
+      "source": "baidu",
+      "query": "小米米家行车记录仪 2 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3382603442,2023108293&fm=253&fmt=auto&app=138&f=JPEG?w=750&h=500",
+      "title": "小米行车记录仪2",
+      "name": "小米米家行车记录仪 2",
+      "brand": "小米",
+      "categoryId": 73,
+      "storeKey": "store-29"
+    },
+    "p338": {
+      "file": "demo/auto/p338.jpg",
+      "source": "baidu",
+      "query": "惠普 F960X 行车记录仪 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2634967853,293643865&fm=253&fmt=auto&app=138&f=JPEG?w=677&h=500",
+      "title": " p>惠普f960x是惠普品牌的行车记录仪. /p>",
+      "name": "惠普 F960X 行车记录仪",
+      "brand": "惠普",
+      "categoryId": 73,
+      "storeKey": "store-29"
+    },
+    "p339": {
+      "file": "demo/auto/p339.jpg",
+      "source": "baidu",
+      "query": "纽曼 双镜头行车记录仪 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=1820881578,1351550091&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "纽曼(newsmy)后视镜 行车记录仪 高清录像 双镜头x900 官方标配 32g",
+      "name": "纽曼 双镜头行车记录仪",
+      "brand": "纽曼",
+      "categoryId": 73,
+      "storeKey": "store-29"
+    },
+    "p340": {
+      "file": "demo/auto/p340.jpg",
+      "source": "baidu",
+      "query": "任我游 4K 行车记录仪 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3983832887,1699473782&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "行车记录仪 任我游双录记录仪-有驾",
+      "name": "任我游 4K 行车记录仪",
+      "brand": "任我游",
+      "categoryId": 73,
+      "storeKey": "store-29"
+    },
+    "p341": {
+      "file": "demo/auto/p341.jpg",
+      "source": "baidu",
+      "query": "品胜 30W 车载充电器 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=4017913824,416081070&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "【品胜】30w车载充电器苹果18promax双口快充点烟器转换插头华为小米",
+      "name": "品胜 30W 车载充电器",
+      "brand": "品胜",
+      "categoryId": 74,
+      "storeKey": "store-29"
+    },
+    "p342": {
+      "file": "demo/auto/p342.jpg",
+      "source": "baidu",
+      "query": "罗马仕 45W 车充 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=30244392,1115461099&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500",
+      "title": "罗马仕车载充电器45w苹果12华为45w双口闪充usb车充点烟器转换插头",
+      "name": "罗马仕 45W 车充",
+      "brand": "罗马仕",
+      "categoryId": 74,
+      "storeKey": "store-29"
+    },
+    "p343": {
+      "file": "demo/auto/p343.jpg",
+      "source": "baidu",
+      "query": "摩米士 30W 车载充电器 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1006619982,1385363406&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "momax摩米士30w充电器全球通用万能转换插头,外观成色如",
+      "name": "摩米士 30W 车载充电器",
+      "brand": "摩米士",
+      "categoryId": 74,
+      "storeKey": "store-29"
+    },
+    "p344": {
+      "file": "demo/auto/p344.jpg",
+      "source": "baidu",
+      "query": "图拉斯 45W 车充 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=400250749,2603220578&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "iphone17专属55的图拉斯小冰块45w快充头买它",
+      "name": "图拉斯 45W 车充",
+      "brand": "图拉斯",
+      "categoryId": 74,
+      "storeKey": "store-29"
+    },
+    "p345": {
+      "file": "demo/auto/p345.jpg",
+      "source": "baidu",
+      "query": "摩米士 磁吸手机支架 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=925604938,2210681598&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "摩米士(momax)手机支架磁吸真空吸附吸盘360度旋转折叠多功能便携桌面",
+      "name": "摩米士 磁吸手机支架",
+      "brand": "摩米士",
+      "categoryId": 77,
+      "storeKey": "store-29"
+    },
+    "p346": {
+      "file": "demo/auto/p346.jpg",
+      "source": "baidu",
+      "query": "图拉斯 车载手机支架 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=3273220919,131006219&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "图拉斯车载磁吸手机支架2026新款汽车中控台导航专用神器支撑架",
+      "name": "图拉斯 车载手机支架",
+      "brand": "图拉斯",
+      "categoryId": 77,
+      "storeKey": "store-29"
+    },
+    "p347": {
+      "file": "demo/auto/p347.jpg",
+      "source": "baidu",
+      "query": "亿色 重力手机支架 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=661443547,3181064650&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "亿色(esr)车载手机支架 出风口重力支架 适用4.0-6.",
+      "name": "亿色 重力手机支架",
+      "brand": "亿色",
+      "categoryId": 77,
+      "storeKey": "store-29"
+    },
+    "p348": {
+      "file": "demo/auto/p348.jpg",
+      "source": "baidu",
+      "query": "洛克 车载手机支架 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=849888991,364496870&fm=253&fmt=auto&app=138&f=JPEG?w=568&h=500",
+      "title": "洛克车载手机支架:优缺点全解析",
+      "name": "洛克 车载手机支架",
+      "brand": "洛克",
+      "categoryId": 77,
+      "storeKey": "store-29"
+    },
+    "p349": {
+      "file": "demo/auto/p349.jpg",
+      "source": "baidu",
+      "query": "龟牌 玻璃水 -25℃ 2L 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1185178748,98101950&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "龟牌(turtle wax)硬壳玻璃水防冻零下25 度汽车去油膜冬季雨刮水",
+      "name": "龟牌 玻璃水 -25℃ 2L",
+      "brand": "龟牌",
+      "categoryId": 76,
+      "storeKey": "store-30"
+    },
+    "p350": {
+      "file": "demo/auto/p350.jpg",
+      "source": "baidu",
+      "query": "3M 玻璃水 -30℃ 2L 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=3139604591,2995613225&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "3m玻璃水汽车用强力去污去油膜除虫胶鸟粪乙醇0度雨刮水通用2l*4瓶",
+      "name": "3M 玻璃水 -30℃ 2L",
+      "brand": "3M",
+      "categoryId": 76,
+      "storeKey": "store-30"
+    },
+    "p351": {
+      "file": "demo/auto/p351.jpg",
+      "source": "baidu",
+      "query": "蓝星 玻璃水 -35℃ 2L 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=3957191057,3227875952&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "蓝星防冻玻璃水冬季汽车玻璃清洗剂四季通用2l正品包邮",
+      "name": "蓝星 玻璃水 -35℃ 2L",
+      "brand": "蓝星",
+      "categoryId": 76,
+      "storeKey": "store-30"
+    },
+    "p352": {
+      "file": "demo/auto/p352.jpg",
+      "source": "baidu",
+      "query": "车仆 玻璃水 0℃ 2L 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=624797463,2109488370&fm=224&app=112&f=JPEG?w=375&h=500",
+      "title": "防冻玻璃水零下25度玻璃水车仆防冻玻璃水正品保证极速发货",
+      "name": "车仆 玻璃水 0℃ 2L",
+      "brand": "车仆",
+      "categoryId": 76,
+      "storeKey": "store-30"
+    },
+    "p353": {
+      "file": "demo/auto/p353.jpg",
+      "source": "baidu",
+      "query": "保赐利 玻璃水 -20℃ 2L 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=923772236,3514015218&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "保赐利防冻玻璃水 冬季零下-20度汽车专用乙醇雨刮水强力去污去油膜",
+      "name": "保赐利 玻璃水 -20℃ 2L",
+      "brand": "保赐利",
+      "categoryId": 76,
+      "storeKey": "store-30"
+    },
+    "p354": {
+      "file": "demo/auto/p354.jpg",
+      "source": "baidu",
+      "query": "固特威 玻璃水 -25℃ 2L 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=947352640,578152351&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "固特威汽车玻璃水防冻-25度-40度去油膜冬季防冻玻璃水强力去污去虫胶",
+      "name": "固特威 玻璃水 -25℃ 2L",
+      "brand": "固特威",
+      "categoryId": 76,
+      "storeKey": "store-30"
+    },
+    "p355": {
+      "file": "demo/auto/p355.jpg",
+      "source": "baidu",
+      "query": "索纳克斯 玻璃水 -30℃ 2L 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=813493148,1940312692&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "索纳克斯(sonax) 玻璃水防冻零下汽车玻璃水-20℃-40℃冬季4l去油污",
+      "name": "索纳克斯 玻璃水 -30℃ 2L",
+      "brand": "索纳克斯",
+      "categoryId": 76,
+      "storeKey": "store-30"
+    },
+    "p356": {
+      "file": "demo/auto/p356.jpg",
+      "source": "baidu",
+      "query": "长城 玻璃水 -25℃ 2L 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=402036448,2443706252&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "长城世喜汽车冬季防冻玻璃水-25度2l*2瓶 玻璃清洁剂清洗除霜除冰 -25",
+      "name": "长城 玻璃水 -25℃ 2L",
+      "brand": "长城",
+      "categoryId": 76,
+      "storeKey": "store-30"
+    },
+    "p357": {
+      "file": "demo/auto/p357.jpg",
+      "source": "baidu",
+      "query": "卡士德 玻璃水 -40℃ 2L 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=954882754,2514201540&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=625",
+      "title": "途虎王牌汽车玻璃水清洗剂0升级版2l2瓶装",
+      "name": "卡士德 玻璃水 -40℃ 2L",
+      "brand": "卡士德",
+      "categoryId": 76,
+      "storeKey": "store-30"
+    },
+    "p358": {
+      "file": "demo/auto/p358.jpg",
+      "source": "baidu",
+      "query": "毕亚兹 出风口支架 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1776341695,1998173376&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=1533",
+      "title": "",
+      "name": "毕亚兹 出风口支架",
+      "brand": "毕亚兹",
+      "categoryId": 77,
+      "storeKey": "store-30"
+    },
+    "p359": {
+      "file": "demo/auto/p359.jpg",
+      "source": "baidu",
+      "query": "尼绅 磁吸车载支架 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3127642570,3184082193&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500",
+      "title": "超薄金属magsafe磁吸无线充充电支架汽车空调出风口手机支架车载",
+      "name": "尼绅 磁吸车载支架",
+      "brand": "尼绅",
+      "categoryId": 77,
+      "storeKey": "store-30"
+    },
+    "p360": {
+      "file": "demo/auto/p360.jpg",
+      "source": "baidu",
+      "query": "锐舞 车载手机支架 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=2056227113,2788486304&fm=253&fmt=auto&app=138&f=JPEG?w=565&h=500",
+      "title": "锐舞通用型车载支架锐舞ranvoo车载手机支架汽车出风口导航重力手机架",
+      "name": "锐舞 车载手机支架",
+      "brand": "锐舞",
+      "categoryId": 77,
+      "storeKey": "store-30"
+    },
+    "p361": {
+      "file": "demo/pets/p361.jpg",
+      "source": "baidu",
+      "query": "皇家 室内成猫粮 2kg 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=999909583,4205279333&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "正品宠物猫粮法国皇家猫粮i27室内成猫猫粮10kg去毛球猫粮2kg包邮",
+      "name": "皇家 室内成猫粮 2kg",
+      "brand": "皇家",
+      "categoryId": 80,
+      "storeKey": "store-31"
+    },
+    "p362": {
+      "file": "demo/pets/p362.jpg",
+      "source": "baidu",
+      "query": "渴望 六种鱼猫粮 1.8kg 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2573505324,2087617157&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "orijen渴望猫粮六种鱼猫粮进口美毛鱼肉 无谷通用全阶段【官方授权】",
+      "name": "渴望 六种鱼猫粮 1.8kg",
+      "brand": "渴望",
+      "categoryId": 80,
+      "storeKey": "store-31"
+    },
+    "p363": {
+      "file": "demo/pets/p363.jpg",
+      "source": "baidu",
+      "query": "爱肯拿 农场盛宴猫粮 1.8kg 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1048812831,203924655&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "爱肯拿猫粮农场盛宴牧场海洋鱼鸡肉进口幼猫无谷增肥发腮粮1.8kg",
+      "name": "爱肯拿 农场盛宴猫粮 1.8kg",
+      "brand": "爱肯拿",
+      "categoryId": 80,
+      "storeKey": "store-31"
+    },
+    "p364": {
+      "file": "demo/pets/p364.jpg",
+      "source": "baidu",
+      "query": "素力高 金素猫粮 1.8kg 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1244984908,1480515399&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "【官方授权店】solidgold素力高猫粮鲜金素鸡12磅高蛋白鸡鱼猫粮",
+      "name": "素力高 金素猫粮 1.8kg",
+      "brand": "素力高",
+      "categoryId": 80,
+      "storeKey": "store-31"
+    },
+    "p365": {
+      "file": "demo/pets/p365.jpg",
+      "source": "baidu",
+      "query": "皇家 小型犬成犬粮 2kg 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1333995657,2715523993&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "正品皇家spr27小型成犬全价粮8岁以上2kg老年犬主粮 小型犬专用",
+      "name": "皇家 小型犬成犬粮 2kg",
+      "brand": "皇家",
+      "categoryId": 81,
+      "storeKey": "store-31"
+    },
+    "p366": {
+      "file": "demo/pets/p366.jpg",
+      "source": "baidu",
+      "query": "冠能 中型犬成犬粮 2.5kg 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=462995781,2769632813&fm=253&fmt=auto&app=138&f=JPEG?w=800&h=800",
+      "title": "冠能狗粮2.5kg 中型犬幼犬79包邮.冠能狗粮2.5kg  - 抖音",
+      "name": "冠能 中型犬成犬粮 2.5kg",
+      "brand": "冠能",
+      "categoryId": 81,
+      "storeKey": "store-31"
+    },
+    "p367": {
+      "file": "demo/pets/p367.jpg",
+      "source": "baidu",
+      "query": "渴望 原味狗粮 2kg 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=996884351,1985255523&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "【官方旗舰】orijen渴望美版原味鸡六种鱼鲜肉进口狗粮2kg",
+      "name": "渴望 原味狗粮 2kg",
+      "brand": "渴望",
+      "categoryId": 81,
+      "storeKey": "store-31"
+    },
+    "p368": {
+      "file": "demo/pets/p368.jpg",
+      "source": "baidu",
+      "query": "比瑞吉 天然狗粮 2kg 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1958933880,2835648940&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "大中型狗粮12kg老年犬粮比瑞吉俱乐部小型犬粮2kg官方旗舰店正品",
+      "name": "比瑞吉 天然狗粮 2kg",
+      "brand": "比瑞吉",
+      "categoryId": 81,
+      "storeKey": "store-31"
+    },
+    "p369": {
+      "file": "demo/pets/p369.jpg",
+      "source": "baidu",
+      "query": "洁客 豆腐猫砂 6L 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2347830716,1739424135&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "洁客猫砂混合砂奶香正品除臭低沉豆腐砂2.4㎏一箱4包便宜",
+      "name": "洁客 豆腐猫砂 6L",
+      "brand": "洁客",
+      "categoryId": 83,
+      "storeKey": "store-31"
+    },
+    "p370": {
+      "file": "demo/pets/p370.jpg",
+      "source": "baidu",
+      "query": "皮蛋 混合猫砂 6L 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=547537332,2168507630&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "pidan混合皮蛋猫砂经典款3.6kg 4包14.4kg可冲厕所旗舰店正品",
+      "name": "皮蛋 混合猫砂 6L",
+      "brand": "皮蛋",
+      "categoryId": 83,
+      "storeKey": "store-31"
+    },
+    "p371": {
+      "file": "demo/pets/p371.jpg",
+      "source": "baidu",
+      "query": "小佩 智能饮水机 2 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1875242000,379415235&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "小佩宠物智能饮水机solo2自动无线循环过滤芯棉滤网猫咪喝喂水器",
+      "name": "小佩 智能饮水机 2",
+      "brand": "小佩",
+      "categoryId": 84,
+      "storeKey": "store-31"
+    },
+    "p372": {
+      "file": "demo/pets/p372.jpg",
+      "source": "baidu",
+      "query": "霍曼 智能饮水机 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3560503344,4211355116&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=504",
+      "title": "霍曼三代智能宠物饮水机无线水泵黑科技守护毛孩饮水健康",
+      "name": "霍曼 智能饮水机",
+      "brand": "霍曼",
+      "categoryId": 84,
+      "storeKey": "store-31"
+    },
+    "p373": {
+      "file": "demo/pets/p373.jpg",
+      "source": "baidu",
+      "query": "网易严选 全价猫粮 1.8kg 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=3362317893,3959456433&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "网易严选全价猫粮宠爱相伴1.8kg",
+      "name": "网易严选 全价猫粮 1.8kg",
+      "brand": "网易严选",
+      "categoryId": 80,
+      "storeKey": "store-32"
+    },
+    "p374": {
+      "file": "demo/pets/p374.jpg",
+      "source": "baidu",
+      "query": "麦富迪 弗列加特猫粮 1.5kg 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2745300530,2552313234&fm=253&fmt=auto&app=138&f=JPEG?w=760&h=760",
+      "title": "便宜出麦富迪barf猫粮 弗列加特猫条 都是正品 几乎全新\n - 抖音",
+      "name": "麦富迪 弗列加特猫粮 1.5kg",
+      "brand": "麦富迪",
+      "categoryId": 80,
+      "storeKey": "store-32"
+    },
+    "p375": {
+      "file": "demo/pets/p375.jpg",
+      "source": "baidu",
+      "query": "卫仕 全价冻干猫粮 1.5kg 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=473240938,1460290194&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "卫仕猫粮10kg全阶段成猫幼猫卫士全价猫粮官方店旗舰款增肥发腮20",
+      "name": "卫仕 全价冻干猫粮 1.5kg",
+      "brand": "卫仕",
+      "categoryId": 80,
+      "storeKey": "store-32"
+    },
+    "p376": {
+      "file": "demo/pets/p376.jpg",
+      "source": "baidu",
+      "query": "高爷家 全价猫粮 1.5kg 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1376492666,3898729404&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "高爷家益生菌猫粮1.5kg全价成猫幼猫高肉含量无谷冻干猫粮5kg旗舰",
+      "name": "高爷家 全价猫粮 1.5kg",
+      "brand": "高爷家",
+      "categoryId": 80,
+      "storeKey": "store-32"
+    },
+    "p377": {
+      "file": "demo/pets/p377.jpg",
+      "source": "baidu",
+      "query": "伯纳天纯 生鲜猫粮 2kg 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2073289966,2483759127&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "伯纳天纯冻干猫粮2kg成幼猫全价全阶段生鲜官方授权博纳天纯",
+      "name": "伯纳天纯 生鲜猫粮 2kg",
+      "brand": "伯纳天纯",
+      "categoryId": 80,
+      "storeKey": "store-32"
+    },
+    "p378": {
+      "file": "demo/pets/p378.jpg",
+      "source": "baidu",
+      "query": "耐威克 膨润土猫砂 10kg 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=3853288530,3396281143&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "耐威克 黑白钻猫砂除臭活性炭豆腐砂混合膨润土10kg20斤",
+      "name": "耐威克 膨润土猫砂 10kg",
+      "brand": "耐威克",
+      "categoryId": 83,
+      "storeKey": "store-32"
+    },
+    "p379": {
+      "file": "demo/pets/p379.jpg",
+      "source": "baidu",
+      "query": "里兜 豆腐猫砂 6L 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=2621812001,2735408918&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "里兜木薯猫砂2.4kg豆腐砂除臭低尘纯植物木薯双重珍珠粉砂正品",
+      "name": "里兜 豆腐猫砂 6L",
+      "brand": "里兜",
+      "categoryId": 83,
+      "storeKey": "store-32"
+    },
+    "p380": {
+      "file": "demo/pets/p380.jpg",
+      "source": "baidu",
+      "query": "网易严选 豆腐猫砂 6L 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=3694297837,1589635828&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "【官方直发】网易严选豆腐猫砂益生菌除臭吸水无尘猫沙结团可融水",
+      "name": "网易严选 豆腐猫砂 6L",
+      "brand": "网易严选",
+      "categoryId": 83,
+      "storeKey": "store-32"
+    },
+    "p381": {
+      "file": "demo/pets/p381.jpg",
+      "source": "baidu",
+      "query": "派可为 混合猫砂 6L 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=835943758,246945247&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "派可为不锈钢猫砂盆超大号防外溅全封闭式防臭三层可拆卸猫厕所",
+      "name": "派可为 混合猫砂 6L",
+      "brand": "派可为",
+      "categoryId": 83,
+      "storeKey": "store-32"
+    },
+    "p382": {
+      "file": "demo/pets/p382.jpg",
+      "source": "baidu",
+      "query": "小佩 豆腐猫砂 6L 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=898604055,1140957500&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "小佩木薯猫砂豆腐植物四合一混合猫砂不粘底除臭抑菌近无尘可冲厕",
+      "name": "小佩 豆腐猫砂 6L",
+      "brand": "小佩",
+      "categoryId": 83,
+      "storeKey": "store-32"
+    },
+    "p383": {
+      "file": "demo/pets/p383.jpg",
+      "source": "baidu",
+      "query": "小米米家宠物饮水机 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1200281169,2747162083&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500",
+      "title": "米家无线智能宠物饮水机2 小米猫咪饮水机喂水器自动循环 猫咪喂水机",
+      "name": "小米米家宠物饮水机",
+      "brand": "小米",
+      "categoryId": 84,
+      "storeKey": "store-32"
+    },
+    "p384": {
+      "file": "demo/pets/p384.jpg",
+      "source": "baidu",
+      "query": "有品 宠物饮水机 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=607241901,2479122647&fm=253&fmt=auto&app=138&f=JPG?w=682&h=500",
+      "title": "99元小米有品众筹上线宠物饮水机",
+      "name": "有品 宠物饮水机",
+      "brand": "有品",
+      "categoryId": 84,
+      "storeKey": "store-32"
+    },
+    "p385": {
+      "file": "demo/pets/p385.jpg",
+      "source": "baidu",
+      "query": "麦富迪 双拼狗粮 2kg 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=472424530,654287690&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "麦富迪鲜肉夹心双拼犬粮2kg全价全期通用营养鸡肉牛肉成幼犬狗粮",
+      "name": "麦富迪 双拼狗粮 2kg",
+      "brand": "麦富迪",
+      "categoryId": 81,
+      "storeKey": "store-33"
+    },
+    "p386": {
+      "file": "demo/pets/p386.jpg",
+      "source": "baidu",
+      "query": "宝路 成犬狗粮 3kg 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=1259340401,1841355620&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "官方宝路狗粮成犬粮4kg贵宾泰迪中小型犬通用型比熊博美拉布拉多",
+      "name": "宝路 成犬狗粮 3kg",
+      "brand": "宝路",
+      "categoryId": 81,
+      "storeKey": "store-33"
+    },
+    "p387": {
+      "file": "demo/pets/p387.jpg",
+      "source": "baidu",
+      "query": "疯狂小狗 小型犬狗粮 2kg 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=619120616,1292730636&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "疯狂小狗狗粮鲜肉软粮宠物泰迪比熊雪纳瑞小型犬狗粮2kg",
+      "name": "疯狂小狗 小型犬狗粮 2kg",
+      "brand": "疯狂小狗",
+      "categoryId": 81,
+      "storeKey": "store-33"
+    },
+    "p388": {
+      "file": "demo/pets/p388.jpg",
+      "source": "baidu",
+      "query": "耐威克 泰迪专用狗粮 2kg 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2119704421,7421064&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "官方上海仓耐威克贵宾泰迪老年犬专用鸡肉味狗粮食10斤20斤犬主粮",
+      "name": "耐威克 泰迪专用狗粮 2kg",
+      "brand": "耐威克",
+      "categoryId": 81,
+      "storeKey": "store-33"
+    },
+    "p389": {
+      "file": "demo/pets/p389.jpg",
+      "source": "baidu",
+      "query": "伯纳天纯 无谷狗粮 2kg 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2480271998,4265036513&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "伯纳天纯 无谷冻干农场派对全犬种全期犬粮 2kg 65%含肉量",
+      "name": "伯纳天纯 无谷狗粮 2kg",
+      "brand": "伯纳天纯",
+      "categoryId": 81,
+      "storeKey": "store-33"
+    },
+    "p390": {
+      "file": "demo/pets/p390.jpg",
+      "source": "baidu",
+      "query": "洁珊 膨润土猫砂 10kg 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=3953702624,617120368&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "洁珊猫砂9l膨润土猫砂猫咪用品猫厕所猫砂盆猫沙结团满10kg20斤",
+      "name": "洁珊 膨润土猫砂 10kg",
+      "brand": "洁珊",
+      "categoryId": 83,
+      "storeKey": "store-33"
+    },
+    "p391": {
+      "file": "demo/pets/p391.jpg",
+      "source": "baidu",
+      "query": "猫森林 混合猫砂 6L 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=3806788005,1813370431&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "猫森林混合豆腐猫砂膨润土除臭几近无尘猫沙幼猫满10公斤20斤包邮",
+      "name": "猫森林 混合猫砂 6L",
+      "brand": "猫森林",
+      "categoryId": 83,
+      "storeKey": "store-33"
+    },
+    "p392": {
+      "file": "demo/pets/p392.jpg",
+      "source": "baidu",
+      "query": "Catlink 智能饮水机 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1561555278,3080128875&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "catlink超滤猫咪饮水机自动恒温净水无线水泵宠物智能喝水器除菌",
+      "name": "Catlink 智能饮水机",
+      "brand": "Catlink",
+      "categoryId": 84,
+      "storeKey": "store-33"
+    },
+    "p393": {
+      "file": "demo/pets/p393.jpg",
+      "source": "baidu",
+      "query": "鸟语花香 宠物饮水机 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=1774669553,3142772071&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "鸟语花香饮水机大型犬循环狗狗超大容量无线饮水机智能喂水器狗",
+      "name": "鸟语花香 宠物饮水机",
+      "brand": "鸟语花香",
+      "categoryId": 84,
+      "storeKey": "store-33"
+    },
+    "p394": {
+      "file": "demo/pets/p394.jpg",
+      "source": "baidu",
+      "query": "小甜橙 猫咪饮水机 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2249544282,211886335&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=587",
+      "title": "小甜橙猫咪饮水机安全省心的宠物饮水好物",
+      "name": "小甜橙 猫咪饮水机",
+      "brand": "小甜橙",
+      "categoryId": 84,
+      "storeKey": "store-33"
+    },
+    "p395": {
+      "file": "demo/pets/p395.jpg",
+      "source": "baidu",
+      "query": "嬉皮狗 宠物饮水机 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=2741338238,2531916253&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "嬉皮狗宠物自动喂食器饮水机猫狗通用重力出水续水粮外出留守神器",
+      "name": "嬉皮狗 宠物饮水机",
+      "brand": "嬉皮狗",
+      "categoryId": 84,
+      "storeKey": "store-33"
+    },
+    "p396": {
+      "file": "demo/pets/p396.jpg",
+      "source": "baidu",
+      "query": "福丸 宠物饮水机 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=3253711924,3493022738&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "宠物智能饮水机不锈钢钢喷泉自动循环猫咪饮水器静音饮水器大容量",
+      "name": "福丸 宠物饮水机",
+      "brand": "福丸",
+      "categoryId": 84,
+      "storeKey": "store-33"
+    },
+    "p397": {
+      "file": "demo/jewelry/p397.jpg",
+      "source": "baidu",
+      "query": "周大福 足银蝴蝶项链 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=274542703,1712361665&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "周大福17916系列蝴蝶项链真的美到窒息!",
+      "name": "周大福 足银蝴蝶项链",
+      "brand": "周大福",
+      "categoryId": 87,
+      "storeKey": "store-34"
+    },
+    "p398": {
+      "file": "demo/jewelry/p398.jpg",
+      "source": "baidu",
+      "query": "周生生 银项链 四叶草 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3721228454,3266517594&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "周生生四叶草项链",
+      "name": "周生生 银项链 四叶草",
+      "brand": "周生生",
+      "categoryId": 87,
+      "storeKey": "store-34"
+    },
+    "p399": {
+      "file": "demo/jewelry/p399.jpg",
+      "source": "baidu",
+      "query": "老凤祥 925 银项链 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1371358056,128992342&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=590",
+      "title": "",
+      "name": "老凤祥 925 银项链",
+      "brand": "老凤祥",
+      "categoryId": 87,
+      "storeKey": "store-34"
+    },
+    "p400": {
+      "file": "demo/jewelry/p400.jpg",
+      "source": "baidu",
+      "query": "施华洛世奇 银天鹅项链 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=629684755,3527807633&fm=253&fmt=auto&app=138&f=JPEG?w=514&h=500",
+      "title": "施华洛世奇渐变天鹅项链:懒人必备百搭款",
+      "name": "施华洛世奇 银天鹅项链",
+      "brand": "施华洛世奇",
+      "categoryId": 87,
+      "storeKey": "store-34"
+    },
+    "p401": {
+      "file": "demo/jewelry/p401.jpg",
+      "source": "baidu",
+      "query": "潘多拉 银质项链 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1850147428,1317819544&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "现货潘多拉pandora专柜正品 925银天使之翼翅膀爱心项链398505c01",
+      "name": "潘多拉 银质项链",
+      "brand": "潘多拉",
+      "categoryId": 87,
+      "storeKey": "store-34"
+    },
+    "p402": {
+      "file": "demo/jewelry/p402.jpg",
+      "source": "baidu",
+      "query": "APM Monaco 银项链 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=854032585,3834794242&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "官方直售】apm monaco新款baby小扇子女小众设计感高级小裙子项链银",
+      "name": "APM Monaco 银项链",
+      "brand": "APM Monaco",
+      "categoryId": 87,
+      "storeKey": "store-34"
+    },
+    "p403": {
+      "file": "demo/jewelry/p403.jpg",
+      "source": "baidu",
+      "query": "潮宏基 银项链 官方图",
+      "sourceUrl": "http://t13.baidu.com/it/u=2742687850,395112909&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "潮宏基追光s925银项链甜美花朵颈饰银链银饰生日礼物 湖光珠链长约40",
+      "name": "潮宏基 银项链",
+      "brand": "潮宏基",
+      "categoryId": 87,
+      "storeKey": "store-34"
+    },
+    "p404": {
+      "file": "demo/jewelry/p404.jpg",
+      "source": "baidu",
+      "query": "六福珠宝 银项链 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=290249079,3656061159&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "首页| 六福珠宝lukfook jewellery官方网站 | 香港著名珠宝品牌",
+      "name": "六福珠宝 银项链",
+      "brand": "六福珠宝",
+      "categoryId": 87,
+      "storeKey": "store-34"
+    },
+    "p405": {
+      "file": "demo/jewelry/p405.jpg",
+      "source": "baidu",
+      "query": "中国黄金 足银项链 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=3989854980,165274373&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "中国黄金足银几何方形银项链女款轻奢礼物情人节礼物送女友老婆 可爱",
+      "name": "中国黄金 足银项链",
+      "brand": "中国黄金",
+      "categoryId": 87,
+      "storeKey": "store-34"
+    },
+    "p406": {
+      "file": "demo/jewelry/p406.jpg",
+      "source": "baidu",
+      "query": "周大福 足银手链 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=3501036716,3494019405&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "周大福官方商城",
+      "name": "周大福 足银手链",
+      "brand": "周大福",
+      "categoryId": 90,
+      "storeKey": "store-34"
+    },
+    "p407": {
+      "file": "demo/jewelry/p407.jpg",
+      "source": "baidu",
+      "query": "周生生 银手链 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=586068718,2615422149&fm=253&fmt=auto&app=138&f=JPEG?w=667&h=500",
+      "title": "周生生星星手链",
+      "name": "周生生 银手链",
+      "brand": "周生生",
+      "categoryId": 90,
+      "storeKey": "store-34"
+    },
+    "p408": {
+      "file": "demo/jewelry/p408.jpg",
+      "source": "baidu",
+      "query": "老凤祥 925 银手链 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=109676678,3194626986&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "山茶花银手链【经典礼盒】 老凤祥授权专卖店|正品|一物一签",
+      "name": "老凤祥 925 银手链",
+      "brand": "老凤祥",
+      "categoryId": 90,
+      "storeKey": "store-34"
+    },
+    "p409": {
+      "file": "demo/jewelry/p409.jpg",
+      "source": "baidu",
+      "query": "京润珍珠 淡水珍珠项链 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3797612658,228195319&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500",
+      "title": "京润珍珠吊坠女18k金翩逸海水珍珠项链大溪地黑珍珠高级感生日礼物",
+      "name": "京润珍珠 淡水珍珠项链",
+      "brand": "京润珍珠",
+      "categoryId": 88,
+      "storeKey": "store-35"
+    },
+    "p410": {
+      "file": "demo/jewelry/p410.jpg",
+      "source": "baidu",
+      "query": "阮仕珍珠 淡水珍珠项链 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=3682307228,3788682372&fm=253&fmt=auto&app=138&f=JPEG?w=677&h=500",
+      "title": "国礼品牌 阮仕珍珠",
+      "name": "阮仕珍珠 淡水珍珠项链",
+      "brand": "阮仕珍珠",
+      "categoryId": 88,
+      "storeKey": "store-35"
+    },
+    "p411": {
+      "file": "demo/jewelry/p411.jpg",
+      "source": "baidu",
+      "query": "海润珍珠 珍珠项链 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1530864986,3358472734&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "海润珍珠 海之宝正品天然淡水混彩三颗珍珠吊坠近正圆925银项链送女友",
+      "name": "海润珍珠 珍珠项链",
+      "brand": "海润珍珠",
+      "categoryId": 88,
+      "storeKey": "store-35"
+    },
+    "p412": {
+      "file": "demo/jewelry/p412.jpg",
+      "source": "baidu",
+      "query": "千足珍珠 淡水珍珠项链 商品图",
+      "sourceUrl": "http://t15.baidu.com/it/u=238030174,3641081347&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "千足珍珠良媛5.5-6mm淡水珍珠双排项链结婚/晚宴锁骨链",
+      "name": "千足珍珠 淡水珍珠项链",
+      "brand": "千足珍珠",
+      "categoryId": 88,
+      "storeKey": "store-35"
+    },
+    "p413": {
+      "file": "demo/jewelry/p413.jpg",
+      "source": "baidu",
+      "query": "周大福 珍珠项链 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=3229481498,1399565404&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=539",
+      "title": "周大福悦色纯银波浪珍珠项链女轻奢小众设计锁骨链送女友生日礼物",
+      "name": "周大福 珍珠项链",
+      "brand": "周大福",
+      "categoryId": 88,
+      "storeKey": "store-35"
+    },
+    "p414": {
+      "file": "demo/jewelry/p414.jpg",
+      "source": "baidu",
+      "query": "六福珠宝 淡水珍珠项链 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=2158197253,2104833858&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=667",
+      "title": "",
+      "name": "六福珠宝 淡水珍珠项链",
+      "brand": "六福珠宝",
+      "categoryId": 88,
+      "storeKey": "store-35"
+    },
+    "p415": {
+      "file": "demo/jewelry/p415.jpg",
+      "source": "baidu",
+      "query": "华姿 珍珠项链 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3955263320,1299295906&fm=253&fmt=auto&app=120&f=JPEG?w=500&h=500",
+      "title": "澳白珍珠巴洛克串链✨ 项链推荐 | 南洋海水珍珠项链💍",
+      "name": "华姿 珍珠项链",
+      "brand": "华姿",
+      "categoryId": 88,
+      "storeKey": "store-35"
+    },
+    "p416": {
+      "file": "demo/jewelry/p416.jpg",
+      "source": "baidu",
+      "query": "南珠宫 海水珍珠项链 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1953791060,2049331275&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "南珠宫18k金海水珍珠项链 南洋金珠尖晶石 c-knx003j12.0-13.",
+      "name": "南珠宫 海水珍珠项链",
+      "brand": "南珠宫",
+      "categoryId": 88,
+      "storeKey": "store-35"
+    },
+    "p417": {
+      "file": "demo/jewelry/p417.jpg",
+      "source": "baidu",
+      "query": "天使之泪 珍珠项链 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=1840039351,1350670717&fm=253&fmt=auto?w=800&h=800",
+      "title": "优雅永不过时:天使之泪珍珠项链点亮你的气质时刻",
+      "name": "天使之泪 珍珠项链",
+      "brand": "天使之泪",
+      "categoryId": 88,
+      "storeKey": "store-35"
+    },
+    "p418": {
+      "file": "demo/jewelry/p418.jpg",
+      "source": "baidu",
+      "query": "京润珍珠 淡水珍珠手链 官方图",
+      "sourceUrl": "http://t14.baidu.com/it/u=867565825,3659730812&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "知梦淡水珍珠手链大颗粒珍珠手链女简约款百搭正品京润珍珠",
+      "name": "京润珍珠 淡水珍珠手链",
+      "brand": "京润珍珠",
+      "categoryId": 91,
+      "storeKey": "store-35"
+    },
+    "p419": {
+      "file": "demo/jewelry/p419.jpg",
+      "source": "baidu",
+      "query": "阮仕珍珠 珍珠手链 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=948896066,1106512270&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "阮仕珍珠官方旗舰店",
+      "name": "阮仕珍珠 珍珠手链",
+      "brand": "阮仕珍珠",
+      "categoryId": 91,
+      "storeKey": "store-35"
+    },
+    "p420": {
+      "file": "demo/jewelry/p420.jpg",
+      "source": "baidu",
+      "query": "海润珍珠 珍珠手链 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=166093527,667754910&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "海润珍珠 淡水珍珠手链 3-3.5mm 正品",
+      "name": "海润珍珠 珍珠手链",
+      "brand": "海润珍珠",
+      "categoryId": 91,
+      "storeKey": "store-35"
+    },
+    "p421": {
+      "file": "demo/jewelry/p421.jpg",
+      "source": "baidu",
+      "query": "施华洛世奇 银手链 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1761446890,1478506266&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "唯一(winy)施华洛世奇四叶草纯银手链女款2026新款银首饰送女友生日",
+      "name": "施华洛世奇 银手链",
+      "brand": "施华洛世奇",
+      "categoryId": 90,
+      "storeKey": "store-36"
+    },
+    "p422": {
+      "file": "demo/jewelry/p422.jpg",
+      "source": "baidu",
+      "query": "潘多拉 银手链 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=122325137,649399693&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "pandora潘多拉官网正品挚爱之选手链女925纯银599409c01生日礼物",
+      "name": "潘多拉 银手链",
+      "brand": "潘多拉",
+      "categoryId": 90,
+      "storeKey": "store-36"
+    },
+    "p423": {
+      "file": "demo/jewelry/p423.jpg",
+      "source": "baidu",
+      "query": "APM Monaco 银手链 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=4109751607,1066079681&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "apm monaco链环银白色手链 女性时尚之选",
+      "name": "APM Monaco 银手链",
+      "brand": "APM Monaco",
+      "categoryId": 90,
+      "storeKey": "store-36"
+    },
+    "p424": {
+      "file": "demo/jewelry/p424.jpg",
+      "source": "baidu",
+      "query": "潮宏基 银手链 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=1307515568,520240073&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "银手链999纯银女正品100元以内优惠专场",
+      "name": "潮宏基 银手链",
+      "brand": "潮宏基",
+      "categoryId": 90,
+      "storeKey": "store-36"
+    },
+    "p425": {
+      "file": "demo/jewelry/p425.jpg",
+      "source": "baidu",
+      "query": "六福珠宝 银手链 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=3186241799,703139399&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "首页| 六福珠宝lukfook jewellery官方网站 | 香港著名珠宝品牌",
+      "name": "六福珠宝 银手链",
+      "brand": "六福珠宝",
+      "categoryId": 90,
+      "storeKey": "store-36"
+    },
+    "p426": {
+      "file": "demo/jewelry/p426.jpg",
+      "source": "baidu",
+      "query": "中国黄金 足银手链 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2943536603,1860429444&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "中国黄金珍尚银四叶草手链女足金女款2025新款首饰礼物送女友1693",
+      "name": "中国黄金 足银手链",
+      "brand": "中国黄金",
+      "categoryId": 90,
+      "storeKey": "store-36"
+    },
+    "p427": {
+      "file": "demo/jewelry/p427.jpg",
+      "source": "baidu",
+      "query": "千足珍珠 珍珠手链 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3052161178,266736764&fm=253&fmt=auto&app=120&f=JPEG?w=667&h=500",
+      "title": "",
+      "name": "千足珍珠 珍珠手链",
+      "brand": "千足珍珠",
+      "categoryId": 91,
+      "storeKey": "store-36"
+    },
+    "p428": {
+      "file": "demo/jewelry/p428.jpg",
+      "source": "baidu",
+      "query": "周大福 珍珠手链 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=2946065458,3780727724&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=590",
+      "title": "周大福发财珍珠手链|通勤约会叠戴小心机,财气颜值双在线🌟",
+      "name": "周大福 珍珠手链",
+      "brand": "周大福",
+      "categoryId": 91,
+      "storeKey": "store-36"
+    },
+    "p429": {
+      "file": "demo/jewelry/p429.jpg",
+      "source": "baidu",
+      "query": "六福珠宝 珍珠手链 官方图",
+      "sourceUrl": "https://img1.baidu.com/it/u=3428864077,1628447841&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "",
+      "name": "六福珠宝 珍珠手链",
+      "brand": "六福珠宝",
+      "categoryId": 91,
+      "storeKey": "store-36"
+    },
+    "p430": {
+      "file": "demo/jewelry/p430.jpg",
+      "source": "baidu",
+      "query": "华姿 珍珠手链 官方图",
+      "sourceUrl": "https://img2.baidu.com/it/u=3714423014,3819403363&fm=253&fmt=auto&app=138&f=JPEG?w=500&h=500",
+      "title": "淡水珍珠手链",
+      "name": "华姿 珍珠手链",
+      "brand": "华姿",
+      "categoryId": 91,
+      "storeKey": "store-36"
+    },
+    "p431": {
+      "file": "demo/jewelry/p431.jpg",
+      "source": "baidu",
+      "query": "南珠宫 海水珍珠手链 官方图",
+      "sourceUrl": "http://t15.baidu.com/it/u=1372754286,3192205020&fm=224&app=112&f=JPEG?w=500&h=500",
+      "title": "南珠宫奢贵天成海水珍珠手链近圆强光生日礼物送女友轻奢高级感",
+      "name": "南珠宫 海水珍珠手链",
+      "brand": "南珠宫",
+      "categoryId": 91,
+      "storeKey": "store-36"
+    },
+    "p432": {
+      "file": "demo/jewelry/p432.jpg",
+      "source": "baidu",
+      "query": "天使之泪 珍珠手链 官方图",
+      "sourceUrl": "https://img0.baidu.com/it/u=1526014692,1144941043&fm=253&fmt=auto?w=800&h=800",
+      "title": "优雅绽放:天使之泪珍珠手链点亮你的腕间风情",
+      "name": "天使之泪 珍珠手链",
+      "brand": "天使之泪",
+      "categoryId": 91,
+      "storeKey": "store-36"
+    }
+  },
+  "stores": {
+    "store-01": {
+      "name": "极客数码旗舰店",
+      "file": "demo/logos/store-01.svg"
+    },
+    "store-02": {
+      "name": "声影智能专营店",
+      "file": "demo/logos/store-02.svg"
+    },
+    "store-03": {
+      "name": "星辰数码生活馆",
+      "file": "demo/logos/store-03.svg"
+    },
+    "store-04": {
+      "name": "居家优选电器旗舰店",
+      "file": "demo/logos/store-04.svg"
+    },
+    "store-05": {
+      "name": "品质厨电生活馆",
+      "file": "demo/logos/store-05.svg"
+    },
+    "store-06": {
+      "name": "小家电精选专营店",
+      "file": "demo/logos/store-06.svg"
+    },
+    "store-07": {
+      "name": "潮流男装旗舰店",
+      "file": "demo/logos/store-07.svg"
+    },
+    "store-08": {
+      "name": "优雅女装生活馆",
+      "file": "demo/logos/store-08.svg"
+    },
+    "store-09": {
+      "name": "运动潮流专营店",
+      "file": "demo/logos/store-09.svg"
+    },
+    "store-10": {
+      "name": "环球美妆旗舰店",
+      "file": "demo/logos/store-10.svg"
+    },
+    "store-11": {
+      "name": "护肤专营店",
+      "file": "demo/logos/store-11.svg"
+    },
+    "store-12": {
+      "name": "彩妆生活馆",
+      "file": "demo/logos/store-12.svg"
+    },
+    "store-13": {
+      "name": "零食优选旗舰店",
+      "file": "demo/logos/store-13.svg"
+    },
+    "store-14": {
+      "name": "粮油生鲜专营店",
+      "file": "demo/logos/store-14.svg"
+    },
+    "store-15": {
+      "name": "鲜果时光生活馆",
+      "file": "demo/logos/store-15.svg"
+    },
+    "store-16": {
+      "name": "家居生活旗舰店",
+      "file": "demo/logos/store-16.svg"
+    },
+    "store-17": {
+      "name": "家纺睡眠生活馆",
+      "file": "demo/logos/store-17.svg"
+    },
+    "store-18": {
+      "name": "厨房用品专营店",
+      "file": "demo/logos/store-18.svg"
+    },
+    "store-19": {
+      "name": "运动健身旗舰店",
+      "file": "demo/logos/store-19.svg"
+    },
+    "store-20": {
+      "name": "户外装备专营店",
+      "file": "demo/logos/store-20.svg"
+    },
+    "store-21": {
+      "name": "瑜伽生活馆",
+      "file": "demo/logos/store-21.svg"
+    },
+    "store-22": {
+      "name": "母婴旗舰店",
+      "file": "demo/logos/store-22.svg"
+    },
+    "store-23": {
+      "name": "玩具优选专营店",
+      "file": "demo/logos/store-23.svg"
+    },
+    "store-24": {
+      "name": "婴童生活馆",
+      "file": "demo/logos/store-24.svg"
+    },
+    "store-25": {
+      "name": "新华书店旗舰店",
+      "file": "demo/logos/store-25.svg"
+    },
+    "store-26": {
+      "name": "少儿阅读专营店",
+      "file": "demo/logos/store-26.svg"
+    },
+    "store-27": {
+      "name": "文具优选生活馆",
+      "file": "demo/logos/store-27.svg"
+    },
+    "store-28": {
+      "name": "汽车用品旗舰店",
+      "file": "demo/logos/store-28.svg"
+    },
+    "store-29": {
+      "name": "车载电子专营店",
+      "file": "demo/logos/store-29.svg"
+    },
+    "store-30": {
+      "name": "车品养护生活馆",
+      "file": "demo/logos/store-30.svg"
+    },
+    "store-31": {
+      "name": "宠物生活旗舰店",
+      "file": "demo/logos/store-31.svg"
+    },
+    "store-32": {
+      "name": "猫粮优选专营店",
+      "file": "demo/logos/store-32.svg"
+    },
+    "store-33": {
+      "name": "爱宠用品生活馆",
+      "file": "demo/logos/store-33.svg"
+    },
+    "store-34": {
+      "name": "珠宝旗舰店",
+      "file": "demo/logos/store-34.svg"
+    },
+    "store-35": {
+      "name": "珍珠饰品专营店",
+      "file": "demo/logos/store-35.svg"
+    },
+    "store-36": {
+      "name": "饰品精选生活馆",
+      "file": "demo/logos/store-36.svg"
+    }
+  },
+  "banners": [
+    {
+      "file": "demo/banners/banner-1.jpg",
+      "title": "全场好物 · 品质优选",
+      "sourceUrl": "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&h=520&fit=crop&q=80&fm=jpg"
+    },
+    {
+      "file": "demo/banners/banner-2.jpg",
+      "title": "品牌闪购 · 限时特惠",
+      "sourceUrl": "https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600&h=520&fit=crop&q=80&fm=jpg"
+    },
+    {
+      "file": "demo/banners/banner-3.jpg",
+      "title": "焕新季 · 至高满减",
+      "sourceUrl": "https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1600&h=520&fit=crop&q=80&fm=jpg"
+    },
+    {
+      "file": "demo/banners/banner-4.jpg",
+      "title": "会员专享 · 积分好礼",
+      "sourceUrl": "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=1600&h=520&fit=crop&q=80&fm=jpg"
+    }
+  ],
+  "pools": {},
+  "fallbacks": {
+    "digital": [
+      {
+        "file": "demo/_fallback/digital-1.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/digital-2.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/digital-3.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=900&h=900&fit=crop&q=80&fm=jpg"
+      }
+    ],
+    "appliance": [
+      {
+        "file": "demo/_fallback/appliance-1.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1556911220-bff31c812dba?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/appliance-2.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/appliance-3.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1574269909862-7e1d70bb8078?w=900&h=900&fit=crop&q=80&fm=jpg"
+      }
+    ],
+    "apparel": [
+      {
+        "file": "demo/_fallback/apparel-1.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/apparel-2.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/apparel-3.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900&h=900&fit=crop&q=80&fm=jpg"
+      }
+    ],
+    "beauty": [
+      {
+        "file": "demo/_fallback/beauty-1.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/beauty-2.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1596462502278-27bfdc403348?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/beauty-3.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1571781926291-c477ebfd024b?w=900&h=900&fit=crop&q=80&fm=jpg"
+      }
+    ],
+    "food": [
+      {
+        "file": "demo/_fallback/food-1.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/food-2.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1542838132-92c53300491e?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/food-3.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1498837167922-ddd27525d352?w=900&h=900&fit=crop&q=80&fm=jpg"
+      }
+    ],
+    "home": [
+      {
+        "file": "demo/_fallback/home-1.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1555041469-a586c61ea9bc?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/home-2.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1513694203232-719a280e022f?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/home-3.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1584100936595-c0654b55a2e2?w=900&h=900&fit=crop&q=80&fm=jpg"
+      }
+    ],
+    "sports": [
+      {
+        "file": "demo/_fallback/sports-1.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/sports-2.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1551632811-561732d1e306?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/sports-3.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=900&h=900&fit=crop&q=80&fm=jpg"
+      }
+    ],
+    "baby": [
+      {
+        "file": "demo/_fallback/baby-1.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/baby-2.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/baby-3.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1522771930-78848d9293e8?w=900&h=900&fit=crop&q=80&fm=jpg"
+      }
+    ],
+    "books": [
+      {
+        "file": "demo/_fallback/books-1.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1512820790803-83ca734da794?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/books-2.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/books-3.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1495446815901-a7297e633e8d?w=900&h=900&fit=crop&q=80&fm=jpg"
+      }
+    ],
+    "auto": [
+      {
+        "file": "demo/_fallback/auto-1.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/auto-2.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/auto-3.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1489824904134-891ab64532f1?w=900&h=900&fit=crop&q=80&fm=jpg"
+      }
+    ],
+    "pets": [
+      {
+        "file": "demo/_fallback/pets-1.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1517849845537-4d257902454a?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/pets-2.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1573865526739-10659fec78a5?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/pets-3.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=900&h=900&fit=crop&q=80&fm=jpg"
+      }
+    ],
+    "jewelry": [
+      {
+        "file": "demo/_fallback/jewelry-1.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/jewelry-2.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1611652022419-a9419f74343d?w=900&h=900&fit=crop&q=80&fm=jpg"
+      },
+      {
+        "file": "demo/_fallback/jewelry-3.jpg",
+        "sourceUrl": "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?w=900&h=900&fit=crop&q=80&fm=jpg"
+      }
+    ]
+  },
+  "stats": {
+    "products": 432,
+    "baidu": 429,
+    "bing": 3,
+    "commons": 0,
+    "categoryPool": 0,
+    "fallback": 0,
+    "missing": 0,
+    "stores": 36,
+    "banners": 4,
+    "poolCategories": 0,
+    "poolImages": 0
+  }
+}

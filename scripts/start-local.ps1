@@ -1,0 +1,129 @@
+param(
+    [switch]$NoPause
+)
+
+$ErrorActionPreference = 'SilentlyContinue'
+
+$project  = 'F:\Projects\aolo'
+$java     = 'F:\JAVA_Home\Java\jdk-17\bin\java.exe'
+$jar      = Join-Path $project 'aolo-backend\aolo-admin\target\aolo-admin-0.0.1-SNAPSHOT.jar'
+$redisDir = 'F:\Redis\Redis-8.10.3-Windows-x64-msys2'
+$npm      = 'C:\Program Files\nodejs\npm.cmd'
+
+function Test-Port([int]$port) {
+    $conn = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
+    return [bool]$conn
+}
+
+Write-Host '===================================='
+Write-Host ' Aolo Local Environment Launcher'
+Write-Host '===================================='
+
+# 1. MySQL
+$mysql = Get-Service MySQL80 -ErrorAction SilentlyContinue
+if ($mysql) {
+    if ($mysql.Status -ne 'Running') {
+        Write-Host '[MySQL] starting service MySQL80...'
+        try {
+            Start-Service MySQL80
+            Write-Host '[MySQL] started'
+        } catch {
+            Write-Host '[MySQL] failed to start. Try running this shortcut as administrator.'
+        }
+    } else {
+        Write-Host '[MySQL] already running'
+    }
+} else {
+    Write-Host '[MySQL] service MySQL80 not found'
+}
+
+# 2. Redis
+if (Test-Port 6379) {
+    Write-Host '[Redis] already running'
+} else {
+    Write-Host '[Redis] starting...'
+    $redisExe = Join-Path $redisDir 'redis-server.exe'
+    if (Test-Path $redisExe) {
+        Start-Process -FilePath $redisExe -ArgumentList 'redis.conf' -WorkingDirectory $redisDir -WindowStyle Minimized
+    } else {
+        Write-Host "[Redis] not found: $redisExe"
+    }
+}
+
+# 3. Backend
+if (Test-Port 8082) {
+    Write-Host '[Backend] already running on 8082'
+} else {
+    if (Test-Path $jar) {
+        Write-Host '[Backend] starting jar...'
+        Start-Process -FilePath $java -ArgumentList @('-jar', $jar) -WorkingDirectory (Join-Path $project 'aolo-backend') -WindowStyle Minimized
+    } else {
+        Write-Host "[Backend] jar not found: $jar"
+        Write-Host '[Backend] run "mvn -q -DskipTests package" in aolo-backend first.'
+    }
+}
+
+# 4. Frontends
+$frontends = @(
+    @{ Name = 'Web';      Dir = (Join-Path $project 'aolo-web');      Port = 5173 },
+    @{ Name = 'Merchant'; Dir = (Join-Path $project 'aolo-merchant'); Port = 5174 },
+    @{ Name = 'Platform'; Dir = (Join-Path $project 'aolo-platform'); Port = 5175 }
+)
+
+foreach ($fe in $frontends) {
+    if (Test-Port $fe.Port) {
+        Write-Host "[$($fe.Name)] already running on $($fe.Port)"
+        continue
+    }
+    Write-Host "[$($fe.Name)] starting on $($fe.Port)..."
+    if (Test-Path (Join-Path $fe.Dir 'node_modules')) {
+        Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "start `"Aolo $($fe.Name)`" /min cmd /k `"npm run dev`"" -WorkingDirectory $fe.Dir -WindowStyle Hidden
+    } else {
+        Start-Process -FilePath 'cmd.exe' -ArgumentList '/c', "start `"Aolo $($fe.Name)`" /min cmd /k `"npm install --no-audit --no-fund && npm run dev`"" -WorkingDirectory $fe.Dir -WindowStyle Hidden
+    }
+}
+
+# 5. Wait for all ports
+Write-Host ''
+Write-Host 'Waiting for services...'
+$deadline = (Get-Date).AddSeconds(90)
+$allUp = $false
+
+do {
+    Start-Sleep -Seconds 2
+    $parts = @()
+    $allUp = $true
+    foreach ($item in @(
+        @{ Name = 'MySQL';    Port = 3306 },
+        @{ Name = 'Redis';    Port = 6379 },
+        @{ Name = 'Backend';  Port = 8082 },
+        @{ Name = 'Web';      Port = 5173 },
+        @{ Name = 'Merchant'; Port = 5174 },
+        @{ Name = 'Platform'; Port = 5175 }
+    )) {
+        $up = Test-Port $item.Port
+        if (-not $up) { $allUp = $false }
+        $parts += "$($item.Name)=$(if ($up) { 'UP' } else { 'WAIT' })"
+    }
+    Write-Host ($parts -join '  ')
+} while (-not $allUp -and (Get-Date) -lt $deadline)
+
+Write-Host ''
+if ($allUp) {
+    Write-Host 'All services are UP.'
+} else {
+    Write-Host 'Some services are still starting; check the minimized windows.'
+}
+
+Write-Host ''
+Write-Host 'Buyer    http://localhost:5173'
+Write-Host 'Merchant http://localhost:5174'
+Write-Host 'Platform http://localhost:5175'
+Write-Host 'Backend  http://localhost:8082'
+Write-Host ''
+Write-Host 'Accounts: buyer01/123456, merchant01/123456, admin/admin123'
+Write-Host ''
+if (-not $NoPause) {
+    Write-Host 'Press Enter to close this window...'
+    Read-Host | Out-Null
+}
