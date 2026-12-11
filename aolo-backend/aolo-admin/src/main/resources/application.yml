@@ -15,6 +15,8 @@ spring:
       max-request-size: 10MB
 
 app:
+  cors:
+    allowed-origin-patterns: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:[*],http://127.0.0.1:[*]}
   after-sale:
     auto-approve-days: ${AOLO_AFTER_SALE_AUTO_APPROVE_DAYS:7}
   slow-sql:
