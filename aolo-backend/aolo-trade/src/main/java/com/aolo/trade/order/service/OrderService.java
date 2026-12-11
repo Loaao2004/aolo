@@ -159,16 +159,16 @@ public class OrderService {
         BigDecimal goodsTotal = lines.stream()
                 .map(line -> line.price().multiply(BigDecimal.valueOf(line.quantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        CouponService.CouponUseResult couponUse = dto.getMemberCouponId() == null
-                ? null
-                : couponService.validateForOrder(memberId, dto.getMemberCouponId(), goodsTotal);
-        BigDecimal discountAmount = couponUse == null ? BigDecimal.ZERO : couponUse.discountAmount();
         Map<Long, BigDecimal> storeTotals = new LinkedHashMap<>();
         for (CheckoutLine line : lines) {
             BigDecimal lineTotal = line.price().multiply(BigDecimal.valueOf(line.quantity()));
             storeTotals.merge(line.product().getStoreId(), lineTotal, BigDecimal::add);
         }
-        Map<Long, BigDecimal> storeDiscounts = allocateDiscount(storeTotals, discountAmount);
+        CouponService.CouponUseResult couponUse = dto.getMemberCouponId() == null
+                ? null
+                : couponService.validateForOrder(memberId, dto.getMemberCouponId(), goodsTotal, storeTotals);
+        BigDecimal discountAmount = couponUse == null ? BigDecimal.ZERO : couponUse.discountAmount();
+        Map<Long, BigDecimal> storeDiscounts = allocateDiscount(storeTotals, discountAmount, couponUse);
 
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime expireTime = now.plusMinutes(ORDER_EXPIRE_MINUTES);
@@ -811,13 +811,20 @@ public class OrderService {
         }
     }
 
-    private Map<Long, BigDecimal> allocateDiscount(Map<Long, BigDecimal> storeTotals, BigDecimal discount) {
+    private Map<Long, BigDecimal> allocateDiscount(Map<Long, BigDecimal> storeTotals, BigDecimal discount,
+                                                   CouponService.CouponUseResult couponUse) {
         Map<Long, BigDecimal> result = new LinkedHashMap<>();
         if (storeTotals.isEmpty()) {
             return result;
         }
         if (discount == null || discount.compareTo(BigDecimal.ZERO) <= 0) {
             storeTotals.keySet().forEach(storeId -> result.put(storeId, BigDecimal.ZERO));
+            return result;
+        }
+        if (couponUse != null && "STORE".equalsIgnoreCase(couponUse.coupon().getScope())) {
+            Long storeId = couponUse.coupon().getStoreId();
+            BigDecimal storeTotal = storeTotals.getOrDefault(storeId, BigDecimal.ZERO);
+            result.put(storeId, discount.min(storeTotal).max(BigDecimal.ZERO));
             return result;
         }
         BigDecimal total = storeTotals.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);

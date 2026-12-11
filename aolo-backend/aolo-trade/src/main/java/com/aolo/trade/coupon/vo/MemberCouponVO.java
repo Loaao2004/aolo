@@ -21,6 +21,10 @@ public class MemberCouponVO {
 
     private String type;
 
+    private String scope;
+
+    private Long storeId;
+
     private BigDecimal thresholdAmount;
 
     private BigDecimal discountAmount;

@@ -5,20 +5,32 @@ import com.aolo.account.member.entity.MemberAddress;
 import com.aolo.account.member.mapper.MemberAddressMapper;
 import com.aolo.account.member.mapper.MemberMapper;
 import com.aolo.account.merchant.entity.Merchant;
+import com.aolo.account.merchant.entity.MerchantUser;
 import com.aolo.account.merchant.entity.Store;
 import com.aolo.account.merchant.mapper.MerchantMapper;
+import com.aolo.account.merchant.mapper.MerchantUserMapper;
 import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.common.exception.BizException;
+import com.aolo.common.request.PageQuery;
+import com.aolo.common.response.PageResult;
 import com.aolo.product.spu.entity.Product;
 import com.aolo.product.spu.entity.ProductSku;
 import com.aolo.product.spu.mapper.ProductMapper;
 import com.aolo.product.spu.mapper.ProductSkuMapper;
+import com.aolo.trade.aftersale.constant.AfterSaleStatus;
+import com.aolo.trade.aftersale.entity.AfterSale;
+import com.aolo.trade.aftersale.entity.AfterSaleItem;
+import com.aolo.trade.aftersale.mapper.AfterSaleItemMapper;
+import com.aolo.trade.aftersale.mapper.AfterSaleMapper;
+import com.aolo.trade.aftersale.service.AfterSaleService;
+import com.aolo.trade.aftersale.vo.AfterSaleListVO;
 import com.aolo.trade.cart.entity.CartItem;
 import com.aolo.trade.cart.mapper.CartItemMapper;
 import com.aolo.trade.commission.entity.CommissionRecord;
 import com.aolo.trade.commission.mapper.CommissionRecordMapper;
 import com.aolo.trade.commission.service.CommissionService;
 import com.aolo.trade.order.dto.OrderCreateDTO;
+import com.aolo.trade.order.dto.OrderShipDTO;
 import com.aolo.trade.order.entity.OrderItem;
 import com.aolo.trade.order.entity.OrderMain;
 import com.aolo.trade.order.entity.OrderSub;
@@ -27,8 +39,10 @@ import com.aolo.trade.order.mapper.OrderItemMapper;
 import com.aolo.trade.order.mapper.OrderMainMapper;
 import com.aolo.trade.order.mapper.OrderSubMapper;
 import com.aolo.trade.order.mapper.StockReservationMapper;
+import com.aolo.trade.order.service.MerchantOrderService;
 import com.aolo.trade.order.service.OrderService;
 import com.aolo.trade.order.service.PlatformOrderService;
+import com.aolo.trade.order.vo.MerchantOrderVO;
 import com.aolo.trade.order.vo.OrderCreateVO;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -51,6 +65,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * 订单并发场景集成测试。
@@ -72,6 +87,21 @@ class OrderConcurrencyTest {
 
     @Autowired
     private CommissionService commissionService;
+
+    @Autowired
+    private MerchantOrderService merchantOrderService;
+
+    @Autowired
+    private AfterSaleService afterSaleService;
+
+    @Autowired
+    private MerchantUserMapper merchantUserMapper;
+
+    @Autowired
+    private AfterSaleMapper afterSaleMapper;
+
+    @Autowired
+    private AfterSaleItemMapper afterSaleItemMapper;
 
     @Autowired
     private MemberMapper memberMapper;
@@ -130,7 +160,14 @@ class OrderConcurrencyTest {
         // 按依赖顺序物理删除，避免逻辑删除残留数据
         List<Long> mainIds = selectIds("SELECT id FROM order_main WHERE member_id IN (%s)", memberIds);
         List<Long> subIds = selectIds("SELECT id FROM order_sub WHERE main_order_id IN (%s)", mainIds);
+        List<Long> afterSaleIds = selectIds("SELECT id FROM after_sale WHERE sub_order_id IN (%s)", subIds);
+        List<Long> merchantUserIds = selectIds("SELECT id FROM merchant_user WHERE merchant_id IN (%s)", merchantIds);
 
+        deleteIn("refund_record", "after_sale_id", afterSaleIds);
+        deleteIn("after_sale_log", "after_sale_id", afterSaleIds);
+        deleteIn("after_sale_item", "after_sale_id", afterSaleIds);
+        deleteIn("after_sale", "id", afterSaleIds);
+        deleteIn("merchant_user", "id", merchantUserIds);
         deleteIn("commission_record", "order_sub_id", subIds);
         deleteIn("stock_reservation", "main_order_id", mainIds);
         deleteIn("order_item", "main_order_id", mainIds);
@@ -243,6 +280,52 @@ class OrderConcurrencyTest {
         }
     }
 
+    @Test
+    void merchantShipBlockedByActiveAfterSale() {
+        Merchant merchant = createMerchant();
+        Store store = createStore(merchant.getId());
+        MerchantUser merchantUser = createMerchantUser(merchant.getId());
+        Member member = createMember();
+        OrderMain main = createPaidOrder(member.getId());
+
+        OrderSub blockedSub = createSubOrder(main.getId(), "TO_SHIP", merchant.getId(), store.getId());
+        OrderItem blockedItem = createOrderItem(main.getId(), blockedSub.getId(), 1L, 2, new BigDecimal("50.00"));
+        AfterSale afterSale = createActiveAfterSale(main, blockedSub, blockedItem, member.getId(),
+                merchant.getId(), store.getId());
+
+        MerchantOrderVO detail = merchantOrderService.detail(merchantUser.getId(), blockedSub.getSubOrderNo());
+        assertThat(detail.getShippingBlocked()).isTrue();
+        assertThat(detail.getAfterSaleNo()).isEqualTo(afterSale.getAfterSaleNo());
+        assertThat(detail.getAfterSaleStatus()).isEqualTo(AfterSaleStatus.PENDING_MERCHANT);
+
+        PageResult<MerchantOrderVO> orderPage = merchantOrderService.page(merchantUser.getId(), null,
+                blockedSub.getSubOrderNo(), new PageQuery());
+        assertThat(orderPage.getList()).hasSize(1);
+        assertThat(orderPage.getList().get(0).getShippingBlocked()).isTrue();
+        assertThat(orderPage.getList().get(0).getAfterSaleNo()).isEqualTo(afterSale.getAfterSaleNo());
+
+        PageResult<AfterSaleListVO> afterSalePage = afterSaleService.pageForMerchant(merchantUser.getId(),
+                null, null, new PageQuery());
+        AfterSaleListVO row = afterSalePage.getList().stream()
+                .filter(item -> afterSale.getAfterSaleNo().equals(item.getAfterSaleNo()))
+                .findFirst().orElseThrow();
+        assertThat(row.getItems()).hasSize(1);
+        assertThat(row.getItems().get(0).getProductName()).isEqualTo("并发测试商品");
+        assertThat(row.getItemCount()).isEqualTo(2);
+
+        assertThatThrownBy(() -> merchantOrderService.ship(merchantUser.getId(),
+                blockedSub.getSubOrderNo(), shipRequest()))
+                .isInstanceOf(BizException.class)
+                .hasMessage("该子订单存在进行中的售后，不能发货");
+        assertThat(orderSubMapper.selectById(blockedSub.getId()).getStatus()).isEqualTo("TO_SHIP");
+
+        OrderSub normalSub = createSubOrder(main.getId(), "TO_SHIP", merchant.getId(), store.getId());
+        merchantOrderService.ship(merchantUser.getId(), normalSub.getSubOrderNo(), shipRequest());
+        OrderSub shipped = orderSubMapper.selectById(normalSub.getId());
+        assertThat(shipped.getStatus()).isEqualTo("SHIPPED");
+        assertThat(shipped.getLogisticsNo()).isEqualTo("SF1234567890");
+    }
+
     private List<Object> runConcurrently(Callable<?>... tasks) throws Exception {
         ExecutorService pool = Executors.newFixedThreadPool(tasks.length);
         CountDownLatch ready = new CountDownLatch(tasks.length);
@@ -348,6 +431,17 @@ class OrderConcurrencyTest {
         return store;
     }
 
+    private MerchantUser createMerchantUser(Long merchantId) {
+        MerchantUser user = new MerchantUser();
+        user.setMerchantId(merchantId);
+        user.setUsername("mu_" + uid());
+        user.setPassword("test");
+        user.setRoleKey("OWNER");
+        user.setStatus("NORMAL");
+        merchantUserMapper.insert(user);
+        return user;
+    }
+
     private Product createProduct(Store store, Merchant merchant) {
         Product product = new Product();
         product.setStoreId(store.getId());
@@ -411,11 +505,15 @@ class OrderConcurrencyTest {
     }
 
     private OrderSub createSubOrder(Long mainOrderId, String status) {
+        return createSubOrder(mainOrderId, status, 1L, 1L);
+    }
+
+    private OrderSub createSubOrder(Long mainOrderId, String status, Long merchantId, Long storeId) {
         OrderSub sub = new OrderSub();
         sub.setSubOrderNo("S" + uid());
         sub.setMainOrderId(mainOrderId);
-        sub.setStoreId(1L);
-        sub.setMerchantId(1L);
+        sub.setStoreId(storeId);
+        sub.setMerchantId(merchantId);
         sub.setTotalAmount(new BigDecimal("100.00"));
         sub.setShippingFee(BigDecimal.ZERO);
         sub.setPayAmount(new BigDecimal("100.00"));
@@ -426,6 +524,48 @@ class OrderConcurrencyTest {
         sub.setCancelReason("");
         orderSubMapper.insert(sub);
         return sub;
+    }
+
+    private AfterSale createActiveAfterSale(OrderMain main, OrderSub sub, OrderItem item, Long memberId,
+                                            Long merchantId, Long storeId) {
+        LocalDateTime now = LocalDateTime.now();
+        AfterSale afterSale = new AfterSale();
+        afterSale.setAfterSaleNo("AS" + uid());
+        afterSale.setMainOrderId(main.getId());
+        afterSale.setSubOrderId(sub.getId());
+        afterSale.setOrderNo(main.getOrderNo());
+        afterSale.setSubOrderNo(sub.getSubOrderNo());
+        afterSale.setMemberId(memberId);
+        afterSale.setMerchantId(merchantId);
+        afterSale.setStoreId(storeId);
+        afterSale.setType(AfterSaleStatus.TYPE_REFUND_ONLY);
+        afterSale.setStatus(AfterSaleStatus.PENDING_MERCHANT);
+        afterSale.setReason("测试售后");
+        afterSale.setRefundAmount(new BigDecimal("100.00"));
+        afterSale.setCreateTime(now);
+        afterSale.setUpdateTime(now);
+        afterSaleMapper.insert(afterSale);
+
+        AfterSaleItem afterSaleItem = new AfterSaleItem();
+        afterSaleItem.setAfterSaleId(afterSale.getId());
+        afterSaleItem.setOrderItemId(item.getId());
+        afterSaleItem.setSkuId(item.getSkuId());
+        afterSaleItem.setProductName(item.getProductName());
+        afterSaleItem.setSkuSpec(item.getSkuSpec());
+        afterSaleItem.setProductImage(item.getProductImage());
+        afterSaleItem.setPrice(item.getPrice());
+        afterSaleItem.setQuantity(item.getQuantity());
+        afterSaleItem.setRefundAmount(new BigDecimal("100.00"));
+        afterSaleItem.setCreateTime(now);
+        afterSaleItemMapper.insert(afterSaleItem);
+        return afterSale;
+    }
+
+    private OrderShipDTO shipRequest() {
+        OrderShipDTO dto = new OrderShipDTO();
+        dto.setLogisticsCompany("顺丰");
+        dto.setLogisticsNo("SF1234567890");
+        return dto;
     }
 
     private OrderItem createOrderItem(Long mainOrderId, Long subOrderId, Long skuId, int quantity, BigDecimal price) {

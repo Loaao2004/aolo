@@ -24,6 +24,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -205,6 +206,11 @@ public class CouponService {
     }
 
     public List<MemberCouponVO> usableCoupons(Long memberId, BigDecimal amount) {
+        return usableCoupons(memberId, amount, null);
+    }
+
+    public List<MemberCouponVO> usableCoupons(Long memberId, BigDecimal amount,
+                                              Map<Long, BigDecimal> storeTotals) {
         BigDecimal goodsAmount = amount == null ? BigDecimal.ZERO : amount;
         LocalDateTime now = LocalDateTime.now();
         List<MemberCoupon> list = memberCouponMapper.selectList(new LambdaQueryWrapper<MemberCoupon>()
@@ -219,17 +225,42 @@ public class CouponService {
                         .map(MemberCoupon::getCouponId).distinct().toList())
                 .stream().collect(Collectors.toMap(Coupon::getId, coupon -> coupon));
         return list.stream()
-                .map(memberCoupon -> toMemberCouponVO(memberCoupon, couponMap.get(memberCoupon.getCouponId()), now, true))
+                .filter(memberCoupon -> {
+                    Coupon coupon = couponMap.get(memberCoupon.getCouponId());
+                    if (coupon == null) {
+                        return false;
+                    }
+                    BigDecimal eligible = eligibleAmount(coupon, goodsAmount, storeTotals);
+                    return eligible != null
+                            && coupon.getThresholdAmount().compareTo(eligible) <= 0;
+                })
+                .map(memberCoupon -> toMemberCouponVO(memberCoupon,
+                        couponMap.get(memberCoupon.getCouponId()), now, true))
                 .filter(vo -> Boolean.TRUE.equals(vo.getUsable()))
-                .filter(vo -> vo.getThresholdAmount() == null || vo.getThresholdAmount().compareTo(goodsAmount) <= 0)
                 .toList();
+    }
+
+    /**
+     * 平台券作用于全部商品；店铺券只作用于该店铺商品，店铺不在本次结算中则不可用。
+     */
+    private BigDecimal eligibleAmount(Coupon coupon, BigDecimal goodsTotal,
+                                      Map<Long, BigDecimal> storeTotals) {
+        if ("STORE".equalsIgnoreCase(coupon.getScope())) {
+            if (coupon.getStoreId() == null || storeTotals == null
+                    || !storeTotals.containsKey(coupon.getStoreId())) {
+                return null;
+            }
+            return storeTotals.get(coupon.getStoreId());
+        }
+        return goodsTotal == null ? BigDecimal.ZERO : goodsTotal;
     }
 
     /**
      * 下单校验并锁定会员优惠券。
      */
     @Transactional
-    public CouponUseResult validateForOrder(Long memberId, Long memberCouponId, BigDecimal goodsTotal) {
+    public CouponUseResult validateForOrder(Long memberId, Long memberCouponId, BigDecimal goodsTotal,
+                                            Map<Long, BigDecimal> storeTotals) {
         MemberCoupon memberCoupon = memberCouponMapper.selectOne(new LambdaQueryWrapper<MemberCoupon>()
                 .eq(MemberCoupon::getId, memberCouponId)
                 .last("FOR UPDATE"));
@@ -248,17 +279,25 @@ public class CouponService {
                 || coupon.getStartTime().isAfter(now) || coupon.getEndTime().isBefore(now)) {
             throw new BizException(ErrorCode.CONFLICT, "优惠券已过期或已停用");
         }
-        if (coupon.getThresholdAmount().compareTo(goodsTotal) > 0) {
-            throw new BizException(ErrorCode.CONFLICT, "订单金额未达到优惠券使用门槛");
+        BigDecimal eligible = eligibleAmount(coupon, goodsTotal, storeTotals);
+        if (eligible == null) {
+            throw new BizException(ErrorCode.CONFLICT, "该优惠券仅限指定店铺商品使用");
         }
-        BigDecimal discount = coupon.getDiscountAmount().min(goodsTotal);
+        if (coupon.getThresholdAmount().compareTo(eligible) > 0) {
+            throw new BizException(ErrorCode.CONFLICT,
+                    "STORE".equalsIgnoreCase(coupon.getScope())
+                            ? "该店铺商品金额未达到优惠券使用门槛"
+                            : "订单金额未达到优惠券使用门槛");
+        }
+        BigDecimal discount = coupon.getDiscountAmount().min(eligible);
         return new CouponUseResult(memberCoupon, coupon, discount);
     }
 
     /**
      * 结算预览：不锁定，只计算优惠金额。
      */
-    public CouponPreview preview(Long memberId, Long memberCouponId, BigDecimal goodsTotal) {
+    public CouponPreview preview(Long memberId, Long memberCouponId, BigDecimal goodsTotal,
+                                 Map<Long, BigDecimal> storeTotals) {
         MemberCoupon memberCoupon = memberCouponMapper.selectById(memberCouponId);
         if (memberCoupon == null || !memberId.equals(memberCoupon.getMemberId())) {
             throw new BizException(ErrorCode.NOT_FOUND, "优惠券不存在");
@@ -275,10 +314,17 @@ public class CouponService {
                 || coupon.getStartTime().isAfter(now) || coupon.getEndTime().isBefore(now)) {
             throw new BizException(ErrorCode.CONFLICT, "优惠券已过期或已停用");
         }
-        if (coupon.getThresholdAmount().compareTo(goodsTotal) > 0) {
-            throw new BizException(ErrorCode.CONFLICT, "订单金额未达到优惠券使用门槛");
+        BigDecimal eligible = eligibleAmount(coupon, goodsTotal, storeTotals);
+        if (eligible == null) {
+            throw new BizException(ErrorCode.CONFLICT, "该优惠券仅限指定店铺商品使用");
         }
-        return new CouponPreview(coupon.getDiscountAmount().min(goodsTotal), coupon.getName());
+        if (coupon.getThresholdAmount().compareTo(eligible) > 0) {
+            throw new BizException(ErrorCode.CONFLICT,
+                    "STORE".equalsIgnoreCase(coupon.getScope())
+                            ? "该店铺商品金额未达到优惠券使用门槛"
+                            : "订单金额未达到优惠券使用门槛");
+        }
+        return new CouponPreview(coupon.getDiscountAmount().min(eligible), coupon.getName());
     }
 
     @Transactional
@@ -383,6 +429,8 @@ public class CouponService {
         vo.setCouponNo(coupon.getCouponNo());
         vo.setName(coupon.getName());
         vo.setType(coupon.getType());
+        vo.setScope(coupon.getScope());
+        vo.setStoreId(coupon.getStoreId());
         vo.setThresholdAmount(coupon.getThresholdAmount());
         vo.setDiscountAmount(coupon.getDiscountAmount());
         vo.setStartTime(coupon.getStartTime());

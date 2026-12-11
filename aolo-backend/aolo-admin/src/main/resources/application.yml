@@ -20,11 +20,18 @@ app:
   slow-sql:
     threshold-ms: ${AOLO_SLOW_SQL_THRESHOLD_MS:500}
   file:
+    storage-type: ${AOLO_FILE_STORAGE_TYPE:local}
     upload-dir: ${AOLO_FILE_UPLOAD_DIR:./uploads}
     public-base: ${AOLO_FILE_PUBLIC_BASE:http://127.0.0.1:8082}
     daily-upload-limit: ${AOLO_FILE_DAILY_UPLOAD_LIMIT:100}
     cleanup-enabled: ${AOLO_FILE_CLEANUP_ENABLED:true}
     cleanup-days: ${AOLO_FILE_CLEANUP_DAYS:30}
+    oss:
+      endpoint: ${AOLO_OSS_ENDPOINT:}
+      access-key-id: ${AOLO_OSS_ACCESS_KEY_ID:}
+      access-key-secret: ${AOLO_OSS_ACCESS_KEY_SECRET:}
+      bucket-name: ${AOLO_OSS_BUCKET_NAME:}
+      public-base: ${AOLO_OSS_PUBLIC_BASE:}
 
 mybatis-plus:
   mapper-locations: classpath*:mapper/**/*.xml

@@ -247,7 +247,12 @@ public class CartService {
         BigDecimal discount = BigDecimal.ZERO;
         String couponName = null;
         if (memberCouponId != null) {
-            CouponService.CouponPreview couponPreview = couponService.preview(memberId, memberCouponId, total);
+            Map<Long, BigDecimal> storeTotals = new LinkedHashMap<>();
+            for (CheckoutStoreGroupVO group : groupMap.values()) {
+                storeTotals.put(group.getStoreId(), group.getTotalAmount());
+            }
+            CouponService.CouponPreview couponPreview = couponService.preview(
+                    memberId, memberCouponId, total, storeTotals);
             discount = couponPreview.discountAmount();
             couponName = couponPreview.couponName();
         }

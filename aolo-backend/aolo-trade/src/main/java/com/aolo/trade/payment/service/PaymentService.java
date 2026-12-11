@@ -11,6 +11,7 @@ import com.aolo.trade.payment.gateway.PaymentCreateCommand;
 import com.aolo.trade.payment.gateway.PaymentCreateResult;
 import com.aolo.trade.payment.gateway.PaymentGateway;
 import com.aolo.trade.payment.gateway.PaymentGatewayRegistry;
+import com.aolo.trade.payment.gateway.PaymentQueryResult;
 import com.aolo.trade.payment.mapper.PaymentNotifyLogMapper;
 import com.aolo.trade.payment.vo.PaymentCreateVO;
 import com.aolo.trade.payment.vo.PaymentStatusVO;
@@ -102,10 +103,29 @@ public class PaymentService {
      */
     public PaymentStatusVO status(Long memberId, String orderNo) {
         OrderMain order = orderService.getMemberOrder(memberId, orderNo);
-        Payment latest = paymentMapper.selectOne(new LambdaQueryWrapper<Payment>()
-                .eq(Payment::getMainOrderId, order.getId())
-                .orderByDesc(Payment::getId)
-                .last("LIMIT 1"));
+        Payment latest = latestPayment(order.getId());
+
+        // 主动查单补偿：本地开发没有公网 notify 时，轮询也能确认支付宝支付结果。
+        if (latest != null
+                && "UNPAID".equals(latest.getStatus())
+                && CHANNEL_ALIPAY.equals(latest.getChannel())
+                && "UNPAID".equals(order.getStatus())) {
+            try {
+                PaymentGateway gateway = gatewayRegistry.get(CHANNEL_ALIPAY);
+                if (gateway.enabled()) {
+                    PaymentQueryResult result = gateway.query(latest.getPaymentNo());
+                    if ("TRADE_SUCCESS".equals(result.getTradeStatus())
+                            || "TRADE_FINISHED".equals(result.getTradeStatus())) {
+                        orderService.markPaidFromGateway(latest.getPaymentNo(),
+                                result.getExternalTradeNo(), LocalDateTime.now());
+                        order = orderService.getMemberOrder(memberId, orderNo);
+                        latest = latestPayment(order.getId());
+                    }
+                }
+            } catch (Exception e) {
+                log.warn("主动查询支付宝支付状态失败，paymentNo={}", latest.getPaymentNo(), e);
+            }
+        }
 
         String status;
         if ("PAID".equals(order.getStatus()) || "COMPLETED".equals(order.getStatus())) {
@@ -119,6 +139,13 @@ public class PaymentService {
         }
         return new PaymentStatusVO(orderNo, latest == null ? null : latest.getPaymentNo(),
                 status, order.getPayTime());
+    }
+
+    private Payment latestPayment(Long orderId) {
+        return paymentMapper.selectOne(new LambdaQueryWrapper<Payment>()
+                .eq(Payment::getMainOrderId, orderId)
+                .orderByDesc(Payment::getId)
+                .last("LIMIT 1"));
     }
 
     /**

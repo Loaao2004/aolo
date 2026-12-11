@@ -591,16 +591,31 @@ public class AfterSaleService {
         Map<Long, Store> storeMap = storeIds.isEmpty() ? Map.of()
                 : storeMapper.selectBatchIds(storeIds).stream()
                 .collect(Collectors.toMap(Store::getId, Function.identity()));
+        Set<Long> afterSaleIds = records.stream().map(AfterSale::getId).collect(Collectors.toSet());
+        Map<Long, List<AfterSaleItem>> itemsBySale = afterSaleIds.isEmpty() ? Map.of()
+                : afterSaleItemMapper.selectList(new LambdaQueryWrapper<AfterSaleItem>()
+                        .in(AfterSaleItem::getAfterSaleId, afterSaleIds)
+                        .orderByAsc(AfterSaleItem::getId)).stream()
+                .collect(Collectors.groupingBy(AfterSaleItem::getAfterSaleId));
         List<AfterSaleListVO> list = records.stream()
-                .map(afterSale -> toListVO(afterSale, storeMap))
+                .map(afterSale -> toListVO(afterSale, storeMap, itemsBySale.getOrDefault(afterSale.getId(), List.of())))
                 .toList();
         return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
     }
 
-    private AfterSaleListVO toListVO(AfterSale afterSale, Map<Long, Store> storeMap) {
+    private AfterSaleListVO toListVO(AfterSale afterSale, Map<Long, Store> storeMap,
+                                     List<AfterSaleItem> items) {
         AfterSaleListVO vo = new AfterSaleListVO();
         fillListFields(vo, afterSale, storeMap);
+        vo.setItems(items.stream().map(this::toItemVO).toList());
+        vo.setItemCount(sumQuantity(items));
         return vo;
+    }
+
+    private int sumQuantity(List<AfterSaleItem> items) {
+        return items.stream()
+                .mapToInt(item -> item.getQuantity() == null ? 0 : item.getQuantity())
+                .sum();
     }
 
     private void fillListFields(AfterSaleListVO vo, AfterSale afterSale, Map<Long, Store> storeMap) {
@@ -644,6 +659,7 @@ public class AfterSaleService {
         List<AfterSaleItem> items = afterSaleItemMapper.selectList(new LambdaQueryWrapper<AfterSaleItem>()
                 .eq(AfterSaleItem::getAfterSaleId, afterSale.getId()));
         vo.setItems(items.stream().map(this::toItemVO).toList());
+        vo.setItemCount(sumQuantity(items));
         List<AfterSaleLog> logs = afterSaleLogService.list(afterSale.getId());
         vo.setLogs(logs.stream().map(this::toLogVO).toList());
 

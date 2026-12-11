@@ -57,7 +57,11 @@ public class AlipaySandboxGateway implements PaymentGateway {
     public PaymentCreateResult create(PaymentCreateCommand command) {
         AlipayTradePagePayRequest request = new AlipayTradePagePayRequest();
         request.setNotifyUrl(properties.getNotifyUrl());
-        request.setReturnUrl(properties.getReturnUrl());
+        String returnUrl = properties.getReturnUrl();
+        if (StringUtils.hasText(returnUrl) && returnUrl.contains("{orderNo}")) {
+            returnUrl = returnUrl.replace("{orderNo}", command.getOrderNo());
+        }
+        request.setReturnUrl(returnUrl);
 
         AlipayTradePagePayModel model = new AlipayTradePagePayModel();
         model.setOutTradeNo(command.getPaymentNo());

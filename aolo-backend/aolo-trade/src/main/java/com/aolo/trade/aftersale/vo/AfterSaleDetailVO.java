@@ -37,8 +37,6 @@ public class AfterSaleDetailVO extends AfterSaleListVO {
 
     private LocalDateTime cancelTime;
 
-    private List<AfterSaleItemVO> items;
-
     private List<AfterSaleLogVO> logs;
 
     private RefundRecordVO refund;

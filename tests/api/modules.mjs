@@ -124,6 +124,9 @@ export async function runTrade(ctx, record) {
       'merchant orders',
     );
     assert(Array.isArray(data.list), 'list 不是数组');
+    for (const row of data.list) {
+      assert(typeof row.shippingBlocked === 'boolean', `shippingBlocked=${row.shippingBlocked}`);
+    }
   });
 
   await record('cart-order', '平台订单列表', async () => {
@@ -151,6 +154,10 @@ export async function runTrade(ctx, record) {
       'merchant after-sales',
     );
     assert(Array.isArray(data.list), 'list 不是数组');
+    for (const row of data.list) {
+      assert(Array.isArray(row.items), `items 不是数组: ${row.afterSaleNo}`);
+      assert(typeof row.itemCount === 'number', `itemCount=${row.itemCount}`);
+    }
   });
 
   await record('aftersale', '平台售后列表', async () => {
@@ -199,12 +206,19 @@ export async function runTrade(ctx, record) {
   });
 
   await record('cart-order', '提交订单', async () => {
+    const addresses = expectCode(
+      await request('GET', '/api/member/addresses', { token: ctx.writeBuyerToken }),
+      200,
+      'write buyer addresses',
+    );
+    const addressId = addresses.find((item) => item.isDefault)?.id ?? addresses[0]?.id;
+    assert(!!addressId, 'write buyer 缺少收货地址');
     const data = expectCode(
       await request('POST', '/api/member/orders', {
         token: ctx.writeBuyerToken,
         body: {
           requestId: `api-${uuid()}`,
-          addressId: config.accounts.writeBuyer.addressId,
+          addressId,
           remark: config.trade.remark,
         },
       }),
@@ -263,6 +277,52 @@ export async function runTrade(ctx, record) {
   if (!ctx.writeAfterSaleNo) {
     return;
   }
+
+  await record('aftersale', '售后中订单透出状态并拦截发货', async () => {
+    const shipFailure = await request('POST', `/api/merchant/orders/${ctx.writeSubOrderNo}/ship`, {
+      token: ctx.merchantAdminToken,
+      body: { logisticsCompany: '顺丰', logisticsNo: 'SF0000000000' },
+    });
+    assert(
+      shipFailure.json?.code === 409,
+      `ship: HTTP ${shipFailure.status} / ${JSON.stringify(shipFailure.json).slice(0, 200)}`,
+    );
+    assert(String(shipFailure.json?.msg ?? '').includes('进行中的售后'), `ship msg=${shipFailure.json?.msg}`);
+
+    const orders = expectCode(
+      await request('GET', `/api/merchant/orders?keyword=${ctx.writeSubOrderNo}&pageNum=1&pageSize=5`, {
+        token: ctx.merchantAdminToken,
+      }),
+      200,
+      'merchant orders with active after-sale',
+    );
+    const row = orders.list?.find((item) => item.subOrderNo === ctx.writeSubOrderNo);
+    assert(!!row, '商家订单列表缺少目标子订单');
+    assert(row.shippingBlocked === true, `shippingBlocked=${row.shippingBlocked}`);
+    assert(row.afterSaleNo === ctx.writeAfterSaleNo, `afterSaleNo=${row.afterSaleNo}`);
+    assert(row.afterSaleStatus === 'PENDING_MERCHANT', `afterSaleStatus=${row.afterSaleStatus}`);
+
+    const detail = expectCode(
+      await request('GET', `/api/merchant/orders/${ctx.writeSubOrderNo}`, { token: ctx.merchantAdminToken }),
+      200,
+      'merchant order detail with active after-sale',
+    );
+    assert(detail.shippingBlocked === true, `detail shippingBlocked=${detail.shippingBlocked}`);
+    assert(detail.afterSaleNo === ctx.writeAfterSaleNo, `detail afterSaleNo=${detail.afterSaleNo}`);
+
+    const sales = expectCode(
+      await request('GET', `/api/merchant/after-sales?keyword=${ctx.writeAfterSaleNo}&pageNum=1&pageSize=5`, {
+        token: ctx.merchantAdminToken,
+      }),
+      200,
+      'merchant after-sales with items',
+    );
+    const sale = sales.list?.find((item) => item.afterSaleNo === ctx.writeAfterSaleNo);
+    assert(!!sale, '商家售后列表缺少目标售后单');
+    assert(Array.isArray(sale.items) && sale.items.length === 1, `items=${JSON.stringify(sale.items)}`);
+    assert(!!sale.items[0].productName, '售后商品缺少名称');
+    assert(sale.itemCount === config.trade.quantity, `itemCount=${sale.itemCount}`);
+  });
 
   await record('aftersale', '商家同意并退款完成', async () => {
     expectCode(

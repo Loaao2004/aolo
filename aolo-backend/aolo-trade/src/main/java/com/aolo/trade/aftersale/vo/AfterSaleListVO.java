@@ -4,6 +4,7 @@ import lombok.Data;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * 售后列表项。
@@ -36,4 +37,10 @@ public class AfterSaleListVO {
     private LocalDateTime createTime;
 
     private LocalDateTime updateTime;
+
+    /** 售后商品摘要。 */
+    private List<AfterSaleItemVO> items;
+
+    /** 售后商品总件数（数量求和）。 */
+    private Integer itemCount;
 }

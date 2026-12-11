@@ -28,6 +28,7 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -144,9 +145,10 @@ public class MerchantOrderService {
                         .in(OrderItem::getOrderSubId, subIds)
                         .orderByAsc(OrderItem::getId)).stream()
                 .collect(Collectors.groupingBy(OrderItem::getOrderSubId));
+        Map<Long, AfterSale> activeAfterSales = latestActiveAfterSales(subIds);
         return subs.stream()
                 .map(sub -> toVO(sub, mainMap.get(sub.getMainOrderId()), storeMap.get(sub.getStoreId()),
-                        itemsBySub.getOrDefault(sub.getId(), List.of())))
+                        itemsBySub.getOrDefault(sub.getId(), List.of()), activeAfterSales.get(sub.getId())))
                 .toList();
     }
 
@@ -156,10 +158,38 @@ public class MerchantOrderService {
                 storeMapper.selectById(sub.getStoreId()),
                 orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
                         .eq(OrderItem::getOrderSubId, sub.getId())
-                        .orderByAsc(OrderItem::getId)));
+                        .orderByAsc(OrderItem::getId)),
+                latestActiveAfterSale(sub.getId()));
     }
 
-    private MerchantOrderVO toVO(OrderSub sub, OrderMain main, Store store, List<OrderItem> items) {
+    /**
+     * 批量查询子订单最新的进行中售后，避免列表 N+1。
+     */
+    private Map<Long, AfterSale> latestActiveAfterSales(Set<Long> subIds) {
+        if (subIds.isEmpty()) {
+            return Map.of();
+        }
+        List<AfterSale> afterSales = afterSaleMapper.selectList(new LambdaQueryWrapper<AfterSale>()
+                .in(AfterSale::getSubOrderId, subIds)
+                .in(AfterSale::getStatus, AfterSaleStatus.ACTIVE_STATUSES)
+                .orderByDesc(AfterSale::getId));
+        Map<Long, AfterSale> latest = new HashMap<>();
+        for (AfterSale afterSale : afterSales) {
+            latest.putIfAbsent(afterSale.getSubOrderId(), afterSale);
+        }
+        return latest;
+    }
+
+    private AfterSale latestActiveAfterSale(Long subId) {
+        return afterSaleMapper.selectOne(new LambdaQueryWrapper<AfterSale>()
+                .eq(AfterSale::getSubOrderId, subId)
+                .in(AfterSale::getStatus, AfterSaleStatus.ACTIVE_STATUSES)
+                .orderByDesc(AfterSale::getId)
+                .last("LIMIT 1"));
+    }
+
+    private MerchantOrderVO toVO(OrderSub sub, OrderMain main, Store store, List<OrderItem> items,
+                                 AfterSale activeAfterSale) {
         MerchantOrderVO vo = new MerchantOrderVO();
         vo.setId(sub.getId());
         vo.setSubOrderNo(sub.getSubOrderNo());
@@ -182,6 +212,16 @@ public class MerchantOrderService {
         vo.setReceiveTime(sub.getReceiveTime());
         vo.setLogisticsCompany(sub.getLogisticsCompany());
         vo.setLogisticsNo(sub.getLogisticsNo());
+        if (activeAfterSale != null) {
+            vo.setAfterSaleId(activeAfterSale.getId());
+            vo.setAfterSaleNo(activeAfterSale.getAfterSaleNo());
+            vo.setAfterSaleType(activeAfterSale.getType());
+            vo.setAfterSaleStatus(activeAfterSale.getStatus());
+            vo.setAfterSaleReason(activeAfterSale.getReason());
+            vo.setShippingBlocked(true);
+        } else {
+            vo.setShippingBlocked(false);
+        }
 
         List<OrderItemVO> itemVOs = new ArrayList<>();
         for (OrderItem item : items) {

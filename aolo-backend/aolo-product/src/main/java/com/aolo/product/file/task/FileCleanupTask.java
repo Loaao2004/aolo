@@ -2,6 +2,7 @@ package com.aolo.product.file.task;
 
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -20,6 +21,7 @@ import java.util.stream.Stream;
  */
 @Slf4j
 @Component
+@ConditionalOnProperty(name = "app.file.storage-type", havingValue = "local", matchIfMissing = true)
 public class FileCleanupTask {
 
     private final JdbcTemplate jdbcTemplate;

@@ -8,20 +8,14 @@ import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Duration;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.Set;
-import java.util.UUID;
 
 /**
- * 本地文件存储。
+ * 文件上传门面：校验、配额与存储实现解耦。
  */
 @Service
 public class FileStorageService {
@@ -33,17 +27,14 @@ public class FileStorageService {
     private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
             "jpg", "jpeg", "png", "webp");
 
-    private final Path root;
-    private final String publicBase;
+    private final FileStorage fileStorage;
     private final StringRedisTemplate redisTemplate;
     private final int dailyUploadLimit;
 
-    public FileStorageService(@Value("${app.file.upload-dir:./uploads}") String uploadDir,
-                              @Value("${app.file.public-base:}") String publicBase,
+    public FileStorageService(FileStorage fileStorage,
                               @Value("${app.file.daily-upload-limit:100}") int dailyUploadLimit,
                               StringRedisTemplate redisTemplate) {
-        this.root = Paths.get(uploadDir).toAbsolutePath().normalize();
-        this.publicBase = publicBase == null ? "" : publicBase.replaceAll("/+$", "");
+        this.fileStorage = fileStorage;
         this.dailyUploadLimit = dailyUploadLimit;
         this.redisTemplate = redisTemplate;
     }
@@ -76,27 +67,11 @@ public class FileStorageService {
             throw new BizException(ErrorCode.BAD_REQUEST, "文件扩展名不支持");
         }
 
-        String folder = "product".equals(bizType) ? "product" : "common";
-        String date = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
-        String objectKey = folder + "/" + date + "/"
-                + UUID.randomUUID().toString().replace("-", "") + "." + extension;
-        Path target = root.resolve(objectKey).normalize();
-        if (!target.startsWith(root)) {
-            throw new BizException(ErrorCode.BAD_REQUEST, "非法文件路径");
-        }
-
         try {
-            Files.createDirectories(target.getParent());
-            file.transferTo(target);
+            return fileStorage.store(file.getBytes(), bizType, extension, contentType);
         } catch (IOException e) {
-            throw new BizException(ErrorCode.SERVER_ERROR, "文件保存失败");
+            throw new BizException(ErrorCode.SERVER_ERROR, "文件读取失败");
         }
-
-        String url = publicBase.isEmpty()
-                ? ServletUriComponentsBuilder.fromCurrentContextPath()
-                        .path("/uploads/").path(objectKey).toUriString()
-                : publicBase + "/uploads/" + objectKey;
-        return new FileUploadVO(url, objectKey, "LOCAL");
     }
 
     private String acquireQuota(Long merchantId) {

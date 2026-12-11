@@ -8,7 +8,7 @@ export const config = {
     merchantManager: { username: 'mgr01', password: '123456' },
     merchantStaff: { username: 'sub01', password: '123456' },
     buyer: { username: 'buyer01', password: '123456' },
-    writeBuyer: { username: 'wbqa01', password: '123456', addressId: 6 },
+    writeBuyer: { username: 'wbqa01', password: '123456' },
   },
   trade: {
     skuId: 5,

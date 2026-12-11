@@ -9,6 +9,7 @@ import com.aolo.trade.coupon.vo.MemberCouponVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -17,7 +18,9 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 买家优惠券接口。
@@ -57,7 +60,31 @@ public class MemberCouponController {
 
     @Operation(summary = "指定金额可用优惠券")
     @GetMapping("/usable")
-    public R<List<MemberCouponVO>> usable(@RequestParam BigDecimal amount) {
-        return R.ok(couponService.usableCoupons(memberStpLogic.getLoginIdAsLong(), amount));
+    public R<List<MemberCouponVO>> usable(@RequestParam BigDecimal amount,
+                                          @RequestParam(required = false) String storeAmounts) {
+        return R.ok(couponService.usableCoupons(memberStpLogic.getLoginIdAsLong(), amount,
+                parseStoreAmounts(storeAmounts)));
+    }
+
+    /**
+     * storeAmounts 格式：storeId:金额,storeId:金额，用于店铺券按店铺小计判断可用性。
+     */
+    private Map<Long, BigDecimal> parseStoreAmounts(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return null;
+        }
+        Map<Long, BigDecimal> result = new LinkedHashMap<>();
+        for (String part : raw.split(",")) {
+            String[] pair = part.split(":");
+            if (pair.length != 2) {
+                continue;
+            }
+            try {
+                result.put(Long.parseLong(pair[0].trim()), new BigDecimal(pair[1].trim()));
+            } catch (NumberFormatException ignored) {
+                // 忽略非法片段
+            }
+        }
+        return result;
     }
 }

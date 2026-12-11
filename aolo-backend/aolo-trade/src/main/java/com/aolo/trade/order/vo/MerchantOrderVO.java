@@ -32,4 +32,13 @@ public class MerchantOrderVO {
     private String logisticsCompany;
     private String logisticsNo;
     private List<OrderItemVO> items;
+
+    /** 进行中的售后（无则为 null）。 */
+    private Long afterSaleId;
+    private String afterSaleNo;
+    private String afterSaleType;
+    private String afterSaleStatus;
+    private String afterSaleReason;
+    /** true 表示存在进行中的售后，禁止发货。 */
+    private Boolean shippingBlocked;
 }
