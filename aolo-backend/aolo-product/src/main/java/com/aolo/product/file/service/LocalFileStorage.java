@@ -6,7 +6,6 @@ import com.aolo.product.file.vo.FileUploadVO;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
-import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -51,8 +50,7 @@ public class LocalFileStorage implements FileStorage {
         }
 
         String url = publicBase.isEmpty()
-                ? ServletUriComponentsBuilder.fromCurrentContextPath()
-                        .path("/uploads/").path(objectKey).toUriString()
+                ? "/uploads/" + objectKey
                 : publicBase + "/uploads/" + objectKey;
         return new FileUploadVO(url, objectKey, "LOCAL");
     }
