@@ -31,36 +31,6 @@
    "status": "NORMAL"
   },
   {
-   "id": 4,
-   "parentId": 1,
-   "name": "临时分类（已删除）",
-   "level": 2,
-   "path": "1/4",
-   "icon": "",
-   "sort": 2,
-   "status": "NORMAL"
-  },
-  {
-   "id": 5,
-   "parentId": 1,
-   "name": "临时分类3（已删除）",
-   "level": 2,
-   "path": "1/5",
-   "icon": "",
-   "sort": 99,
-   "status": "NORMAL"
-  },
-  {
-   "id": 6,
-   "parentId": 1,
-   "name": "临时分类2（已删除）",
-   "level": 2,
-   "path": "1/6",
-   "icon": "",
-   "sort": 99,
-   "status": "NORMAL"
-  },
-  {
    "id": 7,
    "parentId": 1,
    "name": "电脑",
