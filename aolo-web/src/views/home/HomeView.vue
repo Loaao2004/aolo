@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { ElMessage } from 'element-plus'
 import Icon from '@/components/Icon.vue'
 import ProductCard from '@/components/ProductCard.vue'
 import { getBanners, getHome, getProducts, searchStores, type PublicBanner } from '@/api/public'
 import type { Category, HomeData, ProductCard as ProductCardType } from '@/api/types'
-import { listSeckillActivities, type SeckillActivity } from '@/api/seckill'
+import { listSeckillActivities, createSeckillOrder, type SeckillActivity, type SeckillItem } from '@/api/seckill'
+import { listAddresses } from '@/api/member'
 import { formatMoney } from '@/utils/format'
 import { useCategories } from '@/composables/useCategories'
 import { useAuthStore } from '@/stores/auth'
@@ -97,11 +99,40 @@ const stores = computed(() => {
 })
 
 
-function goSeckill() {
-  if (auth.isLogin) {
-    router.push('/seckill')
-  } else {
-    router.push({ path: '/login', query: { redirect: '/seckill' } })
+const buyingId = ref<number | null>(null)
+let addressCache: Awaited<ReturnType<typeof listAddresses>> | null = null
+
+/** 首页秒杀卡：登录后直接下单并进入收银台 */
+async function buySeckill(item: SeckillItem) {
+  if (!auth.isLogin) {
+    router.push({ path: '/login', query: { redirect: '/' } })
+    return
+  }
+  if (item.remainingStock <= 0) {
+    ElMessage.warning('已售罄，看看其他商品吧')
+    return
+  }
+  if (buyingId.value) return
+  buyingId.value = item.id
+  try {
+    if (!addressCache) addressCache = await listAddresses()
+    const def = addressCache.find((a) => a.isDefault) || addressCache[0]
+    if (!def) {
+      ElMessage.warning('请先添加收货地址')
+      router.push('/addresses')
+      return
+    }
+    const res = await createSeckillOrder(item.id, {
+      addressId: def.id,
+      quantity: 1,
+      requestId: `sk-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    })
+    ElMessage.success('抢购成功，正在前往收银台')
+    router.push(`/pay/${res.orderNo}`)
+  } catch {
+    // 错误提示由请求拦截器统一处理
+  } finally {
+    buyingId.value = null
   }
 }
 
@@ -336,7 +367,14 @@ onUnmounted(() => { if (timer) window.clearInterval(timer) })
               <div class="seckill-price"><b>{{ formatMoney(item.seckillPrice) }}</b><s>{{ formatMoney(item.originalPrice) }}</s></div>
               <div class="progress"><span :style="{ width: `${item.seckillStock ? Math.min(100, Math.round((item.soldCount / item.seckillStock) * 100)) : 0}%` }" /></div>
               <div class="seckill-meta"><span>已抢 {{ item.soldCount }} 件</span><span>剩 {{ item.remainingStock }} 件</span></div>
-              <button class="btn btn-primary btn-sm" type="button" @click.prevent="goSeckill">立即抢购</button>
+              <button
+                class="btn btn-primary btn-sm"
+                type="button"
+                :disabled="buyingId === item.id || item.remainingStock <= 0"
+                @click.prevent.stop="buySeckill(item)"
+              >
+                {{ item.remainingStock <= 0 ? '已售罄' : buyingId === item.id ? '抢购中…' : '立即抢购' }}
+              </button>
             </div>
           </router-link>
         </div>
