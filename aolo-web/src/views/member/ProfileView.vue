@@ -30,13 +30,6 @@ const favorites = ref<FavoriteItem[]>([])
 const recentOrders = ref<Order[]>([])
 const counts = ref({ UNPAID: 0, PAID: 0, COMPLETED: 0, AFTER_SALES: 0, COUPONS: 0, FAVORITES: 0 })
 
-const benefits = [
-  { icon: 'shield-check', title: '正品保障', desc: '平台审核 · 假一赔十' },
-  { icon: 'refresh-ccw', title: '7 天无理由', desc: '签收起 7 天内可退' },
-  { icon: 'truck', title: '满 99 包邮', desc: '大部分商品包邮到家' },
-  { icon: 'message-circle', title: '专属客服', desc: '售前售后一对一' },
-]
-
 const displayName = computed(() => auth.user?.nickname || auth.user?.username || '买家')
 const initial = computed(() => displayName.value.slice(0, 1))
 const defaultAddress = computed(() => addresses.value.find((a) => a.isDefault) || addresses.value[0])
@@ -270,13 +263,6 @@ onMounted(load)
               </button>
             </div>
             <el-button class="edit-btn" @click="editVisible = true"><Icon name="user" :size="14" /> 编辑资料</el-button>
-          </div>
-        </section>
-
-        <section class="card block benefits">
-          <div v-for="b in benefits" :key="b.title" class="benefit">
-            <span class="benefit-icon"><Icon :name="b.icon" :size="16" /></span>
-            <div class="benefit-body"><b>{{ b.title }}</b><span>{{ b.desc }}</span></div>
           </div>
         </section>
 
@@ -703,23 +689,6 @@ onMounted(load)
 .sec-action:hover { color: var(--accent-hover, var(--accent-deep)); }
 .sec-ok { font-size: 11.5px; color: #2f7d46; background: #e9f5ec; border-radius: 5px; padding: 2px 8px; font-weight: 600; }
 
-/* 会员权益条 */
-.benefits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
-.benefit { display: flex; align-items: center; gap: 9px; }
-.benefit-icon {
-  width: 32px;
-  height: 32px;
-  flex-shrink: 0;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: var(--accent-soft);
-  color: var(--accent-deep);
-}
-.benefit-body { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.benefit-body b { font-size: 12.5px; color: var(--ink); font-weight: 700; white-space: nowrap; }
-.benefit-body span { font-size: 11px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-
 /* 最近订单 */
 .order-list { display: flex; flex-direction: column; padding-top: 4px; }
 .order-row {
@@ -789,7 +758,6 @@ onMounted(load)
   .hero-side { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; }
   .stats-grid { grid-template-columns: repeat(2, 1fr); }
   .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .benefits { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .fav-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .edit-btn { padding: 6px 10px; font-size: 12px; }
 }
