@@ -49,6 +49,31 @@ function statusClass(status: string) {
   return 'draft'
 }
 
+/** MM-DD HH:mm：列表只给到分钟，年份放 title 里 */
+function shortTime(value?: string | null) {
+  if (!value) return '—'
+  const text = formatDateTime(value)
+  return text === '—' ? text : text.slice(5)
+}
+
+/**
+ * 列表主行文案（T-1214-12）：
+ * 裁决过 → 「裁决 · 时间」；平台介入中 → 「介入 · 时间」；其余 → 「更新 · 时间」。
+ * 时间取后端 latestStatusTime（= update_time，缺省回退 create_time），前端不自行按 createTime 排序。
+ */
+function statusMoment(row: AfterSaleListItem) {
+  if (row.platformAuditTime) return `裁决 · ${shortTime(row.platformAuditTime)}`
+  const latest = shortTime(row.latestStatusTime || row.updateTime || row.createTime)
+  if (row.status === 'PLATFORM_PENDING') return `介入 · ${latest}`
+  return `更新 · ${latest}`
+}
+
+function statusMomentTitle(row: AfterSaleListItem) {
+  return `${statusMoment(row)}　申请于 ${formatDateTime(row.createTime)}　最新 ${formatDateTime(
+    row.latestStatusTime || row.updateTime || row.createTime,
+  )}`
+}
+
 async function load() {
   loading.value = true
   try {
@@ -150,10 +175,16 @@ onMounted(load)
 
     <div class="table-card">
       <el-table v-loading="loading" :data="rows" class="w-full" @row-click="open">
-        <el-table-column label="售后单" min-width="210">
+        <el-table-column label="售后单" min-width="185">
           <template #default="{ row }">
             <div class="mono strong">{{ row.afterSaleNo }}</div>
-            <div class="meta">{{ formatDateTime(row.createTime) }}</div>
+            <div class="meta">{{ row.orderNo }}</div>
+          </template>
+        </el-table-column>
+        <el-table-column label="最新状态 / 申请时间" min-width="190">
+          <template #default="{ row }">
+            <div class="time-main" :title="statusMomentTitle(row)">{{ statusMoment(row) }}</div>
+            <div class="meta">申请于 {{ shortTime(row.createTime) }}</div>
           </template>
         </el-table-column>
         <el-table-column label="类型" width="105">
@@ -208,6 +239,9 @@ onMounted(load)
           <div class="kv"><span>店铺</span><b>{{ detail.storeName }}</b></div>
           <div class="kv"><span>类型</span><b>{{ AFTER_SALE_TYPE_LABEL[detail.type] || detail.type }}</b></div>
           <div class="kv"><span>原因</span><b>{{ detail.reason || '—' }}</b></div>
+          <div class="kv"><span>申请时间</span><b>{{ formatDateTime(detail.createTime) }}</b></div>
+          <div class="kv"><span>商家处理时间</span><b>{{ formatDateTime(detail.merchantAuditTime) }}</b></div>
+          <div class="kv"><span>平台介入时间</span><b>{{ formatDateTime(detail.platformAuditTime) }}</b></div>
           <div v-if="detail.description" class="kv"><span>补充说明</span><b>{{ detail.description }}</b></div>
 
           <div class="block-title">售后商品</div>
@@ -291,6 +325,15 @@ onMounted(load)
 .search-input:focus { border-color: var(--accent); }
 .strong { font-weight: 600; }
 .meta { color: var(--meta); font-size: 11.5px; }
+.time-main {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
 .amount { color: var(--accent); font-weight: 600; }
 .amount.big { font-size: 22px; }
 .pager { display: flex; justify-content: flex-end; padding: 12px 16px; }
@@ -314,4 +357,10 @@ onMounted(load)
 .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; padding-top: 14px; border-top: 1px solid var(--border); }
 .hint { color: var(--meta); font-size: 12.5px; }
 .bad { color: var(--danger); }
+
+@media (max-width: 680px) {
+  .search { width: 100%; }
+  .search-input { width: 100%; }
+  .time-main { font-size: 12px; }
+}
 </style>

@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { ElMessage } from 'element-plus'
 import AppIcon from '@/components/AppIcon.vue'
 import { getCategoryTree } from '@/api/category'
+import { exportDashboard, getCategoryShare, type CategoryShare } from '@/api/governance'
 import type { Category } from '@/api/types'
 import { useOverviewStore } from '@/stores/overview'
 
 const overview = useOverviewStore()
 const categories = ref<Category[]>([])
+const categoryShare = ref<CategoryShare | null>(null)
+const shareLoading = ref(false)
 const refreshing = ref(false)
+const exporting = ref(false)
 
 const dashboard = computed(() => overview.dashboard)
 
@@ -126,7 +131,7 @@ const todos = computed(() => [
   { path: '/penalties', label: '违规待处理', desc: '处罚与申诉', count: overview.penaltyPending, tone: 'ok', icon: 'ban' },
 ])
 
-/* ---------- 类目结构 ---------- */
+/* ---------- 类目结构（计数，副信息） ---------- */
 const categoryStat = computed(() => {
   const l1 = categories.value
   const l2 = l1.reduce((sum, item) => sum + (item.children?.length ?? 0), 0)
@@ -134,21 +139,50 @@ const categoryStat = computed(() => {
     (sum, item) => sum + (item.children ?? []).reduce((inner, child) => inner + (child.children?.length ?? 0), 0),
     0,
   )
-  const top = [...l1].sort((a, b) => (b.children?.length ?? 0) - (a.children?.length ?? 0)).slice(0, 5)
-  const max = Math.max(1, ...top.map((item) => item.children?.length ?? 0))
+  return { l1: l1.length, l2, l3, total: l1.length + l2 + l3 }
+})
+
+/* ---------- 类目销售占比（环形图，内联 SVG，无图表库） ---------- */
+const DONUT_COLORS = ['var(--primary)', '#e8855e', 'var(--gold)', '#b7791f', '#8f887c', 'var(--border-strong)']
+
+const donut = computed(() => {
+  const items = categoryShare.value?.items ?? []
+  if (!items.length) return null
+  const top = items.slice(0, 5)
+  const restPercent = Math.max(0, 100 - top.reduce((sum, item) => sum + item.percent, 0))
+  const restAmount = items.slice(5).reduce((sum, item) => sum + item.amount, 0)
+  const segments = top.map((item, index) => ({
+    key: `c-${item.categoryId}`,
+    name: item.name,
+    percent: item.percent,
+    amount: item.amount,
+    color: DONUT_COLORS[index] ?? DONUT_COLORS[DONUT_COLORS.length - 2],
+  }))
+  if (items.length > 5 && restPercent > 0.05) {
+    segments.push({
+      key: 'other',
+      name: `其他 ${items.length - 5} 个类目`,
+      percent: Number(restPercent.toFixed(1)),
+      amount: restAmount,
+      color: DONUT_COLORS[5],
+    })
+  }
+  const radius = 52
+  const circumference = 2 * Math.PI * radius
+  let offset = 0
+  const arcs = segments.map((segment) => {
+    const length = (segment.percent / 100) * circumference
+    const arc = { ...segment, length, dashOffset: -offset }
+    offset += length
+    return arc
+  })
   return {
-    total: l1.length + l2 + l3,
-    levels: [
-      { label: '一级类目', value: l1.length },
-      { label: '二级类目', value: l2 },
-      { label: '三级类目', value: l3 },
-    ],
-    top: top.map((item) => ({
-      id: item.id,
-      name: item.name,
-      count: item.children?.length ?? 0,
-      percent: Math.round(((item.children?.length ?? 0) / max) * 100),
-    })),
+    segments,
+    arcs,
+    radius,
+    circumference,
+    total: categoryShare.value?.totalAmount ?? 0,
+    categoryCount: items.length,
   }
 })
 
@@ -178,10 +212,21 @@ function relativeTime(value?: string) {
 }
 
 /* ---------- 数据加载 ---------- */
+async function loadShare() {
+  shareLoading.value = true
+  try {
+    categoryShare.value = await getCategoryShare('7d')
+  } catch {
+    categoryShare.value = null
+  } finally {
+    shareLoading.value = false
+  }
+}
+
 async function refresh() {
   refreshing.value = true
   try {
-    await overview.load(true)
+    await Promise.all([overview.load(true), loadShare()])
     categories.value = await getCategoryTree()
     markUpdated()
   } finally {
@@ -192,26 +237,49 @@ async function refresh() {
 onMounted(async () => {
   await overview.load()
   markUpdated()
-  try {
-    categories.value = await getCategoryTree()
-  } catch {
-    categories.value = []
-  }
+  await Promise.all([
+    loadShare(),
+    getCategoryTree()
+      .then((tree) => {
+        categories.value = tree
+      })
+      .catch(() => {
+        categories.value = []
+      }),
+  ])
 })
 
-/* ---------- 导出日报（前端生成 CSV，无后端导出接口） ---------- */
-function exportCsv() {
-  const rows: string[][] = [['日期', '订单数', '销售额（元）']]
-  trend.value.forEach((point) => rows.push([point.statDate, String(point.orderCount), point.salesAmount.toFixed(2)]))
-  rows.push(['区间合计', String(rangeOrders.value), rangeGmv.value.toFixed(2)])
-  const csv = rows.map((row) => row.join(',')).join('\r\n')
-  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `aolo-dashboard-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}.csv`
-  link.click()
-  URL.revokeObjectURL(url)
+/* ---------- 导出 Excel（后端生成 .xlsx，前端只触发下载） ---------- */
+async function exportXlsx() {
+  if (exporting.value) return
+  exporting.value = true
+  try {
+    const blob = await exportDashboard('7d', 'kpi,trend,category')
+    // 权限不足/业务失败时后端仍返回 HTTP 200，但 body 是 JSON
+    if (blob.type.includes('json')) {
+      let message = '导出失败'
+      try {
+        const body = JSON.parse(await blob.text())
+        message = body?.msg || message
+      } catch {
+        /* 保持默认文案 */
+      }
+      ElMessage.error(message)
+      return
+    }
+    const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `aolo-dashboard-${stamp}.xlsx`
+    link.click()
+    URL.revokeObjectURL(url)
+    ElMessage.success('已导出 Excel')
+  } catch {
+    ElMessage.error('导出失败，请稍后重试')
+  } finally {
+    exporting.value = false
+  }
 }
 </script>
 
@@ -233,9 +301,9 @@ function exportCsv() {
           <AppIcon name="trending-up" :size="14" />
           {{ refreshing ? '刷新中' : '刷新' }}
         </button>
-        <button class="btn-outline" type="button" @click="exportCsv">
+        <button class="btn-outline" type="button" :disabled="exporting" @click="exportXlsx">
           <AppIcon name="download" :size="14" />
-          导出日报
+          {{ exporting ? '导出中' : '导出 Excel' }}
         </button>
       </div>
     </div>
@@ -380,41 +448,58 @@ function exportCsv() {
           </div>
         </section>
 
-        <!-- 类目结构 -->
+        <!-- 类目销售占比（环形图） -->
         <section class="card" aria-labelledby="category-title">
           <div class="card-head">
-            <h2 id="category-title" class="card-title">类目结构 <span>三级分类体系</span></h2>
+            <h2 id="category-title" class="card-title">
+              类目销售占比 <span>近 7 天 · 一级类目 · 实付口径</span>
+            </h2>
             <router-link class="card-link" to="/categories">
               分类管理
               <AppIcon name="arrow-right" :size="13" />
             </router-link>
           </div>
-          <div class="card-body">
-            <div class="level-row">
-              <div v-for="level in categoryStat.levels" :key="level.label" class="level-cell">
-                <b class="num">{{ level.value }}</b>
-                <span>{{ level.label }}</span>
-              </div>
-              <div class="level-cell is-total">
-                <b class="num">{{ categoryStat.total }}</b>
-                <span>类目合计</span>
+          <div v-loading="shareLoading" class="card-body">
+            <div v-if="donut" class="donut-wrap">
+              <svg class="donut" viewBox="0 0 148 148" role="img" aria-label="一级类目销售占比环形图">
+                <circle cx="74" cy="74" :r="donut.radius" fill="none" stroke="var(--surface-warm)" stroke-width="16" />
+                <circle
+                  v-for="arc in donut.arcs"
+                  :key="arc.key"
+                  cx="74"
+                  cy="74"
+                  :r="donut.radius"
+                  fill="none"
+                  :stroke="arc.color"
+                  stroke-width="16"
+                  :stroke-dasharray="`${arc.length} ${donut.circumference - arc.length}`"
+                  :stroke-dashoffset="arc.dashOffset"
+                  transform="rotate(-90 74 74)"
+                >
+                  <title>{{ arc.name }} ¥{{ money0(arc.amount) }} · {{ arc.percent }}%</title>
+                </circle>
+                <text x="74" y="70" text-anchor="middle" class="donut-total">¥{{ money0(donut.total) }}</text>
+                <text x="74" y="88" text-anchor="middle" class="donut-sub">{{ donut.categoryCount }} 个一级类目</text>
+              </svg>
+
+              <div class="donut-legend">
+                <div v-for="segment in donut.segments" :key="segment.key" class="legend-item">
+                  <i :style="{ background: segment.color }" />
+                  <span class="legend-name" :title="segment.name">{{ segment.name }}</span>
+                  <span class="legend-amount num">¥{{ money0(segment.amount) }}</span>
+                  <span class="legend-percent num">{{ segment.percent }}%</span>
+                </div>
               </div>
             </div>
 
-            <div class="share-list">
-              <div v-for="item in categoryStat.top" :key="item.id" class="share-row">
-                <span>{{ item.name }}</span>
-                <div class="share-track"><i :style="{ width: `${item.percent}%` }" /></div>
-                <span class="share-val num">{{ item.count }}</span>
-              </div>
+            <div v-else class="empty-state is-compact">
+              <b>近 7 天暂无成交</b>
+              <span>有已支付订单后按一级类目自动汇总</span>
             </div>
-            <div v-if="!categoryStat.top.length" class="empty-state is-compact">
-              <b>暂无类目数据</b>
-              <span>分类管理里新增一级类目后会出现在这里</span>
-            </div>
+
             <div class="share-foot">
-              <span>按一级类目下的二级类目数排序</span>
-              <span>分类禁用后历史商品仍可访问</span>
+              <span>三级分类 {{ categoryStat.l1 }} / {{ categoryStat.l2 }} / {{ categoryStat.l3 }}（共 {{ categoryStat.total }}）</span>
+              <span>剔除已退款与已关闭订单</span>
             </div>
           </div>
         </section>
@@ -846,94 +931,70 @@ function exportCsv() {
   margin-top: 12px;
 }
 
-/* ---------- 类目结构 ---------- */
-.level-row {
+/* ---------- 类目销售占比（环形图） ---------- */
+.donut-wrap {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  padding-bottom: 12px;
-  margin-bottom: 12px;
-  border-bottom: 1px dashed var(--border);
-}
-
-.level-cell {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-}
-
-.level-cell b {
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.level-cell span {
-  font-size: 10.5px;
-  color: var(--muted);
-}
-
-.level-cell.is-total b {
-  color: var(--primary);
-}
-
-.share-list {
-  display: flex;
-  flex-direction: column;
-  gap: 9px;
-}
-
-.share-row {
-  display: grid;
-  grid-template-columns: 78px minmax(0, 1fr) 34px;
+  grid-template-columns: 148px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 14px;
 }
 
-.share-row span:first-child {
+.donut {
+  width: 148px;
+  height: 148px;
+  display: block;
+}
+
+.donut-total {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  fill: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.donut-sub {
+  font-size: 9px;
+  fill: var(--muted);
+}
+
+.donut-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.legend-item {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto 44px;
+  align-items: center;
+  gap: 8px;
   font-size: 11.5px;
+}
+
+.legend-item i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.legend-name {
   color: var(--ink-soft);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.share-track {
-  height: 8px;
-  border-radius: 3px;
-  background: var(--surface-warm);
-  overflow: hidden;
+.legend-amount {
+  color: var(--muted);
+  font-size: 11px;
 }
 
-.share-track i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--primary);
-}
-
-.share-row:nth-child(2) .share-track i {
-  background: #e8855e;
-}
-
-.share-row:nth-child(3) .share-track i {
-  background: var(--gold);
-}
-
-.share-row:nth-child(4) .share-track i {
-  background: #b7791f;
-  opacity: 0.8;
-}
-
-.share-row:nth-child(5) .share-track i {
-  background: var(--border-strong);
-}
-
-.share-val {
+.legend-percent {
   text-align: right;
-  font-size: 11.5px;
   font-weight: 600;
+  color: var(--ink-soft);
 }
 
 .share-foot {
@@ -1086,9 +1147,13 @@ function exportCsv() {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .level-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 10px;
+  .donut-wrap {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  .donut-legend {
+    width: 100%;
   }
 
   .share-foot {

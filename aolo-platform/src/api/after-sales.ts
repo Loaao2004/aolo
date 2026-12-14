@@ -47,6 +47,15 @@ export interface AfterSaleListItem {
   storeName: string
   createTime: string
   updateTime: string
+  /** 最新状态时间（后端取 update_time，缺省回退 create_time） */
+  latestStatusTime?: string | null
+  /** 商家处理时间（同意/拒绝） */
+  merchantAuditTime?: string | null
+  /** 平台仲裁时间（裁决后才有） */
+  platformAuditTime?: string | null
+  /** 售后商品明细（列表接口已返回，便于展示商品数与摘要） */
+  items?: AfterSaleItem[]
+  itemCount?: number
 }
 
 export interface AfterSaleDetail extends AfterSaleListItem {

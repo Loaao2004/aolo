@@ -71,8 +71,34 @@ export interface PenaltyPayload {
   endTime?: string | null
 }
 
+export interface CategoryShareItem {
+  categoryId: number
+  name: string
+  amount: number
+  percent: number
+}
+
+export interface CategoryShare {
+  range: string
+  totalAmount: number
+  items: CategoryShareItem[]
+}
+
 export function getDashboardOverview() {
   return request<PlatformDashboard>({ url: '/platform/dashboard/overview' })
+}
+
+export function getCategoryShare(range = '7d') {
+  return request<CategoryShare>({ url: '/platform/dashboard/category-share', params: { range } })
+}
+
+/** 后端直接生成 .xlsx（Content-Disposition 附件），前端只负责触发下载 */
+export function exportDashboard(range = '7d', sections = 'kpi,trend,category') {
+  return request<Blob>({
+    url: '/platform/dashboard/export.xlsx',
+    params: { range, sections },
+    responseType: 'blob',
+  })
 }
 
 export function listAuditHistory(params: AuditHistoryQuery) {
