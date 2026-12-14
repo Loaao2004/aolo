@@ -86,7 +86,7 @@ table { border-collapse: separate; border-spacing: 0; }
 /* =========================================================
    1. App Shell
    ========================================================= */
-.app-shell { display: flex; min-height: 100vh; }
+.app-shell { display: flex; min-height: 100vh; height: auto; overflow: visible; }
 
 /* ---------- 侧边栏 ---------- */
 .side {

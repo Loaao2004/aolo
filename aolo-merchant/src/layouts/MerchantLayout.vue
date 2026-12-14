@@ -129,6 +129,10 @@ function doSearch() {
   router.push({ path: '/orders', query: { keyword: kw } })
 }
 
+function onResize() {
+  if (window.innerWidth >= 1024) drawer.value = false
+}
+
 onMounted(async () => {
   try {
     if (!auth.user) await auth.loadProfile()
@@ -137,11 +141,13 @@ onMounted(async () => {
   loadBadges()
   document.addEventListener('click', onDocClick)
   document.addEventListener('keydown', onKeydown)
+  window.addEventListener('resize', onResize)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocClick)
   document.removeEventListener('keydown', onKeydown)
+  window.removeEventListener('resize', onResize)
   document.body.classList.remove('no-scroll')
 })
 
