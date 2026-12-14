@@ -4,7 +4,9 @@ import App from './App.vue'
 import router from './router'
 import { useAuthStore } from './stores/auth'
 import './styles/index.css'
+import './styles/v33.css'
 import { installErrorReporter } from './utils/errorReporter'
+import { installIconSprite } from './utils/icons'
 
 const app = createApp(App)
 app.use(createPinia())
@@ -19,4 +21,5 @@ installErrorReporter({
   },
 })
 
+installIconSprite()
 app.mount('#app')

@@ -1,46 +1,76 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, reactive, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
-import { Refresh, Search, Van } from '@element-plus/icons-vue'
-import { ORDER_STATUS_LABEL, getMerchantOrder, listMerchantOrders, orderTone, shipMerchantOrder } from '@/api/orders'
-import { AFTER_SALE_STATUS_LABEL, AFTER_SALE_TYPE_LABEL } from '@/api/after-sales'
+import { getMerchantOrder, listMerchantOrders, shipMerchantOrder } from '@/api/orders'
+import { AFTER_SALE_TYPE_LABEL } from '@/api/after-sales'
 import type { MerchantOrder } from '@/api/order-types'
-import { formatDateTime, formatMoney } from '@/utils/format'
+import MIcon from '@/components/MIcon.vue'
 
-const router = useRouter()
 
-const loading = ref(false)
 const rows = ref<MerchantOrder[]>([])
 const total = ref(0)
 const pageNum = ref(1)
-const pageSize = ref(10)
+const pageSize = 10
+const route = useRoute()
+const router = useRouter()
 const keyword = ref('')
 const status = ref('')
+const loading = ref(false)
+const counts = reactive<Record<string, number>>({ '': 0, UNPAID: 0, TO_SHIP: 0, SHIPPED: 0, COMPLETED: 0, CANCELLED: 0 })
 
 const tabs = [
   { value: '', label: '全部' },
+  { value: 'UNPAID', label: '待付款' },
   { value: 'TO_SHIP', label: '待发货' },
   { value: 'SHIPPED', label: '已发货' },
   { value: 'COMPLETED', label: '已完成' },
   { value: 'CANCELLED', label: '已取消' },
 ]
 
-const drawer = reactive({
-  visible: false,
-  loading: false,
-  data: null as MerchantOrder | null,
+const statusLabel: Record<string, string> = {
+  UNPAID: '待支付', PAID: '已支付', TO_SHIP: '待发货', SHIPPED: '已发货',
+  COMPLETED: '已完成', CANCELLED: '已取消', CLOSED: '已关闭', REFUNDED: '已退款',
+}
+const statusTone: Record<string, string> = {
+  UNPAID: 'gray', PAID: 'success', TO_SHIP: 'warn', SHIPPED: 'primary',
+  COMPLETED: 'success', CANCELLED: 'gray', CLOSED: 'gray', REFUNDED: 'gray',
+}
+
+const selected = ref<Set<string>>(new Set())
+const selectable = computed(() => rows.value.filter((o) => o.status === 'TO_SHIP'))
+const allChecked = computed(() => selectable.value.length > 0 && selectable.value.every((o) => selected.value.has(o.subOrderNo)))
+const blockedOrder = computed(() => rows.value.find((o) => o.shippingBlocked))
+
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
+const pageNumbers = computed(() => {
+  const out: number[] = []
+  const start = Math.max(1, Math.min(pageNum.value - 2, pageCount.value - 4))
+  for (let i = start; i <= Math.min(pageCount.value, start + 4); i++) out.push(i)
+  return out
 })
 
-const ship = reactive({
-  visible: false,
-  submitting: false,
-  order: null as MerchantOrder | null,
-  logisticsCompany: '顺丰速运',
-  logisticsNo: '',
-})
+const detail = reactive<{ visible: boolean; loading: boolean; data: MerchantOrder | null }>({ visible: false, loading: false, data: null })
+
+const shipDialog = reactive<{
+  visible: boolean
+  submitting: boolean
+  orders: MerchantOrder[]
+  company: string
+  numbers: Record<string, string>
+}>({ visible: false, submitting: false, orders: [], company: '顺丰速运', numbers: {} })
 
 const companies = ['顺丰速运', '中通快递', '圆通速递', '韵达快递', '京东物流', '邮政 EMS', '其他']
+
+async function loadCounts() {
+  const res = await Promise.all(
+    ['', 'UNPAID', 'TO_SHIP', 'SHIPPED', 'COMPLETED', 'CANCELLED'].map(async (s) => {
+      const r = await listMerchantOrders({ status: s || undefined, pageNum: 1, pageSize: 1 })
+      return [s, r.total || 0] as const
+    }),
+  )
+  res.forEach(([s, n]) => { counts[s] = n })
+}
 
 async function load() {
   loading.value = true
@@ -49,21 +79,32 @@ async function load() {
       status: status.value || undefined,
       keyword: keyword.value.trim() || undefined,
       pageNum: pageNum.value,
-      pageSize: pageSize.value,
+      pageSize,
     })
-    rows.value = res.list
-    total.value = res.total
+    rows.value = res.list || []
+    total.value = res.total || 0
+    const valid = new Set(rows.value.filter((o) => o.status === 'TO_SHIP').map((o) => o.subOrderNo))
+    selected.value = new Set([...selected.value].filter((no) => valid.has(no)))
   } finally {
     loading.value = false
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  const k = String(route.query.keyword || '')
+  if (k) keyword.value = k
+  await Promise.all([loadCounts(), load()])
+})
 
 function pick(value: string) {
   status.value = value
   pageNum.value = 1
+  selected.value = new Set()
   load()
+}
+
+function openAfterSale(o: MerchantOrder) {
+  if (o.afterSaleNo) router.push({ path: '/after-sales', query: { afterSaleNo: o.afterSaleNo } })
 }
 
 function search() {
@@ -71,299 +112,327 @@ function search() {
   load()
 }
 
+function goPage(n: number) {
+  if (n < 1 || n > pageCount.value) return
+  pageNum.value = n
+  load()
+}
+
+function toggleAll(e: Event) {
+  const on = (e.target as HTMLInputElement).checked
+  selected.value = on ? new Set(selectable.value.map((o) => o.subOrderNo)) : new Set()
+}
+
+function toggleRow(no: string) {
+  const next = new Set(selected.value)
+  next.has(no) ? next.delete(no) : next.add(no)
+  selected.value = next
+}
+
+function firstItem(o: MerchantOrder) {
+  return o.items?.[0]
+}
+
 async function openDetail(row: MerchantOrder) {
-  drawer.visible = true
-  drawer.loading = true
-  drawer.data = row
+  detail.visible = true
+  detail.loading = true
+  detail.data = row
   try {
-    drawer.data = await getMerchantOrder(row.subOrderNo)
+    detail.data = await getMerchantOrder(row.subOrderNo)
   } finally {
-    drawer.loading = false
+    detail.loading = false
   }
 }
 
-function openShip(row: MerchantOrder) {
-  if (row.shippingBlocked) {
-    ElMessage.warning('该子订单存在进行中的售后，暂不能发货')
+function openShip(rowsToShip: MerchantOrder[]) {
+  const eligible = rowsToShip.filter((o) => o.status === 'TO_SHIP' && !o.shippingBlocked)
+  if (!eligible.length) {
+    ElMessage.warning('没有可发货的订单')
     return
   }
-  ship.order = row
-  ship.logisticsCompany = row.logisticsCompany || '顺丰速运'
-  ship.logisticsNo = row.logisticsNo || ''
-  ship.visible = true
+  shipDialog.orders = eligible
+  shipDialog.company = eligible[0].logisticsCompany || '顺丰速运'
+  shipDialog.numbers = Object.fromEntries(eligible.map((o) => [o.subOrderNo, '']))
+  shipDialog.visible = true
 }
 
-function openAfterSale(row: MerchantOrder) {
-  if (!row.afterSaleNo) return
-  router.push({ path: '/after-sales', query: { afterSaleNo: row.afterSaleNo } })
+function openBatchShip() {
+  openShip(rows.value.filter((o) => selected.value.has(o.subOrderNo)))
 }
 
 async function submitShip() {
-  if (!ship.order) return
-  if (!ship.logisticsNo.trim()) {
-    ElMessage.warning('请填写物流单号')
+  const empty = shipDialog.orders.find((o) => !shipDialog.numbers[o.subOrderNo]?.trim())
+  if (empty) {
+    ElMessage.warning(`请填写 ${empty.subOrderNo} 的物流单号`)
     return
   }
-  ship.submitting = true
+  shipDialog.submitting = true
+  let ok = 0
   try {
-    await shipMerchantOrder(ship.order.subOrderNo, {
-      logisticsCompany: ship.logisticsCompany,
-      logisticsNo: ship.logisticsNo.trim(),
-    })
-    ElMessage.success('发货成功')
-    ship.visible = false
-    drawer.visible = false
-    await load()
-  } catch {
-    // 409 等失败场景：后端文案已由 request 拦截器提示，这里刷新列表与详情，避免展示过期状态。
-    ship.visible = false
-    await load()
-    if (drawer.visible && drawer.data) {
+    for (const o of shipDialog.orders) {
       try {
-        drawer.data = await getMerchantOrder(drawer.data.subOrderNo)
-      } catch {
-        drawer.data = null
-      }
+        await shipMerchantOrder(o.subOrderNo, { logisticsCompany: shipDialog.company, logisticsNo: shipDialog.numbers[o.subOrderNo].trim() })
+        ok++
+      } catch { /* 409 等由拦截器提示，继续处理其它单 */ }
     }
+    if (ok) ElMessage.success(`已发货 ${ok} 单`)
+    shipDialog.visible = false
+    detail.visible = false
+    selected.value = new Set()
+    await Promise.all([loadCounts(), load()])
   } finally {
-    ship.submitting = false
+    shipDialog.submitting = false
   }
 }
 
-function itemsSummary(row: MerchantOrder) {
-  const count = row.items.reduce((sum, it) => sum + it.quantity, 0)
-  const first = row.items[0]?.productName || '商品'
-  return row.items.length > 1 ? `${first} 等 ${row.items.length} 种 / 共 ${count} 件` : `${first} × ${count}`
+function exportCsv() {
+  const header = ['子订单号', '主订单号', '买家', '实付', '状态', '下单时间']
+  const lines = rows.value.map((o) => [o.subOrderNo, o.mainOrderNo, o.receiverName, String(o.payAmount), statusLabel[o.status] || o.status, o.createTime])
+  const csv = '\uFEFF' + [header, ...lines].map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `aolo-orders-${new Date().toISOString().slice(0, 10)}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
 }
 </script>
 
 <template>
-  <div class="page">
-    <div class="page-head">
-      <h1>订单管理</h1>
-      <p>查看本店子订单、填写物流信息并发货。多店铺订单按店铺拆分，各自发货。</p>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">订单管理</h1>
+      <p class="page-desc">按子订单履约。存在进行中售后的子订单会被锁定，需先处理售后才能发货。</p>
+    </div>
+    <div class="page-head-actions">
+      <button class="btn btn-outline btn-sm" type="button" @click="exportCsv">
+        <MIcon name="download" />导出订单
+      </button>
+      <button class="btn btn-outline btn-sm is-disabled" type="button" aria-disabled="true" data-tip="打印面单需接入物流云，暂未开放">
+        <MIcon name="printer" />批量打印面单
+      </button>
+    </div>
+  </div>
+
+  <section class="card">
+    <div v-if="blockedOrder" class="order-tip">
+      <MIcon name="alert-circle" />
+      子订单 {{ blockedOrder.subOrderNo }} 存在进行中的售后（{{ blockedOrder.afterSaleNo }} · {{ AFTER_SALE_TYPE_LABEL[blockedOrder.afterSaleType || ''] || '售后' }}），发货入口已锁定。
     </div>
 
-    <div class="filters">
-      <div class="chips">
-        <button v-for="tab in tabs" :key="tab.value" class="f-chip" :class="{ on: status === tab.value }" @click="pick(tab.value)">
-          {{ tab.label }}
+    <div class="toolbar">
+      <div class="tabs" role="tablist" aria-label="订单状态">
+        <button
+          v-for="t in tabs"
+          :key="t.value"
+          class="tab"
+          :class="{ 'is-active': status === t.value }"
+          role="tab"
+          :aria-selected="status === t.value"
+          type="button"
+          @click="pick(t.value)"
+        >{{ t.label }} <em>{{ counts[t.value] }}</em></button>
+      </div>
+      <div class="toolbar-end">
+        <label class="search-field">
+          <MIcon name="search" />
+          <input v-model="keyword" type="search" placeholder="子订单号 / 买家 / 手机号" aria-label="搜索订单" @keyup.enter="search" />
+        </label>
+        <button class="btn btn-primary" type="button" :class="{ 'is-disabled': !selected.size }" :aria-disabled="!selected.size" @click="openBatchShip">
+          <MIcon name="truck" />批量发货{{ selected.size ? `（${selected.size}）` : '' }}
         </button>
       </div>
-      <div class="filter-right">
-        <el-input
-          v-model="keyword"
-          placeholder="搜索子订单号"
-          clearable
-          style="width: 230px"
-          :prefix-icon="Search"
-          @keyup.enter="search"
-          @clear="search"
-        />
-        <el-button :icon="Refresh" @click="search">刷新</el-button>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data" aria-label="订单列表">
+        <thead>
+          <tr>
+            <th class="cell-check"><input type="checkbox" aria-label="全选" :checked="allChecked" @change="toggleAll" /></th>
+            <th>子订单号</th>
+            <th>商品</th>
+            <th>买家</th>
+            <th class="num">实付金额</th>
+            <th>状态</th>
+            <th>下单时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="o in rows" :key="o.subOrderNo" :class="{ 'is-blocked': o.shippingBlocked }">
+            <td class="cell-check">
+              <input
+                v-if="o.status === 'TO_SHIP'"
+                type="checkbox"
+                :aria-label="`选择 ${o.subOrderNo}`"
+                :checked="selected.has(o.subOrderNo)"
+                @change="toggleRow(o.subOrderNo)"
+              />
+            </td>
+            <td>
+              <div class="order-cell">
+                <span class="order-no">{{ o.subOrderNo }}</span>
+                <span class="order-no-sub">主单 {{ o.mainOrderNo }}</span>
+                <span v-if="o.shippingBlocked" class="blocked-note">
+                  <MIcon name="refresh-ccw" />售后处理中 · {{ o.afterSaleNo }}
+                </span>
+              </div>
+            </td>
+            <td>
+              <div v-if="firstItem(o)" class="cell-prod">
+                <img class="thumb" :src="firstItem(o)!.productImage || ''" :alt="firstItem(o)!.productName" />
+                <div>
+                  <div class="prod-name">{{ firstItem(o)!.productName }}</div>
+                  <div class="prod-spec">{{ firstItem(o)!.skuSpec || '默认规格' }} × {{ firstItem(o)!.quantity }}<span v-if="o.items.length > 1">，等 {{ o.items.length }} 件</span></div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="buyer-cell">
+                <b>{{ o.receiverName }}</b>
+                <span>{{ o.logisticsNo ? `${o.logisticsCompany || '物流'} ${o.logisticsNo}` : '收货人 ' + o.receiverName }}</span>
+              </div>
+            </td>
+            <td class="num amount"><span class="cur">¥</span>{{ (o.payAmount ?? 0).toFixed(2) }}</td>
+            <td>
+              <span class="pill" :class="statusTone[o.status] || 'gray'">{{ statusLabel[o.status] || o.status }}</span>
+              <button v-if="o.afterSaleNo && o.status !== 'COMPLETED'" type="button" class="tag primary tag-btn" style="margin-left: 4px" @click.stop="openAfterSale(o)">售后</button>
+            </td>
+            <td class="time-cell">{{ (o.createTime || '').replace('T', ' ').slice(5, 16) }}</td>
+            <td>
+              <div class="row-actions">
+                <template v-if="o.status === 'TO_SHIP'">
+                  <button
+                    v-if="o.shippingBlocked"
+                    class="btn btn-sm btn-outline is-disabled"
+                    type="button"
+                    aria-disabled="true"
+                    data-tip="存在进行中的售后，不能发货"
+                  >发货</button>
+                  <button v-else class="btn btn-sm btn-primary" type="button" @click="openShip([o])">发货</button>
+                </template>
+                <a v-if="o.status === 'SHIPPED'" class="link-btn sep" href="#" @click.prevent="openDetail(o)">物流</a>
+                <a class="link-btn" href="#" @click.prevent="openDetail(o)">详情</a>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="!rows.length">
+            <td colspan="8">
+              <div class="empty">
+                <MIcon name="truck" />
+                <b>没有符合条件的订单</b>
+                <p>试试切换状态或清空搜索关键词</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bulkbar">
+      <span>已选 <b>{{ selected.size }}</b> 单</span>
+      <div class="bulkbar-end">
+        <button class="btn btn-outline btn-sm is-disabled" type="button" aria-disabled="true" data-tip="打印面单需接入物流云，暂未开放">
+          <MIcon name="printer" />打印面单
+        </button>
+        <button class="btn btn-primary btn-sm" type="button" :class="{ 'is-disabled': !selected.size }" :aria-disabled="!selected.size" @click="openBatchShip">
+          <MIcon name="truck" />批量发货
+        </button>
       </div>
     </div>
 
-    <div class="table-card" v-loading="loading">
-      <el-table :data="rows" style="width: 100%" @row-dblclick="openDetail">
-        <el-table-column label="商品" min-width="260">
-          <template #default="{ row }">
-            <div class="prod-cell">
-              <el-image :src="row.items?.[0]?.productImage || ''" fit="cover" class="prod-img">
-                <template #error><div class="img-fallback">无图</div></template>
-              </el-image>
-              <div class="prod-main">
-                <div class="prod-name">{{ itemsSummary(row) }}</div>
-                <div class="prod-sub mono">{{ row.subOrderNo }}</div>
-              </div>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="收货人" width="140">
-          <template #default="{ row }">
-            <div>{{ row.receiverName }}</div>
-            <div class="sub mono">{{ row.receiverPhone }}</div>
-          </template>
-        </el-table-column>
-        <el-table-column label="实付" width="110">
-          <template #default="{ row }"><span class="money">{{ formatMoney(row.payAmount) }}</span></template>
-        </el-table-column>
-        <el-table-column label="状态" width="140">
-          <template #default="{ row }">
-            <span class="status-pill" :class="orderTone(row.status)">{{ ORDER_STATUS_LABEL[row.status] || row.status }}</span>
-            <div v-if="row.shippingBlocked" class="as-block">
-              <span class="status-pill warn">售后处理中</span>
-              <span class="sub">{{ AFTER_SALE_TYPE_LABEL[row.afterSaleType || ''] || row.afterSaleType }}</span>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="下单时间" width="165">
-          <template #default="{ row }"><span class="mono sub">{{ formatDateTime(row.createTime) }}</span></template>
-        </el-table-column>
-        <el-table-column label="操作" width="150" fixed="right">
-          <template #default="{ row }">
-            <div class="ops">
-              <a @click="openDetail(row)">详情</a>
-              <a v-if="row.status === 'TO_SHIP' && !row.shippingBlocked" class="primary" @click="openShip(row)">发货</a>
-              <span v-if="row.status === 'TO_SHIP' && row.shippingBlocked" class="ops-hint">售后处理中</span>
-              <a v-if="row.afterSaleNo" class="primary" @click="openAfterSale(row)">处理售后</a>
-            </div>
-          </template>
-        </el-table-column>
-      </el-table>
-      <div class="pager">
-        <el-pagination
-          v-model:current-page="pageNum"
-          v-model:page-size="pageSize"
-          :total="total"
-          :page-sizes="[10, 20, 50]"
-          layout="total, sizes, prev, pager, next"
-          @current-change="load"
-          @size-change="search"
-        />
+    <div class="card-foot">
+      <span>共 {{ total }} 个子订单 · 当前第 {{ pageNum }} / {{ pageCount }} 页</span>
+      <nav class="pager" aria-label="分页">
+        <button class="page-btn" type="button" :disabled="pageNum <= 1" aria-label="上一页" @click="goPage(pageNum - 1)">‹</button>
+        <button
+          v-for="n in pageNumbers"
+          :key="n"
+          class="page-btn"
+          :class="{ 'is-active': n === pageNum }"
+          type="button"
+          :aria-current="n === pageNum ? 'page' : undefined"
+          @click="goPage(n)"
+        >{{ n }}</button>
+        <button class="page-btn" type="button" :disabled="pageNum >= pageCount" aria-label="下一页" @click="goPage(pageNum + 1)">›</button>
+      </nav>
+    </div>
+  </section>
+
+  <el-dialog v-model="detail.visible" title="订单详情" width="620px">
+    <div v-if="detail.data" class="order-detail">
+      <div class="od-row"><span>子订单号</span><b>{{ detail.data.subOrderNo }}</b></div>
+      <div class="od-row"><span>主订单号</span><b>{{ detail.data.mainOrderNo }}</b></div>
+      <div class="od-row"><span>收货人</span><b>{{ detail.data.receiverName }} · {{ detail.data.receiverPhone }}</b></div>
+      <div class="od-row"><span>地址</span><b>{{ detail.data.receiverAddress }}</b></div>
+      <div class="od-row"><span>实付</span><b>¥{{ (detail.data.payAmount ?? 0).toFixed(2) }}</b></div>
+      <div class="od-row"><span>状态</span><span class="pill" :class="statusTone[detail.data.status] || 'gray'">{{ statusLabel[detail.data.status] || detail.data.status }}</span></div>
+      <div v-if="detail.data.afterSaleNo" class="od-row">
+        <span>售后</span>
+        <b>{{ detail.data.afterSaleNo }} · {{ AFTER_SALE_TYPE_LABEL[detail.data.afterSaleType || ''] || '售后' }} · {{ detail.data.afterSaleStatus }}</b>
+      </div>
+      <div class="od-row"><span>下单时间</span><b>{{ detail.data.createTime }}</b></div>
+      <div v-if="detail.data.logisticsNo" class="od-row"><span>物流</span><b>{{ detail.data.logisticsCompany }} {{ detail.data.logisticsNo }}</b></div>
+
+      <div class="od-items">
+        <div v-for="it in detail.data.items" :key="it.skuId" class="od-item">
+          <img class="thumb" :src="it.productImage || ''" :alt="it.productName" />
+          <div>
+            <b>{{ it.productName }}</b>
+            <span>{{ it.skuSpec || '默认规格' }} × {{ it.quantity }}</span>
+          </div>
+          <span class="num">¥{{ (it.totalAmount ?? 0).toFixed(2) }}</span>
+        </div>
       </div>
     </div>
+    <template #footer>
+      <button class="btn btn-outline" type="button" @click="detail.visible = false">关闭</button>
+      <button
+        v-if="detail.data && detail.data.status === 'TO_SHIP'"
+        class="btn btn-primary"
+        :class="{ 'is-disabled': detail.data.shippingBlocked }"
+        type="button"
+        :aria-disabled="!!detail.data.shippingBlocked"
+        :data-tip="detail.data.shippingBlocked ? '存在进行中的售后，不能发货' : ''"
+        @click="!detail.data.shippingBlocked && openShip([detail.data])"
+      >立即发货</button>
+    </template>
+  </el-dialog>
 
-    <el-drawer v-model="drawer.visible" :title="drawer.data?.subOrderNo || '订单详情'" size="540px">
-      <div v-loading="drawer.loading">
-        <template v-if="drawer.data">
-          <div class="drawer-head">
-            <span class="status-pill" :class="orderTone(drawer.data.status)">{{ ORDER_STATUS_LABEL[drawer.data.status] || drawer.data.status }}</span>
-            <span class="sub">主订单 {{ drawer.data.mainOrderNo }}</span>
-          </div>
-
-          <div v-if="drawer.data.afterSaleNo" class="as-card">
-            <div class="as-card-head">
-              <span class="status-pill warn">售后处理中</span>
-              <span class="sub">{{ AFTER_SALE_TYPE_LABEL[drawer.data.afterSaleType || ''] || drawer.data.afterSaleType }}</span>
-              <span class="sub mono">{{ AFTER_SALE_STATUS_LABEL[drawer.data.afterSaleStatus || ''] || drawer.data.afterSaleStatus }}</span>
-            </div>
-            <div class="as-row"><span>售后单号</span><b class="mono">{{ drawer.data.afterSaleNo }}</b></div>
-            <div class="as-row"><span>申请原因</span><b>{{ drawer.data.afterSaleReason || '—' }}</b></div>
-            <el-button link type="primary" @click="openAfterSale(drawer.data)">查看售后详情 →</el-button>
-          </div>
-          <el-alert
-            v-if="drawer.data.shippingBlocked"
-            class="as-alert"
-            type="warning"
-            :closable="false"
-            show-icon
-            title="该子订单存在进行中的售后，暂不能发货。"
-          />
-
-          <h4>收货信息</h4>
-          <div class="info-grid">
-            <div><span>收货人</span><b>{{ drawer.data.receiverName }}</b></div>
-            <div><span>联系电话</span><b class="mono">{{ drawer.data.receiverPhone }}</b></div>
-            <div class="wide"><span>地址</span><b>{{ drawer.data.receiverAddress }}</b></div>
-            <div v-if="drawer.data.remark" class="wide"><span>买家备注</span><b>{{ drawer.data.remark }}</b></div>
-          </div>
-
-          <h4>商品清单</h4>
-          <div class="item-list">
-            <div v-for="(it, i) in drawer.data.items" :key="i" class="item">
-              <el-image :src="it.productImage || ''" fit="cover" class="item-img">
-                <template #error><div class="img-fallback">无图</div></template>
-              </el-image>
-              <div class="item-main">
-                <div class="item-name">{{ it.productName }}</div>
-                <div class="sub">{{ it.skuSpec || '默认规格' }}</div>
-              </div>
-              <div class="item-num">× {{ it.quantity }}</div>
-              <div class="money">{{ formatMoney(it.totalAmount) }}</div>
-            </div>
-          </div>
-
-          <h4>金额与时间</h4>
-          <div class="info-grid">
-            <div><span>商品金额</span><b>{{ formatMoney(drawer.data.totalAmount) }}</b></div>
-            <div><span>运费</span><b>{{ formatMoney(drawer.data.shippingFee ?? 0) }}</b></div>
-            <div><span>实付</span><b class="money">{{ formatMoney(drawer.data.payAmount) }}</b></div>
-            <div><span>下单时间</span><b class="mono">{{ formatDateTime(drawer.data.createTime) }}</b></div>
-            <div><span>支付时间</span><b class="mono">{{ formatDateTime(drawer.data.payTime) }}</b></div>
-          </div>
-
-          <template v-if="drawer.data.logisticsNo || drawer.data.shipTime">
-            <h4>物流信息</h4>
-            <div class="info-grid">
-              <div><span>物流公司</span><b>{{ drawer.data.logisticsCompany || '—' }}</b></div>
-              <div><span>物流单号</span><b class="mono">{{ drawer.data.logisticsNo || '—' }}</b></div>
-              <div><span>发货时间</span><b class="mono">{{ formatDateTime(drawer.data.shipTime) }}</b></div>
-              <div><span>收货时间</span><b class="mono">{{ formatDateTime(drawer.data.receiveTime) }}</b></div>
-            </div>
-          </template>
-
-          <div v-if="drawer.data.status === 'TO_SHIP'" class="drawer-foot">
-            <el-button v-if="!drawer.data.shippingBlocked" type="primary" :icon="Van" @click="openShip(drawer.data)">
-              立即发货
-            </el-button>
-            <span v-else class="sub">售后处理中，暂不能发货</span>
-          </div>
-        </template>
-      </div>
-    </el-drawer>
-
-    <el-dialog v-model="ship.visible" title="填写物流信息" width="460px">
-      <el-form label-width="88px">
-        <el-form-item label="物流公司">
-          <el-select v-model="ship.logisticsCompany" style="width: 100%">
-            <el-option v-for="c in companies" :key="c" :label="c" :value="c" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="物流单号">
-          <el-input v-model="ship.logisticsNo" maxlength="64" placeholder="请输入物流单号" />
-        </el-form-item>
-        <el-alert type="info" :closable="false" show-icon title="发货后子订单进入已发货，买家确认收货后完成。" />
-      </el-form>
-      <template #footer>
-        <el-button @click="ship.visible = false">取消</el-button>
-        <el-button type="primary" :loading="ship.submitting" @click="submitShip">确认发货</el-button>
-      </template>
-    </el-dialog>
-  </div>
+  <el-dialog v-model="shipDialog.visible" :title="shipDialog.orders.length > 1 ? `批量发货（${shipDialog.orders.length} 单）` : '订单发货'" width="560px">
+    <div class="ship-form">
+      <label class="field">
+        <span>物流公司</span>
+        <select v-model="shipDialog.company">
+          <option v-for="c in companies" :key="c" :value="c">{{ c }}</option>
+        </select>
+      </label>
+      <label v-for="o in shipDialog.orders" :key="o.subOrderNo" class="field">
+        <span>{{ o.subOrderNo }}</span>
+        <input v-model="shipDialog.numbers[o.subOrderNo]" type="text" placeholder="物流单号" />
+      </label>
+    </div>
+    <template #footer>
+      <button class="btn btn-outline" type="button" @click="shipDialog.visible = false">取消</button>
+      <button class="btn btn-primary" type="button" :disabled="shipDialog.submitting" @click="submitShip">{{ shipDialog.submitting ? '提交中…' : '确认发货' }}</button>
+    </template>
+  </el-dialog>
 </template>
 
 <style scoped>
-.filters { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
-.chips { display: flex; gap: 8px; }
-.f-chip { border: 1px solid var(--border); background: #fff; color: var(--muted); border-radius: 999px; padding: 6px 14px; font-size: 12.5px; cursor: pointer; }
-.f-chip.on { background: var(--fg); color: #fff; border-color: var(--fg); }
-.filter-right { display: flex; gap: 10px; align-items: center; }
-
-.prod-cell { display: flex; align-items: center; gap: 12px; }
-.prod-img { width: 52px; height: 52px; border-radius: 10px; border: 1px solid var(--border); flex: none; }
-.img-fallback { width: 100%; height: 100%; display: grid; place-items: center; background: #f3f4f3; color: var(--muted); font-size: 11px; }
-.prod-main { min-width: 0; }
-.prod-name { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.prod-sub { font-size: 11.5px; color: var(--meta); margin-top: 3px; }
-.sub { color: var(--muted); font-size: 12px; }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
-.money { color: var(--accent-deep); font-weight: 600; }
-.ops { display: flex; gap: 12px; align-items: center; }
-.ops a { color: var(--accent); cursor: pointer; font-size: 13px; }
-.ops a.primary { font-weight: 600; }
-.ops-hint { color: var(--muted); font-size: 12.5px; }
-.as-block { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; margin-top: 5px; }
-.as-card { margin-top: 14px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--bg-soft, #faf9f7); }
-.as-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
-.as-row { display: flex; gap: 12px; font-size: 13px; padding: 3px 0; }
-.as-row span { color: var(--muted); flex: none; }
-.as-row b { font-weight: 500; word-break: break-all; }
-.as-alert { margin-top: 12px; }
-.pager { padding: 12px 14px; display: flex; justify-content: flex-end; }
-
-.drawer-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-h4 { margin: 22px 0 10px; font-size: 13px; color: var(--muted); font-weight: 600; }
-.info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; font-size: 13px; }
-.info-grid > div { display: flex; flex-direction: column; gap: 3px; }
-.info-grid .wide { grid-column: span 2; }
-.info-grid span { color: var(--meta); font-size: 12px; }
-.info-grid b { font-weight: 500; }
-.item-list { display: flex; flex-direction: column; gap: 10px; }
-.item { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-.item-img { width: 46px; height: 46px; border-radius: 8px; flex: none; }
-.item-main { flex: 1; min-width: 0; }
-.item-name { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item-num { color: var(--muted); font-size: 12.5px; }
-.drawer-foot { margin-top: 26px; display: flex; justify-content: flex-end; }
+.order-detail { display: flex; flex-direction: column; gap: 8px; font-size: 13px; }
+.od-row { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; border-bottom: 1px dashed var(--border); }
+.od-row > span:first-child { color: var(--sub); flex: none; }
+.od-row b { text-align: right; word-break: break-all; }
+.od-items { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.od-item { display: flex; align-items: center; gap: 10px; background: var(--surface-warm); border-radius: 10px; padding: 8px 10px; }
+.od-item .thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
+.od-item div { flex: 1; min-width: 0; }
+.od-item b { display: block; font-size: 12.5px; }
+.od-item span { color: var(--sub); font-size: 11.5px; }
+.ship-form { display: flex; flex-direction: column; gap: 12px; }
+.ship-form .field { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--sub); }
+.ship-form input, .ship-form select { height: 36px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 9px; background: #fff; color: var(--ink); font-size: 13px; }
+.ship-form input:focus, .ship-form select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(227, 93, 47, .1); }
+.tag-btn { border: none; cursor: pointer; }
 </style>

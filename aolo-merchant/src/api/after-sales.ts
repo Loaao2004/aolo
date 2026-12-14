@@ -104,6 +104,8 @@ export const AFTER_SALE_STATUS_TONE: Record<string, string> = {
 
 export const AFTER_SALE_ACTION_LABEL: Record<string, string> = {
   APPLY: '买家提交申请',
+  AGREE: '商家同意退款',
+  AGREE_REFUND: '商家同意退款',
   CANCEL: '买家撤销',
   APPROVE: '商家同意',
   REJECT: '商家拒绝',

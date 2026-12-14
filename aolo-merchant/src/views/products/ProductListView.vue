@@ -2,238 +2,319 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Refresh, Search } from '@element-plus/icons-vue'
 import {
-  AUDIT_LABEL, SALE_LABEL, deleteProduct, flattenLeaves, getCategoryTree, listProducts,
-  putOffShelf, putOnSale, submitAudit,
+  AUDIT_LABEL,
+  flattenLeaves,
+  getCategoryTree,
+  getProduct,
+  listProducts,
+  putOffShelf,
+  putOnSale,
 } from '@/api/products'
-import type { CategoryOption } from '@/api/products'
 import type { ProductMerchant } from '@/api/product-types'
+import MIcon from '@/components/MIcon.vue'
 
 const router = useRouter()
-const loading = ref(false)
-const rows = ref<ProductMerchant[]>([])
+
+interface Row extends ProductMerchant {
+  skuCount: number
+  stock: number
+  auditRemark?: string | null
+}
+
+const rows = ref<Row[]>([])
 const total = ref(0)
 const pageNum = ref(1)
-const pageSize = ref(10)
+const pageSize = 10
 const keyword = ref('')
-const auditStatus = ref('')
 const saleStatus = ref('')
-const categories = ref<CategoryOption[]>([])
+const auditStatus = ref('')
+const loading = ref(false)
+const categoryLabel = ref<Record<number, string>>({})
+const selected = ref<Set<number>>(new Set())
+const acting = ref(false)
 
-const auditTabs = [
-  { value: '', label: '全部' },
-  { value: 'DRAFT', label: '草稿' },
-  { value: 'PENDING', label: '待审核' },
-  { value: 'APPROVED', label: '已通过' },
-  { value: 'REJECTED', label: '已驳回' },
-]
+const auditTone: Record<string, string> = { APPROVED: 'ok', PENDING: 'warn', REJECTED: 'danger', DRAFT: 'gray' }
+const saleTone: Record<string, string> = { ON_SALE: 'success', OFF_SHELF: 'gray' }
+const saleLabel: Record<string, string> = { ON_SALE: '在售', OFF_SHELF: '已下架' }
 
-const catName = computed(() => {
-  const map = new Map(categories.value.map((c) => [c.id, c.label]))
-  return (id: number) => map.get(id) || `分类 ${id}`
+const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
+const pageNumbers = computed(() => {
+  const out: number[] = []
+  const start = Math.max(1, Math.min(pageNum.value - 2, pageCount.value - 4))
+  for (let i = start; i <= Math.min(pageCount.value, start + 4); i++) out.push(i)
+  return out
 })
+const allChecked = computed(() => rows.value.length > 0 && rows.value.every((r) => selected.value.has(r.id)))
+
+async function loadCategories() {
+  try {
+    const tree = await getCategoryTree()
+    const map: Record<number, string> = {}
+    flattenLeaves(tree).forEach((c) => { map[c.id] = c.label })
+    categoryLabel.value = map
+  } catch { categoryLabel.value = {} }
+}
+
+async function enrich(list: ProductMerchant[]): Promise<Row[]> {
+  const results = await Promise.allSettled(list.map((p) => getProduct(p.id)))
+  return list.map((p, i) => {
+    const detail = results[i].status === 'fulfilled' ? results[i].value : null
+    return {
+      ...p,
+      skuCount: detail?.skus?.length || 0,
+      stock: detail?.skus?.reduce((sum, s) => sum + (s.stock || 0), 0) || 0,
+      auditRemark: detail?.auditRemark,
+    }
+  })
+}
 
 async function load() {
   loading.value = true
   try {
     const res = await listProducts({
-      auditStatus: auditStatus.value || undefined,
-      saleStatus: saleStatus.value || undefined,
       keyword: keyword.value.trim() || undefined,
+      saleStatus: saleStatus.value || undefined,
+      auditStatus: auditStatus.value || undefined,
       pageNum: pageNum.value,
-      pageSize: pageSize.value,
+      pageSize,
     })
-    rows.value = res.list
-    total.value = res.total
+    rows.value = await enrich(res.list || [])
+    total.value = res.total || 0
+    const ids = new Set(rows.value.map((r) => r.id))
+    selected.value = new Set([...selected.value].filter((id) => ids.has(id)))
   } finally {
     loading.value = false
   }
 }
 
 onMounted(async () => {
-  try {
-    categories.value = flattenLeaves(await getCategoryTree())
-  } catch { /* ignore */ }
-  await load()
+  await Promise.all([loadCategories(), load()])
 })
-
-function pickAudit(value: string) {
-  auditStatus.value = value
-  pageNum.value = 1
-  load()
-}
 
 function search() {
   pageNum.value = 1
   load()
 }
 
-function edit(row: ProductMerchant) {
-  router.push(`/products/${row.id}/edit`)
+function reset() {
+  keyword.value = ''
+  saleStatus.value = ''
+  auditStatus.value = ''
+  pageNum.value = 1
+  selected.value = new Set()
+  load()
 }
 
-async function confirmAction(title: string, message: string) {
+function goPage(n: number) {
+  if (n < 1 || n > pageCount.value) return
+  pageNum.value = n
+  load()
+}
+
+function toggleAll(e: Event) {
+  const on = (e.target as HTMLInputElement).checked
+  selected.value = on ? new Set(rows.value.map((r) => r.id)) : new Set()
+}
+
+function toggleRow(id: number) {
+  const next = new Set(selected.value)
+  next.has(id) ? next.delete(id) : next.add(id)
+  selected.value = next
+}
+
+const selectedRows = computed(() => rows.value.filter((r) => selected.value.has(r.id)))
+
+async function batch(action: 'on' | 'off') {
+  const list = selectedRows.value
+  if (!list.length) return
+  if (action === 'off') {
+    await ElMessageBox.confirm(`确定下架选中的 ${list.length} 件商品？下架后立即从前台隐藏，已下单订单不受影响。`, '批量下架', {
+      confirmButtonText: '确认下架', cancelButtonText: '取消', type: 'warning',
+    }).catch(() => Promise.reject())
+  }
+  acting.value = true
+  let ok = 0
   try {
-    await ElMessageBox.confirm(message, title, { type: 'warning', confirmButtonText: '确认', cancelButtonText: '取消' })
-    return true
-  } catch {
-    return false
+    for (const p of list) {
+      try {
+        await (action === 'on' ? putOnSale(p.id) : putOffShelf(p.id))
+        ok++
+      } catch { /* 单条失败由拦截器提示 */ }
+    }
+    if (ok) ElMessage.success(`${action === 'on' ? '上架' : '下架'}成功 ${ok} 件`)
+    selected.value = new Set()
+    await load()
+  } finally {
+    acting.value = false
   }
 }
 
-async function onAudit(row: ProductMerchant) {
-  const verb = row.auditStatus === 'DRAFT' ? '提交审核' : '重新提交'
-  if (!(await confirmAction(verb, `确认${verb}「${row.name}」给平台审核？`))) return
-  await submitAudit(row.id)
-  ElMessage.success('已提交审核')
-  load()
+async function toggleSale(row: Row) {
+  if (row.saleStatus === 'ON_SALE') {
+    await ElMessageBox.confirm(`确定下架「${row.name}」？下架后立即从前台隐藏。`, '下架商品', {
+      confirmButtonText: '确认下架', cancelButtonText: '取消', type: 'warning',
+    }).catch(() => Promise.reject())
+    await putOffShelf(row.id)
+    ElMessage.success('已下架')
+  } else {
+    await putOnSale(row.id)
+    ElMessage.success('已上架')
+  }
+  await load()
 }
 
-async function onSale(row: ProductMerchant) {
-  if (!(await confirmAction('上架商品', `确认上架「${row.name}」？上架后买家端可见。`))) return
-  await putOnSale(row.id)
-  ElMessage.success('已上架')
-  load()
+function edit(row: Row) {
+  router.push(`/products/${row.id}/edit`)
 }
 
-async function offSale(row: ProductMerchant) {
-  if (!(await confirmAction('下架商品', `确认下架「${row.name}」？下架后买家端不可见。`))) return
-  await putOffShelf(row.id)
-  ElMessage.success('已下架')
-  load()
-}
-
-async function remove(row: ProductMerchant) {
-  if (!(await confirmAction('删除商品', `删除后不可恢复，确认删除「${row.name}」？`))) return
-  await deleteProduct(row.id)
-  ElMessage.success('已删除')
-  load()
+function auditNote(row: Row) {
+  if (row.auditStatus === 'PENDING') return '等待平台审核'
+  if (row.auditStatus === 'REJECTED') return row.auditRemark || '审核未通过'
+  return ''
 }
 </script>
 
 <template>
-  <div class="page">
-    <div class="page-head" style="display: flex; align-items: flex-end; justify-content: space-between">
-      <div>
-        <h1>商品管理</h1>
-        <p>发布商品、维护 SKU、提交平台审核并上下架。</p>
-      </div>
-      <el-button type="primary" :icon="Plus" @click="router.push('/products/new')">发布商品</el-button>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">商品管理</h1>
+      <p class="page-desc">共 {{ total }} 件商品。审核通过后才能上架销售，库存低于 20 件会标出预警。</p>
     </div>
-
-    <div class="filters">
-      <div class="chips">
-        <button
-          v-for="tab in auditTabs"
-          :key="tab.value"
-          class="f-chip"
-          :class="{ on: auditStatus === tab.value }"
-          @click="pickAudit(tab.value)"
-        >{{ tab.label }}</button>
-      </div>
-      <div class="filter-right">
-        <el-select v-model="saleStatus" placeholder="销售状态" clearable style="width: 130px" @change="search">
-          <el-option label="全部销售状态" value="" />
-          <el-option label="在售" value="ON_SALE" />
-          <el-option label="已下架" value="OFF_SHELF" />
-        </el-select>
-        <el-input v-model="keyword" placeholder="搜索商品名称" clearable style="width: 200px" :prefix-icon="Search" @keyup.enter="search" @clear="search" />
-        <el-button :icon="Refresh" @click="search">刷新</el-button>
-      </div>
-    </div>
-
-    <div class="table-card" v-loading="loading">
-      <el-table :data="rows" style="width: 100%" @row-dblclick="edit">
-        <el-table-column label="商品" min-width="220">
-          <template #default="{ row }">
-            <div class="prod-cell">
-              <el-image :src="row.mainImage || ''" fit="cover" class="prod-img">
-                <template #error><div class="img-fallback">无图</div></template>
-              </el-image>
-              <div style="min-width: 0">
-                <div class="prod-name">{{ row.name }}</div>
-                <div class="prod-sub">{{ row.subtitle || '—' }}</div>
-              </div>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="分类" min-width="150">
-          <template #default="{ row }"><span class="dim">{{ catName(row.categoryId) }}</span></template>
-        </el-table-column>
-        <el-table-column label="价格" width="130">
-          <template #default="{ row }">
-            <span class="price">¥{{ row.minPrice }}<template v-if="row.maxPrice !== row.minPrice"> – ¥{{ row.maxPrice }}</template></span>
-          </template>
-        </el-table-column>
-        <el-table-column label="审核" width="90">
-          <template #default="{ row }">
-            <span class="status-pill" :class="row.auditStatus === 'APPROVED' ? 'ok' : row.auditStatus === 'REJECTED' ? 'bad' : row.auditStatus === 'DRAFT' ? 'gray' : 'warn'">
-              {{ AUDIT_LABEL[row.auditStatus] || row.auditStatus }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="销售" width="85">
-          <template #default="{ row }">
-            <span class="status-pill" :class="row.saleStatus === 'ON_SALE' ? 'ok' : 'gray'">
-              {{ SALE_LABEL[row.saleStatus] || row.saleStatus }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="更新" width="165">
-          <template #default="{ row }"><span class="dim mono">{{ row.updateTime?.replace('T', ' ').slice(0, 16) }}</span></template>
-        </el-table-column>
-        <el-table-column label="操作" width="170" fixed="right">
-          <template #default="{ row }">
-            <div class="ops">
-              <a @click="edit(row)">编辑</a>
-              <a v-if="row.auditStatus === 'DRAFT'" class="primary" @click="onAudit(row)">提交审核</a>
-              <a v-else-if="row.auditStatus === 'REJECTED'" class="primary" @click="onAudit(row)">重新提交</a>
-              <a v-if="row.auditStatus === 'APPROVED' && row.saleStatus !== 'ON_SALE'" @click="onSale(row)">上架</a>
-              <a v-if="row.saleStatus === 'ON_SALE'" @click="offSale(row)">下架</a>
-              <a class="danger" @click="remove(row)">删除</a>
-            </div>
-          </template>
-        </el-table-column>
-        <template #empty>
-          <div class="empty-state" style="padding: 40px 0">
-            <h3>还没有商品</h3>
-            <p>点击右上角「发布商品」创建第一个 SPU</p>
-          </div>
-        </template>
-      </el-table>
-      <div class="pager">
-        <span class="dim">共 {{ total }} 件商品</span>
-        <el-pagination
-          v-model:current-page="pageNum"
-          v-model:page-size="pageSize"
-          :page-sizes="[10, 20, 50]"
-          :total="total"
-          layout="sizes, prev, pager, next"
-          background
-          @current-change="load"
-          @size-change="() => { pageNum = 1; load() }"
-        />
-      </div>
+    <div class="page-head-actions">
+      <button class="btn btn-outline btn-sm is-disabled" type="button" aria-disabled="true" data-tip="批量导入需先下载模板，暂未开放" data-tip-pos="bottom">
+        <MIcon name="upload" />批量导入
+      </button>
+      <button class="btn btn-primary btn-sm" type="button" @click="router.push('/products/new')">
+        <MIcon name="plus" />发布商品
+      </button>
     </div>
   </div>
-</template>
 
-<style scoped>
-.filters { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
-.chips { display: flex; gap: 8px; }
-.f-chip { border: 1px solid var(--border); background: #fff; color: var(--muted); border-radius: 999px; padding: 6px 14px; font-size: 12.5px; cursor: pointer; }
-.f-chip.on { background: var(--fg); color: #fff; border-color: var(--fg); }
-.filter-right { display: flex; gap: 8px; align-items: center; }
-.prod-cell { display: flex; gap: 10px; align-items: center; }
-.prod-img { width: 44px; height: 44px; border-radius: 8px; background: #f2f0eb; flex: none; }
-.img-fallback { width: 100%; height: 100%; display: grid; place-items: center; color: var(--meta); font-size: 11px; }
-.prod-name { font-weight: 600; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.prod-sub { color: var(--meta); font-size: 11.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.price { color: var(--accent-deep); font-weight: 600; font-size: 13px; }
-.dim { color: var(--muted); font-size: 12px; }
-.ops { display: flex; gap: 10px; font-size: 12.5px; }
-.ops a { color: var(--accent); cursor: pointer; }
-.ops a.danger { color: var(--red); }
-.pager { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid var(--border); }
-</style>
+  <section class="card">
+    <div class="filterbar">
+      <div class="select-wrap">
+        <select v-model="saleStatus" class="select" aria-label="销售状态" @change="search">
+          <option value="">全部状态</option>
+          <option value="ON_SALE">在售</option>
+          <option value="OFF_SHELF">已下架</option>
+        </select>
+      </div>
+      <div class="select-wrap">
+        <select v-model="auditStatus" class="select" aria-label="审核状态" @change="search">
+          <option value="">全部审核状态</option>
+          <option value="DRAFT">草稿</option>
+          <option value="PENDING">待审核</option>
+          <option value="APPROVED">已通过</option>
+          <option value="REJECTED">已驳回</option>
+        </select>
+      </div>
+      <label class="search-field">
+        <MIcon name="search" />
+        <input v-model="keyword" type="search" placeholder="商品名称 / 商品 ID" aria-label="搜索商品" @keyup.enter="search" />
+      </label>
+      <button class="btn btn-primary btn-sm" type="button" @click="search"><MIcon name="search" />搜索</button>
+      <button class="btn btn-ghost btn-sm" type="button" @click="reset">重置</button>
+      <div class="toolbar-end">
+        <span class="sub">按更新时间排序</span>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data" aria-label="商品列表">
+        <thead>
+          <tr>
+            <th class="cell-check"><input type="checkbox" aria-label="全选" :checked="allChecked" @change="toggleAll" /></th>
+            <th>商品</th>
+            <th class="col-hide-sm">分类</th>
+            <th class="num">价格</th>
+            <th class="num">SKU / 库存</th>
+            <th>销售状态</th>
+            <th>审核状态</th>
+            <th class="col-hide-sm">更新时间</th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="row in rows" :key="row.id">
+            <td class="cell-check">
+              <input type="checkbox" :aria-label="`选择 ${row.name}`" :checked="selected.has(row.id)" @change="toggleRow(row.id)" />
+            </td>
+            <td>
+              <div class="cell-prod">
+                <img class="thumb" :src="row.mainImage || ''" :alt="row.name" />
+                <div>
+                  <div class="prod-name">{{ row.name }}</div>
+                  <div class="prod-spec">ID {{ row.id }}</div>
+                </div>
+              </div>
+            </td>
+            <td class="col-hide-sm"><span class="sub">{{ categoryLabel[row.categoryId] || `分类 #${row.categoryId}` }}</span></td>
+            <td class="num amount">
+              <span class="cur">¥</span>{{ (row.minPrice ?? 0).toFixed(0) }}<span v-if="row.maxPrice > row.minPrice" class="muted"> 起</span>
+            </td>
+            <td class="num">
+              <div class="stock-cell">
+                <b>{{ row.skuCount }} 个 SKU</b>
+                <span class="stock-low" v-if="row.stock === 0">已售罄</span>
+                <span class="stock-low" v-else-if="row.stock < 20">库存 {{ row.stock }} · 低于预警</span>
+                <span v-else>库存 {{ row.stock }}</span>
+              </div>
+            </td>
+            <td><span class="pill" :class="saleTone[row.saleStatus] || 'gray'">{{ saleLabel[row.saleStatus] || row.saleStatus }}</span></td>
+            <td>
+              <span class="tag" :class="auditTone[row.auditStatus] || 'gray'">{{ AUDIT_LABEL[row.auditStatus] || row.auditStatus }}</span>
+              <div v-if="auditNote(row)" class="sub" style="margin-top: 2px; font-size: 11px">{{ auditNote(row) }}</div>
+            </td>
+            <td class="col-hide-sm time-cell">{{ (row.updateTime || row.createTime || '').replace('T', ' ').slice(5, 16) }}</td>
+            <td>
+              <div class="row-actions">
+                <a class="link-btn sep" href="#" @click.prevent="edit(row)">编辑</a>
+                <button class="link-btn" type="button" @click="toggleSale(row)">{{ row.saleStatus === 'ON_SALE' ? '下架' : '上架' }}</button>
+              </div>
+            </td>
+          </tr>
+          <tr v-if="!rows.length">
+            <td colspan="9">
+              <div class="empty">
+                <MIcon name="package" />
+                <b>没有符合条件的商品</b>
+                <p>试试重置筛选条件，或发布第一件商品</p>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="bulkbar">
+      <span>已选 <b>{{ selected.size }}</b> 件</span>
+      <span class="muted">批量下架后商品立即从前台隐藏，已下单订单不受影响</span>
+      <div class="bulkbar-end">
+        <button class="btn btn-outline btn-sm" type="button" :class="{ 'is-disabled': !selected.size || acting }" :aria-disabled="!selected.size" @click="batch('off')">
+          <MIcon name="ban" />批量下架
+        </button>
+        <button class="btn btn-primary btn-sm" type="button" :class="{ 'is-disabled': !selected.size || acting }" :aria-disabled="!selected.size" @click="batch('on')">
+          <MIcon name="check" />批量上架
+        </button>
+      </div>
+    </div>
+
+    <div class="card-foot">
+      <span>共 {{ total }} 件商品 · 当前第 {{ pageNum }} / {{ pageCount }} 页</span>
+      <nav class="pager" aria-label="分页">
+        <button class="page-btn" type="button" :disabled="pageNum <= 1" aria-label="上一页" @click="goPage(pageNum - 1)">‹</button>
+        <button
+          v-for="n in pageNumbers"
+          :key="n"
+          class="page-btn"
+          :class="{ 'is-active': n === pageNum }"
+          type="button"
+          :aria-current="n === pageNum ? 'page' : undefined"
+          @click="goPage(n)"
+        >{{ n }}</button>
+        <button class="page-btn" type="button" :disabled="pageNum >= pageCount" aria-label="下一页" @click="goPage(pageNum + 1)">›</button>
+      </nav>
+    </div>
+  </section>
+</template>

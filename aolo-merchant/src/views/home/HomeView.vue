@@ -1,184 +1,325 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { ArrowRight, Goods, List, Setting, Warning } from '@element-plus/icons-vue'
-import { useAuthStore } from '@/stores/auth'
 import { getMerchantDashboard, type MerchantDashboard } from '@/api/dashboard'
+import { listMerchantOrders } from '@/api/orders'
+import { useAuthStore } from '@/stores/auth'
 import { getTodoCounts } from '@/api/notifications'
+import { listAfterSales } from '@/api/after-sales'
+import type { MerchantOrder } from '@/api/order-types'
+import MIcon from '@/components/MIcon.vue'
 
 const auth = useAuthStore()
-const router = useRouter()
-
-const store = computed(() => auth.store)
-const ready = computed(() => !!auth.store)
 const dash = ref<MerchantDashboard | null>(null)
-const loading = ref(false)
+const orders = ref<MerchantOrder[]>([])
+const todo = ref({ pendingProducts: 0, toShipOrders: 0, total: 0 })
+const afterSalePending = ref(0)
 
-const maxSales = computed(() => Math.max(1, ...(dash.value?.trend.map((p) => p.salesAmount) ?? [0])))
+const today = new Date()
+const dateLabel = `${today.getFullYear()} 年 ${today.getMonth() + 1} 月 ${today.getDate()} 日（周${'日一二三四五六'[today.getDay()]}）`
 
-const roleLabel = computed(() => {
-  const key = auth.user?.roleKey
-  if (key === 'MERCHANT_ADMIN') return '商家管理员'
-  if (key === 'MERCHANT_MANAGER') return '商家经理'
-  if (key === 'MERCHANT_STAFF') return '商家员工'
-  return key || '—'
+const trend = computed(() => dash.value?.trend ?? [])
+const todaySales = computed(() => dash.value?.salesToday ?? 0)
+const prevSales = computed(() => (trend.value.length > 1 ? trend.value[trend.value.length - 2].salesAmount : 0))
+const deltaPct = computed(() => (prevSales.value > 0 ? ((todaySales.value - prevSales.value) / prevSales.value) * 100 : 0))
+const avgSales = computed(() => (trend.value.length ? trend.value.reduce((s, p) => s + p.salesAmount, 0) / trend.value.length : 0))
+const totalSales = computed(() => trend.value.reduce((s, p) => s + p.salesAmount, 0))
+
+const W = 760
+const H = 208
+const PAD_L = 40
+const PAD_R = 10
+const PAD_T = 12
+const PAD_B = 26
+const innerW = W - PAD_L - PAD_R
+const innerH = H - PAD_T - PAD_B
+const maxSale = computed(() => Math.max(16000, ...trend.value.map((x) => x.salesAmount), 1))
+const step = computed(() => (trend.value.length ? innerW / trend.value.length : innerW))
+const barW = computed(() => Math.min(26, step.value * 0.52))
+const y = (v: number) => PAD_T + innerH - (v / maxSale.value) * innerH
+
+const svg = computed(() => {
+  if (!trend.value.length) return ''
+  const parts: string[] = []
+  ;[0, 0.25, 0.5, 0.75, 1].forEach((f) => {
+    const v = maxSale.value * f
+    parts.push(`<line class="chart-grid" x1="${PAD_L}" x2="${W - PAD_R}" y1="${y(v)}" y2="${y(v)}"/>`)
+    parts.push(`<text class="chart-axis" x="${PAD_L - 8}" y="${y(v) + 3}" text-anchor="end">${v === 0 ? '0' : Math.round(v / 1000) + 'k'}</text>`)
+  })
+  trend.value.forEach((p, i) => {
+    const cx = PAD_L + step.value * i + step.value / 2
+    const h = (p.salesAmount / maxSale.value) * innerH
+    const isToday = i === trend.value.length - 1
+    parts.push(`<rect class="chart-bar${isToday ? ' is-today' : ''}" x="${cx - barW.value / 2}" y="${y(p.salesAmount)}" width="${barW.value}" height="${h}" rx="3"><title>${p.statDate} ¥${p.salesAmount.toFixed(2)} · ${p.orderCount} 单</title></rect>`)
+    parts.push(`<text class="chart-axis" x="${cx}" y="${H - 8}" text-anchor="middle">${p.statDate.slice(5)}</text>`)
+  })
+  const pts: Array<[number, number]> = []
+  trend.value.forEach((_p, i) => {
+    const win = trend.value.slice(Math.max(0, i - 6), i + 1)
+    const ma = win.reduce((s2, x) => s2 + x.salesAmount, 0) / win.length
+    pts.push([PAD_L + step.value * i + step.value / 2, y(ma)])
+  })
+  if (pts.length) {
+    parts.push(`<polyline class="chart-line" points="${pts.map((p) => p.join(',')).join(' ')}"/>`)
+    pts.forEach((p) => parts.push(`<circle class="chart-dot" cx="${p[0]}" cy="${p[1]}" r="2.6"/>`))
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">${parts.join('')}</svg>`
 })
 
-const tasks = computed(() => [
-  { title: '发布商品', desc: '维护 SPU/SKU、图片与上下架', path: '/products', icon: Goods },
-  { title: '处理订单', desc: '待发货订单与物流信息', path: '/orders', icon: List },
-  { title: '完善店铺', desc: '店铺名称、Logo 与简介', path: '/store', icon: Setting },
-])
-
-async function loadDashboard() {
-  loading.value = true
-  try {
-    dash.value = await getMerchantDashboard()
-  } catch {
-    /* 看板失败不影响店铺状态展示 */
-  } finally {
-    loading.value = false
-  }
+const statusTone: Record<string, string> = {
+  UNPAID: 'gray', PAID: 'success', TO_SHIP: 'warn', SHIPPED: 'primary',
+  COMPLETED: 'success', CANCELLED: 'gray', CLOSED: 'gray', REFUNDED: 'gray',
+}
+const statusLabel: Record<string, string> = {
+  UNPAID: '待支付', PAID: '已支付', TO_SHIP: '待发货', SHIPPED: '已发货',
+  COMPLETED: '已完成', CANCELLED: '已取消', CLOSED: '已关闭', REFUNDED: '已退款',
 }
 
-async function loadTodoCounts() {
-  try {
-    await getTodoCounts()
-  } catch { /* 静默 */ }
+function firstItem(o: MerchantOrder) {
+  return o.items?.[0]
+}
+
+function exportCsv() {
+  const rows = [['日期', '订单数', '销售额'], ...trend.value.map((p) => [p.statDate, String(p.orderCount), String(p.salesAmount)])]
+  const csv = '\uFEFF' + rows.map((r) => r.join(',')).join('\n')
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `aolo-daily-${new Date().toISOString().slice(0, 10)}.csv`
+  a.click()
+  URL.revokeObjectURL(url)
 }
 
 onMounted(async () => {
-  if (!auth.user) await auth.loadProfile()
-  if (!auth.store) await auth.loadStore()
-  await Promise.all([loadDashboard(), loadTodoCounts()])
+  try {
+    dash.value = await getMerchantDashboard()
+    const page = await listMerchantOrders({ pageNum: 1, pageSize: 6 })
+    orders.value = page.list || []
+    todo.value = await getTodoCounts()
+    afterSalePending.value = (await listAfterSales({ status: 'PENDING_MERCHANT', pageNum: 1, pageSize: 1 })).total || 0
+  } catch { /* interceptor 已提示 */ }
 })
 </script>
 
 <template>
-  <div class="page">
-    <div class="page-head">
-      <h1>你好，{{ auth.user?.merchantName || '商家' }}</h1>
-      <p>店铺、商品、订单与佣金，都在这一个后台里。</p>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">工作台</h1>
+      <p class="page-desc">早上好，{{ auth.store?.storeName || '商家' }}。今天是 {{ dateLabel }}，有 {{ dash?.orderToShip ?? 0 }} 单待发货、{{ afterSalePending }} 单售后待处理。</p>
     </div>
-
-    <div class="stat-grid" v-loading="loading">
-      <div class="stat-card">
-        <div class="k">店铺状态</div>
-        <div class="v" :style="{ color: ready ? 'var(--green)' : 'var(--amber)' }">
-          {{ ready ? '营业中' : '未开店' }}
-          <small>{{ store?.storeName || '请先创建店铺' }}</small>
-        </div>
-      </div>
-      <div class="stat-card">
-        <div class="k">商品</div>
-        <div class="v">{{ dash?.productTotal ?? 0 }} <small>件 · 在售 {{ dash?.productOnSale ?? 0 }}</small></div>
-      </div>
-      <div class="stat-card">
-        <div class="k">今日订单</div>
-        <div class="v">{{ dash?.orderToday ?? 0 }} <small>笔 · 待发货 {{ dash?.orderToShip ?? 0 }}</small></div>
-      </div>
-      <div class="stat-card">
-        <div class="k">今日销售额</div>
-        <div class="v">¥{{ (dash?.salesToday ?? 0).toFixed(2) }} <small>累计 ¥{{ (dash?.salesTotal ?? 0).toFixed(2) }}</small></div>
-      </div>
-      <div class="stat-card">
-        <div class="k">佣金</div>
-        <div class="v">¥{{ (dash?.commissionTotal ?? 0).toFixed(2) }} <small>已结算 ¥{{ (dash?.commissionSettled ?? 0).toFixed(2) }}</small></div>
-      </div>
-      <div class="stat-card">
-        <div class="k">待处理</div>
-        <div class="v">{{ (dash?.afterSalePending ?? 0) + (dash?.orderToShip ?? 0) }} <small>售后 {{ dash?.afterSalePending ?? 0 }} · 待发货 {{ dash?.orderToShip ?? 0 }}</small></div>
-      </div>
+    <div class="page-head-actions">
+      <span class="tag">数据实时</span>
+      <button class="btn btn-outline btn-sm" type="button" @click="exportCsv">
+        <MIcon name="download" />
+        导出趋势
+      </button>
     </div>
+  </div>
 
-    <div class="card trend-card">
-      <div class="card-head">
-        <h2>近 7 天销售趋势</h2>
-        <span class="meta">按子订单口径 · PAID/SHIPPED/COMPLETED</span>
+  <section class="kpi-grid" aria-label="核心指标">
+    <article class="kpi">
+      <div class="kpi-top">
+        <span class="kpi-label">今日销售额</span>
+        <span class="kpi-ic"><MIcon name="wallet" /></span>
       </div>
-      <div class="trend">
-        <div v-for="p in dash?.trend ?? []" :key="p.statDate" class="trend-col">
-          <div class="trend-bar-wrap">
-            <div class="trend-bar" :style="{ height: `${Math.round((p.salesAmount / maxSales) * 100)}%` }" />
+      <div class="kpi-value num"><span class="cur">¥</span>{{ todaySales.toFixed(2) }}</div>
+      <div class="kpi-foot">
+        <span class="delta" :class="deltaPct >= 0 ? 'up' : 'down'">
+          <MIcon :name="deltaPct >= 0 ? 'trending-up' : 'trending-down'" />{{ Math.abs(deltaPct).toFixed(1) }}%
+        </span>
+        较前一日 · {{ dash?.orderToday ?? 0 }} 单
+      </div>
+    </article>
+
+    <article class="kpi">
+      <div class="kpi-top">
+        <span class="kpi-label">待发货</span>
+        <span class="kpi-ic"><MIcon name="truck" /></span>
+      </div>
+      <div class="kpi-value num">{{ dash?.orderToShip ?? 0 }}<span class="unit">单</span></div>
+      <div class="kpi-foot">
+        <span class="tag warn">48h 内发出</span>
+        超时会影响流量位
+      </div>
+    </article>
+
+    <article class="kpi">
+      <div class="kpi-top">
+        <span class="kpi-label">进行中售后</span>
+        <span class="kpi-ic"><MIcon name="refresh-ccw" /></span>
+      </div>
+      <div class="kpi-value num">{{ afterSalePending }}<span class="unit">单</span></div>
+      <div class="kpi-foot">
+        <span class="tag primary">待处理 {{ afterSalePending }}</span>
+        及时处理可提升体验分
+      </div>
+    </article>
+
+    <article class="kpi">
+      <div class="kpi-top">
+        <span class="kpi-label">在售商品</span>
+        <span class="kpi-ic"><MIcon name="package" /></span>
+      </div>
+      <div class="kpi-value num">{{ dash?.productOnSale ?? 0 }}<span class="unit">件</span></div>
+      <div class="kpi-foot">
+        <span class="tag">待审核 {{ todo.pendingProducts }}</span>
+        全部 {{ dash?.productTotal ?? 0 }} 件
+      </div>
+    </article>
+  </section>
+
+  <div class="dash-grid">
+    <div class="dash-col">
+      <section class="card" aria-labelledby="trend-title">
+        <div class="card-head">
+          <div>
+            <h2 id="trend-title" class="card-title">近 {{ trend.length }} 天销售趋势 <span>含未发货订单实付金额</span></h2>
           </div>
-          <div class="trend-amount">¥{{ Math.round(p.salesAmount) }}</div>
-          <div class="trend-date">{{ p.statDate.slice(5) }}</div>
-          <div class="trend-count">{{ p.orderCount }} 单</div>
-        </div>
-        <div v-if="!dash?.trend?.length" class="trend-empty meta">暂无趋势数据</div>
-      </div>
-    </div>
-
-    <div class="card" v-if="!ready">
-      <h2>先创建你的店铺</h2>
-      <p style="color: var(--muted); font-size: 13px; margin: 0 0 14px">
-        商品、订单、佣金都挂在店铺下。店铺名称之后可以随时修改。
-      </p>
-      <el-button type="primary" @click="router.push('/store')">去创建店铺</el-button>
-    </div>
-
-    <div class="card">
-      <h2>下一步任务</h2>
-      <div class="task-list">
-        <div v-for="t in tasks" :key="t.title" class="task-item" @click="router.push(t.path)">
-          <div class="task-icon"><el-icon><component :is="t.icon" /></el-icon></div>
-          <div class="task-copy">
-            <b>{{ t.title }}</b>
-            <small>{{ t.desc }}</small>
+          <div class="legend">
+            <span><i></i>每日销售额</span>
+            <span><i class="line"></i>7 日移动平均</span>
           </div>
-          <el-icon class="task-arrow"><ArrowRight /></el-icon>
         </div>
-        <div class="task-item" @click="router.push('/penalties')">
-          <div class="task-icon"><el-icon><Warning /></el-icon></div>
-          <div class="task-copy">
-            <b>查看处罚记录</b>
-            <small>平台发出的警告、暂停营业与封禁</small>
+        <div class="card-body">
+          <div class="chart-head">
+            <div class="chart-sum">
+              <b class="num">¥{{ totalSales.toFixed(2) }}</b>
+              <span>累计 · 日均 <b class="num">¥{{ avgSales.toFixed(2) }}</b></span>
+            </div>
+            <div class="sub">{{ trend.length ? `最近 ${trend[trend.length - 1].statDate}` : '暂无数据' }}</div>
           </div>
-          <el-icon class="task-arrow"><ArrowRight /></el-icon>
+          <div v-if="svg" class="chart-wrap" role="img" aria-label="销售趋势柱状图" v-html="svg"></div>
+          <div v-else class="empty"><MIcon name="trending-up" /><b>暂无趋势数据</b><p>产生订单后这里会展示每日销售额</p></div>
+          <p class="chart-note">柱：每日销售额　线：7 日移动平均（用于抹平周末波动）</p>
         </div>
-      </div>
+      </section>
+
+      <section class="card" aria-labelledby="recent-title">
+        <div class="card-head">
+          <h2 id="recent-title" class="card-title">最近订单</h2>
+          <a class="card-link" href="/orders" @click.prevent="$router.push('/orders')">
+            全部订单
+            <MIcon name="arrow-right" />
+          </a>
+        </div>
+        <div class="table-wrap">
+          <table class="data">
+            <thead>
+              <tr>
+                <th>子订单号</th>
+                <th>商品</th>
+                <th>买家</th>
+                <th class="num">实付</th>
+                <th>状态</th>
+                <th>下单时间</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="o in orders" :key="o.subOrderNo" :class="{ 'is-blocked': o.shippingBlocked }">
+                <td class="no-wrap"><span class="order-no">{{ o.subOrderNo }}</span></td>
+                <td>
+                  <div v-if="firstItem(o)" class="cell-prod">
+                    <img class="thumb" :src="firstItem(o)!.productImage || ''" :alt="firstItem(o)!.productName" />
+                    <div>
+                      <div class="prod-name">{{ firstItem(o)!.productName }}</div>
+                      <div class="prod-spec">{{ firstItem(o)!.skuSpec || '默认规格' }} × {{ firstItem(o)!.quantity }}</div>
+                    </div>
+                  </div>
+                </td>
+                <td class="no-wrap">{{ o.receiverName || '—' }}</td>
+                <td class="num amount"><span class="cur">¥</span>{{ (o.payAmount ?? 0).toFixed(2) }}</td>
+                <td><span class="pill" :class="statusTone[o.status] || 'gray'">{{ statusLabel[o.status] || o.status }}</span></td>
+                <td class="time-cell">{{ (o.createTime || '').slice(5, 16) }}</td>
+                <td>
+                  <div class="row-actions">
+                    <button
+                      v-if="o.status === 'TO_SHIP'"
+                      class="link-btn sep"
+                      :class="{ 'is-disabled': o.shippingBlocked }"
+                      :aria-disabled="o.shippingBlocked ? 'true' : 'false'"
+                      :data-tip="o.shippingBlocked ? '存在进行中的售后，不能发货' : ''"
+                      type="button"
+                    >发货</button>
+                    <a class="link-btn" href="/orders" @click.prevent="$router.push('/orders')">详情</a>
+                  </div>
+                </td>
+              </tr>
+              <tr v-if="!orders.length">
+                <td colspan="7"><div class="empty">暂无订单</div></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
 
-    <div class="card">
-      <h2>账号信息</h2>
-      <div class="kv">
-        <div class="kv-row"><span>商家名称</span><b>{{ auth.user?.merchantName }}</b></div>
-        <div class="kv-row"><span>登录账号</span><b class="mono">{{ auth.user?.username }}</b></div>
-        <div class="kv-row"><span>角色</span><b>{{ roleLabel }}</b></div>
-        <div class="kv-row"><span>可用权限</span><b>{{ auth.permissions.length }} 项</b></div>
-        <div class="kv-row"><span>入驻时间</span><b>{{ auth.user?.createTime?.replace('T', ' ').slice(0, 16) }}</b></div>
-      </div>
+    <div class="dash-col">
+      <section class="card" aria-labelledby="todo-title">
+        <div class="card-head">
+          <h2 id="todo-title" class="card-title">今日待办</h2>
+          <span class="tag gold">共 {{ todo.total + afterSalePending }} 项</span>
+        </div>
+        <div class="card-body">
+          <div class="todo-list">
+            <a class="todo-item" href="/orders" @click.prevent="$router.push('/orders')">
+              <span class="todo-ic warn"><MIcon name="truck" /></span>
+              <span class="todo-main">
+                <b>待发货订单</b>
+                <span>请在工作时间内尽早发出</span>
+              </span>
+              <span class="todo-num warn num">{{ todo.toShipOrders }}</span>
+            </a>
+            <a class="todo-item" href="/after-sales" @click.prevent="$router.push('/after-sales')">
+              <span class="todo-ic"><MIcon name="refresh-ccw" /></span>
+              <span class="todo-main">
+                <b>待处理售后</b>
+                <span>买家在等待商家响应</span>
+              </span>
+              <span class="todo-num primary num">{{ afterSalePending }}</span>
+            </a>
+            <a class="todo-item" href="/products" @click.prevent="$router.push('/products')">
+              <span class="todo-ic danger"><MIcon name="package" /></span>
+              <span class="todo-main">
+                <b>待审核商品</b>
+                <span>平台审核通过后自动上架</span>
+              </span>
+              <span class="todo-num danger num">{{ todo.pendingProducts }}</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="health-title">
+        <div class="card-head">
+          <h2 id="health-title" class="card-title">店铺状态与提醒</h2>
+          <a class="card-link" href="/store" @click.prevent="$router.push('/store')">
+            店铺设置
+            <MIcon name="arrow-right" />
+          </a>
+        </div>
+        <div class="card-body">
+          <div class="health-score">
+            <div class="score-ring">
+              <svg viewBox="0 0 100 100" aria-hidden="true">
+                <circle class="ring-bg" cx="50" cy="50" r="40"></circle>
+                <circle class="ring-fg" cx="50" cy="50" r="40" stroke-dasharray="251.2" :stroke-dashoffset="afterSalePending ? 150.7 : 25.1"></circle>
+              </svg>
+              <div class="ring-txt"><b>{{ afterSalePending ? '待' : '好' }}</b><span>{{ afterSalePending ? afterSalePending + ' 单' : '健康' }}</span></div>
+            </div>
+            <div class="health-meta">
+              <b>{{ afterSalePending ? '有售后待处理' : '运营状态良好' }}</b>
+              <p>{{ afterSalePending ? '请尽快在上方售后管理处理，处理越快体验分越高。' : '当前没有积压的售后与审核，保持 48h 发货率即可稳定流量位。' }}</p>
+            </div>
+          </div>
+
+          <div class="health-metrics">
+            <div class="metric"><span>在售商品</span><b class="num">{{ dash?.productOnSale ?? 0 }}</b></div>
+            <div class="metric"><span>今日订单</span><b class="num">{{ dash?.orderToday ?? 0 }}</b></div>
+            <div class="metric"><span>累计销售</span><b class="num">¥{{ (dash?.salesTotal ?? 0).toFixed(2) }}</b></div>
+            <div class="metric"><span>待处理售后</span><b class="num">{{ afterSalePending }}</b></div>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 </template>
-
-<style scoped>
-.stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-@media (max-width: 1100px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .stat-grid { grid-template-columns: 1fr; } }
-
-.trend-card { overflow: hidden; }
-.card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-.card-head h2 { margin: 0; }
-.trend { display: flex; align-items: flex-end; gap: 14px; height: 190px; padding-top: 8px; }
-.trend-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
-.trend-bar-wrap { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.trend-bar { width: min(42px, 70%); min-height: 2px; border-radius: 6px 6px 0 0; background: linear-gradient(180deg, var(--accent), #f0a272); }
-.trend-amount { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.trend-date { font-size: 11px; color: var(--meta); }
-.trend-count { font-size: 10px; color: var(--meta); }
-.trend-empty { flex: 1; text-align: center; }
-
-.task-list { display: grid; gap: 10px; }
-.task-item { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: border-color .15s, background .15s; }
-.task-item:hover { border-color: var(--accent); background: #fffaf7; }
-.task-icon { width: 34px; height: 34px; border-radius: 9px; background: var(--accent-soft); color: var(--accent-deep); display: grid; place-items: center; }
-.task-copy { flex: 1; min-width: 0; }
-.task-copy b { display: block; font-size: 13.5px; }
-.task-copy small { color: var(--muted); font-size: 12px; }
-.task-arrow { color: var(--meta); }
-.kv { display: grid; gap: 10px; }
-.kv-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
-.kv-row:last-child { border-bottom: none; padding-bottom: 0; }
-.kv-row b { color: var(--fg); font-weight: 600; }
-</style>

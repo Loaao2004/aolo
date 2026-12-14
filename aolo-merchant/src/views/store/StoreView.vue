@@ -1,192 +1,262 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { createStore, updateStore } from '@/api/store'
-import { useAuthStore } from '@/stores/auth'
+import { useRouter } from 'vue-router'
+import { createStore, getStore, updateStore } from '@/api/store'
+import { listProducts, uploadImage } from '@/api/products'
 import type { StoreInfo } from '@/api/types'
+import MIcon from '@/components/MIcon.vue'
 
-const auth = useAuthStore()
+const router = useRouter()
+const store = ref<StoreInfo | null>(null)
 const loading = ref(false)
 const saving = ref(false)
-const store = ref<StoreInfo | null>(null)
-const form = reactive({ storeName: '', logo: '', description: '', shippingFee: 0, freeShippingThreshold: 0 })
+const uploading = ref(false)
+const updatedAt = ref('')
+const onSaleCount = ref(0)
 
-const isCreate = computed(() => !store.value)
-const statusLabel = computed(() => (store.value?.status === 'OPEN' ? '正常营业' : store.value?.status === 'CLOSED' ? '已打烊' : '已停用'))
-
-const freightHint = computed(() => {
-  const fee = Number(form.shippingFee || 0)
-  const threshold = Number(form.freeShippingThreshold || 0)
-  if (fee <= 0) return '当前全店包邮，结算时不收取运费。'
-  if (threshold > 0) return `单店商品金额满 ¥${threshold.toFixed(2)} 包邮，未满收 ¥${fee.toFixed(2)} 运费。`
-  return `每单收取 ¥${fee.toFixed(2)} 运费，不设包邮门槛。`
+const form = ref({
+  storeName: '',
+  description: '',
+  status: 'OPEN',
+  shippingFee: 0,
+  freeShippingThreshold: 0,
+  logo: '',
 })
 
-function freightLabel(data: StoreInfo | null) {
-  if (!data) return '—'
-  const fee = Number(data.shippingFee ?? 0)
-  const threshold = Number(data.freeShippingThreshold ?? 0)
-  if (fee <= 0) return '全店包邮'
-  return threshold > 0 ? `运费 ¥${fee.toFixed(2)} · 满 ¥${threshold.toFixed(2)} 包邮` : `运费 ¥${fee.toFixed(2)}`
-}
+const isOpen = computed(() => form.value.status === 'OPEN')
+const initial = computed(() => (form.value.storeName || '店').slice(0, 1))
 
-function fill(data: StoreInfo | null) {
-  store.value = data
-  if (data) {
-    form.storeName = data.storeName
-    form.logo = data.logo || ''
-    form.description = data.description || ''
-    form.shippingFee = Number(data.shippingFee ?? 0)
-    form.freeShippingThreshold = Number(data.freeShippingThreshold ?? 0)
-  }
-}
-
-onMounted(async () => {
+async function fill() {
   loading.value = true
   try {
-    fill(await auth.loadStore())
+    store.value = await getStore()
+    const s = store.value
+    form.value = {
+      storeName: s?.storeName || '',
+      description: s?.description || '',
+      status: s?.status || 'OPEN',
+      shippingFee: Number(s?.shippingFee ?? 0),
+      freeShippingThreshold: Number(s?.freeShippingThreshold ?? 0),
+      logo: s?.logo || '',
+    }
   } finally {
     loading.value = false
   }
+}
+
+async function loadStats() {
+  try {
+    const res = await listProducts({ saleStatus: 'ON_SALE', pageNum: 1, pageSize: 1 })
+    onSaleCount.value = res.total || 0
+  } catch { onSaleCount.value = 0 }
+}
+
+onMounted(async () => {
+  await Promise.all([fill(), loadStats()])
 })
 
-async function save(kind: 'store' | 'freight' = 'store') {
-  if (!form.storeName.trim()) {
+function toggleOpen() {
+  form.value.status = isOpen.value ? 'CLOSED' : 'OPEN'
+}
+
+async function onLogoChange(e: Event) {
+  const file = (e.target as HTMLInputElement).files?.[0]
+  if (!file) return
+  if (!/\.(jpe?g|png|webp)$/i.test(file.name)) {
+    ElMessage.error('仅支持 jpg / png / webp 图片')
+    return
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    ElMessage.error('图片不能超过 5MB')
+    return
+  }
+  uploading.value = true
+  try {
+    const r = await uploadImage(file)
+    form.value.logo = r.url
+    ElMessage.success('图片已上传，保存后生效')
+  } finally {
+    uploading.value = false
+  }
+  ;(e.target as HTMLInputElement).value = ''
+}
+
+function clearLogo() {
+  form.value.logo = ''
+}
+
+function routerPushHome() {
+  router.push('/')
+}
+
+async function save(kind: 'base' | 'config') {
+  if (!form.value.storeName.trim()) {
     ElMessage.warning('请填写店铺名称')
     return
   }
-  if (!isCreate.value) {
-    const fee = Number(form.shippingFee || 0)
-    const threshold = Number(form.freeShippingThreshold || 0)
-    if (fee < 0 || threshold < 0) {
-      ElMessage.warning('运费与包邮门槛不能为负数')
-      return
-    }
-  }
   saving.value = true
   try {
-    const base = {
-      storeName: form.storeName.trim(),
-      logo: form.logo.trim() || undefined,
-      description: form.description.trim() || undefined,
-    }
-    if (isCreate.value) {
-      const data = await createStore(base)
-      fill(data)
-      auth.store = data
+    if (kind === 'base') {
+      if (store.value) {
+        await updateStore({ storeName: form.value.storeName.trim(), description: form.value.description, logo: form.value.logo || undefined })
+      } else {
+        await createStore({ storeName: form.value.storeName.trim(), description: form.value.description, logo: form.value.logo || undefined })
+      }
+      ElMessage.success('店铺资料已保存')
     } else {
       await updateStore({
-        ...base,
-        shippingFee: Number(form.shippingFee || 0),
-        freeShippingThreshold: Number(form.freeShippingThreshold || 0),
+        status: form.value.status,
+        shippingFee: Number(form.value.shippingFee) || 0,
+        freeShippingThreshold: Number(form.value.freeShippingThreshold) || 0,
       })
-      // 更新接口不返回最新店铺，重新拉取，避免把本地 store 覆盖成 null
-      const fresh = await auth.loadStore()
-      if (fresh) {
-        fill(fresh)
-        auth.store = fresh
-      }
+      ElMessage.success('营业与运费设置已保存')
     }
-    ElMessage.success(isCreate.value ? '店铺创建成功' : kind === 'freight' ? '运费设置已保存' : '店铺信息已保存')
-  } catch {
-    /* interceptor 已提示 */
+    updatedAt.value = new Date().toLocaleTimeString('zh-CN', { hour12: false }).slice(0, 5)
+    await fill()
   } finally {
     saving.value = false
   }
 }
+
+function reset() {
+  fill()
+  ElMessage.info('已恢复为上次保存的内容')
+}
 </script>
 
 <template>
-  <div class="page">
-    <div class="page-head">
-      <h1>店铺设置</h1>
-      <p>{{ isCreate ? '你的商家账号还没有店铺，先创建一家店铺，商品与订单都会挂在店铺下。' : '店铺信息会展示在买家端的店铺页。' }}</p>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">店铺设置</h1>
+      <p class="page-desc">店铺资料会展示在商品详情页与店铺主页，修改后立即生效。</p>
     </div>
+    <div class="page-head-actions">
+      <span v-if="updatedAt" class="tag">上次保存 {{ updatedAt }}</span>
+      <button class="btn btn-outline btn-sm" type="button" @click="routerPushHome">
+        <MIcon name="eye" />查看店铺主页
+      </button>
+    </div>
+  </div>
 
-    <div v-loading="loading" class="grid-2" style="align-items: start">
-      <div class="card">
-        <h2>{{ isCreate ? '创建店铺' : '店铺资料' }}</h2>
-        <el-form label-position="top" @submit.prevent="save()">
-          <el-form-item label="店铺名称" required>
-            <el-input v-model="form.storeName" placeholder="例如：山野咖啡旗舰店" maxlength="30" show-word-limit />
-          </el-form-item>
-          <el-form-item label="店铺 Logo（图片 URL）">
-            <el-input v-model="form.logo" placeholder="https://... 或 /uploads/..." />
-          </el-form-item>
-          <el-form-item label="店铺简介">
-            <el-input v-model="form.description" type="textarea" :rows="4" maxlength="200" show-word-limit placeholder="一句话介绍你的店铺与主营类目" />
-          </el-form-item>
-          <el-button type="primary" :loading="saving" @click="save()">
-            {{ isCreate ? '创建店铺' : '保存修改' }}
-          </el-button>
-        </el-form>
+  <div class="store-layout">
+    <form class="card" @submit.prevent>
+      <div class="card-head">
+        <h2 class="card-title">店铺资料 <span>带 * 为必填项</span></h2>
+        <span class="tag" :class="isOpen ? 'ok' : 'gray'">{{ isOpen ? '营业中' : '已打烊' }}</span>
       </div>
-
-      <div>
-        <div v-if="!isCreate" class="card freight-card">
-          <h2>运费设置</h2>
-          <p class="hint">{{ freightHint }}</p>
-          <el-form label-position="top">
-            <div class="freight-grid">
-              <el-form-item label="每单运费（元）">
-                <el-input-number v-model="form.shippingFee" :min="0" :precision="2" :step="1" controls-position="right" style="width: 100%" />
-              </el-form-item>
-              <el-form-item label="满额包邮门槛（元）">
-                <el-input-number v-model="form.freeShippingThreshold" :min="0" :precision="2" :step="1" controls-position="right" style="width: 100%" :disabled="Number(form.shippingFee || 0) <= 0" />
-              </el-form-item>
+      <div class="card-body">
+        <div class="form-section">
+          <div class="form-section-title">基础信息</div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="store-name">店铺名称 <em>*</em></label>
+              <input id="store-name" v-model="form.storeName" class="input" type="text" maxlength="30" placeholder="4–30 个字符" />
+              <div class="hint">展示在商品详情页店铺栏</div>
             </div>
-            <el-button type="primary" :loading="saving" @click="save('freight')">保存运费</el-button>
-          </el-form>
-        </div>
-
-        <div class="card">
-          <h2>店铺状态</h2>
-          <div v-if="store" class="kv">
-            <div class="kv-row"><span>店铺 ID</span><b class="mono">{{ store.id }}</b></div>
-            <div class="kv-row"><span>状态</span><span class="status-pill" :class="store.status === 'OPEN' ? 'ok' : 'bad'">● {{ statusLabel }}</span></div>
-            <div class="kv-row"><span>创建时间</span><b>{{ store.createTime?.replace('T', ' ').slice(0, 16) }}</b></div>
-            <div class="kv-row"><span>运费</span><b>{{ freightLabel(store) }}</b></div>
-            <div class="kv-row"><span>最近更新</span><b>{{ store.updateTime?.replace('T', ' ').slice(0, 16) }}</b></div>
-          </div>
-          <div v-else class="empty-state" style="padding: 28px 0">
-            <h3>还没有店铺</h3>
-            <p>填写左侧表单即可创建</p>
+            <div class="field">
+              <label>营业状态</label>
+              <label class="switch">
+                <input type="checkbox" :checked="isOpen" @change="toggleOpen" />
+                <span class="switch-track" aria-hidden="true"></span>
+                <span class="switch-state">{{ isOpen ? '营业中 · 可正常接单' : '已打烊 · 暂不接单' }}</span>
+              </label>
+              <div class="hint">打烊后商品仍可浏览，但无法下单</div>
+            </div>
+            <div class="field form-row">
+              <label for="store-desc">店铺简介 <span class="counter">{{ form.description.length }} / 200</span></label>
+              <textarea id="store-desc" v-model="form.description" class="textarea" maxlength="200" />
+              <div class="hint">建议说明产地、选品标准，会展示在店铺主页</div>
+            </div>
           </div>
         </div>
 
-        <div class="card">
-          <h2>接下来</h2>
-          <div class="next-list">
-            <RouterLink to="/products" class="next-item">
-              <div><b>发布商品</b><small>创建 SPU / SKU，提交平台审核</small></div>
-              <span>T-1204-02 →</span>
-            </RouterLink>
-            <RouterLink to="/orders" class="next-item">
-              <div><b>处理订单</b><small>查看待发货订单并发货</small></div>
-              <span>T-1204-03 →</span>
-            </RouterLink>
+        <div class="form-section">
+          <div class="form-section-title">营业与运费</div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="store-fee">默认运费</label>
+              <div class="input-suffix">
+                <input id="store-fee" v-model.number="form.shippingFee" class="input" type="number" min="0" step="0.01" />
+                <span>元</span>
+              </div>
+              <div class="hint">未满包邮门槛时收取的运费</div>
+            </div>
+            <div class="field">
+              <label for="store-free">包邮门槛</label>
+              <div class="input-suffix">
+                <input id="store-free" v-model.number="form.freeShippingThreshold" class="input" type="number" min="0" step="0.01" />
+                <span>元</span>
+              </div>
+              <div class="hint">订单商品金额满此金额自动包邮，填 0 表示不包邮</div>
+            </div>
           </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="button" :disabled="saving" @click="save('base')">{{ saving ? '保存中…' : '保存修改' }}</button>
+          <button class="btn btn-outline" type="button" :disabled="saving" @click="save('config')">保存营业与运费</button>
+          <button class="btn btn-ghost" type="button" @click="reset">重置</button>
+          <span class="hint">修改店铺名称需平台复核，约 1 个工作日</span>
         </div>
       </div>
+    </form>
+
+    <div class="dash-col">
+      <section class="card preview-card" aria-labelledby="preview-title">
+        <div class="card-head">
+          <h2 class="card-title" id="preview-title">店铺封面与 Logo</h2>
+          <span class="tag">预览</span>
+        </div>
+        <div class="cover-preview">
+          <img v-if="form.logo" :src="form.logo" alt="店铺 Logo 预览" />
+          <div v-else class="cover-fallback">{{ initial }}</div>
+          <span class="cover-badge"><i></i>{{ isOpen ? '营业中' : '已打烊' }}</span>
+        </div>
+        <div class="logo-preview" aria-hidden="true">
+          <img v-if="form.logo" :src="form.logo" alt="" />
+          <template v-else>{{ initial }}</template>
+        </div>
+        <div class="preview-body">
+          <div class="preview-name">{{ form.storeName || '未命名店铺' }}</div>
+          <p class="preview-desc">{{ form.description || '还没有填写店铺简介' }}</p>
+          <div class="preview-stats">
+            <div><b class="num">{{ onSaleCount }}</b><span>在售商品</span></div>
+            <div><b class="num">¥{{ form.shippingFee }}</b><span>默认运费</span></div>
+            <div><b class="num">¥{{ form.freeShippingThreshold }}</b><span>包邮门槛</span></div>
+          </div>
+          <div class="preview-note">
+            建议上传 1:1、≥ 400 px 的 Logo；未上传时展示店铺名称首字占位。
+          </div>
+          <div class="panel-actions" style="margin-top: 12px">
+            <label class="btn btn-outline btn-sm btn-block" style="cursor: pointer">
+              <MIcon name="upload" />{{ uploading ? '上传中…' : '上传 Logo' }}
+              <input type="file" accept="image/jpeg,image/png,image/webp" hidden @change="onLogoChange" />
+            </label>
+            <button v-if="form.logo" class="btn btn-ghost btn-sm btn-block" type="button" @click="clearLogo">移除 Logo</button>
+          </div>
+        </div>
+      </section>
     </div>
   </div>
 </template>
 
 <style scoped>
-.freight-card { margin-bottom: 16px; }
-.hint { margin: 0 0 14px; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
-.freight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-@media (max-width: 720px) {
-  .freight-grid { grid-template-columns: 1fr; gap: 0; }
+.cover-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 64px;
+  color: #fff;
+  background: linear-gradient(135deg, #e35d2f, #b7791f);
 }
-.kv { display: grid; gap: 10px; }
-.kv-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
-.kv-row:last-child { border-bottom: none; padding-bottom: 0; }
-.kv-row b { color: var(--fg); font-weight: 600; }
-.next-list { display: grid; gap: 10px; }
-.next-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border: 1px solid var(--border); border-radius: 10px; transition: border-color .15s; }
-.next-item:hover { border-color: var(--accent); }
-.next-item b { display: block; font-size: 13.5px; }
-.next-item small { color: var(--muted); font-size: 12px; }
-.next-item span { color: var(--accent); font-size: 12px; }
+.logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 14px;
+}
 </style>
