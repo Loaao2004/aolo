@@ -91,6 +91,14 @@ const groupLabel = computed(
 const pageTitle = computed(() => (route.meta.title as string | undefined) ?? '数据看板')
 const isProd = computed(() => !import.meta.env.DEV)
 
+/** 构建戳：镜像里注入；本地 dev 显示 dev。用于肉眼判断当前页面是哪次构建，避免"看起来没更新"的争议 */
+const buildStamp = computed(() => {
+  const version = import.meta.env.VITE_APP_VERSION || 'v3.3'
+  const time = import.meta.env.VITE_BUILD_TIME || (import.meta.env.DEV ? 'dev' : '')
+  return [version, time].filter(Boolean).join(' · ')
+})
+const buildInfo = computed(() => `${buildStamp.value} · commit ${import.meta.env.VITE_GIT_SHA || '未注入'}`)
+
 /* ---------- 侧栏抽屉（≤1023px） ---------- */
 const sideOpen = ref(false)
 
@@ -181,7 +189,7 @@ async function onLogout() {
 </script>
 
 <template>
-  <div class="app-shell">
+  <div class="app-shell" :data-build="buildInfo">
     <aside class="side" :class="{ 'is-open': sideOpen }" aria-label="平台治理导航">
       <div class="side-brand">
         <div class="brand-mark">A</div>
@@ -216,7 +224,7 @@ async function onLogout() {
           商家 {{ overview.merchantPending }} · 商品 {{ overview.productPending }} · 售后
           {{ overview.afterSalePending }} · 违规 {{ overview.penaltyPending }}
         </div>
-        <div class="side-meta"><i />{{ isProd ? 'PROD' : 'DEV' }} · v3.3</div>
+        <div class="side-meta" :title="buildInfo"><i />{{ isProd ? 'PROD' : 'DEV' }} · {{ buildStamp }}</div>
       </div>
     </aside>
 
@@ -515,21 +523,24 @@ async function onLogout() {
 }
 
 .side-meta {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
   margin-top: 8px;
   font-size: 10px;
   letter-spacing: 0.08em;
   color: rgba(239, 232, 221, 0.3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .side-meta i {
+  display: inline-block;
   width: 5px;
   height: 5px;
   border-radius: 50%;
   background: var(--success);
-  display: inline-block;
+  margin-right: 6px;
+  vertical-align: 1px;
 }
 
 /* ---------- 主区 ---------- */

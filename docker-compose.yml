@@ -113,11 +113,20 @@ services:
       dockerfile: docker/frontend.Dockerfile
       args:
         APP_DIR: aolo-platform
+        APP_VERSION: ${APP_VERSION:-v3.3}
+        APP_BUILD_TIME: ${APP_BUILD_TIME:-}
+        APP_GIT_SHA: ${APP_GIT_SHA:-}
     ports:
       - "${PLATFORM_PORT:-5175}:80"
     depends_on:
       backend:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 5s
 
 volumes:
   mysql-data:
