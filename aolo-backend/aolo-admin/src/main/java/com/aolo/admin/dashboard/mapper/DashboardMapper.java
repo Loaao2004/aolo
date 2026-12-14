@@ -1,5 +1,7 @@
 package com.aolo.admin.dashboard.mapper;
 
+import com.aolo.admin.dashboard.mapper.row.CategoryAmountRow;
+import com.aolo.admin.dashboard.mapper.row.StatusCountRow;
 import com.aolo.admin.dashboard.vo.DailyStatVO;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -51,4 +53,30 @@ public interface DashboardMapper {
     @Select("SELECT COALESCE(SUM(commission_amount), 0) FROM commission_record "
             + "WHERE merchant_id = #{merchantId} AND status = 'SETTLED'")
     BigDecimal sumMerchantSettledCommission(@Param("merchantId") Long merchantId);
+
+    @Select("SELECT p.category_id AS categoryId, COALESCE(SUM(oi.total_amount), 0) AS amount "
+            + "FROM order_item oi "
+            + "JOIN order_sub os ON os.id = oi.order_sub_id "
+            + "JOIN product p ON p.id = oi.product_id "
+            + "WHERE os.merchant_id = #{merchantId} "
+            + "AND os.status IN ('TO_SHIP', 'SHIPPED', 'COMPLETED') "
+            + "AND os.create_time >= #{start} "
+            + "GROUP BY p.category_id")
+    List<CategoryAmountRow> merchantCategoryAmount(@Param("merchantId") Long merchantId,
+                                                   @Param("start") LocalDateTime start);
+
+    @Select("SELECT p.category_id AS categoryId, COALESCE(SUM(oi.total_amount), 0) AS amount "
+            + "FROM order_item oi "
+            + "JOIN order_sub os ON os.id = oi.order_sub_id "
+            + "JOIN product p ON p.id = oi.product_id "
+            + "WHERE os.status IN ('TO_SHIP', 'SHIPPED', 'COMPLETED') "
+            + "AND os.create_time >= #{start} "
+            + "GROUP BY p.category_id")
+    List<CategoryAmountRow> platformCategoryAmount(@Param("start") LocalDateTime start);
+
+    @Select("SELECT status, COUNT(*) AS cnt, COALESCE(SUM(pay_amount), 0) AS amount "
+            + "FROM order_sub WHERE merchant_id = #{merchantId} AND create_time >= #{start} "
+            + "GROUP BY status")
+    List<StatusCountRow> merchantStatusCount(@Param("merchantId") Long merchantId,
+                                             @Param("start") LocalDateTime start);
 }
