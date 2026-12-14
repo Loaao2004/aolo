@@ -1,18 +1,37 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { getMerchantDashboard, type MerchantDashboard } from '@/api/dashboard'
+import { getDistribution, getMerchantDashboard, type Distribution, type DistributionItem, type MerchantDashboard, type ShareDimension } from '@/api/dashboard'
 import { listMerchantOrders } from '@/api/orders'
 import { useAuthStore } from '@/stores/auth'
 import { getTodoCounts } from '@/api/notifications'
 import { listAfterSales } from '@/api/after-sales'
 import type { MerchantOrder } from '@/api/order-types'
 import MIcon from '@/components/MIcon.vue'
+import { downloadXlsx } from '@/utils/download'
+import { watch } from 'vue'
 
 const auth = useAuthStore()
 const dash = ref<MerchantDashboard | null>(null)
 const orders = ref<MerchantOrder[]>([])
 const todo = ref({ pendingProducts: 0, toShipOrders: 0, total: 0 })
 const afterSalePending = ref(0)
+const share = ref<Distribution | null>(null)
+const shareDim = ref<ShareDimension>('ORDER_STATUS')
+const shareLoading = ref(false)
+const exportingTrend = ref(false)
+const SHARE_COLORS = ['#e35d2f', '#c8a24a', '#3e7c59', '#b7791f', '#9c968c', '#c0392b']
+const DONUT_R = 62
+const DONUT_C = 2 * Math.PI * DONUT_R
+const shareSegs = computed(() => {
+  let offset = 0
+  return (share.value?.items ?? []).map((it, i) => {
+    const len = Math.max(((it.ratio || 0) / 100) * DONUT_C - 1.5, 0)
+    const seg = { name: it.name, color: SHARE_COLORS[i % SHARE_COLORS.length], dash: `${len} ${DONUT_C - len}`, offset: -offset }
+    offset += (it.ratio || 0) / 100 * DONUT_C
+    return seg
+  })
+})
+const shareTotal = computed(() => share.value?.totalAmount ?? 0)
 
 const today = new Date()
 const dateLabel = `${today.getFullYear()} 年 ${today.getMonth() + 1} 月 ${today.getDate()} 日（周${'日一二三四五六'[today.getDay()]}）`
@@ -74,20 +93,36 @@ const statusLabel: Record<string, string> = {
   COMPLETED: '已完成', CANCELLED: '已取消', CLOSED: '已关闭', REFUNDED: '已退款',
 }
 
+function shareName(it: DistributionItem) {
+  if (shareDim.value !== 'ORDER_STATUS') return it.name
+  return statusLabel[String(it.key)] || it.name
+}
+
 function firstItem(o: MerchantOrder) {
   return o.items?.[0]
 }
 
-function exportCsv() {
-  const rows = [['日期', '订单数', '销售额'], ...trend.value.map((p) => [p.statDate, String(p.orderCount), String(p.salesAmount)])]
-  const csv = '\uFEFF' + rows.map((r) => r.join(',')).join('\n')
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `aolo-daily-${new Date().toISOString().slice(0, 10)}.csv`
-  a.click()
-  URL.revokeObjectURL(url)
+async function exportTrend() {
+  exportingTrend.value = true
+  try {
+    await downloadXlsx('/merchant/dashboard/export', { days: 30 }, `商家经营日报-${new Date().toISOString().slice(0, 10)}.xlsx`)
+  } finally {
+    exportingTrend.value = false
+  }
 }
+
+async function loadShare() {
+  shareLoading.value = true
+  try {
+    share.value = await getDistribution({ days: 30, dimension: shareDim.value })
+  } catch {
+    share.value = null
+  } finally {
+    shareLoading.value = false
+  }
+}
+
+watch(shareDim, () => { void loadShare() })
 
 onMounted(async () => {
   try {
@@ -96,6 +131,7 @@ onMounted(async () => {
     orders.value = page.list || []
     todo.value = await getTodoCounts()
     afterSalePending.value = (await listAfterSales({ status: 'PENDING_MERCHANT', pageNum: 1, pageSize: 1 })).total || 0
+    await loadShare()
   } catch { /* interceptor 已提示 */ }
 })
 </script>
@@ -108,9 +144,9 @@ onMounted(async () => {
     </div>
     <div class="page-head-actions">
       <span class="tag">数据实时</span>
-      <button class="btn btn-outline btn-sm" type="button" @click="exportCsv">
+      <button class="btn btn-outline btn-sm" type="button" :disabled="exportingTrend" @click="exportTrend">
         <MIcon name="download" />
-        导出趋势
+        {{ exportingTrend ? '导出中…' : '导出趋势' }}
       </button>
     </div>
   </div>
@@ -254,6 +290,54 @@ onMounted(async () => {
     </div>
 
     <div class="dash-col">
+      <section class="card share-card" aria-labelledby="share-title">
+        <div class="card-head">
+          <h2 id="share-title" class="card-title">订单构成</h2>
+          <div class="seg" role="tablist" aria-label="构成维度">
+            <button type="button" role="tab" :aria-selected="shareDim === 'ORDER_STATUS'" :class="{ 'is-active': shareDim === 'ORDER_STATUS' }" @click="shareDim = 'ORDER_STATUS'">状态</button>
+            <button type="button" role="tab" :aria-selected="shareDim === 'CATEGORY'" :class="{ 'is-active': shareDim === 'CATEGORY' }" @click="shareDim = 'CATEGORY'">分类</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div v-if="share && share.items.length" class="share-body">
+            <div class="donut">
+              <svg viewBox="0 0 200 200" role="img" :aria-label="shareDim === 'CATEGORY' ? '近 30 天各分类销售额占比' : '近 30 天订单状态占比'">
+                <circle cx="100" cy="100" :r="DONUT_R" fill="none" stroke="#f1ece4" stroke-width="22" />
+                <circle
+                  v-for="s in shareSegs"
+                  :key="s.name"
+                  cx="100"
+                  cy="100"
+                  :r="DONUT_R"
+                  fill="none"
+                  :stroke="s.color"
+                  stroke-width="22"
+                  :stroke-dasharray="s.dash"
+                  :stroke-dashoffset="s.offset"
+                  transform="rotate(-90 100 100)"
+                />
+              </svg>
+              <div class="donut-center">
+                <b class="num">{{ shareDim === 'CATEGORY' ? '¥' + shareTotal.toFixed(0) : shareTotal + ' 单' }}</b>
+                <span>近 {{ share.days }} 天</span>
+              </div>
+            </div>
+            <ul class="share-legend">
+              <li v-for="(it, i) in share.items.slice(0, 6)" :key="it.key">
+                <i :style="{ background: SHARE_COLORS[i % SHARE_COLORS.length] }" />
+                <span class="nm">{{ shareName(it) }}</span>
+                <b class="num">{{ shareDim === 'CATEGORY' ? '¥' + it.amount.toFixed(2) : it.amount + ' 单' }}</b>
+                <em class="num">{{ it.ratio.toFixed(1) }}%</em>
+              </li>
+            </ul>
+          </div>
+          <div v-else class="empty">
+            <b>{{ shareLoading ? '加载中…' : '暂无构成数据' }}</b>
+            <p>{{ shareLoading ? '正在获取近 30 天数据' : '有成交后自动生成' }}</p>
+          </div>
+        </div>
+      </section>
+
       <section class="card" aria-labelledby="todo-title">
         <div class="card-head">
           <h2 id="todo-title" class="card-title">今日待办</h2>

@@ -25,3 +25,23 @@ export interface MerchantDashboard {
 export function getMerchantDashboard() {
   return request<MerchantDashboard>({ url: '/merchant/dashboard/overview', method: 'get' })
 }
+
+export type ShareDimension = 'CATEGORY' | 'ORDER_STATUS'
+
+export interface DistributionItem {
+  key: string | number
+  name: string
+  amount: number
+  ratio: number
+}
+
+export interface Distribution {
+  dimension: ShareDimension
+  days: number
+  totalAmount: number
+  items: DistributionItem[]
+}
+
+export function getDistribution(params: { days?: number; dimension?: ShareDimension } = {}) {
+  return request<Distribution>({ url: '/merchant/dashboard/distribution', method: 'get', params })
+}

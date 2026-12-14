@@ -6,6 +6,7 @@ import { getMerchantOrder, listMerchantOrders, shipMerchantOrder } from '@/api/o
 import { AFTER_SALE_TYPE_LABEL } from '@/api/after-sales'
 import type { MerchantOrder } from '@/api/order-types'
 import MIcon from '@/components/MIcon.vue'
+import { downloadXlsx } from '@/utils/download'
 
 
 const rows = ref<MerchantOrder[]>([])
@@ -185,16 +186,19 @@ async function submitShip() {
   }
 }
 
-function exportCsv() {
-  const header = ['子订单号', '主订单号', '买家', '实付', '状态', '下单时间']
-  const lines = rows.value.map((o) => [o.subOrderNo, o.mainOrderNo, o.receiverName, String(o.payAmount), statusLabel[o.status] || o.status, o.createTime])
-  const csv = '\uFEFF' + [header, ...lines].map((r) => r.map((c) => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')
-  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = `aolo-orders-${new Date().toISOString().slice(0, 10)}.csv`
-  a.click()
-  URL.revokeObjectURL(url)
+const exporting = ref(false)
+
+async function exportOrders() {
+  exporting.value = true
+  try {
+    await downloadXlsx(
+      '/merchant/orders/export',
+      { status: status.value, keyword: keyword.value.trim() },
+      `商家订单-${new Date().toISOString().slice(0, 10)}.xlsx`,
+    )
+  } finally {
+    exporting.value = false
+  }
 }
 </script>
 
@@ -205,8 +209,8 @@ function exportCsv() {
       <p class="page-desc">按子订单履约。存在进行中售后的子订单会被锁定，需先处理售后才能发货。</p>
     </div>
     <div class="page-head-actions">
-      <button class="btn btn-outline btn-sm" type="button" @click="exportCsv">
-        <MIcon name="download" />导出订单
+      <button class="btn btn-outline btn-sm" type="button" :disabled="exporting" @click="exportOrders">
+        <MIcon name="download" />{{ exporting ? '导出中…' : '导出订单' }}
       </button>
       <button class="btn btn-outline btn-sm is-disabled" type="button" aria-disabled="true" data-tip="打印面单需接入物流云，暂未开放">
         <MIcon name="printer" />批量打印面单

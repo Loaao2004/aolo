@@ -14,6 +14,7 @@ import {
 } from '@/api/after-sales'
 import type { AfterSaleDetail, AfterSaleListItem } from '@/api/after-sales'
 import MIcon from '@/components/MIcon.vue'
+import { downloadXlsx } from '@/utils/download'
 
 const tabs = [
   { value: '', label: '全部' },
@@ -39,6 +40,7 @@ const pageNum = ref(1)
 const pageSize = 10
 const keyword = ref('')
 const status = ref('')
+const exporting = ref(false)
 const loading = ref(false)
 const counts = reactive<Record<string, number>>({})
 
@@ -138,6 +140,19 @@ const detailItems = computed(() => detail.value?.items || [])
 const goodsAmount = computed(() => detailItems.value.reduce((sum, it) => sum + (it.price * it.quantity), 0))
 const logs = computed(() => (detail.value?.logs || []).slice().sort((a, b) => a.createTime.localeCompare(b.createTime)))
 
+async function exportAfterSales() {
+  exporting.value = true
+  try {
+    await downloadXlsx(
+      '/merchant/after-sales/export',
+      { status: status.value, keyword: keyword.value.trim() },
+      `商家售后-${new Date().toISOString().slice(0, 10)}.xlsx`,
+    )
+  } finally {
+    exporting.value = false
+  }
+}
+
 async function approve() {
   if (!detail.value) return
   acting.value = true
@@ -207,6 +222,9 @@ onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
       <span v-if="counts.PENDING_MERCHANT" class="tag warn">
         {{ counts.PENDING_MERCHANT }} 单待处理
       </span>
+      <button class="btn btn-outline btn-sm" type="button" :disabled="exporting" @click="exportAfterSales">
+        <MIcon name="download" />{{ exporting ? '导出中…' : '导出售后' }}
+      </button>
       <el-popover placement="bottom-end" :width="300" trigger="click">
         <template #reference>
           <button class="btn btn-outline btn-sm" type="button"><MIcon name="help-circle" />售后规则</button>

@@ -13,6 +13,7 @@ import {
 } from '@/api/products'
 import type { ProductMerchant } from '@/api/product-types'
 import MIcon from '@/components/MIcon.vue'
+import { downloadXlsx } from '@/utils/download'
 
 const router = useRouter()
 
@@ -28,6 +29,7 @@ const pageNum = ref(1)
 const pageSize = 10
 const keyword = ref('')
 const saleStatus = ref('')
+const exporting = ref(false)
 const auditStatus = ref('')
 const loading = ref(false)
 const categoryLabel = ref<Record<number, string>>({})
@@ -95,6 +97,19 @@ onMounted(async () => {
 function search() {
   pageNum.value = 1
   load()
+}
+
+async function exportProducts() {
+  exporting.value = true
+  try {
+    await downloadXlsx(
+      '/merchant/products/export',
+      { saleStatus: saleStatus.value, auditStatus: auditStatus.value, keyword: keyword.value.trim() },
+      `商家商品-${new Date().toISOString().slice(0, 10)}.xlsx`,
+    )
+  } finally {
+    exporting.value = false
+  }
 }
 
 function reset() {
@@ -182,6 +197,9 @@ function auditNote(row: Row) {
       <p class="page-desc">共 {{ total }} 件商品。审核通过后才能上架销售，库存低于 20 件会标出预警。</p>
     </div>
     <div class="page-head-actions">
+      <button class="btn btn-outline btn-sm" type="button" :disabled="exporting" @click="exportProducts">
+        <MIcon name="download" />{{ exporting ? '导出中…' : '导出商品' }}
+      </button>
       <button class="btn btn-outline btn-sm is-disabled" type="button" aria-disabled="true" data-tip="批量导入需先下载模板，暂未开放" data-tip-pos="bottom">
         <MIcon name="upload" />批量导入
       </button>
