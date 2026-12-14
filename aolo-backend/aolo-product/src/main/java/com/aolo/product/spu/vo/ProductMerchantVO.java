@@ -20,8 +20,21 @@ public class ProductMerchantVO {
     private String auditStatus;
     private String saleStatus;
     private Long categoryId;
+
+    /** 一级/叶子分类名（平台审核列表展示用）。 */
+    private String categoryName;
+
     private Long storeId;
+
     private String storeName;
+
     private LocalDateTime createTime;
+
     private LocalDateTime updateTime;
+
+    /** 最近一次审核时间（待审为空）。 */
+    private LocalDateTime auditTime;
+
+    /** 最近一次审核备注/驳回原因。 */
+    private String auditRemark;
 }

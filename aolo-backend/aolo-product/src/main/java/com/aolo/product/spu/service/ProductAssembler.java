@@ -99,6 +99,8 @@ public class ProductAssembler {
         vo.setStoreName(store == null ? null : store.getStoreName());
         vo.setCreateTime(product.getCreateTime());
         vo.setUpdateTime(product.getUpdateTime());
+        vo.setAuditTime(product.getAuditTime());
+        vo.setAuditRemark(product.getAuditRemark());
         return vo;
     }
 

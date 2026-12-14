@@ -12,6 +12,8 @@ import com.aolo.product.spu.entity.Product;
 import com.aolo.product.spu.mapper.ProductMapper;
 import com.aolo.product.spu.vo.ProductDetailVO;
 import com.aolo.product.spu.vo.ProductMerchantVO;
+import com.aolo.product.category.entity.Category;
+import com.aolo.product.category.mapper.CategoryMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -21,6 +23,10 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 平台商品审核服务。
@@ -33,17 +39,20 @@ public class PlatformProductService {
     private final ProductAssembler productAssembler;
     private final AuditHistoryService auditHistoryService;
     private final CatalogCacheService catalogCache;
+    private final CategoryMapper categoryMapper;
 
     public PlatformProductService(ProductMapper productMapper,
                                   StoreMapper storeMapper,
                                   ProductAssembler productAssembler,
                                   AuditHistoryService auditHistoryService,
-                                  CatalogCacheService catalogCache) {
+                                  CatalogCacheService catalogCache,
+                                  CategoryMapper categoryMapper) {
         this.productMapper = productMapper;
         this.storeMapper = storeMapper;
         this.productAssembler = productAssembler;
         this.auditHistoryService = auditHistoryService;
         this.catalogCache = catalogCache;
+        this.categoryMapper = categoryMapper;
     }
 
     public PageResult<ProductMerchantVO> page(String auditStatus, String keyword, PageQuery pageQuery) {
@@ -64,7 +73,24 @@ public class PlatformProductService {
                     return productAssembler.merchantCard(product, store);
                 })
                 .toList();
+        fillCategoryNames(list);
         return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
+    }
+
+    /**
+     * 批量补分类名，避免逐行查询。
+     */
+    private void fillCategoryNames(List<ProductMerchantVO> list) {
+        Set<Long> categoryIds = list.stream()
+                .map(ProductMerchantVO::getCategoryId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        if (categoryIds.isEmpty()) {
+            return;
+        }
+        Map<Long, String> names = categoryMapper.selectBatchIds(categoryIds).stream()
+                .collect(Collectors.toMap(Category::getId, Category::getName, (a, b) -> a));
+        list.forEach(vo -> vo.setCategoryName(names.get(vo.getCategoryId())));
     }
 
     public ProductDetailVO detail(Long productId) {

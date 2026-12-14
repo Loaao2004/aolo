@@ -23,6 +23,7 @@ public class MerchantApplyVO {
     private String auditRemark;
     private LocalDateTime auditTime;
     private LocalDateTime createTime;
+    private LocalDateTime updateTime;
 
     public static MerchantApplyVO from(MerchantApply apply) {
         if (apply == null) {
@@ -41,6 +42,7 @@ public class MerchantApplyVO {
         vo.setAuditRemark(apply.getAuditRemark());
         vo.setAuditTime(apply.getAuditTime());
         vo.setCreateTime(apply.getCreateTime());
+        vo.setUpdateTime(apply.getUpdateTime());
         return vo;
     }
 }
