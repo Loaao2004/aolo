@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { getPlatformOrder, listPlatformOrders } from '@/api/orders'
 import type { PlatformOrder, PlatformOrderDetail } from '@/api/types'
@@ -7,8 +8,10 @@ import { ORDER_STATUS, SUB_ORDER_STATUS, formatDateTime, formatMoney } from '@/u
 
 type Filter = 'ALL' | 'UNPAID' | 'PAID' | 'COMPLETED' | 'CLOSED'
 
+const route = useRoute()
 const filter = ref<Filter>('ALL')
-const orderNo = ref('')
+/** 顶栏全局搜索按订单号直达（/orders?orderNo=xxx） */
+const orderNo = ref(typeof route.query.orderNo === 'string' ? route.query.orderNo : '')
 const loading = ref(false)
 const rows = ref<PlatformOrder[]>([])
 const page = reactive({ pageNum: 1, pageSize: 10, total: 0 })
@@ -61,6 +64,16 @@ async function openDetail(row: PlatformOrder) {
     drawer.loading = false
   }
 }
+
+watch(
+  () => route.query.orderNo,
+  (value) => {
+    if (typeof value !== 'string' || value === orderNo.value) return
+    orderNo.value = value
+    page.pageNum = 1
+    load()
+  },
+)
 
 onMounted(load)
 </script>

@@ -1,0 +1,113 @@
+/* Aolo 平台管理 V3.3 · Design Tokens
+ * 设计方向：governance console（墨色侧栏 + 暖米内容区的治理中枢）
+ * 与 design/platform-v33/styles.css 同源；改 token 前先核对 design/platform-v33/DESIGN.md §2。
+ */
+
+:root {
+  /* —— 品牌色 —— */
+  --primary: #e35d2f;
+  --primary-hover: #c94e24;
+  --primary-soft: #fbeae1;
+  --primary-deep: #a93e1b;
+
+  /* —— 中性色 —— */
+  --ink: #221f1b;
+  --ink-soft: #3a352f;
+  --sub: #6f6a62;
+  --muted: #9c968c;
+  --bg: #f6f2eb;
+  --surface: #ffffff;
+  --surface-warm: #fbf7f1;
+  --border: #e7dfd3;
+  --border-strong: #d8cdbd;
+
+  /* —— 语义色 —— */
+  --success: #3e7c59;
+  --success-soft: #eaf3ee;
+  --warning: #b7791f;
+  --warning-soft: #fbf1de;
+  --warn: var(--warning);
+  --danger: #c0392b;
+  --danger-soft: #fbeae8;
+  --gold: #c8a24a;
+  --gold-soft: #f6efdc;
+
+  /* —— 墨色侧栏（平台端专属）—— */
+  --side-bg: #221f1b;
+  --side-bg-deep: #1a1815;
+  --side-fg: #efe8dd;
+  --side-fg-soft: #c9c0b3;
+  --side-muted: rgba(239, 232, 221, 0.38);
+  --side-line: rgba(255, 255, 255, 0.085);
+  --side-hover: rgba(255, 255, 255, 0.055);
+  --side-active: rgba(227, 93, 47, 0.14);
+  --side-active-line: rgba(227, 93, 47, 0.45);
+
+  /* —— 形状 / 阴影（比商家端更紧）—— */
+  --radius-sm: 8px;
+  --radius: 10px;
+  --radius-card: 14px;
+  --shadow-sm: 0 1px 2px rgba(34, 31, 27, 0.05);
+  --shadow-md: 0 8px 24px rgba(34, 31, 27, 0.08);
+  --shadow-lg: 0 20px 48px rgba(34, 31, 27, 0.16);
+
+  /* —— 字体 —— */
+  --font-display: 'Source Han Serif SC', 'Noto Serif SC', Georgia, 'Times New Roman', serif;
+  --font-sans: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Helvetica Neue', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* —— 骨架 —— */
+  --side-w: 240px;
+  --top-h: 60px;
+  --content-max: 1440px;
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* —— 向后兼容（旧页面仍在用这些名字，统一映射到 V3.3 token）—— */
+  --fg: var(--ink);
+  --shell: var(--side-bg);
+  --meta: var(--muted);
+  --head: var(--surface-warm);
+  --surface-2: var(--surface-warm);
+  --accent: var(--primary);
+  --accent-hover: var(--primary-hover);
+  --accent-soft: var(--primary-soft);
+  --accent-strong: var(--primary);
+  --accent-strong-hover: var(--primary-hover);
+  --radius-md: var(--radius-card);
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+  --font-body: var(--font-sans);
+  --focus: 0 0 0 3px rgba(227, 93, 47, 0.16);
+
+  /* —— Element Plus：覆盖默认蓝 / 4px 圆角 / 14px 字号 —— */
+  --el-color-primary: var(--primary);
+  --el-color-primary-light-3: #ec8f70;
+  --el-color-primary-light-5: #f0ab93;
+  --el-color-primary-light-7: #f5c7b8;
+  --el-color-primary-light-8: #f8d5c9;
+  --el-color-primary-light-9: var(--primary-soft);
+  --el-color-primary-dark-2: var(--primary-hover);
+  --el-color-success: var(--success);
+  --el-color-warning: var(--warning);
+  --el-color-danger: var(--danger);
+  --el-color-error: var(--danger);
+  --el-color-info: var(--sub);
+  --el-text-color-primary: var(--ink);
+  --el-text-color-regular: var(--ink-soft);
+  --el-text-color-secondary: var(--sub);
+  --el-text-color-placeholder: var(--muted);
+  --el-border-color: var(--border);
+  --el-border-color-light: var(--border);
+  --el-border-color-lighter: var(--border);
+  --el-border-color-extra-light: var(--surface-warm);
+  --el-border-radius-base: var(--radius-sm);
+  --el-border-radius-small: 6px;
+  --el-font-size-base: 13px;
+  --el-bg-color: var(--surface);
+  --el-bg-color-page: var(--bg);
+  --el-bg-color-overlay: var(--surface);
+  --el-fill-color-blank: var(--surface);
+  --el-fill-color-light: var(--surface-warm);
+  --el-fill-color-lighter: #fdfbf8;
+  --el-mask-color: rgba(34, 31, 27, 0.42);
+}
