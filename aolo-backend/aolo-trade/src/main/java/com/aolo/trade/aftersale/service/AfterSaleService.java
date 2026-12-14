@@ -493,7 +493,8 @@ public class AfterSaleService {
                     .or().like(AfterSale::getSubOrderNo, keyword)
                     .or().like(AfterSale::getOrderNo, keyword));
         }
-        wrapper.orderByDesc(AfterSale::getCreateTime);
+        // 平台队列按「最新状态时间」倒序：新提交介入的老售后单也应排在最前。
+        wrapper.orderByDesc(AfterSale::getUpdateTime).orderByDesc(AfterSale::getCreateTime);
         return toPage(afterSaleMapper.selectPage(new Page<>(pageQuery.getPageNum(), pageQuery.getPageSize()), wrapper));
     }
 
@@ -633,6 +634,10 @@ public class AfterSaleService {
         vo.setStoreName(store == null ? null : store.getStoreName());
         vo.setCreateTime(afterSale.getCreateTime());
         vo.setUpdateTime(afterSale.getUpdateTime());
+        vo.setLatestStatusTime(afterSale.getUpdateTime() == null
+                ? afterSale.getCreateTime() : afterSale.getUpdateTime());
+        vo.setMerchantAuditTime(afterSale.getMerchantAuditTime());
+        vo.setPlatformAuditTime(afterSale.getPlatformAuditTime());
     }
 
     private AfterSaleDetailVO toDetailVO(AfterSale afterSale) {

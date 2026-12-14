@@ -38,6 +38,15 @@ public class AfterSaleListVO {
 
     private LocalDateTime updateTime;
 
+    /** 最新状态时间（取 update_time，缺省回退 create_time）。 */
+    private LocalDateTime latestStatusTime;
+
+    /** 商家处理时间。 */
+    private LocalDateTime merchantAuditTime;
+
+    /** 平台仲裁时间。 */
+    private LocalDateTime platformAuditTime;
+
     /** 售后商品摘要。 */
     private List<AfterSaleItemVO> items;
 
