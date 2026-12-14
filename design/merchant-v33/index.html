@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 商家中心工作台：今日经营数据、近 14 天趋势、待办与店铺健康。" />
+  <title>工作台 · Aolo 商家中心</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="home">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">工作台</h1>
+            <p class="page-desc">早上好，林晚。今天是 2026 年 12 月 14 日（周一），店铺营业中，有 8 单待发货。</p>
+          </div>
+          <div class="page-head-actions">
+            <span class="tag">数据更新 09:30</span>
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>
+              导出日报
+            </button>
+          </div>
+        </div>
+
+        <!-- KPI -->
+        <section class="kpi-grid" aria-label="核心指标">
+          <article class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">今日销售额</span>
+              <span class="kpi-ic"><svg class="ic" aria-hidden="true"><use href="#i-wallet"></use></svg></span>
+            </div>
+            <div class="kpi-value num"><span class="cur">¥</span>12,480.00</div>
+            <div class="kpi-foot">
+              <span class="delta up">
+                <svg class="ic" aria-hidden="true"><use href="#i-trending-up"></use></svg>7.4%
+              </span>
+              较昨日 · 76 单
+            </div>
+          </article>
+
+          <article class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">待发货</span>
+              <span class="kpi-ic"><svg class="ic" aria-hidden="true"><use href="#i-truck"></use></svg></span>
+            </div>
+            <div class="kpi-value num">8<span class="unit">单</span></div>
+            <div class="kpi-foot">
+              <span class="tag warn">超 24h 2 单</span>
+              请在 48 小时内发出
+            </div>
+          </article>
+
+          <article class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">进行中售后</span>
+              <span class="kpi-ic"><svg class="ic" aria-hidden="true"><use href="#i-refresh-ccw"></use></svg></span>
+            </div>
+            <div class="kpi-value num">3<span class="unit">单</span></div>
+            <div class="kpi-foot">
+              <span class="tag primary">待处理 1</span>
+              最早剩余 21:36:12
+            </div>
+          </article>
+
+          <article class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">在售商品</span>
+              <span class="kpi-ic"><svg class="ic" aria-hidden="true"><use href="#i-package"></use></svg></span>
+            </div>
+            <div class="kpi-value num">126<span class="unit">件</span></div>
+            <div class="kpi-foot">
+              <span class="tag">待审核 2</span>
+              全部 138 件
+            </div>
+          </article>
+        </section>
+
+        <div class="dash-grid">
+          <div class="dash-col">
+            <!-- 趋势 -->
+            <section class="card" aria-labelledby="trend-title">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title" id="trend-title">近 14 天销售趋势 <span>含未发货订单实付金额</span></h2>
+                </div>
+                <div class="legend">
+                  <span><i></i>每日销售额</span>
+                  <span><i class="line"></i>7 日移动平均</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="chart-head">
+                  <div class="chart-sum">
+                    <b class="num" id="chart-total">¥—</b>
+                    <span>14 天累计 · 日均 <b class="num" id="chart-avg">¥—</b></span>
+                  </div>
+                  <div class="sub">峰值 12-12 ¥15,240 · 谷值 12-03 ¥8,760</div>
+                </div>
+                <div class="chart-wrap" id="trend-chart" role="img" aria-label="近 14 天销售趋势柱状图"></div>
+                <p class="chart-note">柱：每日销售额　线：7 日移动平均（用于抹平周末波动）</p>
+              </div>
+            </section>
+
+            <!-- 最近订单 -->
+            <section class="card" aria-labelledby="recent-title">
+              <div class="card-head">
+                <h2 class="card-title" id="recent-title">最近订单</h2>
+                <a class="card-link" href="orders.html">
+                  全部订单
+                  <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                </a>
+              </div>
+              <div class="table-wrap">
+                <table class="data">
+                  <thead>
+                    <tr>
+                      <th>子订单号</th>
+                      <th>商品</th>
+                      <th>买家</th>
+                      <th class="num">实付</th>
+                      <th>状态</th>
+                      <th>下单时间</th>
+                      <th>操作</th>
+                    </tr>
+                  </thead>
+                  <tbody id="recent-orders"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+
+          <div class="dash-col">
+            <!-- 待办 -->
+            <section class="card" aria-labelledby="todo-title">
+              <div class="card-head">
+                <h2 class="card-title" id="todo-title">今日待办</h2>
+                <span class="tag gold">共 16 项</span>
+              </div>
+              <div class="card-body">
+                <div class="todo-list">
+                  <a class="todo-item" href="orders.html">
+                    <span class="todo-ic warn"><svg class="ic" aria-hidden="true"><use href="#i-truck"></use></svg></span>
+                    <span class="todo-main">
+                      <b>待发货订单</b>
+                      <span>超过 24 小时未发货 2 单</span>
+                    </span>
+                    <span class="todo-num warn num">8</span>
+                  </a>
+                  <a class="todo-item" href="after-sales.html">
+                    <span class="todo-ic"><svg class="ic" aria-hidden="true"><use href="#i-refresh-ccw"></use></svg></span>
+                    <span class="todo-main">
+                      <b>待处理售后</b>
+                      <span>最早一单剩余 21:36:12</span>
+                    </span>
+                    <span class="todo-num primary num">3</span>
+                  </a>
+                  <a class="todo-item" href="#">
+                    <span class="todo-ic danger"><svg class="ic" aria-hidden="true"><use href="#i-message-circle"></use></svg></span>
+                    <span class="todo-main">
+                      <b>待回复差评</b>
+                      <span>近 7 天新增 1 星 / 2 星评价</span>
+                    </span>
+                    <span class="todo-num danger num">5</span>
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            <!-- 店铺评分 / 健康 -->
+            <section class="card" aria-labelledby="health-title">
+              <div class="card-head">
+                <h2 class="card-title" id="health-title">店铺评分与健康</h2>
+                <a class="card-link" href="store.html">
+                  店铺设置
+                  <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                </a>
+              </div>
+              <div class="card-body">
+                <div class="health-score">
+                  <div class="score-ring">
+                    <svg viewBox="0 0 100 100" aria-hidden="true">
+                      <circle class="ring-bg" cx="50" cy="50" r="40"></circle>
+                      <circle class="ring-fg" cx="50" cy="50" r="40"
+                              stroke-dasharray="251.2" stroke-dashoffset="20.1"></circle>
+                    </svg>
+                    <div class="ring-txt"><b>92</b><span>店铺分</span></div>
+                  </div>
+                  <div class="health-meta">
+                    <b>优秀 · 优于 86% 同类目</b>
+                    <p>发货与售后指标健康，继续保持 48h 发货率即可维持流量权重。</p>
+                  </div>
+                </div>
+
+                <div class="rating-row">
+                  <span class="stars" aria-hidden="true">★★★★★</span>
+                  <b class="num">4.9</b>
+                  <span class="muted">商品 4.9 / 服务 4.8 / 物流 4.9</span>
+                </div>
+
+                <div class="health-metrics">
+                  <div class="metric"><span>48h 发货率</span><b class="num">98.6%</b></div>
+                  <div class="metric"><span>退款率</span><b class="num">1.2%</b></div>
+                  <div class="metric"><span>近 30 天纠纷</span><b class="num">0 起</b></div>
+                  <div class="metric"><span>新增粉丝</span><b class="num">+218</b></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    (function () {
+      const { money } = window.Aolo;
+      const DB = window.DB;
+
+      /* ---------- 趋势图（内联 SVG，无图表库） ---------- */
+      const trend = DB.trend;
+      const W = 760, H = 208, PAD_L = 40, PAD_R = 10, PAD_T = 12, PAD_B = 26;
+      const innerW = W - PAD_L - PAD_R;
+      const innerH = H - PAD_T - PAD_B;
+      const maxSale = 16000;
+      const step = innerW / trend.length;
+      const barW = Math.min(26, step * 0.52);
+      const y = (v) => PAD_T + innerH - (v / maxSale) * innerH;
+
+      const total = trend.reduce((s, p) => s + p.salesAmount, 0);
+      const avg = total / trend.length;
+      document.getElementById('chart-total').textContent = '¥' + money(total, 0);
+      document.getElementById('chart-avg').textContent = '¥' + money(avg, 0);
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" role="presentation">`;
+
+      /* 网格 + Y 轴刻度 */
+      [0, 5000, 10000, 15000].forEach((v) => {
+        svg += `<line class="chart-grid" x1="${PAD_L}" x2="${W - PAD_R}" y1="${y(v)}" y2="${y(v)}"/>`;
+        svg += `<text class="chart-axis" x="${PAD_L - 8}" y="${y(v) + 3}" text-anchor="end">${v === 0 ? '0' : v / 1000 + 'k'}</text>`;
+      });
+
+      /* 柱 + X 轴 */
+      trend.forEach((p, i) => {
+        const cx = PAD_L + step * i + step / 2;
+        const h = (p.salesAmount / maxSale) * innerH;
+        const isToday = i === trend.length - 1;
+        svg += `<rect class="chart-bar${isToday ? ' is-today' : ''}" x="${cx - barW / 2}" y="${y(p.salesAmount)}" width="${barW}" height="${h}" rx="3"><title>${p.statDate} ¥${money(p.salesAmount, 0)} · ${p.orderCount} 单</title></rect>`;
+        svg += `<text class="chart-axis" x="${cx}" y="${H - 8}" text-anchor="middle">${p.statDate}</text>`;
+      });
+
+      /* 7 日移动平均（gold 折线） */
+      const points = [];
+      trend.forEach((p, i) => {
+        if (i < 6) return;
+        const win = trend.slice(i - 6, i + 1);
+        const ma = win.reduce((s, x) => s + x.salesAmount, 0) / win.length;
+        points.push([PAD_L + step * i + step / 2, y(ma)]);
+      });
+      svg += `<polyline class="chart-line" points="${points.map((p) => p.join(',')).join(' ')}"/>`;
+      points.forEach((p) => {
+        svg += `<circle class="chart-dot" cx="${p[0]}" cy="${p[1]}" r="2.6"/>`;
+      });
+
+      svg += '</svg>';
+      document.getElementById('trend-chart').innerHTML = svg;
+
+      /* ---------- 最近订单 ---------- */
+      const tone = { TO_SHIP: 'warn', SHIPPED: 'success', COMPLETED: 'success', UNPAID: 'gray', CANCELLED: 'gray' };
+      document.getElementById('recent-orders').innerHTML = DB.orders.slice(0, 6).map((o) => {
+        const item = o.items[0];
+        return `
+          <tr${o.shippingBlocked ? ' class="is-blocked"' : ''}>
+            <td class="no-wrap">
+              <span class="order-no">${o.subOrderNo}</span>
+            </td>
+            <td>
+              <div class="cell-prod">
+                <img class="thumb" src="${item.productImage}" alt="${item.productName}" />
+                <div>
+                  <div class="prod-name">${item.productName}</div>
+                  <div class="prod-spec">${item.skuSpec} × ${item.quantity}</div>
+                </div>
+              </div>
+            </td>
+            <td class="no-wrap">${o.buyer}</td>
+            <td class="num amount"><span class="cur">¥</span>${money(o.payAmount)}</td>
+            <td><span class="pill ${tone[o.status]}">${DB.orderStatusLabel[o.status]}</span></td>
+            <td class="time-cell">${o.createTime.slice(5)}</td>
+            <td>
+              <div class="row-actions">
+                ${o.status === 'TO_SHIP'
+                  ? (o.shippingBlocked
+                      ? '<button class="link-btn sep is-disabled" type="button" aria-disabled="true" data-tip="存在进行中的售后，不能发货">发货</button>'
+                      : '<button class="link-btn sep" type="button">发货</button>')
+                  : ''}
+                <a class="link-btn" href="orders.html">详情</a>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+    })();
+  </script>
+</body>
+</html>

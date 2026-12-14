@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 平台管理商品审核：待审商品卡列表、批量通过与单条驳回原因。" />
+  <title>商品审核 · Aolo 平台管理</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="product-audits">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">商品审核</h1>
+            <p class="page-desc">7 件待审，平均等待 3.4 小时；驳回必须选择原因，结论会回写到商家商品列表。</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-filter"></use></svg>
+              审核规则
+            </button>
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>
+              导出待审
+            </button>
+          </div>
+        </div>
+
+        <section class="card" aria-labelledby="audit-title">
+          <div class="card-head">
+            <h2 class="card-title" id="audit-title">待审商品 <span>按提交时间正序 · 先到先审</span></h2>
+            <label class="switch" style="gap:6px">
+              <input type="checkbox" aria-label="只看有风险的条目" />
+              <span class="switch-track"></span>
+              <span class="switch-state">只看风险项</span>
+            </label>
+          </div>
+
+          <div class="summary-bar">
+            <div class="summary-cell">
+              <span>待审商品</span>
+              <b class="num">7<small>件</small></b>
+            </div>
+            <div class="summary-cell">
+              <span>今日已审</span>
+              <b class="num">24<small>件 · 通过 19</small></b>
+            </div>
+            <div class="summary-cell">
+              <span>待审超 6 小时</span>
+              <b class="num danger">2<small>件</small></b>
+            </div>
+            <div class="summary-note">
+              <svg class="ic" aria-hidden="true"><use href="#i-alert-triangle"></use></svg>
+              极限词与类目错放是本期驳回主因（占 62%）。
+            </div>
+          </div>
+
+          <div class="card-body" style="padding:12px">
+            <div class="audit-list" id="audit-list"></div>
+          </div>
+
+          <div class="bulkbar">
+            <label style="display:inline-flex;align-items:center;gap:6px">
+              <input type="checkbox" data-check-all aria-label="全选待审商品" />
+              全选本页
+            </label>
+            <span>已选 <b data-selected-count>0</b> 项</span>
+            <div class="bulkbar-end" data-bulk-actions>
+              <button class="btn btn-outline btn-sm is-disabled" type="button" aria-disabled="true">批量驳回</button>
+              <button class="btn btn-primary btn-sm is-disabled" type="button" aria-disabled="true">
+                <svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>
+                批量通过
+              </button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    (function () {
+      const { icon, esc, money } = window.Aolo;
+      const DB = window.DB;
+
+      function render() {
+        document.getElementById('audit-list').innerHTML = DB.productAudits.map((p, i) => `
+          <article class="audit-card" data-card="${p.id}">
+            <div class="audit-check">
+              <input type="checkbox" data-row-check aria-label="选择 ${esc(p.name)}" />
+            </div>
+            <img class="audit-thumb" src="${p.mainImage}" alt="${esc(p.name)}" />
+            <div class="audit-main">
+              <div class="audit-title">
+                ${esc(p.name)}
+                <span class="tag warn">待审核</span>
+                ${p.note ? '<span class="tag danger">风险提示</span>' : '<span class="tag ok">资料齐全</span>'}
+              </div>
+              <div class="audit-meta">
+                <span>店铺 <b>${esc(p.storeName)}</b></span>
+                <span>类目 <b>${esc(p.categoryPath)}</b></span>
+                <span>SKU <b class="num">${p.skuCount}</b></span>
+                <span class="mono">${esc(p.createTime)}</span>
+                <span class="mono muted">#${p.id}</span>
+              </div>
+              ${p.note ? `<div class="audit-note">${icon('alert-triangle')}<span>${esc(p.note)}</span></div>` : ''}
+            </div>
+            <div class="audit-side">
+              <div class="audit-price num"><span class="cur">¥</span>${money(p.price, 2)}</div>
+              <div class="select-wrap">
+                <select class="select is-compact" aria-label="驳回原因（${esc(p.name)}）">
+                  <option value="">驳回原因…</option>
+                  ${DB.productRejectReasons.map((r) => `<option>${esc(r)}</option>`).join('')}
+                </select>
+              </div>
+              <div class="audit-side-row">
+                <button class="btn btn-outline btn-sm" type="button" data-tip="需先选择驳回原因">驳回</button>
+                <button class="btn btn-primary btn-sm" type="button">
+                  ${icon('check')}通过
+                </button>
+              </div>
+            </div>
+          </article>`).join('');
+      }
+
+      document.addEventListener('change', (event) => {
+        const card = event.target.closest('.audit-card');
+        if (card && event.target.matches('[data-row-check]')) {
+          card.classList.toggle('is-selected', event.target.checked);
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

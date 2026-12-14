@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 平台管理分类管理：三级分类树与分类编辑面板。" />
+  <title>分类管理 · Aolo 平台管理</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="categories">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">分类管理</h1>
+            <p class="page-desc">12 个一级 / 50 个二级 / 105 个三级；排序与状态改动即时作用于买家端导航与筛选。</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-chevrons-down"></use></svg>
+              展开全部
+            </button>
+            <button class="btn btn-primary btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>
+              新增分类
+            </button>
+          </div>
+        </div>
+
+        <div class="cat-layout">
+          <!-- 分类树 -->
+          <section class="card" aria-labelledby="tree-title">
+            <div class="card-head">
+              <h2 class="card-title" id="tree-title">分类树 <span>拖拽可调整排序（样板未实现）</span></h2>
+              <div class="cat-stats">
+                <div class="cat-stat"><b class="num">12</b><span>一级</span></div>
+                <div class="cat-stat"><b class="num">50</b><span>二级</span></div>
+                <div class="cat-stat"><b class="num">105</b><span>三级</span></div>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <label class="search-field">
+                <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input type="search" placeholder="搜索分类名称" aria-label="搜索分类" />
+              </label>
+              <div class="select-wrap">
+                <select class="select" aria-label="分类状态">
+                  <option>全部状态</option>
+                  <option>已启用</option>
+                  <option>已停用</option>
+                </select>
+              </div>
+              <div class="toolbar-end">
+                <span class="muted" style="font-size:11px">含 2 个停用类目</span>
+              </div>
+            </div>
+
+            <div class="tree" id="cat-tree" role="tree" aria-label="三级分类树"></div>
+
+            <div class="card-foot">
+              <span><span class="tag danger">2 个停用</span> 停用类目不会出现在买家端导航，但历史商品仍可访问。</span>
+              <a class="card-link" href="#" style="margin-left:auto">查看类目规范</a>
+            </div>
+          </section>
+
+          <!-- 编辑面板 -->
+          <aside class="cat-panel" aria-label="分类编辑面板">
+            <div class="card" id="cat-editor"></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    (function () {
+      const { icon, esc } = window.Aolo;
+      const DB = window.DB;
+      const ICON_OPTIONS = ['bag', 'store', 'tag', 'sparkles', 'user', 'settings', 'shirt', 'activity', 'heart', 'anchor', 'file-text', 'image'];
+
+      const state = {
+        selected: { ...DB.categorySelected },
+        open: { 100: true, 200: true, 1101: true },
+        icon: 'bag',
+      };
+
+      function countOf(node) {
+        if (node.level === 1) return `${node.count2 || 0} / ${node.count3 || 0}`;
+        if (node.level === 2) return `${node.count3 || 0}`;
+        return '';
+      }
+
+      function row(node, depth) {
+        const hasChildren = !!(node.children && node.children.length);
+        const isOpen = !!state.open[node.id];
+        const isActive = state.selected.id === node.id;
+        const cls = [
+          'tree-row',
+          depth === 2 ? 'tree-d2' : '',
+          depth === 3 ? 'tree-d3' : '',
+          isOpen ? 'is-open' : '',
+          isActive ? 'is-active' : '',
+          node.status === 'DISABLED' ? 'is-off' : '',
+        ].filter(Boolean).join(' ');
+        const ic = depth === 1 ? (node.icon || 'tag') : (depth === 2 ? 'git-branch' : 'tag');
+        return `
+          <div class="${cls}" role="treeitem" data-id="${node.id}" data-depth="${depth}"
+               aria-level="${depth}" aria-selected="${isActive}" tabindex="0">
+            <button class="tree-toggle${hasChildren ? '' : ' is-leaf'}" type="button" tabindex="-1" aria-label="展开或收起">
+              ${icon('chevron-right')}
+            </button>
+            ${icon(ic, 'tree-ic')}
+            <span class="tree-name">${esc(node.name)}</span>
+            ${countOf(node) ? `<span class="tree-count">${countOf(node)}</span>` : ''}
+          </div>`;      }
+
+      function renderNode(node, depth) {
+        let html = row(node, depth);
+        if (node.children && node.children.length) {
+          const open = !!state.open[node.id];
+          html += `<div class="tree-children" role="group"${open ? '' : ' hidden'}>`;
+          node.children.forEach((child) => { html += renderNode(child, depth + 1); });
+          html += '</div>';
+        }
+        return html;
+      }
+
+      function renderTree() {
+        document.getElementById('cat-tree').innerHTML =
+          DB.categories.map((c) => renderNode(c, 1)).join('');
+      }
+
+      function findNode(id, nodes, parents) {
+        for (const node of nodes || []) {
+          if (node.id === id) return { node, parents };
+          if (node.children) {
+            const hit = findNode(id, node.children, (parents || []).concat(node));
+            if (hit) return hit;
+          }
+        }
+        return null;
+      }
+
+      function renderEditor() {
+        const s = state.selected;
+        const path = s.path || ['食品生鲜', '坚果炒货', '混合坚果'];
+        const parentName = path.length > 1 ? path[path.length - 2] : '无（一级分类）';
+        document.getElementById('cat-editor').innerHTML = `
+          <div class="drawer-head">
+            <div>
+              <div class="drawer-no">分类 ID ${s.id} · ${s.level} 级</div>
+              <h2>${esc(s.name)}</h2>
+            </div>
+            <span class="tag ${s.status === 'ENABLED' ? 'ok' : ''}">${s.status === 'ENABLED' ? '已启用' : '已停用'}</span>
+          </div>
+          <div class="drawer-body">
+            <div class="cat-path">
+              ${path.map((p, i) => `${i ? icon('chevron-right') : ''}<span>${esc(p)}</span>`).join('')}
+            </div>
+
+            <div class="form-section" style="margin-top:14px">
+              <div class="form-grid">
+                <div class="field form-row">
+                  <label for="cat-name">分类名称 <em>*</em><span class="counter">4 / 20</span></label>
+                  <input class="input" id="cat-name" type="text" value="${esc(s.name)}" />
+                  <span class="hint">买家端导航与筛选展示的文案，建议不超过 8 个汉字。</span>
+                </div>
+                <div class="field">
+                  <label for="cat-parent">父级分类</label>
+                  <div class="select-wrap" style="width:100%">
+                    <select class="select" id="cat-parent" style="width:100%;max-width:none">
+                      <option>${esc(parentName)}</option>
+                      <option>无（一级分类）</option>
+                      <option>食品生鲜</option>
+                      <option>家居生活</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="cat-sort">排序</label>
+                  <div class="input-suffix">
+                    <input class="input num" id="cat-sort" type="number" min="1" max="99" value="${s.sort || 1}" />
+                    <span>越小越前</span>
+                  </div>
+                </div>
+                <div class="field form-row">
+                  <label>分类图标</label>
+                  <div class="icon-picker" id="icon-picker">
+                    ${ICON_OPTIONS.map((n) => `<button class="icon-opt${n === state.icon ? ' is-on' : ''}" type="button" data-icon="${n}" aria-label="${n}">${icon(n)}</button>`).join('')}
+                  </div>
+                  <span class="hint">图标用于买家端分类看板与筛选侧栏，统一 18px 线性风格。</span>
+                </div>
+                <div class="field form-row">
+                  <label>状态</label>
+                  <label class="switch">
+                    <input type="checkbox" ${s.status === 'ENABLED' ? 'checked' : ''} />
+                    <span class="switch-track"></span>
+                    <span class="switch-state">${s.status === 'ENABLED' ? '已启用（买家端可见）' : '已停用（买家端隐藏）'}</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="drawer-block" style="margin-top:16px;padding-top:14px">
+              <div class="drawer-label">${icon('eye')}买家端预览</div>
+              <div class="cat-preview">
+                <span class="cat-preview-ic">${icon(state.icon)}</span>
+                <div>
+                  <b>${esc(s.name)}</b>
+                  <span>${esc(path.slice(0, 2).join(' / '))} · 128 件在售</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-primary" type="button">${icon('check')}保存</button>
+              <button class="btn btn-outline" type="button">取消</button>
+              <button class="btn btn-outline danger" type="button" data-tip="需先移出该类目下 12 件商品" style="margin-left:auto">删除</button>
+            </div>
+            <div class="drawer-hint">
+              ${icon('info')}
+              修改名称会同步更新买家端已缓存的分类文案（缓存 5 分钟），删除为软删除并写入审计日志。
+            </div>
+          </div>`;
+      }
+
+      document.addEventListener('click', (event) => {
+        const iconOpt = event.target.closest('[data-icon]');
+        if (iconOpt) {
+          state.icon = iconOpt.getAttribute('data-icon');
+          renderEditor();
+          return;
+        }
+        const rowEl = event.target.closest('.tree-row');
+        if (rowEl) {
+          const id = Number(rowEl.getAttribute('data-id'));
+          const hit = findNode(id, DB.categories, []);
+          if (!hit) return;
+          const node = hit.node;
+          if (node.children && node.children.length) {
+            state.open[id] = !state.open[id];
+          }
+          const path = (hit.parents || []).map((p) => p.name).concat(node.name);
+          state.selected = {
+            id: node.id, name: node.name, level: node.level,
+            sort: node.sort, status: node.status, path,
+          };
+          renderTree();
+          renderEditor();
+        }
+      });
+
+      renderTree();
+      renderEditor();
+    })();
+  </script>
+</body>
+</html>

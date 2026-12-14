@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 商家中心售后管理：待处理退款、退货收货与倒计时。" />
+  <title>售后管理 · Aolo 商家中心</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="after-sales">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">售后管理</h1>
+            <p class="page-desc">售后按子订单处理。待处理售后请在倒计时结束前响应，超时平台将自动同意退款。</p>
+          </div>
+          <div class="page-head-actions">
+            <span class="tag warn">1 单剩余 21:36:12</span>
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-help-circle"></use></svg>
+              售后规则
+            </button>
+          </div>
+        </div>
+
+        <div class="toolbar" style="padding: 0 0 16px; border-bottom: 0">
+          <div class="tabs" data-tabs role="tablist" aria-label="售后状态">
+            <button class="tab is-active" role="tab" aria-selected="true">全部 <em>5</em></button>
+            <button class="tab" role="tab">待处理 <em>1</em></button>
+            <button class="tab" role="tab">待买家退货 <em>0</em></button>
+            <button class="tab" role="tab">待确认收货 <em>1</em></button>
+            <button class="tab" role="tab">退款中 <em>1</em></button>
+            <button class="tab" role="tab">已完成 <em>1</em></button>
+            <button class="tab" role="tab">已拒绝 <em>1</em></button>
+          </div>
+          <div class="toolbar-end">
+            <label class="search-field">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>
+              <input type="search" placeholder="售后单号 / 订单号 / 买家" aria-label="搜索售后单" />
+            </label>
+          </div>
+        </div>
+
+        <div class="as-layout">
+          <div class="as-list" id="as-list"></div>
+
+          <!-- 右侧处理面板（抽屉式样板的常驻形态） -->
+          <aside class="as-panel card" aria-labelledby="panel-title">
+            <div class="panel-head">
+              <div>
+                <div class="panel-no" id="panel-title">AS20261214003</div>
+                <div class="panel-sub">仅退款 · 申请于 2026-12-14 09:05</div>
+              </div>
+              <span class="pill warn">待处理</span>
+            </div>
+
+            <div class="panel-body">
+              <div class="panel-block">
+                <div class="panel-label">买家申请</div>
+                <div class="panel-kv"><span>买家</span><b>苏晚</b></div>
+                <div class="panel-kv"><span>售后原因</span><b>拍错了 / 不想要了</b></div>
+                <div class="panel-quote">下单后发现家里还有两罐同款，麻烦帮忙退款，未拆封。</div>
+              </div>
+
+              <div class="panel-block">
+                <div class="panel-label">售后商品</div>
+                <div class="as-product" style="margin-top: 8px">
+                  <img class="thumb" src="assets/products/p191.jpg" alt="原木香薰蜡烛 雪松" />
+                  <div class="as-prod-main">
+                    <b>原木香薰蜡烛 雪松</b>
+                    <span>雪松 / 180g × 3</span>
+                  </div>
+                  <div class="as-prod-price"><span>退款金额</span><b>¥267.00</b></div>
+                </div>
+              </div>
+
+              <div class="panel-block">
+                <div class="panel-label">金额明细</div>
+                <div class="panel-kv"><span>商品金额</span><b>¥267.00</b></div>
+                <div class="panel-kv"><span>运费</span><b>¥0.00</b></div>
+                <div class="panel-kv"><span>优惠分摊</span><b>¥0.00</b></div>
+                <div class="panel-kv total"><span>退款合计</span><b>¥267.00</b></div>
+              </div>
+
+              <div class="panel-block">
+                <div class="panel-label">处理进度</div>
+                <div class="panel-timeline">
+                  <div class="tl-item"><b>买家提交售后申请</b><time>2026-12-14 09:05</time></div>
+                  <div class="tl-item"><b>等待商家处理</b><time>倒计时 21:36:12</time></div>
+                </div>
+              </div>
+
+              <div class="panel-block">
+                <div class="panel-label">商家备注</div>
+                <textarea class="textarea" style="margin-top: 6px; min-height: 64px"
+                          placeholder="填写处理说明，将同步给买家"></textarea>
+              </div>
+
+              <div class="panel-block">
+                <div class="panel-actions">
+                  <button class="btn btn-primary btn-block" type="button">
+                    <svg class="ic" aria-hidden="true"><use href="#i-check-circle"></use></svg>
+                    同意退款 ¥267.00
+                  </button>
+                  <button class="btn btn-outline btn-block" type="button">
+                    <svg class="ic" aria-hidden="true"><use href="#i-x"></use></svg>
+                    拒绝申请
+                  </button>
+                  <button class="btn btn-outline btn-block is-disabled" type="button" aria-disabled="true"
+                          data-tip="该售后为仅退款，无需确认收货" data-tip-pos="bottom">
+                    <svg class="ic" aria-hidden="true"><use href="#i-package"></use></svg>
+                    确认收到退货
+                  </button>
+                </div>
+                <div class="panel-note">
+                  <svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg>
+                  剩余处理时间 21:36:12，超时未响应将视为同意退款并自动打款。
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    (function () {
+      const { money } = window.Aolo;
+      const DB = window.DB;
+
+      const statusTone = {
+        PENDING_MERCHANT: 'warn',
+        WAIT_BUYER_RETURN: 'warn',
+        BUYER_RETURNED: 'primary',
+        MERCHANT_RECEIVED: 'success',
+        REFUNDING: 'primary',
+        REFUND_FAILED: 'danger',
+        COMPLETED: 'success',
+        MERCHANT_REJECTED: 'gray',
+      };
+      const typeTone = { REFUND_ONLY: 'primary', RETURN_REFUND: 'gold' };
+
+      document.getElementById('as-list').innerHTML = DB.afterSales.map((as, index) => {
+        const item = as.items[0];
+        const waiting = as.status === 'PENDING_MERCHANT';
+        const idle = ['COMPLETED', 'MERCHANT_REJECTED', 'REFUNDING'].indexOf(as.status) > -1;
+        const countText = as.countdown && as.countdown !== '—' ? ` <b>${as.countdown}</b>` : '';
+        return `
+          <article class="as-card${index === 0 ? ' is-active' : ''}">
+            <div class="as-head">
+              <span class="as-no">${as.afterSaleNo}</span>
+              <span class="tag ${typeTone[as.type]}">${DB.afterSaleTypeLabel[as.type]}</span>
+              <span class="pill ${statusTone[as.status]}">${DB.afterSaleStatusLabel[as.status]}</span>
+              <span class="spacer"></span>
+              <time>申请于 ${as.createTime.slice(5, 16)}</time>
+            </div>
+
+            <div class="as-product">
+              <img class="thumb" src="${item.productImage}" alt="${item.productName}" />
+              <div class="as-prod-main">
+                <b>${item.productName}</b>
+                <span>${item.skuSpec} × ${item.quantity}</span>
+              </div>
+              <div class="as-prod-price">
+                <span>退款金额</span>
+                <b class="num">¥${money(as.refundAmount)}</b>
+              </div>
+            </div>
+
+            <dl class="as-meta">
+              <div><dt>关联主订单</dt><dd class="mono">${as.orderNo}</dd></div>
+              <div><dt>子订单</dt><dd class="mono">${as.subOrderNo}</dd></div>
+              <div><dt>买家</dt><dd>${as.buyer}</dd></div>
+              <div><dt>售后原因</dt><dd>${as.reason}</dd></div>
+            </dl>
+
+            <div class="as-foot">
+              <span class="countdown${idle ? ' is-idle' : ''}">
+                <svg class="ic" aria-hidden="true"><use href="#i-clock"></use></svg>
+                ${as.countdownLabel}${countText}
+              </span>
+              <span class="spacer"></span>
+              ${waiting
+                ? '<button class="btn btn-sm btn-outline" type="button">拒绝</button><button class="btn btn-sm btn-primary" type="button">处理</button>'
+                : as.status === 'BUYER_RETURNED'
+                  ? '<button class="btn btn-sm btn-primary" type="button">确认收货</button>'
+                  : ''}
+              <button class="btn btn-sm btn-ghost" type="button">查看详情</button>
+            </div>
+          </article>`;
+      }).join('');
+    })();
+  </script>
+</body>
+</html>

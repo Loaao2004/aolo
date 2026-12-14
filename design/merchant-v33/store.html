@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 商家中心店铺设置：店铺资料、营业状态与运费模板，右侧实时封面预览。" />
+  <title>店铺设置 · Aolo 商家中心</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="store">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">店铺设置</h1>
+            <p class="page-desc">店铺资料会展示在商品详情页与店铺主页，修改后立即生效。</p>
+          </div>
+          <div class="page-head-actions">
+            <span class="tag">上次保存 12-14 08:10</span>
+            <a class="btn btn-outline btn-sm" href="index.html">
+              <svg class="ic" aria-hidden="true"><use href="#i-eye"></use></svg>
+              查看店铺主页
+            </a>
+          </div>
+        </div>
+
+        <div class="store-layout">
+          <!-- 左：表单 -->
+          <form class="card" onsubmit="return false">
+            <div class="card-head">
+              <h2 class="card-title">店铺资料 <span>带 * 为必填项</span></h2>
+              <span class="tag ok">已认证</span>
+            </div>
+            <div class="card-body">
+              <div class="form-section">
+                <div class="form-section-title">基础信息</div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="store-name">店铺名称 <em>*</em></label>
+                    <input class="input" id="store-name" type="text" value="山野食集旗舰店" maxlength="30" />
+                    <div class="hint">4–30 个字符，展示在商品详情页店铺栏</div>
+                  </div>
+                  <div class="field">
+                    <label for="store-cat">主营类目</label>
+                    <div class="select-wrap">
+                      <select class="select" id="store-cat" style="width: 100%; max-width: none">
+                        <option>食品生鲜</option>
+                        <option>家居生活</option>
+                        <option>美妆个护</option>
+                      </select>
+                    </div>
+                    <div class="hint">类目变更需平台重新审核</div>
+                  </div>
+
+                  <div class="field form-row">
+                    <label for="store-desc">店铺简介 <span class="counter">59 / 200</span></label>
+                    <textarea class="textarea" id="store-desc">在云南与闽北自有合作农场，只做当季小批次：低温慢烤坚果、日晒咖啡豆、山场红茶与手作香氛。所有食品均标注采收与烘焙日期。</textarea>
+                    <div class="hint">建议 60–120 字，说明产地、工艺与选品标准</div>
+                  </div>
+
+                  <div class="field form-row">
+                    <label for="store-notice">店铺公告 <span class="counter">45 / 120</span></label>
+                    <textarea class="textarea" id="store-notice" style="min-height: 64px">12 月 20 日前下单，春节前照常发货；偏远地区满 199 元包邮，现货 48 小时内发出。</textarea>
+                    <div class="hint">展示在店铺主页顶部，建议写清发货时效与包邮门槛</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <div class="form-section-title">联系方式</div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="store-contact">联系人 <em>*</em></label>
+                    <input class="input" id="store-contact" type="text" value="林晚" />
+                  </div>
+                  <div class="field">
+                    <label for="store-phone">联系电话 <em>*</em></label>
+                    <input class="input" id="store-phone" type="tel" value="138-0013-8000" />
+                  </div>
+                  <div class="field">
+                    <label for="store-service">客服电话</label>
+                    <input class="input" id="store-service" type="tel" value="400-820-3366" />
+                    <div class="hint">展示在店铺主页，工作时间 09:00–21:00</div>
+                  </div>
+                  <div class="field">
+                    <label for="store-email">售后邮箱</label>
+                    <input class="input" id="store-email" type="email" value="service@shanye.aolo" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-section">
+                <div class="form-section-title">营业与运费</div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label>营业状态</label>
+                    <label class="switch">
+                      <input type="checkbox" checked />
+                      <span class="switch-track" aria-hidden="true"></span>
+                      <span class="switch-state">营业中 · 可正常接单</span>
+                    </label>
+                    <div class="hint">打烊后商品仍可浏览，但无法下单</div>
+                  </div>
+                  <div class="field">
+                    <label for="store-template">运费模板</label>
+                    <div class="select-wrap">
+                      <select class="select" id="store-template" style="width: 100%; max-width: none">
+                        <option>全国包邮（偏远地区补差 12 元）</option>
+                        <option>按件计费（首件 8 元，续件 2 元）</option>
+                        <option>按重量计费（首重 1kg 8 元）</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="store-fee">默认运费</label>
+                    <div class="input-suffix">
+                      <input class="input" id="store-fee" type="number" value="8" min="0" />
+                      <span>元</span>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="store-free">包邮门槛</label>
+                    <div class="input-suffix">
+                      <input class="input" id="store-free" type="number" value="199" min="0" />
+                      <span>元</span>
+                    </div>
+                    <div class="hint">订单实付满此金额自动包邮</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit">保存修改</button>
+                <button class="btn btn-outline" type="reset">重置</button>
+                <span class="hint">修改店铺名称或类目需平台复核，约 1 个工作日</span>
+              </div>
+            </div>
+          </form>
+
+          <!-- 右：预览 -->
+          <div class="dash-col">
+            <section class="card preview-card" aria-labelledby="preview-title">
+              <div class="card-head">
+                <h2 class="card-title" id="preview-title">店铺封面与 Logo</h2>
+                <span class="tag">预览</span>
+              </div>
+              <div class="cover-preview">
+                <img src="assets/products/p148.jpg" alt="店铺封面预览" />
+                <span class="cover-badge"><i></i>营业中</span>
+              </div>
+              <div class="logo-preview" aria-hidden="true">山</div>
+              <div class="preview-body">
+                <div class="preview-name">山野食集旗舰店</div>
+                <p class="preview-desc">在云南与闽北自有合作农场，只做当季小批次：低温慢烤坚果、日晒咖啡豆、山场红茶与手作香氛。</p>
+                <div class="preview-stats">
+                  <div><b class="num">126</b><span>在售商品</span></div>
+                  <div><b class="num">4.9</b><span>店铺评分</span></div>
+                  <div><b class="num">1.8 万</b><span>粉丝</span></div>
+                </div>
+                <div class="preview-note">
+                  封面建议 1200 × 480 px，JPG / PNG ≤ 2 MB；Logo 建议 1:1，≥ 400 px。
+                  未上传 Logo 时展示店铺首字占位。
+                </div>
+                <div class="panel-actions" style="margin-top: 12px">
+                  <button class="btn btn-outline btn-sm btn-block" type="button">
+                    <svg class="ic" aria-hidden="true"><use href="#i-upload"></use></svg>
+                    更换封面
+                  </button>
+                  <button class="btn btn-outline btn-sm btn-block" type="button">
+                    <svg class="ic" aria-hidden="true"><use href="#i-upload"></use></svg>
+                    更换 Logo
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <section class="card" aria-labelledby="cert-title">
+              <div class="card-head">
+                <h2 class="card-title" id="cert-title">店铺资质</h2>
+                <span class="tag ok">审核通过</span>
+              </div>
+              <div class="card-body">
+                <div class="panel-kv"><span>营业执照</span><b>已上传 · 2025-03-18</b></div>
+                <div class="panel-kv"><span>食品经营许可证</span><b>有效期至 2028-06</b></div>
+                <div class="panel-kv"><span>品牌授权</span><b>自有品牌</b></div>
+                <div class="notice-inline" style="margin-top: 12px">
+                  <svg class="ic" aria-hidden="true"><use href="#i-info"></use></svg>
+                  资质到期前 30 天会通过站内通知提醒，逾期未更新将暂停店铺展示。
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+</body>
+</html>

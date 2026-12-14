@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 平台管理商家审核：入驻申请列表、资质核验与审核结论。" />
+  <title>商家审核 · Aolo 平台管理</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="merchants">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">商家审核</h1>
+            <p class="page-desc">入驻申请 43 份，36 家已营业，3 家待审；结论将同步到商家主账号、店铺与站内信。</p>
+          </div>
+          <div class="page-head-actions">
+            <span class="tag warn">SLA 剩余 13:20:41</span>
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>
+              导出待审
+            </button>
+          </div>
+        </div>
+
+        <div class="review-layout">
+          <!-- 列表 -->
+          <div class="review-main">
+          <section class="card" aria-labelledby="merchant-table-title">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="merchant-table-title">入驻申请</h2>
+              </div>
+              <div class="tabs" data-tabs role="tablist" aria-label="商家审核状态">
+                <button class="tab is-active" type="button" data-status="PENDING" role="tab" aria-selected="true">待审核<em id="count-pending">3</em></button>
+                <button class="tab" type="button" data-status="APPROVED" role="tab" aria-selected="false">已通过<em id="count-approved">2</em></button>
+                <button class="tab" type="button" data-status="REJECTED" role="tab" aria-selected="false">已驳回<em id="count-rejected">1</em></button>
+                <button class="tab" type="button" data-status="FROZEN" role="tab" aria-selected="false">已冻结<em id="count-frozen">1</em></button>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <label class="search-field">
+                <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input type="search" placeholder="店铺名 / 主体名称 / 申请编号" aria-label="搜索入驻申请" />
+              </label>
+              <div class="select-wrap">
+                <select class="select" aria-label="主营类目">
+                  <option>全部类目</option>
+                  <option>食品生鲜</option>
+                  <option>家居生活</option>
+                  <option>户外装备</option>
+                  <option>母婴亲子</option>
+                  <option>图书文娱</option>
+                </select>
+              </div>
+              <div class="select-wrap">
+                <select class="select" aria-label="提交时间">
+                  <option>近 7 天</option>
+                  <option>近 30 天</option>
+                  <option>全部时间</option>
+                </select>
+              </div>
+              <div class="toolbar-end">
+                <span class="muted" style="font-size:11px">按提交时间倒序</span>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data">
+                <thead>
+                  <tr>
+                    <th>店铺</th>
+                    <th>主体名称</th>
+                    <th class="col-hide-md">主营类目</th>
+                    <th>提交时间</th>
+                    <th>状态</th>
+                    <th>操作</th>
+                  </tr>
+                </thead>
+                <tbody id="merchant-rows"></tbody>
+              </table>
+            </div>
+
+            <div class="card-foot">
+              <span class="pager-total" id="merchant-total">共 3 条</span>
+              <div class="pager">
+                <button class="page-btn" type="button" disabled aria-label="上一页">上一页</button>
+                <button class="page-btn is-active" type="button" aria-current="page">1</button>
+                <button class="page-btn" type="button" disabled aria-label="下一页">下一页</button>
+              </div>
+              <span style="margin-left:auto" class="muted">全平台在营 36 家 · 冻结 1 家</span>
+            </div>
+          </section>
+
+          <!-- 审核口径 -->
+          <section class="card" aria-labelledby="rule-title">
+            <div class="card-head">
+              <h2 class="card-title" id="rule-title">审核口径 <span>平台治理规范 v2.4</span></h2>
+              <a class="card-link" href="#">
+                查看全文
+                <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+              </a>
+            </div>
+            <div class="card-body" style="padding:14px 18px">
+              <div class="rule-list">
+                <div class="rule-item">
+                  <svg class="ic" aria-hidden="true"><use href="#i-check-circle"></use></svg>
+                  <span><b>证照一致性</b>：主体名称、信用代码、法人须与营业执照完全一致，许可证需包含申请类目。</span>
+                </div>
+                <div class="rule-item">
+                  <svg class="ic" aria-hidden="true"><use href="#i-check-circle"></use></svg>
+                  <span><b>一类一证</b>：同一主体最多开设 1 家旗舰店，重复申请需先注销原店铺。</span>
+                </div>
+                <div class="rule-item">
+                  <svg class="ic" aria-hidden="true"><use href="#i-alert-triangle"></use></svg>
+                  <span><b>驳回必写原因</b>：缺页、超经营范围、授权链路不完整，需写明补正材料与重提入口。</span>
+                </div>
+              </div>
+              <div class="rule-metrics">
+                <div class="rule-metric"><span>平均审核时长</span><b class="num">4.2 小时</b></div>
+                <div class="rule-metric"><span>一次通过率</span><b class="num">78.6%</b></div>
+                <div class="rule-metric"><span>超 24h 未审</span><b class="num" style="color:var(--danger)">0 件</b></div>
+              </div>
+            </div>
+          </section>
+          </div>
+
+          <!-- 审核抽屉 -->
+          <aside class="review-drawer" aria-label="审核抽屉">
+            <div class="card" id="review-drawer"></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    (function () {
+      const { icon, esc, pill } = window.Aolo;
+      const DB = window.DB;
+      const tone = DB.merchantStatusTone;
+      const label = DB.merchantStatusLabel;
+
+      const state = { status: 'PENDING', selectedId: null, rejectReason: '' };
+
+      ['PENDING', 'APPROVED', 'REJECTED', 'FROZEN'].forEach((s) => {
+        document.getElementById('count-' + s.toLowerCase()).textContent =
+          DB.merchants.filter((m) => m.status === s).length;
+      });
+
+      function rows() {
+        return DB.merchants.filter((m) => m.status === state.status);
+      }
+
+      function renderTable() {
+        const list = rows();
+        if (!state.selectedId || !list.some((m) => m.id === state.selectedId)) {
+          state.selectedId = list.length ? list[0].id : null;
+          state.rejectReason = '';
+        }
+        document.getElementById('merchant-rows').innerHTML = list.map((m) => `
+          <tr class="${m.id === state.selectedId ? 'is-active' : ''}${m.docIssue ? ' is-flagged' : ''}" data-id="${m.id}" style="cursor:pointer">
+            <td class="no-wrap">
+              <span class="strong">${esc(m.storeName)}</span>
+              <span class="sub mono">${esc(m.applyNo)}</span>
+            </td>
+            <td style="min-width:172px">
+              ${esc(m.merchantName)}
+              <span class="sub mono">${esc(m.licenseNo)}</span>
+            </td>
+            <td class="col-hide-md no-wrap">${esc(m.category)}</td>
+            <td class="time-cell num">
+              ${esc(m.createTime.slice(0, 10))}
+              <span class="sub num">${esc(m.createTime.slice(11))}</span>
+            </td>
+            <td>${pill(label[m.status], tone[m.status])}</td>
+            <td>
+              <div class="row-actions">
+                <button class="link-btn sep" type="button" data-open="${m.id}">${m.status === 'PENDING' ? '审核' : '查看'}</button>
+                <a class="link-btn" href="#">站内信</a>
+              </div>
+            </td>
+          </tr>`).join('');
+
+        document.getElementById('merchant-total').textContent = `共 ${list.length} 条`;
+        renderDrawer();
+      }
+
+      function renderDrawer() {
+        const m = DB.merchants.find((x) => x.id === state.selectedId);
+        const mount = document.getElementById('review-drawer');
+        if (!m) {
+          mount.innerHTML = `<div class="empty">${icon('inbox')}<b>没有待处理申请</b><p>切换上方的状态标签查看历史审核记录。</p></div>`;
+          return;
+        }
+        const isPending = m.status === 'PENDING';
+        const docs = m.docs.map((d) => `
+          <div class="doc-thumb${d.ok ? '' : ' is-missing'}">
+            ${icon(d.ok ? 'file-text' : 'alert-triangle')}
+            <span>${esc(d.name)}</span>
+            ${d.ok ? '' : '<em>缺页</em>'}
+          </div>`).join('');
+
+        const verdict = isPending ? `
+          <div class="drawer-block">
+            <div class="drawer-label">${icon('gavel')}审核结论</div>
+            <div class="field">
+              <label for="reject-reason">驳回原因 <span class="muted">（通过时可不填）</span></label>
+              <textarea class="textarea" id="reject-reason" placeholder="请写明具体缺失材料或不合规项，商家将收到同一文案">${esc(state.rejectReason)}</textarea>
+              <span class="hint">驳回文案会原样推送到商家中心，请写清「缺什么、怎么补」。</span>
+            </div>
+            <div class="chips" style="margin-top:8px">
+              ${DB.merchantRejectReasons.map((r) => `<button class="chip" type="button" data-reason="${esc(r)}">${esc(r)}</button>`).join('')}
+            </div>
+            <div class="drawer-actions">
+              <button class="btn btn-outline danger" type="button">${icon('x-circle')}驳回申请</button>
+              <button class="btn btn-primary" type="button">${icon('check')}通过入驻</button>
+            </div>
+            <div class="drawer-hint">
+              ${icon('info')}
+              通过后自动创建店铺与商家主账号，并把「商家审核」权限默认授予该账号。
+            </div>
+          </div>` : `
+          <div class="drawer-block">
+            <div class="drawer-label">${icon('check-circle')}审核记录</div>
+            <div class="kv-list" style="grid-template-columns:70px minmax(0,1fr)">
+              <dt>审核结论</dt><dd>${pill(label[m.status], tone[m.status])}</dd>
+              <dt>审核时间</dt><dd class="num">${esc(m.auditTime || '—')}</dd>
+              <dt>审核备注</dt><dd>${esc(m.auditRemark || '—')}</dd>
+            </div>
+            <div class="drawer-hint">
+              ${icon('info')}
+              ${m.status === 'FROZEN' ? '冻结期内不可上架商品，期满需重新提交经营计划。' : '如需变更结论，请走「复核」流程并记录审计日志。'}
+            </div>
+          </div>`;
+
+        mount.innerHTML = `
+          <div class="drawer-head">
+            <div>
+              <div class="drawer-no">${esc(m.applyNo)}</div>
+              <h2>${esc(m.storeName)}</h2>
+              <div style="margin-top:5px">${pill(label[m.status], tone[m.status])}
+                <span class="tag" style="margin-left:5px">${esc(m.mainCategory)}</span>
+              </div>
+            </div>
+            <button class="icon-btn" type="button" aria-label="关闭抽屉">${icon('x')}</button>
+          </div>
+          <div class="drawer-body">
+            <div class="drawer-block">
+              <div class="drawer-label">${icon('image')}资质材料（${m.docs.filter((d) => d.ok).length}/${m.docs.length} 齐全）</div>
+              <div class="doc-grid">${docs}</div>
+              ${m.docIssue ? `<div class="doc-note">${icon('alert-triangle')}<span>${esc(m.docIssue)}</span></div>` : ''}
+            </div>
+
+            <div class="drawer-block">
+              <div class="drawer-label">${icon('building')}主体信息</div>
+              <dl class="kv-list">
+                <dt>主体名称</dt><dd>${esc(m.merchantName)}</dd>
+                <dt>信用代码</dt><dd class="mono">${esc(m.licenseNo)}</dd>
+                <dt>法定代表人</dt><dd>${esc(m.legalPerson)}</dd>
+                <dt>注册资本</dt><dd class="num">${esc(m.capital)}</dd>
+                <dt>成立日期</dt><dd class="num">${esc(m.foundDate)}</dd>
+                <dt>注册地址</dt><dd>${esc(m.address)}</dd>
+                <dt>经营范围</dt><dd>${esc(m.scope)}</dd>
+                <dt>联系人</dt><dd>${esc(m.contactName)} · ${esc(m.contactPhone)}</dd>
+                <dt>登录账号</dt><dd class="mono">${esc(m.username)}</dd>
+              </dl>
+            </div>
+
+            <div class="drawer-block">
+              <div class="drawer-label">${icon('info')}申请说明</div>
+              <div class="panel-quote">${esc(m.extra)}</div>
+            </div>
+
+            ${verdict}
+          </div>`;
+      }
+
+      document.addEventListener('click', (event) => {
+        const openBtn = event.target.closest('[data-open]');
+        const row = event.target.closest('tr[data-id]');
+        const tab = event.target.closest('[data-tabs] .tab');
+        const reason = event.target.closest('[data-reason]');
+
+        if (openBtn) {
+          state.selectedId = Number(openBtn.getAttribute('data-open'));
+          state.rejectReason = '';
+          renderTable();
+          return;
+        }
+        if (row) {
+          state.selectedId = Number(row.getAttribute('data-id'));
+          state.rejectReason = '';
+          renderTable();
+          return;
+        }
+        if (tab) {
+          state.status = tab.getAttribute('data-status');
+          state.selectedId = null;
+          renderTable();
+          return;
+        }
+        if (reason) {
+          state.rejectReason = reason.getAttribute('data-reason');
+          const area = document.getElementById('reject-reason');
+          if (area) area.value = state.rejectReason;
+          document.querySelectorAll('[data-reason]').forEach((el) => el.classList.remove('is-on'));
+          reason.classList.add('is-on');
+        }
+      });
+
+      renderTable();
+    })();
+  </script>
+</body>
+</html>

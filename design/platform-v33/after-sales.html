@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 平台管理售后监管：仲裁队列、买卖双方诉求与裁决面板。" />
+  <title>售后监管 · Aolo 平台管理</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="after-sales">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">售后监管</h1>
+            <p class="page-desc">仲裁队列 1 起待裁决、1 笔退款待重试；超时 24 小时未裁决将自动升级到治理队列。</p>
+          </div>
+          <div class="page-head-actions">
+            <span class="tab is-active" style="cursor:default;height:26px">待处理 2</span>
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>
+              导出台账
+            </button>
+          </div>
+        </div>
+
+        <div class="as-layout">
+          <!-- 仲裁队列 -->
+          <section aria-label="仲裁队列">
+            <div class="as-list" id="as-list"></div>
+            <div class="drawer-hint" style="margin-top:12px">
+              <svg class="ic" aria-hidden="true"><use href="#i-scale"></use></svg>
+              裁决口径：商品描述与实物不一致、且商家无法提供同批次质检报告时，优先支持买家。
+            </div>
+          </section>
+
+          <!-- 详情侧栏 -->
+          <aside class="as-panel" aria-label="仲裁详情">
+            <div class="card" id="as-panel"></div>
+          </aside>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    (function () {
+      const { icon, esc, money, pill } = window.Aolo;
+      const DB = window.DB;
+      const state = { selected: DB.afterSales[0].afterSaleNo };
+
+      function renderList() {
+        document.getElementById('as-list').innerHTML = DB.afterSales.map((a) => `
+          <article class="as-card${a.afterSaleNo === state.selected ? ' is-active' : ''}" data-no="${a.afterSaleNo}" style="cursor:pointer">
+            <div class="as-head">
+              <span class="as-no">${esc(a.afterSaleNo)}</span>
+              <span class="tag ${a.type === 'RETURN_REFUND' ? 'gold' : 'primary'}">${esc(DB.afterSaleTypeLabel[a.type])}</span>
+              ${pill(DB.afterSaleStatusLabel[a.status], DB.afterSaleStatusTone[a.status])}
+              <span class="spacer"></span>
+              <time class="num">受理 ${esc((a.applyArbitrationTime || a.createTime).slice(5))}</time>
+            </div>
+            <div class="as-reason">${esc(a.reason)}</div>
+            <div class="as-claims">
+              <div class="claim buyer">
+                <b>买家诉求 · ${esc(a.buyer)}</b>
+                ${esc(a.buyerClaim)}
+              </div>
+              <div class="claim merchant">
+                <b>商家主张 · ${esc(a.storeName)}</b>
+                ${esc(a.merchantClaim)}
+              </div>
+            </div>
+            <div class="as-prod">
+              <img class="thumb" src="${a.product.image}" alt="${esc(a.product.name)}" />
+              <div class="as-prod-main">
+                <b>${esc(a.product.name)}</b>
+                <span>${esc(a.product.spec)} · 订单 ${esc(a.orderNo)}</span>
+              </div>
+              <div class="as-amount">
+                争议金额
+                <b class="num">¥${money(a.refundAmount)}</b>
+              </div>
+            </div>
+            <div class="as-foot">
+              <span class="tag">证据 ${a.evidenceCount} 张</span>
+              <span class="tag ${a.status === 'PLATFORM_PENDING' ? 'danger' : ''}">${esc(DB.afterSaleStatusLabel[a.status])}</span>
+              <span class="spacer"></span>
+              <span class="countdown ${a.countdownTone === 'idle' ? 'is-idle' : (a.countdownTone === 'danger' ? 'is-danger' : '')}">
+                ${icon('timer')}${esc(a.countdownLabel)} <b>${esc(a.countdown)}</b>
+              </span>
+              <button class="btn btn-outline btn-sm" type="button" data-open="${a.afterSaleNo}">查看详情</button>
+              ${a.status === 'PLATFORM_PENDING'
+                ? '<button class="btn btn-primary btn-sm" type="button" data-open="' + a.afterSaleNo + '">立即裁决</button>'
+                : (a.status === 'REFUND_FAILED'
+                    ? '<button class="btn btn-primary btn-sm" type="button">重试退款</button>' : '')}
+            </div>
+          </article>`).join('');
+      }
+
+      function renderPanel() {
+        const a = DB.afterSales.find((x) => x.afterSaleNo === state.selected);
+        const mount = document.getElementById('as-panel');
+        if (!a) { mount.innerHTML = ''; return; }
+        const isPending = a.status === 'PLATFORM_PENDING';
+
+        mount.innerHTML = `
+          <div class="panel-head">
+            <div>
+              <div class="panel-no">${esc(a.afterSaleNo)}</div>
+              <div class="panel-sub">订单 ${esc(a.orderNo)} · ${esc(a.storeName)}</div>
+            </div>
+            ${pill(DB.afterSaleStatusLabel[a.status], DB.afterSaleStatusTone[a.status])}
+          </div>
+          <div class="panel-body">
+            <div class="panel-block">
+              <div class="panel-label">争议概要</div>
+              <div class="panel-quote">${esc(a.reason)}</div>
+              <div style="margin-top:8px">
+                <div class="panel-kv"><span>售后类型</span><b>${esc(DB.afterSaleTypeLabel[a.type])}</b></div>
+                <div class="panel-kv"><span>买家 / 店铺对接人</span><b>${esc(a.buyer)} / ${esc(a.storeContact)}</b></div>
+                <div class="panel-kv"><span>申请时间</span><b class="num">${esc(a.createTime)}</b></div>
+                <div class="panel-kv total"><span>争议金额</span><b class="num">¥${money(a.refundAmount)}</b></div>
+              </div>
+            </div>
+
+            <div class="panel-block">
+              <div class="panel-label">双方陈述</div>
+              <div class="panel-quote" style="border-left-color:var(--primary)">
+                <b style="font-size:10px;color:var(--muted)">买家</b><br />${esc(a.buyerClaim)}
+              </div>
+              <div class="panel-quote" style="border-left-color:var(--gold);margin-top:6px">
+                <b style="font-size:10px;color:var(--muted)">商家</b><br />${esc(a.merchantClaim)}
+              </div>
+            </div>
+
+            <div class="panel-block">
+              <div class="panel-label">证据材料 · ${a.evidenceCount} 张</div>
+              <div class="evidence-grid">
+                ${a.evidenceLabels.slice(0, 3).map((label) => `<div class="evidence" title="${esc(label)}">${icon('image')}</div>`).join('')}
+              </div>
+              <div class="chips" style="margin-top:6px">
+                ${a.evidenceLabels.map((label) => `<span class="chip">${esc(label)}</span>`).join('')}
+              </div>
+            </div>
+
+            <div class="panel-block">
+              <div class="panel-label">调解记录</div>
+              <div class="panel-timeline">
+                ${a.timeline.map((t) => `
+                  <div class="tl-item">
+                    <b>${esc(t.title)}</b>
+                    <span>${esc(t.by)}</span>
+                    <time class="num">${esc(t.time)}</time>
+                  </div>`).join('')}
+              </div>
+            </div>
+
+            ${isPending ? `
+            <div class="panel-block">
+              <div class="panel-label">裁决</div>
+              <div class="radio-row" style="margin-top:6px">
+                <label class="radio-card is-active">
+                  <input type="radio" name="verdict" checked /> 支持买家 · 全额退款
+                </label>
+                <label class="radio-card">
+                  <input type="radio" name="verdict" /> 驳回买家申请
+                </label>
+              </div>
+              <div class="field" style="margin-top:10px">
+                <label for="verdict-note">裁决说明 <span class="muted">（对双方可见）</span></label>
+                <textarea class="textarea" id="verdict-note" style="min-height:64px" placeholder="写明依据的规则条款与证据编号">商品包装标注材质与详情页不一致，依据《商品描述规范》3.2 条支持买家全额退款。</textarea>
+              </div>
+              <div class="panel-actions">
+                <button class="btn btn-primary btn-block" type="button">${icon('gavel')}提交裁决</button>
+                <button class="btn btn-outline btn-block" type="button">延后 30 分钟</button>
+              </div>
+              <div class="panel-note">
+                ${icon('alert-triangle')} 提交后 10 分钟内可撤回，超过则退款自动发起且不可逆。
+              </div>
+            </div>` : `
+            <div class="panel-block">
+              <div class="panel-label">处理结果</div>
+              <div class="panel-note" style="background:var(--surface-warm);color:var(--sub);border:1px solid var(--border)">
+                ${icon('info')} ${a.status === 'REFUND_FAILED' ? '退款调用失败，可直接重试退款；无需再次裁决。' : '本案已裁决完成，退款已原路退回，记录可在审核历史中检索。'}
+              </div>
+              <div class="panel-actions">
+                ${a.status === 'REFUND_FAILED'
+                  ? '<button class="btn btn-primary btn-block" type="button">重试退款</button>'
+                  : '<button class="btn btn-outline btn-block" type="button">查看审核历史</button>'}
+              </div>
+            </div>`}
+          </div>`;
+      }
+
+      document.addEventListener('click', (event) => {
+        const card = event.target.closest('[data-no]');
+        const openBtn = event.target.closest('[data-open]');
+        if (openBtn) {
+          state.selected = openBtn.getAttribute('data-open');
+          renderList();
+          renderPanel();
+          return;
+        }
+        if (card) {
+          state.selected = card.getAttribute('data-no');
+          renderList();
+          renderPanel();
+        }
+      });
+
+      renderList();
+      renderPanel();
+    })();
+  </script>
+</body>
+</html>

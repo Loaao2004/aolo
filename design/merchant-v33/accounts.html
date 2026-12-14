@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 商家中心子账号：账号列表、角色权限说明与新增子账号。" />
+  <title>子账号 · Aolo 商家中心</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="accounts">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">子账号</h1>
+            <p class="page-desc">为客服与运营分配独立账号，按角色控制可见菜单与操作权限。密码遗失时由管理员重置。</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-primary" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>
+              新增子账号
+            </button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card-head">
+            <h2 class="card-title">账号列表 <span>共 4 个账号，3 个已启用</span></h2>
+            <span class="tag">席位 4 / 10</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data" aria-label="子账号列表">
+              <thead>
+                <tr>
+                  <th>用户名</th>
+                  <th>角色</th>
+                  <th>状态</th>
+                  <th>最近登录</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="accounts-body"></tbody>
+            </table>
+          </div>
+
+          <div class="card-foot">
+            <span>账号创建后不可删除，只能禁用；被禁用账号立即失去登录权限</span>
+            <span class="pager-total" style="margin-left: auto">最近同步 09:02</span>
+          </div>
+        </section>
+
+        <section class="card" style="margin-top: 16px" aria-labelledby="roles-title">
+          <div class="card-head">
+            <h2 class="card-title" id="roles-title">角色说明 <span>角色由平台预置，不可自定义</span></h2>
+            <a class="card-link" href="#">
+              权限细则
+              <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+            </a>
+          </div>
+          <div class="card-body">
+            <div class="role-grid">
+              <div class="role-card is-current">
+                <h4><svg class="ic" aria-hidden="true"><use href="#i-shield"></use></svg>商家管理员</h4>
+                <p>店铺唯一负责人，拥有全部权限，含子账号与结算。</p>
+                <div class="scope-list">
+                  <span class="scope">商品与库存</span>
+                  <span class="scope">订单与发货</span>
+                  <span class="scope">售后与退款</span>
+                  <span class="scope">店铺设置</span>
+                  <span class="scope">子账号管理</span>
+                  <span class="scope">佣金与结算</span>
+                </div>
+              </div>
+              <div class="role-card">
+                <h4><svg class="ic" aria-hidden="true"><use href="#i-sliders"></use></svg>商家经理</h4>
+                <p>负责日常经营全流程，可改价与上下架，不含子账号管理。</p>
+                <div class="scope-list">
+                  <span class="scope">商品与库存</span>
+                  <span class="scope">订单与发货</span>
+                  <span class="scope">售后与退款</span>
+                  <span class="scope">评价回复</span>
+                  <span class="scope">佣金查看</span>
+                </div>
+              </div>
+              <div class="role-card">
+                <h4><svg class="ic" aria-hidden="true"><use href="#i-message-circle"></use></svg>商家员工</h4>
+                <p>只做履约与客服，不可改价、不可下架、不可见结算数据。</p>
+                <div class="scope-list">
+                  <span class="scope">订单发货</span>
+                  <span class="scope">售后处理</span>
+                  <span class="scope">评价回复</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="notice-inline" style="margin-top: 14px">
+              <svg class="ic" aria-hidden="true"><use href="#i-info"></use></svg>
+              子账号与主账号共用同一店铺数据；同一账号 30 分钟内连续 5 次密码错误将被锁定 2 小时。
+              建议为每位员工单独开号，便于追责与离职回收。
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    (function () {
+      const DB = window.DB;
+      const roleTone = { MERCHANT_ADMIN: 'primary', MERCHANT_MANAGER: 'gold', MERCHANT_STAFF: '' };
+
+      document.getElementById('accounts-body').innerHTML = DB.accounts.map((a) => `
+        <tr>
+          <td>
+            <div class="buyer-cell">
+              <b>${a.username}${a.current ? '<span class="account-me">当前账号</span>' : ''}</b>
+              <span>${a.displayName}</span>
+            </div>
+          </td>
+          <td><span class="tag ${roleTone[a.roleKey]}">${DB.roles.find((r) => r.roleKey === a.roleKey).roleName}</span></td>
+          <td>${a.status === 'NORMAL'
+            ? '<span class="pill success">已启用</span>'
+            : '<span class="pill gray">已禁用</span>'}</td>
+          <td class="login-cell">${a.lastLoginTime}</td>
+          <td>
+            <div class="row-actions">
+              <button class="link-btn sep" type="button">重置密码</button>
+              ${a.current
+                ? '<span class="link-btn muted" aria-disabled="true" data-tip="当前登录账号不可禁用">禁用</span>'
+                : a.status === 'NORMAL'
+                  ? '<button class="link-btn" type="button">禁用</button>'
+                  : '<button class="link-btn" type="button">启用</button>'}
+            </div>
+          </td>
+        </tr>`).join('');
+    })();
+  </script>
+</body>
+</html>

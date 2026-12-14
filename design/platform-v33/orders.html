@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 平台管理订单监管：全平台订单、筛选条件与笔数金额退款汇总。" />
+  <title>订单监管 · Aolo 平台管理</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="orders">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">订单监管</h1>
+            <p class="page-desc">全平台订单只读视图，可按商家、状态、日期与订单号检索；退款金额含处理中的售后。</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-printer"></use></svg>
+              打印对账单
+            </button>
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>
+              导出 CSV
+            </button>
+          </div>
+        </div>
+
+        <section class="card" aria-labelledby="orders-title">
+          <div class="card-head">
+            <h2 class="card-title" id="orders-title">订单列表 <span>主订单维度 · 展开可看子订单</span></h2>
+            <span class="tag">数据延迟 ≤ 30 秒</span>
+          </div>
+
+          <div class="filter-bar">
+            <span class="filter-label">筛选</span>
+            <div class="select-wrap">
+              <select class="select" aria-label="商家">
+                <option>全部商家</option>
+                <option>山野食集旗舰店</option>
+                <option>木白家居</option>
+                <option>南岛咖啡实验室</option>
+                <option>苔原户外装备</option>
+                <option>拾光母婴生活馆</option>
+              </select>
+            </div>
+            <div class="select-wrap">
+              <select class="select" aria-label="订单状态">
+                <option>全部状态</option>
+                <option>待付款</option>
+                <option>待发货</option>
+                <option>已发货</option>
+                <option>已完成</option>
+                <option>退款中</option>
+                <option>已退款</option>
+                <option>已取消</option>
+              </select>
+            </div>
+            <span class="divider" aria-hidden="true"></span>
+            <label class="input-affix" style="width:132px">
+              <svg class="ic" aria-hidden="true"><use href="#i-calendar"></use></svg>
+              <input class="input num" type="date" value="2026-12-14" aria-label="开始日期" />
+            </label>
+            <span class="muted" aria-hidden="true">至</span>
+            <label class="input-affix" style="width:132px">
+              <svg class="ic" aria-hidden="true"><use href="#i-calendar"></use></svg>
+              <input class="input num" type="date" value="2026-12-14" aria-label="结束日期" />
+            </label>
+            <span class="divider" aria-hidden="true"></span>
+            <label class="search-field" style="width:196px">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>
+              <input type="search" placeholder="订单号 SO2026…" aria-label="订单号" />
+            </label>
+            <div class="toolbar-end">
+              <button class="btn btn-ghost btn-sm" type="button">重置</button>
+              <button class="btn btn-primary btn-sm" type="button">查询</button>
+            </div>
+          </div>
+
+          <div class="summary-bar">
+            <div class="summary-cell">
+              <span>订单笔数</span>
+              <b class="num">428<small>笔 · 含未支付</small></b>
+            </div>
+            <div class="summary-cell">
+              <span>成交金额</span>
+              <b class="num"><span class="cur">¥</span>128,640.00</b>
+            </div>
+            <div class="summary-cell">
+              <span>退款金额</span>
+              <b class="num danger"><span class="cur">¥</span>3,208.00<small>11 笔</small></b>
+            </div>
+            <div class="summary-note">
+              <svg class="ic" aria-hidden="true"><use href="#i-info"></use></svg>
+              汇总为全平台当日口径，与下方分页无关。
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data">
+              <thead>
+                <tr>
+                  <th>订单号</th>
+                  <th>所属商家</th>
+                  <th>买家</th>
+                  <th class="col-hide-sm">商品</th>
+                  <th class="num">实付</th>
+                  <th class="num">退款</th>
+                  <th>状态</th>
+                  <th class="col-hide-md">下单时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="order-rows"></tbody>
+            </table>
+          </div>
+
+          <div class="card-foot">
+            <span class="pager-total">共 428 条 · 每页 12 条</span>
+            <div class="pager">
+              <button class="page-btn" type="button" disabled aria-label="上一页">上一页</button>
+              <button class="page-btn is-active" type="button" aria-current="page">1</button>
+              <button class="page-btn" type="button">2</button>
+              <button class="page-btn" type="button">3</button>
+              <button class="page-btn" type="button" aria-label="下一页">下一页</button>
+            </div>
+            <span style="margin-left:auto" class="muted">最后同步 09:45:12</span>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    (function () {
+      const { esc, money, pill } = window.Aolo;
+      const DB = window.DB;
+
+      document.getElementById('order-rows').innerHTML = DB.orders.map((o) => `
+        <tr${o.flag ? ' class="is-flagged"' : ''}>
+          <td class="no-wrap">
+            <span class="order-no mono" style="font-size:11.5px;font-weight:600">${esc(o.orderNo)}</span>
+            ${o.payTime ? '' : '<span class="sub">未支付</span>'}
+          </td>
+          <td class="no-wrap">
+            ${esc(o.storeName)}
+            <span class="sub">${o.itemCount} 件商品</span>
+          </td>
+          <td class="no-wrap">
+            ${esc(o.buyer)}
+            <span class="sub">${esc(o.memberLevel)}</span>
+          </td>
+          <td class="col-hide-sm">
+            <div class="cell-prod">
+              <img class="thumb" src="${o.image}" alt="${esc(o.product)}" />
+              <div>
+                <div class="prod-name">${esc(o.product)}</div>
+                <div class="prod-spec">× ${o.itemCount}</div>
+              </div>
+            </div>
+          </td>
+          <td class="num amount"><span class="cur">¥</span>${money(o.payAmount)}</td>
+          <td class="num amount ${o.refundAmount ? 'is-refund' : 'is-zero'}">${o.refundAmount ? '<span class="cur">¥</span>' + money(o.refundAmount) : '—'}</td>
+          <td class="no-wrap">
+            ${pill(DB.orderStatusLabel[o.status], DB.orderStatusTone[o.status])}
+            ${o.flag ? `<span class="tag danger" style="margin-top:3px;display:inline-flex">${esc(o.flag)}</span>` : ''}
+          </td>
+          <td class="time-cell num col-hide-md">${esc(o.createTime.slice(5))}</td>
+          <td class="no-wrap">
+            <div class="row-actions">
+              <a class="link-btn sep" href="#">详情</a>
+              <a class="link-btn" href="#">子订单</a>
+            </div>
+          </td>
+        </tr>`).join('');
+    })();
+  </script>
+</body>
+</html>

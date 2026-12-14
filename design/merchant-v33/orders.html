@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 商家中心订单管理：状态筛选、搜索、批量发货与售后阻断。" />
+  <title>订单管理 · Aolo 商家中心</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="orders">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">订单管理</h1>
+            <p class="page-desc">按子订单履约。存在进行中售后的子订单会被锁定，需先处理售后才能发货。</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>
+              导出订单
+            </button>
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-printer"></use></svg>
+              批量打印面单
+            </button>
+          </div>
+        </div>
+
+        <section class="card">
+          <!-- 售后阻断提示 -->
+          <div class="order-tip">
+            <svg class="ic" aria-hidden="true"><use href="#i-alert-circle"></use></svg>
+            子订单 SO20261214006 存在进行中的售后（AS20261214003 · 仅退款），发货入口已锁定。
+          </div>
+
+          <div class="toolbar">
+            <div class="tabs" data-tabs role="tablist" aria-label="订单状态">
+              <button class="tab is-active" role="tab" aria-selected="true">全部 <em>138</em></button>
+              <button class="tab" role="tab">待付款 <em>2</em></button>
+              <button class="tab" role="tab">待发货 <em>8</em></button>
+              <button class="tab" role="tab">已发货 <em>34</em></button>
+              <button class="tab" role="tab">已完成 <em>92</em></button>
+              <button class="tab" role="tab">已取消 <em>2</em></button>
+            </div>
+            <div class="toolbar-end">
+              <label class="search-field">
+                <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>
+                <input type="search" placeholder="子订单号 / 买家 / 手机号" aria-label="搜索订单" />
+              </label>
+              <button class="btn btn-primary" type="button">
+                <svg class="ic" aria-hidden="true"><use href="#i-truck"></use></svg>
+                批量发货
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data" aria-label="订单列表">
+              <thead>
+                <tr>
+                  <th class="cell-check"><input type="checkbox" data-check-all aria-label="全选" /></th>
+                  <th>子订单号</th>
+                  <th>商品</th>
+                  <th>买家</th>
+                  <th class="num">实付金额</th>
+                  <th>状态</th>
+                  <th>下单时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="orders-body"></tbody>
+            </table>
+          </div>
+
+          <div class="bulkbar">
+            <span>已选 <b data-selected-count>0</b> 单</span>
+            <div class="bulkbar-end" data-bulk-actions>
+              <button class="btn btn-outline btn-sm is-disabled" type="button" aria-disabled="true">
+                <svg class="ic" aria-hidden="true"><use href="#i-printer"></use></svg>
+                打印面单
+              </button>
+              <button class="btn btn-primary btn-sm is-disabled" type="button" aria-disabled="true">
+                <svg class="ic" aria-hidden="true"><use href="#i-truck"></use></svg>
+                批量发货
+              </button>
+            </div>
+          </div>
+
+          <div class="card-foot">
+            <span>共 138 个子订单 · 当前第 1 / 14 页</span>
+            <nav class="pager" aria-label="分页">
+              <button class="page-btn" type="button" disabled aria-label="上一页">‹</button>
+              <button class="page-btn is-active" type="button" aria-current="page">1</button>
+              <button class="page-btn" type="button">2</button>
+              <button class="page-btn" type="button">3</button>
+              <span class="pager-total">…</span>
+              <button class="page-btn" type="button">14</button>
+              <button class="page-btn" type="button" aria-label="下一页">›</button>
+            </nav>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    (function () {
+      const { money } = window.Aolo;
+      const DB = window.DB;
+      const tone = { UNPAID: 'gray', TO_SHIP: 'warn', SHIPPED: 'primary', COMPLETED: 'success', CANCELLED: 'gray' };
+
+      document.getElementById('orders-body').innerHTML = DB.orders.map((o, index) => {
+        const item = o.items[0];
+        const more = o.items.length > 1 ? `<span class="prod-spec">等 ${o.items.length} 件商品</span>` : '';
+        const blocked = !!o.shippingBlocked;
+        const shipBtn = blocked
+          ? `<button class="btn btn-sm btn-outline is-disabled" type="button" aria-disabled="true"
+                     data-tip="存在进行中的售后，不能发货">发货</button>`
+          : o.status === 'TO_SHIP'
+            ? '<button class="btn btn-sm btn-primary" type="button">发货</button>'
+            : '';
+
+        return `
+          <tr class="${blocked ? 'is-blocked' : ''}">
+            <td class="cell-check">
+              <input type="checkbox" data-row-check aria-label="选择 ${o.subOrderNo}" ${index < 2 ? 'checked' : ''} />
+            </td>
+            <td>
+              <div class="order-cell">
+                <span class="order-no">${o.subOrderNo}</span>
+                <span class="order-no-sub">主单 ${o.mainOrderNo}</span>
+                ${blocked ? `<span class="blocked-note"><svg class="ic" aria-hidden="true"><use href="#i-refresh-ccw"></use></svg>售后处理中 · ${o.afterSaleNo}</span>` : ''}
+              </div>
+            </td>
+            <td>
+              <div class="cell-prod">
+                <img class="thumb" src="${item.productImage}" alt="${item.productName}" />
+                <div>
+                  <div class="prod-name">${item.productName}</div>
+                  <div class="prod-spec">${item.skuSpec} × ${item.quantity}${more}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              <div class="buyer-cell">
+                <b>${o.buyer}</b>
+                <span>${o.logisticsNo ? o.logisticsCompany + ' ' + o.logisticsNo : '收货人 ' + o.receiverName}</span>
+              </div>
+            </td>
+            <td class="num amount"><span class="cur">¥</span>${money(o.payAmount)}</td>
+            <td>
+              <span class="pill ${tone[o.status]}">${DB.orderStatusLabel[o.status]}</span>
+              ${o.afterSaleNo && o.status !== 'COMPLETED' ? '<span class="tag primary" style="margin-left:4px">售后</span>' : ''}
+            </td>
+            <td class="time-cell">${o.createTime.slice(5, 16)}</td>
+            <td>
+              <div class="row-actions">
+                ${shipBtn}
+                ${o.status === 'SHIPPED' ? '<a class="link-btn sep" href="#">物流</a>' : ''}
+                <a class="link-btn" href="#">详情</a>
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+
+      /* 演示：前 2 行默认勾选，触发一次 change 让底部批量条同步计数 */
+      const firstCheck = document.querySelector('[data-row-check]');
+      if (firstCheck) firstCheck.dispatchEvent(new Event('change', { bubbles: true }));
+    })();
+  </script>
+</body>
+</html>

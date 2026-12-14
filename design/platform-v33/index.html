@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 平台管理数据看板：GMV、今日订单、在营商家、会员与治理待办。" />
+  <title>数据看板 · Aolo 平台管理</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="home">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">数据看板</h1>
+            <p class="page-desc">2026 年 12 月 14 日（周一）· 平台 43 家商户，36 家营业中 · 数据更新 09:45（T+0 口径）</p>
+          </div>
+          <div class="page-head-actions">
+            <span class="tag">本月 12-01 起</span>
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-download"></use></svg>
+              导出日报
+            </button>
+          </div>
+        </div>
+
+        <!-- 4 KPI -->
+        <section class="kpi-grid" aria-label="核心指标">
+          <article class="kpi is-accent">
+            <div class="kpi-top">
+              <span class="kpi-label">本月 GMV</span>
+              <span class="kpi-ic"><svg class="ic" aria-hidden="true"><use href="#i-wallet"></use></svg></span>
+            </div>
+            <div class="kpi-value num"><span class="cur">¥</span>1,286,400</div>
+            <div class="kpi-foot">
+              <span class="delta up">
+                <svg class="ic" aria-hidden="true"><use href="#i-trending-up"></use></svg>12.4%
+              </span>
+              今日 ¥128,640 · 较上月
+            </div>
+          </article>
+
+          <article class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">今日订单</span>
+              <span class="kpi-ic"><svg class="ic" aria-hidden="true"><use href="#i-bag"></use></svg></span>
+            </div>
+            <div class="kpi-value num">428<span class="unit">单</span></div>
+            <div class="kpi-foot">
+              <span class="delta up">
+                <svg class="ic" aria-hidden="true"><use href="#i-trending-up"></use></svg>6.4%
+              </span>
+              昨日 402 单 · 客单价 ¥300
+            </div>
+          </article>
+
+          <article class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">在营商家</span>
+              <span class="kpi-ic"><svg class="ic" aria-hidden="true"><use href="#i-building"></use></svg></span>
+            </div>
+            <div class="kpi-value num">36<span class="unit">家</span></div>
+            <div class="kpi-foot">
+              <span class="tag warn">待审核 3</span>
+              累计申请 43 家
+            </div>
+          </article>
+
+          <article class="kpi">
+            <div class="kpi-top">
+              <span class="kpi-label">会员</span>
+              <span class="kpi-ic"><svg class="ic" aria-hidden="true"><use href="#i-user-check"></use></svg></span>
+            </div>
+            <div class="kpi-value num">9<span class="unit">位</span></div>
+            <div class="kpi-foot">
+              <span class="tag primary">今日 +3</span>
+              金牌会员 4 位
+            </div>
+          </article>
+        </section>
+
+        <div class="dash-grid">
+          <div class="dash-col">
+            <!-- 交易趋势 -->
+            <section class="card" aria-labelledby="trend-title">
+              <div class="card-head">
+                <div>
+                  <h2 class="card-title" id="trend-title">交易趋势 <span>近 14 天 · 含未发货订单实付金额</span></h2>
+                </div>
+                <div class="legend">
+                  <span><i></i>每日 GMV</span>
+                  <span><i class="line"></i>7 日移动平均</span>
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="chart-head">
+                  <div class="chart-sum">
+                    <b class="num" id="chart-total">¥—</b>
+                    <span>14 天累计 · 日均 <b class="num" id="chart-avg">¥—</b> · <b class="num" id="chart-orders">—</b> 单</span>
+                  </div>
+                  <div class="sub">峰值 12-14 ¥128,640 · 谷值 12-03 ¥62,900</div>
+                </div>
+                <div class="chart-wrap" id="trend-chart" role="img" aria-label="近 14 天平台 GMV 柱状图与 7 日移动平均线"></div>
+                <p class="chart-note">柱：每日 GMV　线：7 日移动平均（抹平周末波动）　单位：元</p>
+              </div>
+            </section>
+
+            <!-- 商家 GMV 排行 -->
+            <section class="card" aria-labelledby="rank-title">
+              <div class="card-head">
+                <h2 class="card-title" id="rank-title">商家 GMV 排行 <span>Top 5 · 本月累计</span></h2>
+                <a class="card-link" href="merchants.html">
+                  全部商家
+                  <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                </a>
+              </div>
+              <div class="card-body">
+                <div class="rank-list" id="rank-list"></div>
+                <div class="share-foot">
+                  <span>Top5 合计 ¥951,000，占本月 GMV 73.9%</span>
+                  <span>集中度 CR5 = 73.9%</span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <div class="dash-col">
+            <!-- 待办中心 -->
+            <section class="card" aria-labelledby="todo-title">
+              <div class="card-head">
+                <h2 class="card-title" id="todo-title">待办中心</h2>
+                <span class="tag primary">共 13 项</span>
+              </div>
+              <div class="card-body">
+                <div class="todo-list" id="todo-list"></div>
+                <div class="drawer-hint" style="margin-top:12px">
+                  <svg class="ic" aria-hidden="true"><use href="#i-alert-triangle"></use></svg>
+                  商家入驻审核承诺 24 小时内出结论，超时将由系统升级到治理队列顶部。
+                </div>
+              </div>
+            </section>
+
+            <!-- 类目销售占比 -->
+            <section class="card" aria-labelledby="share-title">
+              <div class="card-head">
+                <h2 class="card-title" id="share-title">类目销售占比</h2>
+                <span class="section-label">本月</span>
+              </div>
+              <div class="card-body">
+                <div class="share-list" id="share-list"></div>
+                <div class="share-foot">
+                  <span>一级类目口径 · 按实付金额</span>
+                  <span>其他 8.1%</span>
+                </div>
+              </div>
+            </section>
+
+            <!-- 治理动态 -->
+            <section class="card" aria-labelledby="feed-title">
+              <div class="card-head">
+                <h2 class="card-title" id="feed-title">治理动态</h2>
+                <a class="card-link" href="#">
+                  审核历史
+                  <svg class="ic" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+                </a>
+              </div>
+              <div class="card-body" style="padding:12px 18px 14px">
+                <div class="feed">
+                  <div class="feed-item">
+                    <span class="feed-ic ok"><svg class="ic" aria-hidden="true"><use href="#i-check-circle"></use></svg></span>
+                    <div class="feed-main">
+                      <b>通过「木白家居」入驻申请</b>
+                      <span>审核员 周砚 · 资质 3/3 齐全</span>
+                    </div>
+                    <time>12 分钟前</time>
+                  </div>
+                  <div class="feed-item">
+                    <span class="feed-ic warn"><svg class="ic" aria-hidden="true"><use href="#i-x-circle"></use></svg></span>
+                    <div class="feed-main">
+                      <b>驳回商品「冷萃咖啡液 6 支装」</b>
+                      <span>主图含「全网最低价」极限词</span>
+                    </div>
+                    <time>1 小时前</time>
+                  </div>
+                  <div class="feed-item">
+                    <span class="feed-ic"><svg class="ic" aria-hidden="true"><use href="#i-scale"></use></svg></span>
+                    <div class="feed-main">
+                      <b>仲裁 AS20261211005 支持买家</b>
+                      <span>退款 ¥320.00 · 已原路退回</span>
+                    </div>
+                    <time>2 小时前</time>
+                  </div>
+                  <div class="feed-item">
+                    <span class="feed-ic danger"><svg class="ic" aria-hidden="true"><use href="#i-ban"></use></svg></span>
+                    <div class="feed-main">
+                      <b>冻结「旧巷书店」经营权限 30 天</b>
+                      <span>累计 3 次超时未发货</span>
+                    </div>
+                    <time>昨天 18:20</time>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    (function () {
+      const { money, icon, esc } = window.Aolo;
+      const DB = window.DB;
+
+      /* ---------- 趋势图（内联 SVG，无图表库） ---------- */
+      const trend = DB.trend;
+      const W = 780, H = 214, PAD_L = 44, PAD_R = 8, PAD_T = 14, PAD_B = 26;
+      const innerW = W - PAD_L - PAD_R;
+      const innerH = H - PAD_T - PAD_B;
+      const maxSale = 140000;
+      const step = innerW / trend.length;
+      const barW = Math.min(24, step * 0.5);
+      const y = (v) => PAD_T + innerH - (v / maxSale) * innerH;
+
+      const total = trend.reduce((s, p) => s + p.salesAmount, 0);
+      const totalOrders = trend.reduce((s, p) => s + p.orderCount, 0);
+      document.getElementById('chart-total').textContent = '¥' + money(total, 0);
+      document.getElementById('chart-avg').textContent = '¥' + money(total / trend.length, 0);
+      document.getElementById('chart-orders').textContent = money(totalOrders, 0);
+
+      let svg = `<svg viewBox="0 0 ${W} ${H}" role="presentation">`;
+      [0, 35000, 70000, 105000, 140000].forEach((v) => {
+        svg += `<line class="chart-grid" x1="${PAD_L}" x2="${W - PAD_R}" y1="${y(v)}" y2="${y(v)}"/>`;
+        svg += `<text class="chart-axis" x="${PAD_L - 8}" y="${y(v) + 3}" text-anchor="end">${v === 0 ? '0' : v / 1000 + 'k'}</text>`;
+      });
+
+      trend.forEach((p, i) => {
+        const cx = PAD_L + step * i + step / 2;
+        const h = (p.salesAmount / maxSale) * innerH;
+        const isToday = i === trend.length - 1;
+        svg += `<rect class="chart-bar${isToday ? ' is-today' : ''}" x="${cx - barW / 2}" y="${y(p.salesAmount)}" width="${barW}" height="${h}" rx="2"><title>${p.statDate} ¥${money(p.salesAmount, 0)} · ${p.orderCount} 单</title></rect>`;
+        svg += `<text class="chart-axis" x="${cx}" y="${H - 8}" text-anchor="middle">${p.statDate}</text>`;
+      });
+
+      const points = [];
+      trend.forEach((p, i) => {
+        if (i < 6) return;
+        const win = trend.slice(i - 6, i + 1);
+        const ma = win.reduce((s, x) => s + x.salesAmount, 0) / win.length;
+        points.push([PAD_L + step * i + step / 2, y(ma)]);
+      });
+      svg += `<polyline class="chart-line" points="${points.map((p) => p.join(',')).join(' ')}"/>`;
+      points.forEach((p) => {
+        svg += `<circle class="chart-dot" cx="${p[0]}" cy="${p[1]}" r="2.4"/>`;
+      });
+      svg += '</svg>';
+      document.getElementById('trend-chart').innerHTML = svg;
+
+      /* ---------- 商家排行 ---------- */
+      const maxGmv = DB.merchantRank[0].gmv;
+      const rankTotal = DB.merchantRank.reduce((s, r) => s + r.gmv, 0);
+      document.getElementById('rank-list').innerHTML = DB.merchantRank.map((r, i) => `
+        <div class="rank-row">
+          <span class="rank-no">${i + 1}</span>
+          <div class="rank-main">
+            <div class="rank-name">${esc(r.storeName)}<span>${esc(r.category)} · ${r.orders} 单</span></div>
+            <div class="rank-bar"><i style="width:${(r.gmv / maxGmv * 100).toFixed(1)}%"></i></div>
+          </div>
+          <div class="rank-val">
+            <b class="num">¥${money(r.gmv, 0)}</b>
+            <span>占 ${(r.gmv / 1286400 * 100).toFixed(1)}%</span>
+          </div>
+        </div>`).join('');
+
+      /* ---------- 待办中心 ---------- */
+      document.getElementById('todo-list').innerHTML = DB.todos.map((t) => `
+        <a class="todo-item" href="${t.page}">
+          <span class="todo-ic ${t.tone === 'primary' ? '' : t.tone}">${icon(t.icon)}</span>
+          <span class="todo-main">
+            <b>${esc(t.label)}</b>
+            <span>${esc(t.desc)}</span>
+          </span>
+          <span class="todo-num ${t.tone} num">${t.count}</span>
+        </a>`).join('');
+
+      /* ---------- 类目占比 ---------- */
+      const maxShare = DB.categoryShare[0].percent;
+      document.getElementById('share-list').innerHTML = DB.categoryShare.map((c) => `
+        <div class="share-row">
+          <span>${esc(c.name)}</span>
+          <div class="share-track"><i style="width:${(c.percent / maxShare * 100).toFixed(1)}%"></i></div>
+          <span class="share-val num">${c.percent.toFixed(1)}%</span>
+        </div>`).join('');
+    })();
+  </script>
+</body>
+</html>

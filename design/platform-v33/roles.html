@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 平台管理角色权限：角色卡与模块 × 操作权限矩阵。" />
+  <title>角色权限 · Aolo 平台管理</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="roles">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">角色权限</h1>
+            <p class="page-desc">4 个内置角色，10 个平台账号；权限按「模块 × 操作」授予，保存后立即作用于侧栏与接口鉴权。</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-shield"></use></svg>
+              权限说明
+            </button>
+            <button class="btn btn-primary btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>
+              新增角色
+            </button>
+          </div>
+        </div>
+
+        <div class="role-layout">
+          <!-- 角色卡 -->
+          <section class="card" aria-labelledby="role-list-title">
+            <div class="card-head">
+              <h2 class="card-title" id="role-list-title">角色 <span>4 个</span></h2>
+              <span class="tag">内置 1</span>
+            </div>
+            <div class="card-body" style="padding:12px">
+              <div class="role-list" id="role-list"></div>
+            </div>
+            <div class="card-foot">
+              <span>账号数 10 · 待分配 0</span>
+              <a class="card-link" href="#" style="margin-left:auto">管理平台账号</a>
+            </div>
+          </section>
+
+          <!-- 权限矩阵 -->
+          <section class="card" aria-labelledby="perm-title">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title" id="perm-title">权限矩阵 <span id="perm-role-name">超级管理员</span></h2>
+              </div>
+              <div class="tabs" data-tabs role="tablist" aria-label="权限视图">
+                <button class="tab is-active" type="button" role="tab" aria-selected="true">按模块</button>
+                <button class="tab" type="button" role="tab" aria-selected="false">按菜单</button>
+              </div>
+            </div>
+
+            <div class="table-wrap">
+              <table class="perm-table">
+                <thead>
+                  <tr>
+                    <th style="min-width:210px">模块 / 权限点</th>
+                    <th style="width:72px">查看</th>
+                    <th style="width:72px">新增</th>
+                    <th style="width:72px">编辑</th>
+                    <th style="width:72px">删除</th>
+                    <th style="width:72px">审核</th>
+                  </tr>
+                </thead>
+                <tbody id="perm-body"></tbody>
+              </table>
+            </div>
+
+            <div class="perm-foot">
+              <span>已勾选 <b id="perm-count">75</b> / 75 项</span>
+              <span class="tag gold">变更将写入审计日志</span>
+              <div class="perm-foot-end">
+                <button class="btn btn-outline btn-sm" type="button">重置</button>
+                <button class="btn btn-primary btn-sm" type="button" id="perm-save">
+                  <svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>
+                  保存权限
+                </button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    (function () {
+      const { icon, esc } = window.Aolo;
+      const DB = window.DB;
+
+      const state = { roleKey: 'PLATFORM_SUPER_ADMIN' };
+
+      function renderRoles() {
+        document.getElementById('role-list').innerHTML = DB.roles.map((r) => `
+          <button class="role-card${r.roleKey === state.roleKey ? ' is-active' : ''}" type="button" data-role="${r.roleKey}">
+            <h3>${icon(r.icon)}${esc(r.roleName)}
+              ${r.builtIn ? '<span class="tag" style="margin-left:2px">内置</span>' : ''}
+            </h3>
+            <p>${esc(r.desc)}</p>
+            <div class="role-card-foot">
+              <span class="tag ${r.status === 'ENABLED' ? 'ok' : ''}">${r.status === 'ENABLED' ? '已启用' : '已停用'}</span>
+              <span class="role-members">${r.members} 个账号</span>
+            </div>
+          </button>`).join('');
+      }
+
+      function permOf(roleKey, moduleKey) {
+        const map = DB.rolePermissions[roleKey] || {};
+        if (map.__all) return 'vceda';
+        return map[moduleKey] || '';
+      }
+
+      function renderMatrix() {
+        const role = DB.roles.find((r) => r.roleKey === state.roleKey);
+        const isSuper = !!DB.rolePermissions[state.roleKey].__all;
+        const groups = [];
+        DB.permissionModules.forEach((m) => {
+          let g = groups.find((x) => x.name === m.group);
+          if (!g) { g = { name: m.group, items: [] }; groups.push(g); }
+          g.items.push(m);
+        });
+
+        let html = '';
+        groups.forEach((g) => {
+          html += `<tr class="perm-group-row"><td colspan="6">${esc(g.name)}</td></tr>`;
+          g.items.forEach((m) => {
+            const granted = permOf(state.roleKey, m.key);
+            html += `<tr>
+              <td>
+                <span class="perm-module">${icon(m.icon)}<span>${esc(m.name)}</span><code>${esc(m.code)}</code></span>
+              </td>
+              ${DB.permissionActions.map((a) => `
+                <td>
+                  <input type="checkbox" ${granted.indexOf(a.key[0]) > -1 ? 'checked' : ''}
+                    ${isSuper ? 'disabled' : ''}
+                    data-perm="${m.key}:${a.key}" aria-label="${esc(m.name)} ${esc(a.label)}" />
+                </td>`).join('')}
+            </tr>`;
+          });
+        });
+        document.getElementById('perm-body').innerHTML = html;
+        document.getElementById('perm-role-name').textContent = role.roleName;
+        document.getElementById('perm-save').classList.toggle('is-disabled', isSuper);
+        document.getElementById('perm-save').setAttribute('aria-disabled', String(isSuper));
+        updateCount();
+      }
+
+      function updateCount() {
+        const boxes = document.querySelectorAll('#perm-body input[type="checkbox"]');
+        const checked = Array.from(boxes).filter((b) => b.checked).length;
+        document.getElementById('perm-count').textContent = String(checked);
+      }
+
+      document.addEventListener('click', (event) => {
+        const card = event.target.closest('[data-role]');
+        if (card) {
+          state.roleKey = card.getAttribute('data-role');
+          renderRoles();
+          renderMatrix();
+        }
+      });
+
+      document.addEventListener('change', (event) => {
+        if (event.target.matches('[data-perm]')) updateCount();
+      });
+
+      renderRoles();
+      renderMatrix();
+    })();
+  </script>
+</body>
+</html>

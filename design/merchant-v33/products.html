@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Aolo 商家中心商品管理：分类筛选、SKU 库存、审核状态与批量上下架。" />
+  <title>商品管理 · Aolo 商家中心</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body data-page="products">
+  <div class="app-shell">
+    <aside class="side" data-shell-side></aside>
+
+    <div class="main">
+      <header class="topbar" data-shell-top></header>
+
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h1 class="page-title">商品管理</h1>
+            <p class="page-desc">共 138 件商品，126 件在售，2 件待平台审核。审核通过后才能上架销售。</p>
+          </div>
+          <div class="page-head-actions">
+            <button class="btn btn-outline btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-upload"></use></svg>
+              批量导入
+            </button>
+            <a class="btn btn-primary btn-sm" href="#">
+              <svg class="ic" aria-hidden="true"><use href="#i-plus"></use></svg>
+              发布商品
+            </a>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="filterbar">
+            <div class="select-wrap">
+              <select class="select" aria-label="商品分类">
+                <option>全部分类</option>
+                <option>食品生鲜 / 坚果炒货</option>
+                <option>食品生鲜 / 咖啡豆</option>
+                <option>食品生鲜 / 茶叶</option>
+                <option>食品生鲜 / 冲调饮品</option>
+                <option>家居生活 / 香氛蜡烛</option>
+              </select>
+            </div>
+            <div class="select-wrap">
+              <select class="select" aria-label="销售状态">
+                <option>全部状态</option>
+                <option>在售</option>
+                <option>已下架</option>
+              </select>
+            </div>
+            <div class="select-wrap">
+              <select class="select" aria-label="审核状态">
+                <option>全部审核状态</option>
+                <option>待审核</option>
+                <option>已通过</option>
+                <option>已驳回</option>
+                <option>草稿</option>
+              </select>
+            </div>
+            <label class="search-field">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>
+              <input type="search" placeholder="商品名称 / 商品 ID" aria-label="搜索商品" />
+            </label>
+            <button class="btn btn-primary btn-sm" type="button">
+              <svg class="ic" aria-hidden="true"><use href="#i-search"></use></svg>
+              搜索
+            </button>
+            <button class="btn btn-ghost btn-sm" type="button">重置</button>
+            <div class="toolbar-end">
+              <span class="sub">按更新时间排序</span>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data" aria-label="商品列表">
+              <thead>
+                <tr>
+                  <th class="cell-check"><input type="checkbox" data-check-all aria-label="全选" /></th>
+                  <th>商品</th>
+                  <th class="col-hide-sm">分类</th>
+                  <th class="num">价格</th>
+                  <th class="num">SKU / 库存</th>
+                  <th>销售状态</th>
+                  <th>审核状态</th>
+                  <th class="col-hide-sm">更新时间</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="products-body"></tbody>
+            </table>
+          </div>
+
+          <div class="bulkbar">
+            <span>已选 <b data-selected-count>0</b> 件</span>
+            <span class="muted">批量下架后商品立即从前台隐藏，已下单订单不受影响</span>
+            <div class="bulkbar-end" data-bulk-actions>
+              <button class="btn btn-outline btn-sm is-disabled" type="button" aria-disabled="true">
+                <svg class="ic" aria-hidden="true"><use href="#i-ban"></use></svg>
+                批量下架
+              </button>
+              <button class="btn btn-primary btn-sm is-disabled" type="button" aria-disabled="true">
+                <svg class="ic" aria-hidden="true"><use href="#i-check"></use></svg>
+                批量上架
+              </button>
+            </div>
+          </div>
+
+          <div class="card-foot">
+            <span>共 138 件商品 · 当前第 1 / 14 页</span>
+            <nav class="pager" aria-label="分页">
+              <button class="page-btn" type="button" disabled aria-label="上一页">‹</button>
+              <button class="page-btn is-active" type="button" aria-current="page">1</button>
+              <button class="page-btn" type="button">2</button>
+              <button class="page-btn" type="button">3</button>
+              <span class="pager-total">…</span>
+              <button class="page-btn" type="button">14</button>
+              <button class="page-btn" type="button" aria-label="下一页">›</button>
+            </nav>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="mock.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    (function () {
+      const { money } = window.Aolo;
+      const DB = window.DB;
+      const auditTone = { APPROVED: 'ok', PENDING: 'warn', REJECTED: 'danger', DRAFT: '' };
+      const auditNote = { REJECTED: '资质图不清晰', PENDING: '等待平台审核' };
+
+      document.getElementById('products-body').innerHTML = DB.products.map((p, index) => {
+        const price = p.minPrice === p.maxPrice
+          ? `<span class="cur">¥</span>${money(p.minPrice, 0)}`
+          : `<span class="cur">¥</span>${money(p.minPrice, 0)}<span class="muted"> 起</span>`;
+        const lowStock = p.stock > 0 && p.stock < 20;
+        const stockCls = p.stock === 0 ? 'stock-low' : lowStock ? 'stock-low' : '';
+        const salePill = p.saleStatus === 'ON_SALE'
+          ? '<span class="pill success">在售</span>'
+          : '<span class="pill gray">已下架</span>';
+
+        return `
+          <tr>
+            <td class="cell-check">
+              <input type="checkbox" data-row-check aria-label="选择 ${p.name}" ${index < 3 ? 'checked' : ''} />
+            </td>
+            <td>
+              <div class="cell-prod">
+                <img class="thumb" src="${p.mainImage}" alt="${p.name}" />
+                <div>
+                  <div class="prod-name">${p.name}</div>
+                  <div class="prod-spec">ID ${p.id} · 30 天售出 ${p.sales30d}</div>
+                </div>
+              </div>
+            </td>
+            <td class="col-hide-sm"><span class="sub">${p.category}</span></td>
+            <td class="num amount">${price}</td>
+            <td class="num">
+              <div class="stock-cell">
+                <b>${p.skuCount} 个 SKU</b>
+                <span class="${stockCls}">${p.stock === 0 ? '已售罄' : '库存 ' + p.stock}${lowStock ? ' · 低于预警' : ''}</span>
+              </div>
+            </td>
+            <td>${salePill}</td>
+            <td>
+              <span class="tag ${auditTone[p.auditStatus]}">${DB.auditStatusLabel[p.auditStatus]}</span>
+              ${auditNote[p.auditStatus] ? `<span class="sub">${auditNote[p.auditStatus]}</span>` : ''}
+            </td>
+            <td class="col-hide-sm time-cell">${p.updateTime.slice(5, 16)}</td>
+            <td>
+              <div class="row-actions">
+                <a class="link-btn sep" href="#">编辑</a>
+                ${p.saleStatus === 'ON_SALE'
+                  ? '<button class="link-btn" type="button">下架</button>'
+                  : '<button class="link-btn" type="button">上架</button>'}
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+
+      const firstCheck = document.querySelector('[data-row-check]');
+      if (firstCheck) firstCheck.dispatchEvent(new Event('change', { bubbles: true }));
+    })();
+  </script>
+</body>
+</html>
