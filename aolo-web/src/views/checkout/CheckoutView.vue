@@ -199,8 +199,8 @@ onMounted(() => {
 .crumbs .current { color: var(--fg); }
 .crumbs .sep { color: var(--border-strong); }
 .page-head { padding: 14px 0 22px; }
-.eyebrow { font: 700 10.5px/1 var(--font-mono, monospace); letter-spacing: 0.22em; color: var(--accent-deep); margin: 0 0 10px; }
-.page-title { font-size: clamp(26px, 3.2vw, 36px); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; }
+.eyebrow { margin: 0 0 10px; }
+.page-title { font-family: var(--font-display); font-size: var(--fs-page); font-weight: 700; letter-spacing: -0.012em; line-height: 1.25; margin: 0 0 6px; }
 .page-sub { color: var(--muted); font-size: 13px; margin: 0; }
 .group-foot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 13px; }
 .block { padding: 18px 22px; margin-bottom: 16px; }

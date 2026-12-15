@@ -139,6 +139,9 @@ export const AFTER_SALE_ACTION_LABEL: Record<string, string> = {
   ARBITRATE: '申请平台介入',
   PLATFORM_APPROVE: '平台支持买家',
   PLATFORM_REJECT: '平台驳回',
+  AUTO_APPROVE_TIMEOUT: '超时自动同意',
+  PLATFORM_FORCE_CLOSE: '平台强制关闭',
+  AGREE: '商家同意退款',
 }
 
 export const REFUND_STATUS_LABEL: Record<string, string> = {

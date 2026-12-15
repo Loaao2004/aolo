@@ -1,0 +1,106 @@
+/* ------------------------------------------------------------------
+ * Aolo 买家端 V3.3 · 共享视觉层（与商家中心 / 平台控制台 V3.3 对齐）
+ * ------------------------------------------------------------------
+ * 关联文件：tokens.css（同一套色板/圆角/阴影 token）、design/merchant-v33/styles.css。
+ * 定位：C 端消费者界面 —— 保留零售密度（14px 正文 / 44px 触达区 / 卡片化陈列），
+ *       只对齐设计语言：色板、墨色标题衬线、无衬线小标、18px 卡片圆角、
+ *       1px 暖灰描边 + 轻阴影、10px 按钮 / 9px 输入框、3px 主色焦点环。
+ * 引入顺序：index.css → tokens.css → v33.css（main.ts），本文件最后生效。
+ * ------------------------------------------------------------------ */
+
+/* ============ 1. Token 来源 ============
+ * 色板 / 圆角 / 阴影 / 字号阶梯的唯一来源是 tokens.css（已按 V3.3 取值更新）：
+ *   --primary #e35d2f · --ink #221f1b · --bg #f6f2eb · --border #e7dfd3
+ *   --radius 14 · --radius-card 18 · --radius-sm 10 · --radius-input 9
+ *   --fs-label 11 · --fs-meta 12 · --fs-sm 12.5 · --fs-body 14 · --fs-title 20 · --fs-page clamp(28px,2.8vw,36px)
+ * 本文件只做组件层与 Element Plus 桥接，不再重复声明 token。
+ */
+
+/* ============ 2. 基础排版 ============ */
+body {
+  font-family: var(--font-sans);
+  font-size: var(--fs-body);
+  line-height: 1.6;
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 墨色衬线标题：页面级 h1、商品标题、店铺名、登录/收银台标题统一走店刊字面。
+ * 首页 Hero 与卡片内小标题保持无衬线，避免整页都衬线化。 */
+h1 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.25;
+}
+.hero-title { font-family: var(--font-sans); }
+
+.mono { font-family: var(--font-mono); }
+.num { font-variant-numeric: tabular-nums; }
+
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* 与商家 V3.3 `.section-label` 同名的助手类，供买家端新片段使用 */
+.section-label {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+/* ============ 3. 卡片 / 标签 ============ */
+.card,
+.product-card { border-radius: var(--radius-card); }
+
+.pill {
+  height: 22px;
+  padding: 0 8px;
+  gap: 4px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1;
+}
+.pill.green { background: var(--success-soft); color: var(--success); }
+.pill.blue { background: var(--blue-soft); color: var(--blue); }
+.pill.orange { background: var(--warning-soft); color: var(--warning); }
+.pill.red { background: var(--danger-soft); color: var(--danger); }
+.pill.gray { background: #f2eee8; color: var(--muted); }
+
+/* ============ 4. Element Plus 主题桥接（同商家 V3.3） ============ */
+.el-button { border-radius: var(--radius-sm); font-weight: 600; }
+.el-button--primary {
+  --el-button-bg-color: var(--primary);
+  --el-button-border-color: var(--primary);
+  --el-button-hover-bg-color: var(--primary-hover);
+  --el-button-hover-border-color: var(--primary-hover);
+  --el-button-active-bg-color: var(--primary-hover);
+  --el-button-active-border-color: var(--primary-hover);
+}
+.el-button--primary:not(.is-disabled):not(.is-text):not(.is-link) {
+  box-shadow: 0 4px 10px rgba(227, 93, 47, .2);
+}
+.el-input__wrapper,
+.el-textarea__inner,
+.el-select__wrapper { border-radius: var(--radius-input); }
+.el-input__wrapper.is-focus,
+.el-textarea__inner:focus,
+.el-select__wrapper.is-focused {
+  box-shadow: 0 0 0 1px var(--primary) inset, 0 0 0 3px rgba(227, 93, 47, .1) !important;
+}
+.el-dialog { border-radius: 16px; }
+.el-drawer { border-radius: 16px 0 0 16px; }
+.el-message-box { border-radius: 16px; }
+.el-tag { border-radius: 6px; }
+.el-pagination { --el-pagination-button-bg-color: transparent; }
+.el-pagination.is-background .el-pager li.is-active { background: var(--primary); }
+
+/* 与商家 V3.3 一致的减弱动效偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}

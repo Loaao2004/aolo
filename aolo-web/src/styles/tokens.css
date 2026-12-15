@@ -1,5 +1,5 @@
 /* ------------------------------------------------------------------
- * Aolo 买家端 V3.2 · Design Tokens（warm editorial retail）
+ * Aolo 买家端 V3.3 · Design Tokens（warm editorial retail，与商家/平台 V3.3 同源）
  * 仅供买家端使用；不覆盖平台/商家端。
  * 旧变量名（--bg/--fg/--accent…）在此重映射，保证既有页面同步换肤。
  * ------------------------------------------------------------------ */
@@ -14,17 +14,22 @@
   --muted-c: #9c968c;
   --surface-warm: #fbf7f1;
   --gold: #c8a24a;
+  --gold-soft: #f6efdc;
+  --blue: #2f5d9e;
+  --blue-soft: #eaf1fb;
   --success: #3e7c59;
   --success-soft: #eaf3ee;
   --warning: #b7791f;
   --warning-soft: #fbf1de;
   --danger: #c0392b;
   --danger-soft: #fbeae8;
-  --blue: #2f5d9e;
 
   --radius-sm: 10px;
-  --radius: 16px;
-  --radius-lg: 24px;
+  --radius: 14px;
+  --radius-input: 9px;
+  --radius-card: 18px;
+  --radius-lg: 18px;
+  --radius-feature: 24px;   /* Hero / 编辑横幅 / 秒杀大面板等特征面 */
   --shadow-sm: 0 1px 2px rgba(34, 31, 27, 0.05);
   --shadow-md: 0 10px 30px rgba(34, 31, 27, 0.08);
   --shadow-lg: 0 24px 60px rgba(34, 31, 27, 0.14);
@@ -32,8 +37,27 @@
 
   --font-display: 'Source Han Serif SC', 'Noto Serif SC', Georgia, 'Times New Roman', serif;
   --font-sans: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', 'Helvetica Neue', sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --header-h: 72px;
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+
+  /* —— V3.3 字号阶梯 / 间距（买家端 C 端密度）—— */
+  --fs-label: 11px;
+  --fs-meta: 12px;
+  --fs-sm: 12.5px;
+  --fs-body: 14px;
+  --fs-lead: 15px;
+  --fs-title-sm: 17px;
+  --fs-title: 20px;
+  --fs-page: clamp(28px, 2.8vw, 36px);
+  --tracking-label: 0.14em;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
 
   /* legacy aliases（旧页面沿用） */
   --bg: #f6f2eb;
@@ -50,8 +74,23 @@
   --price: #d94a1f;
   --green: #3e7c59;
   --green-soft: #eaf3ee;
-  --blue-soft: #eaf1fb;
   --font: var(--font-sans);
+
+  /* Element Plus 主题桥接（与商家/平台 V3.3 相同取值，避免默认蓝） */
+  --el-color-primary: #e35d2f;
+  --el-color-primary-light-3: #ea8259;
+  --el-color-primary-light-5: #f0a482;
+  --el-color-primary-light-7: #f6c6ae;
+  --el-color-primary-light-8: #f9d8c7;
+  --el-color-primary-light-9: #fbeae1;
+  --el-color-primary-dark-2: #c94e24;
+  --el-color-success: #3e7c59;
+  --el-color-warning: #b7791f;
+  --el-color-danger: #c0392b;
+  --el-color-error: #c0392b;
+  --el-color-info: #6f6a62;
+  --el-border-radius-base: 10px;
+  --el-font-size-base: 13px;
 }
 
 body {
@@ -68,13 +107,15 @@ body {
   color: var(--primary-deep);
 }
 
-/* 通用排版助手（V3.2 页面共用） */
+/* 通用排版助手（V3.3 页面共用；与商家/平台 .section-label 对齐：无衬线 11px / 600 / .14em / muted） */
 .eyebrow {
   display: inline-block;
-  font-family: var(--font-display);
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  color: var(--primary);
+  font-family: var(--font-sans);
+  font-size: var(--fs-label);
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: var(--tracking-label);
+  color: var(--muted);
   text-transform: uppercase;
 }
 .display-title {

@@ -283,7 +283,7 @@ onBeforeUnmount(() => {
 .crumb a { color: var(--meta); display: inline-flex; align-items: center; gap: 4px; }
 .panel { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 24px 26px; margin-bottom: 16px; }
 .head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
-.eyebrow { margin: 0 0 6px; color: var(--accent); letter-spacing: .18em; font-size: 11px; font-weight: 700; }
+.eyebrow { margin: 0 0 6px; }
 h1 { margin: 0; font-size: 30px; letter-spacing: -.03em; }
 .sub { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
 .sub b { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--fg); }

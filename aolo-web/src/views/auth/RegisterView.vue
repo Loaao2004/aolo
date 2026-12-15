@@ -95,7 +95,7 @@ async function submit() {
 .auth-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
 .auth-brand img { width: 32px; height: 32px; border-radius: 9px; }
 .auth-copy { margin-top: auto; }
-.eyebrow { font-size: 12px; font-weight: 800; letter-spacing: 0.18em; color: var(--accent); margin-bottom: 16px; }
+.eyebrow { margin-bottom: 16px; }
 .auth-copy h1 { font-size: 46px; line-height: 1.15; letter-spacing: -0.03em; margin: 0 0 16px; }
 .auth-copy p { color: #6b5a52; font-size: 14px; }
 .auth-foot { margin-top: auto; font-size: 12px; color: #9c8378; }

@@ -483,8 +483,8 @@ onMounted(load)
 .crumbs .current { color: var(--fg); }
 .crumbs .sep { color: var(--border-strong); }
 .page-head { padding: 14px 0 22px; }
-.eyebrow { font: 700 10.5px/1 var(--font-mono, monospace); letter-spacing: 0.22em; color: var(--accent-deep); margin: 0 0 10px; }
-.page-title { font-size: clamp(26px, 3.2vw, 36px); font-weight: 800; letter-spacing: -0.02em; margin: 0 0 6px; }
+.eyebrow { margin: 0 0 10px; }
+.page-title { font-family: var(--font-display); font-size: var(--fs-page); font-weight: 700; letter-spacing: -0.012em; line-height: 1.25; margin: 0 0 6px; }
 .page-sub { color: var(--muted); font-size: 13px; margin: 0; }
 
 .profile-grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
@@ -703,12 +703,12 @@ onMounted(load)
 .order-main b { font-size: 12.5px; color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 .order-main span { font-size: 11.5px; color: var(--muted); }
 .order-amount { font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; }
-.pill { font-size: 11px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; font-weight: 600; }
-.pill.tone-orange { background: var(--accent-soft); color: var(--accent-deep); }
-.pill.tone-green { background: #e9f5ec; color: #2f7d46; }
-.pill.tone-red { background: #fdeceb; color: #b94a3f; }
-.pill.tone-blue { background: #eaf2fd; color: #3569a8; }
-.pill.tone-gray { background: var(--surface-warm, #f4efe9); color: var(--muted); }
+.pill { font-size: 11px; padding: 2px 8px; border-radius: 6px; white-space: nowrap; font-weight: 600; }
+.pill.tone-orange { background: var(--warning-soft); color: var(--warning); }
+.pill.tone-green { background: var(--success-soft); color: var(--success); }
+.pill.tone-red { background: var(--danger-soft); color: var(--danger); }
+.pill.tone-blue { background: var(--blue-soft); color: var(--blue); }
+.pill.tone-gray { background: #f2eee8; color: var(--muted); }
 
 /* 优惠券 */
 .coupon-list { display: flex; flex-direction: column; gap: 8px; padding: 10px 0 2px; }

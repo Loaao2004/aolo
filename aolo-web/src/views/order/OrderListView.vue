@@ -178,7 +178,7 @@ onMounted(load)
 .crumbs a:hover { color: var(--accent); }
 .crumbs .current { color: var(--fg); }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding: 14px 0 20px; flex-wrap: wrap; }
-.page-title { font-size: clamp(28px, 3vw, 38px); font-weight: 900; letter-spacing: -.02em; margin: 0; }
+.page-title { font-family: var(--font-display); font-size: var(--fs-page); font-weight: 700; letter-spacing: -0.012em; line-height: 1.25; margin: 0; }
 .page-desc { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
 .head-count { font-size: 12.5px; color: var(--muted); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
@@ -187,7 +187,7 @@ onMounted(load)
 .chip.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
 
 .order-list { min-height: 120px; }
-.order-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 18px 20px; margin-bottom: 16px; }
+.order-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 18px 20px; margin-bottom: 16px; }
 .order-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
 .order-no { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .order-no .mono { font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -213,7 +213,7 @@ onMounted(load)
 
 @media (max-width: 720px) {
   .page-head { align-items: flex-start; }
-  .order-card { padding: 16px; border-radius: 16px; }
+  .order-card { padding: 16px; border-radius: var(--radius-card); }
   .order-head { row-gap: 8px; }
   .order-no .mono { word-break: break-all; }
   .order-foot { row-gap: 10px; }

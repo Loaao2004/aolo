@@ -269,7 +269,7 @@ onBeforeUnmount(() => timer && window.clearInterval(timer))
 
 <style scoped>
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 8px; }
-.eyebrow { font-size: 11px; font-weight: 800; letter-spacing: 0.18em; color: var(--accent); margin-bottom: 8px; }
+.eyebrow { margin-bottom: 8px; }
 .tabs { display: flex; gap: 6px; margin: 16px 0; }
 .tab { border: 0; background: none; padding: 6px 2px; margin-right: 18px; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
 .tab.on { color: var(--accent); border-color: var(--accent); font-weight: 600; }

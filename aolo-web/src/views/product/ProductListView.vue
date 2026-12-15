@@ -224,7 +224,7 @@ onMounted(async () => {
 .crumbs a:hover { color: var(--accent); }
 .crumbs .current { color: var(--fg); }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding: 14px 0 22px; flex-wrap: wrap; }
-.page-title { font-size: clamp(28px, 3vw, 38px); font-weight: 900; letter-spacing: -.02em; margin: 0; color: var(--fg); }
+.page-title { font-family: var(--font-display); font-size: var(--fs-page); font-weight: 700; letter-spacing: -0.012em; line-height: 1.25; margin: 0; color: var(--fg); }
 .page-desc { margin-top: 6px; color: var(--muted); font-size: 13.5px; }
 .head-side { display: flex; align-items: center; gap: 10px; }
 .list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 2px 0 16px; }

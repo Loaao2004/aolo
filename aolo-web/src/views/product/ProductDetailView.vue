@@ -375,9 +375,9 @@ onMounted(load)
 
 .info { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .service-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.pill { display: inline-flex; align-items: center; gap: 4px; background: var(--accent-soft); color: var(--accent-dark); font-size: 11.5px; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.pill { display: inline-flex; align-items: center; gap: 4px; background: var(--primary-soft); color: var(--primary-deep); border: 1px solid #f2d3c4; font-size: 11px; font-weight: 600; padding: 1px 6px; border-radius: 6px; line-height: 1.5; }
 .metric { font-size: 12px; color: var(--muted); }
-.title { font-size: clamp(26px, 2.4vw, 34px); line-height: 1.3; letter-spacing: -.02em; margin: 0; color: var(--fg); }
+.title { font-family: var(--font-display); font-size: clamp(26px, 2.4vw, 34px); font-weight: 700; line-height: 1.25; letter-spacing: -.012em; margin: 0; color: var(--fg); }
 .subtitle { color: var(--muted); font-size: 14px; margin: -8px 0 0; }
 
 .price-box { background: linear-gradient(120deg, #fdf3ec, #fbf7f1); border: 1px solid #f0dfd2; border-radius: var(--radius-lg); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; }
@@ -450,7 +450,7 @@ onMounted(load)
 
 .related { margin-top: 52px; }
 .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
-.eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: .18em; color: var(--gold); }
+.eyebrow { margin: 0; }
 .section-title { font-size: clamp(22px, 2.2vw, 30px); font-weight: 900; letter-spacing: -.02em; margin: 6px 0 0; }
 .section-link { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; text-decoration: none; }
 .section-link:hover { color: var(--accent); }

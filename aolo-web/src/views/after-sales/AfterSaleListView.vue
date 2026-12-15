@@ -151,8 +151,8 @@ onMounted(load)
 .crumbs a:hover { color: var(--accent); }
 .crumbs .current { color: var(--fg); }
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 14px 0 20px; flex-wrap: wrap; }
-.eyebrow { font-size: 11.5px; font-weight: 700; letter-spacing: .18em; color: var(--gold); }
-.page-title { font-size: clamp(28px, 3vw, 38px); font-weight: 900; letter-spacing: -.02em; margin: 6px 0 0; }
+.eyebrow { margin: 0; }
+.page-title { font-family: var(--font-display); font-size: var(--fs-page); font-weight: 700; letter-spacing: -0.012em; line-height: 1.25; margin: 6px 0 0; }
 .page-desc { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
 .chip { border: 1px solid var(--border); background: var(--surface); border-radius: 999px; padding: 7px 15px; font-size: 13px; color: var(--muted); cursor: pointer; transition: all .15s; }
@@ -160,7 +160,7 @@ onMounted(load)
 .chip.on { background: var(--ink); border-color: var(--ink); color: #fff; font-weight: 600; }
 
 .as-list { display: flex; flex-direction: column; gap: 16px; min-height: 120px; }
-.as-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 18px 20px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
+.as-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 18px 20px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .as-card:hover { border-color: var(--accent); box-shadow: 0 10px 24px rgba(30, 25, 20, .06); }
 .as-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .as-no { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -183,7 +183,7 @@ onMounted(load)
 .pager { display: flex; justify-content: flex-end; padding: 6px 0; }
 
 @media (max-width: 720px) {
-  .as-card { padding: 16px; border-radius: 16px; }
+  .as-card { padding: 16px; border-radius: var(--radius-card); }
   .as-no .mono { word-break: break-all; }
   .as-product { align-items: flex-start; }
   .pager { justify-content: center; }

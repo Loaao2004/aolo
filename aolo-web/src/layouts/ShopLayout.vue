@@ -719,7 +719,7 @@ onUnmounted(() => {
   grid-template-columns: 236px minmax(0, 1fr);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: 20px;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
   opacity: 0;
@@ -750,7 +750,7 @@ onUnmounted(() => {
 .cat-panel-item.is-active { background: var(--surface); color: var(--primary-deep, var(--primary)); box-shadow: var(--shadow-sm); }
 .cat-panel-main { padding: 24px 28px; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
 .cat-panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
-.cat-panel-head .eyebrow { font-size: 11px; letter-spacing: 0.18em; color: var(--gold); font-weight: 700; }
+.cat-panel-head .eyebrow { letter-spacing: var(--tracking-label); color: var(--gold); }
 .cat-panel-head h4 { margin-top: 4px; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
 .cat-viewall { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; cursor: pointer; white-space: nowrap; }
 .cat-viewall:hover { color: var(--primary); }
