@@ -1,320 +1,290 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  createRole,
-  deleteRole,
-  listMenus,
-  listRoles,
-  ROLE_STATUS,
-  updateRole,
-  updateRoleMenus,
-  type PlatformMenu,
-  type PlatformRole,
-  type RolePayload,
-} from '@/api/rbac'
-import { formatDateTime } from '@/utils/format'
+import AppIcon from '@/components/AppIcon.vue'
+import { createRole, listAccounts, listMenus, listRoles, updateRoleMenus, type PlatformRole } from '@/api/rbac'
+import type { PlatformMenu } from '@/api/types'
 
-const loading = ref(false)
+/** 与侧栏一致的 4 个分组；不在表内的菜单归「其他」 */
+const GROUP_PATHS: { label: string; paths: string[] }[] = [
+  { label: '治理', paths: ['/dashboard', '/merchants', '/merchant-accounts', '/product-audits', '/penalties', '/audit-history'] },
+  { label: '交易', paths: ['/orders', '/after-sales', '/commissions'] },
+  { label: '运营', paths: ['/categories', '/coupons', '/banners', '/seckill'] },
+  { label: '权限', paths: ['/roles', '/platform-accounts', '/audit-logs'] },
+]
+
 const roles = ref<PlatformRole[]>([])
 const menus = ref<PlatformMenu[]>([])
+const accountTotal = ref(0)
+const selectedKey = ref<string | null>(null)
+const draft = ref<Set<number>>(new Set())
+const loading = ref(false)
+const saving = ref(false)
+const creating = ref(false)
 
-const form = reactive({
-  open: false,
-  saving: false,
-  id: 0,
-  isEdit: false,
-  roleKey: '',
-  roleName: '',
-  description: '',
-  status: 'ENABLED',
+const selectedRole = computed(() => roles.value.find((role) => role.roleKey === selectedKey.value) ?? null)
+const builtInCount = computed(() => roles.value.filter((role) => role.builtIn).length)
+const checkedCount = computed(() => draft.value.size)
+
+const groups = computed(() => {
+  const sorted = [...menus.value].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+  const result: { label: string; items: PlatformMenu[] }[] = []
+  GROUP_PATHS.forEach((group) => {
+    const items = sorted.filter((menu) => group.paths.includes(menu.path))
+    if (items.length) result.push({ label: group.label, items })
+  })
+  const rest = sorted.filter((menu) => !GROUP_PATHS.some((group) => group.paths.includes(menu.path)))
+  if (rest.length) result.push({ label: '其他', items: rest })
+  return result
 })
 
-const menuDialog = reactive({
-  open: false,
-  saving: false,
-  role: null as PlatformRole | null,
-  checkedIds: [] as number[],
-})
+function syncDraft() {
+  draft.value = new Set(selectedRole.value?.menuIds ?? [])
+}
 
-const treeRef = ref<{
-  setCheckedKeys: (keys: number[]) => void
-  getCheckedKeys: () => number[]
-} | null>(null)
+function pickRole(role: PlatformRole) {
+  selectedKey.value = role.roleKey
+  syncDraft()
+}
 
-const menuCount = computed(() => (role: PlatformRole) => (role.roleKey === 'SUPER_ADMIN' ? menus.value.length : role.menuIds.length))
+function toggleMenu(menu: PlatformMenu) {
+  if (selectedRole.value?.builtIn) return
+  const next = new Set(draft.value)
+  if (next.has(menu.id)) next.delete(menu.id)
+  else next.add(menu.id)
+  draft.value = next
+}
 
-async function load() {
+async function load(keepKey = true) {
   loading.value = true
   try {
-    ;[roles.value, menus.value] = await Promise.all([listRoles(), listMenus()])
+    const [roleList, menuList, accounts] = await Promise.all([
+      listRoles(),
+      listMenus(),
+      listAccounts({ pageNum: 1, pageSize: 1 }).catch(() => null),
+    ])
+    roles.value = roleList ?? []
+    menus.value = menuList ?? []
+    accountTotal.value = accounts?.total ?? 0
+    const target =
+      (keepKey && roles.value.find((role) => role.roleKey === selectedKey.value)) || roles.value[0] || null
+    selectedKey.value = target?.roleKey ?? null
+    syncDraft()
   } finally {
     loading.value = false
   }
 }
 
-function openCreate() {
-  Object.assign(form, {
-    open: true,
-    saving: false,
-    id: 0,
-    isEdit: false,
-    roleKey: '',
-    roleName: '',
-    description: '',
-    status: 'ENABLED',
-  })
+function resetDraft() {
+  syncDraft()
+  ElMessage.info('已还原为已保存的权限')
 }
 
-function openEdit(role: PlatformRole) {
-  Object.assign(form, {
-    open: true,
-    saving: false,
-    id: role.id,
-    isEdit: true,
-    roleKey: role.roleKey,
-    roleName: role.roleName,
-    description: role.description ?? '',
-    status: role.status,
-  })
-}
-
-async function submitForm() {
-  if (!form.roleName.trim()) {
-    ElMessage.warning('请填写角色名称')
+async function save() {
+  const role = selectedRole.value
+  if (!role) return
+  if (role.builtIn) {
+    ElMessage.warning('内置角色为只读，不可修改权限')
     return
   }
-  if (!form.isEdit && !/^[A-Z][A-Z0-9_]{2,31}$/.test(form.roleKey.trim())) {
-    ElMessage.warning('角色标识需为大写字母/数字/下划线，3-32 位')
-    return
-  }
-  const payload: RolePayload = {
-    roleName: form.roleName.trim(),
-    description: form.description.trim(),
-    status: form.status,
-  }
-  form.saving = true
   try {
-    if (form.isEdit) {
-      await updateRole(form.id, payload)
-      ElMessage.success('角色已更新')
-    } else {
-      await createRole({ ...payload, roleKey: form.roleKey.trim() })
-      ElMessage.success('角色已创建，请为它分配菜单')
-    }
-    form.open = false
-    await load()
-  } finally {
-    form.saving = false
-  }
-}
-
-async function openMenus(role: PlatformRole) {
-  if (role.roleKey === 'SUPER_ADMIN') {
-    ElMessage.info('超级管理员固定拥有全部菜单，无需单独授权')
-    return
-  }
-  menuDialog.role = role
-  menuDialog.checkedIds = [...role.menuIds]
-  menuDialog.open = true
-  await nextTick()
-  treeRef.value?.setCheckedKeys(menuDialog.checkedIds)
-}
-
-async function submitMenus() {
-  if (!menuDialog.role) return
-  const checked = treeRef.value?.getCheckedKeys() ?? []
-  menuDialog.saving = true
-  try {
-    await updateRoleMenus(menuDialog.role.id, checked)
-    ElMessage.success('菜单权限已保存，相关账号重新登录后生效')
-    menuDialog.open = false
-    await load()
-  } finally {
-    menuDialog.saving = false
-  }
-}
-
-async function remove(role: PlatformRole) {
-  try {
-    await ElMessageBox.confirm(`确定删除角色「${role.roleName}」？已绑定该角色的账号将无法登录，直到重新分配角色。`, '删除角色', {
-      confirmButtonText: '删除',
+    await ElMessageBox.confirm(`保存「${role.roleName}」的 ${draft.value.size} 项权限？保存后立即作用于侧栏与接口鉴权。`, '保存权限', {
+      confirmButtonText: '保存',
       cancelButtonText: '取消',
-      type: 'warning',
+      type: 'info',
     })
   } catch {
     return
   }
-  await deleteRole(role.id)
-  ElMessage.success('角色已删除')
-  await load()
+  saving.value = true
+  try {
+    await updateRoleMenus(role.id, [...draft.value])
+    ElMessage.success('权限已保存')
+    await load()
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    saving.value = false
+  }
 }
 
-onMounted(load)
+async function addRole() {
+  if (creating.value) return
+  let roleKey = ''
+  let roleName = ''
+  try {
+    const keyResult = await ElMessageBox.prompt('请输入角色标识（大写字母/数字/下划线，如 CS_AGENT），创建后不可修改：', '新增角色 · 1/2', {
+      confirmButtonText: '下一步',
+      cancelButtonText: '取消',
+      inputPlaceholder: '角色标识，如 CS_AGENT',
+      inputValidator: (value: string) => {
+        const text = (value || '').trim().toUpperCase()
+        if (!/^[A-Z][A-Z0-9_]{2,29}$/.test(text)) return '需以大写字母开头，3~30 位大写字母 / 数字 / 下划线'
+        if (roles.value.some((role) => role.roleKey === text)) return '角色标识已存在'
+        return true
+      },
+    })
+    roleKey = keyResult.value.trim().toUpperCase()
+    const nameResult = await ElMessageBox.prompt('请输入角色名称（2~20 个字）：', '新增角色 · 2/2', {
+      confirmButtonText: '创建',
+      cancelButtonText: '取消',
+      inputPlaceholder: '角色名称',
+      inputValidator: (value: string) => {
+        const text = (value || '').trim()
+        if (text.length < 2 || text.length > 20) return '角色名称需 2~20 个字'
+        return true
+      },
+    })
+    roleName = nameResult.value.trim()
+  } catch {
+    return
+  }
+  creating.value = true
+  try {
+    const newId = await createRole({ roleKey, roleName, description: '' })
+    ElMessage.success('角色已创建，请为其勾选权限后保存')
+    await load(false)
+    const created = roles.value.find((role) => (newId ? role.id === newId : role.roleKey === roleKey))
+    if (created) {
+      selectedKey.value = created.roleKey
+      syncDraft()
+    }
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    creating.value = false
+  }
+}
+
+watch(selectedKey, () => syncDraft())
+
+onMounted(async () => {
+  await load()
+})
 </script>
 
 <template>
   <div class="page">
-    <header class="page-head">
+    <div class="page-head">
       <div>
-        <span class="eyebrow">Access</span>
         <h1 class="page-title">角色权限</h1>
-        <p class="page-sub">角色决定平台账号可访问的菜单与接口权限；超级管理员固定全部权限。</p>
+        <p class="page-desc">
+          {{ roles.length }} 个角色（内置 {{ builtInCount }}），{{ accountTotal }} 个平台账号；权限按菜单授予，保存后立即作用于侧栏与接口鉴权。
+        </p>
       </div>
-      <div class="page-actions">
-        <el-button type="primary" @click="openCreate">新建角色</el-button>
+      <div class="page-head-actions">
+        <button class="btn btn-primary btn-sm" type="button" :disabled="creating" @click="addRole">
+          <AppIcon name="plus" :size="14" />新增角色
+        </button>
       </div>
-    </header>
-
-    <div class="table-card">
-      <el-table v-loading="loading" :data="roles" row-key="id">
-        <el-table-column label="角色" min-width="220">
-          <template #default="{ row }">
-            <div class="cell-stack">
-              <span class="strong">{{ row.roleName }}</span>
-              <span class="mono meta">{{ row.roleKey }}</span>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="说明" min-width="220">
-          <template #default="{ row }">
-            <span class="muted">{{ row.description || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="菜单" width="100" align="center">
-          <template #default="{ row }">
-            <span class="mono">{{ menuCount(row) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="类型" width="100" align="center">
-          <template #default="{ row }">
-            <span class="status-pill" :class="row.builtIn ? 'ok' : 'pending'">{{ row.builtIn ? '内置' : '自定义' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="100" align="center">
-          <template #default="{ row }">
-            <span class="status-pill" :class="row.status === 'ENABLED' ? 'ok' : 'bad'">
-              {{ ROLE_STATUS[row.status] ?? row.status }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="创建时间" width="170" align="center">
-          <template #default="{ row }"><span class="mono muted">{{ formatDateTime(row.createTime) }}</span></template>
-        </el-table-column>
-        <el-table-column label="操作" width="240" align="center" fixed="right">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="openMenus(row)">分配菜单</el-button>
-            <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button
-              v-if="!row.builtIn"
-              link
-              type="danger"
-              @click="remove(row)"
-            >删除</el-button>
-          </template>
-        </el-table-column>
-        <template #empty>
-          <el-empty description="暂无角色" :image-size="80" />
-        </template>
-      </el-table>
     </div>
 
-    <el-dialog v-model="form.open" :title="form.isEdit ? '编辑角色' : '新建角色'" width="460px">
-      <el-form label-position="top">
-        <el-form-item label="角色标识">
-          <el-input v-model="form.roleKey" :disabled="form.isEdit" placeholder="如 CUSTOMER_SERVICE" maxlength="32" />
-        </el-form-item>
-        <el-form-item label="角色名称">
-          <el-input v-model="form.roleName" placeholder="如 客服专员" maxlength="32" />
-        </el-form-item>
-        <el-form-item label="说明">
-          <el-input v-model="form.description" type="textarea" :rows="2" placeholder="这个角色负责什么" maxlength="200" />
-        </el-form-item>
-        <el-form-item label="状态">
-          <el-switch
-            v-model="form.status"
-            active-value="ENABLED"
-            inactive-value="DISABLED"
-            active-text="启用"
-            inactive-text="停用"
-            :disabled="form.roleKey === 'SUPER_ADMIN'"
-          />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="form.open = false">取消</el-button>
-        <el-button type="primary" :loading="form.saving" @click="submitForm">保存</el-button>
-      </template>
-    </el-dialog>
+    <div class="role-layout">
+      <section class="card" aria-labelledby="role-list-title">
+        <div class="card-head">
+          <h2 id="role-list-title" class="card-title">角色 <span>{{ roles.length }} 个</span></h2>
+          <span class="tag">内置 {{ builtInCount }}</span>
+        </div>
+        <div class="card-body" style="padding: 12px">
+          <div class="role-list">
+            <button
+              v-for="role in roles"
+              :key="role.roleKey"
+              class="role-card"
+              :class="{ 'is-active': role.roleKey === selectedKey }"
+              type="button"
+              @click="pickRole(role)"
+            >
+              <h3>
+                <AppIcon :name="role.builtIn ? 'shield' : 'key'" :size="15" />
+                {{ role.roleName }}
+                <span v-if="role.builtIn" class="tag" style="margin-left: 2px">内置</span>
+              </h3>
+              <p>{{ role.description || '暂无描述' }}</p>
+              <div class="role-card-foot">
+                <span class="tag" :class="role.status === 'ENABLED' ? 'success' : ''">
+                  {{ role.status === 'ENABLED' ? '已启用' : '已停用' }}
+                </span>
+                <span class="role-members">{{ role.menuIds?.length ?? 0 }} 项权限</span>
+              </div>
+            </button>
+            <div v-if="!roles.length" class="empty">
+              <AppIcon name="inbox" :size="32" />
+              <b>{{ loading ? '加载中…' : '暂无角色' }}</b>
+            </div>
+          </div>
+        </div>
+        <div class="card-foot">
+          <span>账号总数 {{ accountTotal }} · 内置角色不可修改</span>
+        </div>
+      </section>
 
-    <el-dialog v-model="menuDialog.open" title="分配菜单" width="520px">
-      <p class="dialog-tip">
-        角色：<b>{{ menuDialog.role?.roleName }}</b>（{{ menuDialog.role?.roleKey }}）
-      </p>
-      <el-tree
-        ref="treeRef"
-        :data="menus"
-        node-key="id"
-        show-checkbox
-        default-expand-all
-        :props="{ label: 'name', children: 'children' }"
-        class="menu-tree"
-      >
-        <template #default="{ data }">
-          <span class="tree-node">
-            <span>{{ data.name }}</span>
-            <span class="mono meta">{{ data.path }}</span>
-          </span>
-        </template>
-      </el-tree>
-      <template #footer>
-        <el-button @click="menuDialog.open = false">取消</el-button>
-        <el-button type="primary" :loading="menuDialog.saving" @click="submitMenus">保存权限</el-button>
-      </template>
-    </el-dialog>
+      <section class="card" aria-labelledby="perm-title">
+        <div class="card-head">
+          <div>
+            <h2 id="perm-title" class="card-title">
+              权限矩阵 <span>{{ selectedRole?.roleName || '—' }}</span>
+            </h2>
+          </div>
+          <span v-if="selectedRole?.builtIn" class="tag" data-tip="内置角色整表只读">只读</span>
+          <span v-else class="tag primary">可编辑</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="perm-table">
+            <thead>
+              <tr>
+                <th style="min-width: 240px">菜单模块 / 权限点</th>
+                <th style="width: 96px; text-align: center">授权</th>
+              </tr>
+            </thead>
+            <tbody>
+              <template v-for="group in groups" :key="group.label">
+                <tr class="perm-group-row">
+                  <td colspan="2">{{ group.label }} · {{ group.items.length }} 项</td>
+                </tr>
+                <tr v-for="menu in group.items" :key="menu.id">
+                  <td>
+                    <span class="perm-module">
+                      <AppIcon :name="menu.icon || 'dashboard'" :size="14" />
+                      <span>{{ menu.name }}</span>
+                      <code>{{ menu.permission }}</code>
+                    </span>
+                  </td>
+                  <td style="text-align: center">
+                    <input
+                      type="checkbox"
+                      :checked="draft.has(menu.id)"
+                      :disabled="selectedRole?.builtIn"
+                      :aria-label="`${menu.name} 授权`"
+                      @change="toggleMenu(menu)"
+                    />
+                  </td>
+                </tr>
+              </template>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="perm-foot">
+          <span>已勾选 <b>{{ checkedCount }}</b> / {{ menus.length }} 项</span>
+          <span class="tag gold">变更将写入审计日志</span>
+          <div class="perm-foot-end">
+            <button class="btn btn-outline btn-sm" type="button" :disabled="!!selectedRole?.builtIn" @click="resetDraft">重置</button>
+            <button
+              class="btn btn-primary btn-sm"
+              :class="{ 'is-disabled': !!selectedRole?.builtIn }"
+              type="button"
+              :aria-disabled="!!selectedRole?.builtIn"
+              :data-tip="selectedRole?.builtIn ? '内置角色只读' : undefined"
+              :disabled="saving"
+              @click="save"
+            >
+              <AppIcon name="check" :size="13" />保存权限
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
   </div>
 </template>
-
-<style scoped>
-.page-sub {
-  margin: 6px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.cell-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.strong {
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.meta {
-  font-size: 11px;
-  color: var(--meta);
-}
-
-.dialog-tip {
-  margin: 0 0 12px;
-  font-size: 13px;
-  color: var(--muted);
-}
-
-.menu-tree {
-  max-height: 420px;
-  overflow: auto;
-  padding: 8px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-}
-
-.tree-node {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-</style>

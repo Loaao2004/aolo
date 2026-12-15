@@ -1,15 +1,54 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import AppIcon from '@/components/AppIcon.vue'
 import { getPlatformOrder, listPlatformOrders } from '@/api/orders'
 import type { PlatformOrder, PlatformOrderDetail } from '@/api/types'
-import { ORDER_STATUS, SUB_ORDER_STATUS, formatDateTime, formatMoney } from '@/utils/format'
-
-type Filter = 'ALL' | 'UNPAID' | 'PAID' | 'COMPLETED' | 'CLOSED'
+import { useOverviewStore } from '@/stores/overview'
 
 const route = useRoute()
-const filter = ref<Filter>('ALL')
+const overview = useOverviewStore()
+
+const ORDER_PILL: Record<string, string> = {
+  UNPAID: 'warn',
+  PAID: 'primary',
+  COMPLETED: 'success',
+  CLOSED: 'gray',
+  REFUNDED: 'danger',
+}
+const ORDER_LABEL: Record<string, string> = {
+  UNPAID: '待支付',
+  PAID: '已支付',
+  COMPLETED: '已完成',
+  CLOSED: '已关闭',
+  REFUNDED: '已退款',
+}
+const SUB_PILL: Record<string, string> = {
+  UNPAID: 'warn',
+  TO_SHIP: 'warn',
+  SHIPPED: 'primary',
+  COMPLETED: 'success',
+  CANCELLED: 'gray',
+}
+const SUB_LABEL: Record<string, string> = {
+  UNPAID: '待支付',
+  TO_SHIP: '待发货',
+  SHIPPED: '已发货',
+  COMPLETED: '已完成',
+  CANCELLED: '已取消',
+}
+
+const STATUS_OPTIONS = [
+  { key: '', label: '全部状态' },
+  { key: 'UNPAID', label: '待支付' },
+  { key: 'PAID', label: '已支付' },
+  { key: 'COMPLETED', label: '已完成' },
+  { key: 'CLOSED', label: '已关闭' },
+  { key: 'REFUNDED', label: '已退款' },
+]
+
+const status = ref('')
 /** 顶栏全局搜索按订单号直达（/orders?orderNo=xxx） */
 const orderNo = ref(typeof route.query.orderNo === 'string' ? route.query.orderNo : '')
 const loading = ref(false)
@@ -22,33 +61,53 @@ const drawer = reactive({
   data: null as PlatformOrderDetail | null,
 })
 
-const tabs: Array<{ key: Filter; label: string }> = [
-  { key: 'ALL', label: '全部' },
-  { key: 'UNPAID', label: '待支付' },
-  { key: 'PAID', label: '已支付' },
-  { key: 'COMPLETED', label: '已完成' },
-  { key: 'CLOSED', label: '已关闭' },
-]
+const totalPages = computed(() => Math.max(1, Math.ceil(page.total / page.pageSize)))
+/** 仅本页合计：明确标注口径，不冒充全量 */
+const pageAmount = computed(() => rows.value.reduce((sum, row) => sum + Number(row.payAmount || 0), 0))
+
+function money(value?: number | null) {
+  return Number(value ?? 0).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+}
+
+function formatFull(value?: string | null) {
+  return value ? value.replace('T', ' ').slice(0, 16) : '—'
+}
+
+function shortMoment(value?: string | null) {
+  return value ? value.replace('T', ' ').slice(5, 16) : '—'
+}
 
 async function load() {
   loading.value = true
   try {
     const result = await listPlatformOrders({
-      status: filter.value === 'ALL' ? undefined : filter.value,
+      status: status.value || undefined,
       orderNo: orderNo.value.trim() || undefined,
       pageNum: page.pageNum,
       pageSize: page.pageSize,
     })
-    rows.value = result.list
-    page.total = result.total
+    rows.value = result.list ?? []
+    page.total = result.total ?? 0
   } finally {
     loading.value = false
   }
 }
 
-function pickFilter(key: Filter) {
-  filter.value = key
+function query() {
   page.pageNum = 1
+  load()
+}
+
+function reset() {
+  status.value = ''
+  orderNo.value = ''
+  page.pageNum = 1
+  load()
+}
+
+function goPage(next: number) {
+  if (next < 1 || next > totalPages.value) return
+  page.pageNum = next
   load()
 }
 
@@ -75,154 +134,169 @@ watch(
   },
 )
 
-onMounted(load)
+onMounted(async () => {
+  await load()
+  try {
+    await overview.load()
+  } catch {
+    /* 概览失败不阻塞列表 */
+  }
+})
 </script>
 
 <template>
   <div class="page">
-    <header class="page-head">
+    <div class="page-head">
       <div>
-        <span class="eyebrow">Orders</span>
         <h1 class="page-title">订单监管</h1>
+        <p class="page-desc">全平台订单只读视图，可按状态与订单号检索；点击任意行查看子订单、商品明细与退款记录。</p>
       </div>
-      <div class="page-actions">
-        <el-input
-          v-model="orderNo"
-          placeholder="搜索订单号"
-          clearable
-          style="width: 220px"
-          @keyup.enter="page.pageNum = 1; load()"
-          @clear="page.pageNum = 1; load()"
-        />
-        <el-button @click="load">刷新</el-button>
-      </div>
-    </header>
-
-    <div class="toolbar-row">
-      <div class="chip-row">
-        <button
-          v-for="tab in tabs"
-          :key="tab.key"
-          class="f-chip"
-          :class="{ 'is-active': filter === tab.key }"
-          @click="pickFilter(tab.key)"
-        >
-          {{ tab.label }}
+      <div class="page-head-actions">
+        <button class="btn btn-outline btn-sm" type="button" :disabled="loading" @click="load">
+          <AppIcon name="trending-up" :size="14" />刷新
         </button>
       </div>
-      <span class="toolbar-hint">只读视图，平台不参与发货与状态变更</span>
     </div>
 
-    <div class="table-card">
-      <el-table v-loading="loading" :data="rows" row-key="id">
-        <el-table-column label="订单号" min-width="210">
-          <template #default="{ row }"><span class="mono strong">{{ row.orderNo }}</span></template>
-        </el-table-column>
-        <el-table-column label="买家 ID" width="100" align="center">
-          <template #default="{ row }"><span class="mono muted">{{ row.memberId }}</span></template>
-        </el-table-column>
-        <el-table-column label="收货人" min-width="150">
-          <template #default="{ row }">
-            <div class="cell-stack">
-              <span>{{ row.receiverName }}</span>
-              <span class="mono meta">{{ row.receiverPhone }}</span>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="实付金额" width="130" align="center">
-          <template #default="{ row }"><span class="mono">{{ formatMoney(row.payAmount) }}</span></template>
-        </el-table-column>
-        <el-table-column label="状态" width="110" align="center">
-          <template #default="{ row }">
-            <span class="status-pill" :class="`order-${row.status.toLowerCase()}`">
-              <span class="dot" />{{ ORDER_STATUS[row.status] ?? row.status }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="下单时间" width="165" align="center">
-          <template #default="{ row }"><span class="mono muted nowrap">{{ formatDateTime(row.createTime) }}</span></template>
-        </el-table-column>
-        <el-table-column label="操作" width="90" align="center">
-          <template #default="{ row }">
-            <el-button link type="primary" @click="openDetail(row)">查看</el-button>
-          </template>
-        </el-table-column>
-        <template #empty>
-          <el-empty description="没有匹配的订单" :image-size="80" />
-        </template>
-      </el-table>
-
-      <div v-if="page.total > 0" class="pager">
-        <el-pagination
-          v-model:current-page="page.pageNum"
-          v-model:page-size="page.pageSize"
-          :total="page.total"
-          :page-sizes="[10, 20, 50]"
-          layout="total, sizes, prev, pager, next"
-          @current-change="load"
-          @size-change="page.pageNum = 1; load()"
-        />
+    <section class="card" aria-labelledby="orders-title">
+      <div class="card-head">
+        <h2 id="orders-title" class="card-title">订单列表 <span>主订单维度 · 详情可看子订单</span></h2>
+        <span class="tag">数据实时</span>
       </div>
-    </div>
 
-    <el-drawer v-model="drawer.open" size="580px" :title="undefined" @closed="drawer.data = null">
-      <template #header>
-        <div class="drawer-head">
-          <div>
-            <p class="section-label">Order Detail</p>
-            <h2 class="drawer-title">{{ drawer.data?.orderNo ?? '订单详情' }}</h2>
-          </div>
-          <span v-if="drawer.data" class="status-pill" :class="`order-${drawer.data.status.toLowerCase()}`">
-            <span class="dot" />{{ ORDER_STATUS[drawer.data.status] ?? drawer.data.status }}
-          </span>
+      <div class="filter-bar">
+        <span class="filter-label">筛选</span>
+        <div class="select-wrap">
+          <select v-model="status" class="select" aria-label="订单状态">
+            <option v-for="item in STATUS_OPTIONS" :key="item.key" :value="item.key">{{ item.label }}</option>
+          </select>
         </div>
-      </template>
+        <span class="divider" aria-hidden="true" />
+        <label class="search-field" style="width: 230px">
+          <AppIcon name="search" :size="14" />
+          <input v-model="orderNo" type="search" placeholder="订单号 O2026…" aria-label="订单号" @keyup.enter="query" />
+        </label>
+        <div class="toolbar-end">
+          <button class="btn btn-ghost btn-sm" type="button" @click="reset">重置</button>
+          <button class="btn btn-primary btn-sm" type="button" @click="query">查询</button>
+        </div>
+      </div>
 
-      <div v-loading="drawer.loading" class="drawer-body">
+      <div class="summary-bar">
+        <div class="summary-cell">
+          <span>累计订单</span>
+          <b class="num">{{ overview.dashboard?.orderTotal ?? 0 }}<small>笔 · 全平台</small></b>
+        </div>
+        <div class="summary-cell">
+          <span>累计成交</span>
+          <b class="num"><span class="cur">¥</span>{{ money(overview.dashboard?.salesTotal) }}</b>
+        </div>
+        <div class="summary-cell">
+          <span>本页实付合计</span>
+          <b class="num"><span class="cur">¥</span>{{ money(pageAmount) }}<small>{{ rows.length }} 笔</small></b>
+        </div>
+        <div class="summary-note">
+          <AppIcon name="info" :size="13" />
+          前两项为全平台累计口径（与分页无关）；第三项为本页合计。
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data">
+          <thead>
+            <tr>
+              <th>订单号</th>
+              <th>收货人</th>
+              <th class="col-hide-sm">买家备注</th>
+              <th class="num">实付</th>
+              <th>状态</th>
+              <th class="col-hide-md">下单时间</th>
+              <th>操作</th>
+            </tr>
+          </thead>
+          <tbody v-if="rows.length">
+            <tr v-for="row in rows" :key="row.orderNo" style="cursor: pointer" @click="openDetail(row)">
+              <td class="no-wrap">
+                <span class="order-no mono">{{ row.orderNo }}</span>
+                <span class="sub">{{ row.payTime ? '支付于 ' + shortMoment(row.payTime) : '未支付' }}</span>
+              </td>
+              <td class="no-wrap">
+                {{ row.receiverName || '—' }}
+                <span class="sub num">{{ row.receiverPhone || '—' }}</span>
+              </td>
+              <td class="col-hide-sm">
+                <span class="muted" style="font-size: 11.5px">{{ row.remark || '—' }}</span>
+              </td>
+              <td class="num amount"><span class="cur">¥</span>{{ money(row.payAmount) }}</td>
+              <td class="no-wrap">
+                <span class="pill" :class="ORDER_PILL[row.status] || 'gray'">{{ ORDER_LABEL[row.status] || row.status }}</span>
+              </td>
+              <td class="time-cell num col-hide-md">{{ shortMoment(row.createTime) }}</td>
+              <td class="no-wrap">
+                <div class="row-actions">
+                  <button class="link-btn" type="button" @click.stop="openDetail(row)">详情</button>
+                </div>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <div v-if="!rows.length" class="empty">
+          <AppIcon name="inbox" :size="32" />
+          <b>{{ loading ? '加载中…' : '没有符合条件的订单' }}</b>
+          <p>调整状态或订单号后重试。</p>
+        </div>
+      </div>
+
+      <div class="card-foot">
+        <span class="pager-total">共 {{ page.total }} 条 · 每页 {{ page.pageSize }} 条</span>
+        <div class="pager">
+          <button class="page-btn" type="button" :disabled="page.pageNum <= 1" aria-label="上一页" @click="goPage(page.pageNum - 1)">上一页</button>
+          <button class="page-btn is-active" type="button" aria-current="page">{{ page.pageNum }} / {{ totalPages }}</button>
+          <button class="page-btn" type="button" :disabled="page.pageNum >= totalPages" aria-label="下一页" @click="goPage(page.pageNum + 1)">下一页</button>
+        </div>
+      </div>
+    </section>
+
+    <el-drawer v-model="drawer.open" size="600px" :title="drawer.data?.orderNo || '订单详情'">
+      <div v-loading="drawer.loading" style="min-height: 200px">
         <template v-if="drawer.data">
-          <div class="amount-strip">
-            <div><span class="field-k">商品金额</span><span class="amount mono">{{ formatMoney(drawer.data.totalAmount) }}</span></div>
-            <div><span class="field-k">运费</span><span class="amount mono">{{ formatMoney(drawer.data.shippingFee) }}</span></div>
-            <div><span class="field-k">实付</span><span class="amount mono accent">{{ formatMoney(drawer.data.payAmount) }}</span></div>
+          <div class="drawer-block">
+            <div class="drawer-label"><AppIcon name="info" :size="13" />订单信息</div>
+            <dl class="kv-list" style="grid-template-columns: 84px minmax(0, 1fr)">
+              <dt>订单状态</dt>
+              <dd><span class="pill" :class="ORDER_PILL[drawer.data.status] || 'gray'">{{ ORDER_LABEL[drawer.data.status] || drawer.data.status }}</span></dd>
+              <dt>下单时间</dt><dd class="num">{{ formatFull(drawer.data.createTime) }}</dd>
+              <dt>支付时间</dt><dd class="num">{{ formatFull(drawer.data.payTime) }}</dd>
+              <dt>商品金额</dt><dd class="num">¥{{ money(drawer.data.totalAmount) }}</dd>
+              <dt>运费</dt><dd class="num">¥{{ money(drawer.data.shippingFee) }}</dd>
+              <dt>实付金额</dt><dd class="num"><b>¥{{ money(drawer.data.payAmount) }}</b></dd>
+              <dt>收货人</dt><dd>{{ drawer.data.receiverName }} · {{ drawer.data.receiverPhone }}</dd>
+              <dt>收货地址</dt><dd>{{ drawer.data.receiverAddress || '—' }}</dd>
+              <dt v-if="drawer.data.remark">买家备注</dt><dd v-if="drawer.data.remark">{{ drawer.data.remark }}</dd>
+            </dl>
           </div>
 
-          <p class="section-label">收货信息</p>
-          <div class="info-grid">
-            <div><span class="field-k">收货人</span><span class="field-v">{{ drawer.data.receiverName }} · {{ drawer.data.receiverPhone }}</span></div>
-            <div class="span2"><span class="field-k">地址</span><span class="field-v">{{ drawer.data.receiverAddress }}</span></div>
-            <div><span class="field-k">下单时间</span><span class="field-v mono">{{ formatDateTime(drawer.data.createTime) }}</span></div>
-            <div><span class="field-k">支付时间</span><span class="field-v mono">{{ formatDateTime(drawer.data.payTime) }}</span></div>
-            <div><span class="field-k">关闭时间</span><span class="field-v mono">{{ formatDateTime(drawer.data.closeTime) }}</span></div>
-          </div>
-          <p v-if="drawer.data.remark" class="remark">买家备注：{{ drawer.data.remark }}</p>
-
-          <p class="section-label" style="margin-top: 24px">子订单</p>
-          <div v-for="sub in drawer.data.subs" :key="sub.id" class="sub-card">
-            <div class="sub-head">
-              <div class="cell-stack">
-                <span class="strong">{{ sub.storeName }}</span>
-                <span class="mono meta">{{ sub.subOrderNo }}</span>
-              </div>
-              <div class="sub-right">
-                <span class="status-pill" :class="`sub-${sub.status.toLowerCase()}`">
-                  <span class="dot" />{{ SUB_ORDER_STATUS[sub.status] ?? sub.status }}
+          <div v-for="sub in drawer.data.subs" :key="sub.subOrderNo" class="drawer-block">
+            <div class="drawer-label">
+              <AppIcon name="store" :size="13" />{{ sub.storeName || '店铺' }} · 子订单
+              <span class="pill" style="margin-left: 6px" :class="SUB_PILL[sub.status] || 'gray'">{{ SUB_LABEL[sub.status] || sub.status }}</span>
+            </div>
+            <dl class="kv-list" style="grid-template-columns: 84px minmax(0, 1fr)">
+              <dt>子订单号</dt><dd class="mono">{{ sub.subOrderNo }}</dd>
+              <dt>实付</dt><dd class="num">¥{{ money(sub.payAmount) }}</dd>
+              <dt v-if="sub.logisticsNo">物流</dt>
+              <dd v-if="sub.logisticsNo">{{ sub.logisticsCompany }} {{ sub.logisticsNo }}</dd>
+              <dt v-if="sub.shipTime">发货时间</dt><dd v-if="sub.shipTime" class="num">{{ formatFull(sub.shipTime) }}</dd>
+            </dl>
+            <div v-for="item in sub.items" :key="`${sub.subOrderNo}-${item.skuId}`" class="panel-kv" style="align-items: flex-start; margin-top: 6px">
+              <span style="max-width: 66%; display: inline-flex; gap: 8px">
+                <img class="thumb" :src="item.productImage || '/logo.svg'" alt="" style="width: 36px; height: 36px" />
+                <span>
+                  {{ item.productName }}<br />
+                  <small class="muted">{{ item.skuSpec }} × {{ item.quantity }} · ¥{{ money(item.price) }}</small>
                 </span>
-                <span class="mono">{{ formatMoney(sub.payAmount) }}</span>
-              </div>
-            </div>
-            <div v-if="sub.logisticsNo" class="logistics mono">
-              {{ sub.logisticsCompany }} · {{ sub.logisticsNo }} · {{ formatDateTime(sub.shipTime) }}
-            </div>
-            <div v-for="item in sub.items" :key="item.skuId" class="item-row">
-              <el-image :src="item.productImage" fit="cover" class="item-img">
-                <template #error><div class="img-fallback">无图</div></template>
-              </el-image>
-              <div class="item-main">
-                <span class="item-name">{{ item.productName }}</span>
-                <span class="meta">{{ item.skuSpec || '默认规格' }}</span>
-              </div>
-              <span class="mono muted">×{{ item.quantity }}</span>
-              <span class="mono">{{ formatMoney(item.totalAmount) }}</span>
+              </span>
+              <b class="num">¥{{ money(item.totalAmount) }}</b>
             </div>
           </div>
         </template>
@@ -230,173 +304,3 @@ onMounted(load)
     </el-drawer>
   </div>
 </template>
-
-<style scoped>
-.cell-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.strong {
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.meta {
-  font-size: 11px;
-  color: var(--meta);
-}
-
-.drawer-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.drawer-title {
-  margin: 4px 0 0;
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.drawer-body {
-  min-height: 200px;
-}
-
-.amount-strip {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-2);
-  margin-bottom: 24px;
-}
-
-.amount {
-  display: block;
-  margin-top: 4px;
-  font-size: 20px;
-  color: var(--fg);
-}
-
-.amount.accent {
-  color: var(--accent-hover);
-}
-
-.info-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px 24px;
-  margin-top: 8px;
-}
-
-.info-grid > div {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--border);
-}
-
-.info-grid .field-k {
-  font-size: 11px;
-  color: var(--meta);
-  letter-spacing: 0.04em;
-}
-
-.info-grid .field-v {
-  font-size: 13px;
-  color: var(--fg);
-  word-break: break-all;
-}
-
-.info-grid .span2 {
-  grid-column: span 2;
-}
-
-.remark {
-  margin: 14px 0 0;
-  font-size: 12px;
-  color: var(--muted);
-}
-
-.sub-card {
-  margin-top: 12px;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-}
-
-.sub-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.sub-right {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 14px;
-}
-
-.logistics {
-  margin-top: 10px;
-  padding: 6px 10px;
-  border-radius: 6px;
-  background: var(--surface-2);
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.item-row {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 12px;
-  padding-top: 12px;
-  border-top: 1px solid var(--border);
-  font-size: 13px;
-}
-
-.item-img {
-  width: 40px;
-  height: 40px;
-  border-radius: 6px;
-  border: 1px solid var(--border);
-  flex: 0 0 40px;
-}
-
-.img-fallback {
-  width: 100%;
-  height: 100%;
-  display: grid;
-  place-items: center;
-  font-size: 10px;
-  color: var(--meta);
-  background: var(--surface-2);
-}
-
-.item-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.item-name {
-  color: var(--fg);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-</style>

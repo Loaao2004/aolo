@@ -1,486 +1,566 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import AppIcon from '@/components/AppIcon.vue'
 import {
   createCategory,
   deleteCategory,
-  getCategorySampleProduct,
   getCategoryTree,
   updateCategory,
   updateCategoryStatus,
 } from '@/api/category'
-import type { Category, CategorySampleProduct } from '@/api/types'
-import { CATEGORY_STATUS, statusTone } from '@/utils/format'
+import type { Category } from '@/api/types'
 
-type StatusFilter = 'ALL' | 'NORMAL' | 'DISABLED'
+const ICON_OPTIONS = ['tag', 'store', 'flame', 'sparkles', 'settings', 'users', 'key', 'ticket', 'inbox', 'file-text', 'image', 'shield']
+const FALLBACK_ICON = 'tag'
 
-const loading = ref(false)
-const tree = ref<Category[]>([])
-const keyword = ref('')
-const statusFilter = ref<StatusFilter>('ALL')
-const expanded = ref<Set<number>>(new Set())
-const samples = ref<Map<number, CategorySampleProduct>>(new Map())
-
-const modal = reactive({
-  open: false,
-  mode: 'create' as 'create' | 'edit',
-  saving: false,
-  form: { id: 0, parentId: 0, parentName: '一级分类', name: '', sort: 100 },
-})
-
-interface Row {
+interface TreeRow {
   node: Category
   depth: number
+  hasChildren: boolean
+  open: boolean
+  countText: string
 }
 
-function flattenAll(list: Category[], acc: Row[] = [], depth = 1) {
-  list.forEach((node) => {
-    acc.push({ node, depth })
-    if (node.children?.length) flattenAll(node.children, acc, depth + 1)
-  })
-  return acc
-}
+const tree = ref<Category[]>([])
+const loading = ref(false)
+const keyword = ref('')
+const statusFilter = ref('')
+const expanded = reactive(new Set<number>())
+const selectedId = ref<number | null>(null)
+const creating = ref(false)
+const saving = ref(false)
+const acting = ref(false)
 
-const allRows = computed(() => (tree.value.length ? flattenAll(tree.value) : []))
-const counts = computed(() => {
-  const c = { all: 0, normal: 0, disabled: 0 }
-  allRows.value.forEach(({ node }) => {
-    c.all += 1
-    if (node.status === 'NORMAL') c.normal += 1
-    else c.disabled += 1
-  })
-  return c
+const form = reactive({ name: '', sort: 1, icon: 'tag', enabled: true, parentId: 0 })
+
+const stats = computed(() => {
+  const l1 = tree.value.length
+  const l2 = tree.value.reduce((sum, node) => sum + (node.children?.length ?? 0), 0)
+  const l3 = tree.value.reduce(
+    (sum, node) => sum + (node.children ?? []).reduce((inner, child) => inner + (child.children?.length ?? 0), 0),
+    0,
+  )
+  return { l1, l2, l3, total: l1 + l2 + l3 }
 })
 
-function subtreeMatch(list: Category[], q: string): boolean {
-  return list.some((n) => n.name.toLowerCase().includes(q) || subtreeMatch(n.children ?? [], q))
-}
-
-function buildRows(list: Category[], depth = 1, forceShow = false, out: Row[] = []): Row[] {
-  const q = keyword.value.trim().toLowerCase()
-  list
-    .slice()
-    .sort((a, b) => a.sort - b.sort)
-    .forEach((node) => {
-      const selfHit = !q || node.name.toLowerCase().includes(q)
-      const childHit = q ? subtreeMatch(node.children ?? [], q) : false
-      const statusOk = statusFilter.value === 'ALL' || node.status === statusFilter.value
-      const show = forceShow || selfHit || childHit
-      if (show && statusOk) out.push({ node, depth })
-      if (expanded.value.has(node.id)) {
-        buildRows(node.children ?? [], depth + 1, forceShow || selfHit, out)
-      }
+const disabledCount = computed(() => {
+  let count = 0
+  const walk = (nodes: Category[]) => {
+    nodes.forEach((node) => {
+      if (node.status === 'DISABLED') count += 1
+      if (node.children?.length) walk(node.children)
     })
-  return out
+  }
+  walk(tree.value)
+  return count
+})
+
+function matches(node: Category, text: string): boolean {
+  if (!text) return true
+  if (node.name.toLowerCase().includes(text)) return true
+  return (node.children ?? []).some((child) => matches(child, text))
 }
 
-const rows = computed(() => buildRows(tree.value))
+function matchesStatus(node: Category, status: string): boolean {
+  if (!status) return true
+  if (node.status === status) return true
+  return (node.children ?? []).some((child) => matchesStatus(child, status))
+}
+
+const filteredTree = computed(() => {
+  const text = keyword.value.trim().toLowerCase()
+  const walk = (nodes: Category[]): Category[] =>
+    nodes
+      .filter((node) => matches(node, text) && matchesStatus(node, statusFilter.value))
+      .map((node) => ({ ...node, children: walk(node.children ?? []) }))
+  return walk(tree.value)
+})
+
+const filtering = computed(() => !!keyword.value.trim() || !!statusFilter.value)
+
+const rows = computed<TreeRow[]>(() => {
+  const out: TreeRow[] = []
+  const walk = (nodes: Category[], depth: number) => {
+    nodes.forEach((node) => {
+      const hasChildren = (node.children?.length ?? 0) > 0
+      const open = filtering.value || expanded.has(node.id)
+      let countText = ''
+      if (depth === 1) {
+        const count2 = node.children?.length ?? 0
+        const count3 = (node.children ?? []).reduce((sum, child) => sum + (child.children?.length ?? 0), 0)
+        countText = `${count2} / ${count3}`
+      } else if (depth === 2) {
+        countText = String(node.children?.length ?? 0)
+      }
+      out.push({ node, depth, hasChildren, open, countText })
+      if (hasChildren && open) walk(node.children, depth + 1)
+    })
+  }
+  walk(filteredTree.value, 1)
+  return out
+})
+
+const selected = computed<Category | null>(() => {
+  if (selectedId.value === null) return null
+  let hit: Category | null = null
+  const walk = (nodes: Category[]) => {
+    nodes.forEach((node) => {
+      if (node.id === selectedId.value) hit = node
+      if (node.children?.length) walk(node.children)
+    })
+  }
+  walk(tree.value)
+  return hit
+})
+
+const parentName = computed(() => {
+  const node = selected.value
+  if (!node || !node.parentId) return ''
+  let hit = ''
+  tree.value.forEach((l1) => {
+    if (l1.id === node.parentId) hit = l1.name
+    ;(l1.children ?? []).forEach((l2) => {
+      if (l2.id === node.parentId) hit = l2.name
+    })
+  })
+  return hit
+})
+
+const parentPath = computed(() => {
+  const node = selected.value
+  if (!node) return []
+  const names: string[] = []
+  if (node.level === 3) {
+    tree.value.forEach((l1) => {
+      ;(l1.children ?? []).forEach((l2) => {
+        if (l2.id === node.parentId) names.push(l1.name, l2.name)
+      })
+    })
+  } else if (node.level === 2) {
+    tree.value.forEach((l1) => {
+      if (l1.id === node.parentId) names.push(l1.name)
+    })
+  }
+  names.push(node.name)
+  return names
+})
+
+const level1Options = computed(() => tree.value.map((node) => ({ id: node.id, name: node.name })))
+
+function syncForm() {
+  const node = selected.value
+  if (!node) return
+  form.name = node.name
+  form.sort = node.sort ?? 1
+  form.icon = node.icon || FALLBACK_ICON
+  form.enabled = node.status !== 'DISABLED'
+  form.parentId = node.parentId ?? 0
+}
+
+function iconOf(row: TreeRow) {
+  if (row.depth === 1) return row.node.icon || FALLBACK_ICON
+  return row.depth === 2 ? 'git-branch' : 'tag'
+}
+
+function toggle(row: TreeRow) {
+  if (!row.hasChildren) return
+  if (expanded.has(row.node.id)) expanded.delete(row.node.id)
+  else expanded.add(row.node.id)
+}
 
 function expandAll() {
-  const all: number[] = []
-  flattenAll(tree.value).forEach(({ node }) => {
-    if (node.children?.length) all.push(node.id)
+  const ids: number[] = []
+  tree.value.forEach((l1) => {
+    if (l1.children?.length) ids.push(l1.id)
+    ;(l1.children ?? []).forEach((l2) => {
+      if (l2.children?.length) ids.push(l2.id)
+    })
   })
-  expanded.value = new Set(all)
+  if (expanded.size >= ids.length) expanded.clear()
+  else ids.forEach((id) => expanded.add(id))
 }
 
-function collapseAll() {
-  expanded.value = new Set()
+function select(node: Category) {
+  creating.value = false
+  selectedId.value = node.id
+  syncForm()
 }
 
-function toggleExpand(node: Category) {
-  if (!node.children?.length) return
-  const next = new Set(expanded.value)
-  next.has(node.id) ? next.delete(node.id) : next.add(node.id)
-  expanded.value = next
+function startCreate() {
+  creating.value = true
+  selectedId.value = null
+  form.name = ''
+  form.sort = 1
+  form.icon = 'tag'
+  form.enabled = true
+  form.parentId = 0
 }
 
-function setStatusFilter(key: StatusFilter) {
-  statusFilter.value = key
-}
-
-function sampleOf(id: number) {
-  return samples.value.get(id)
-}
-
-/** 末级分类各取一件样例商品（后端按子树返回，含店铺/商家名） */
-async function loadSamples() {
-  const leaves = flattenAll(tree.value)
-    .filter(({ node }) => !node.children?.length)
-    .map(({ node }) => node.id)
-  if (!leaves.length) {
-    samples.value = new Map()
+function cancelEdit() {
+  if (creating.value) {
+    creating.value = false
+    if (rows.value.length) select(rows.value[0].node)
     return
   }
-  try {
-    const results = await Promise.all(leaves.map((id) => getCategorySampleProduct(id)))
-    const map = new Map<number, CategorySampleProduct>()
-    results.forEach((item, index) => {
-      if (item) map.set(leaves[index], item)
-    })
-    samples.value = map
-  } catch {
-    // 样例信息失败不影响分类树本身
-  }
+  syncForm()
 }
 
-async function load() {
+async function reload(keepSelection = true) {
   loading.value = true
   try {
-    tree.value = await getCategoryTree()
-    expandAll()
-    void loadSamples()
+    const list = await getCategoryTree()
+    tree.value = list
+    // 首次加载默认展开所有一级
+    if (!expanded.size) list.forEach((node) => expanded.add(node.id))
+    if (keepSelection && selectedId.value !== null && !selected.value) {
+      selectedId.value = null
+    }
+    if (selected.value) syncForm()
   } finally {
     loading.value = false
   }
 }
 
-function openCreate(parent?: Category) {
-  modal.open = true
-  modal.mode = 'create'
-  modal.form = {
-    id: 0,
-    parentId: parent?.id ?? 0,
-    parentName: parent?.name ?? '一级分类',
-    name: '',
-    sort: 100,
-  }
-}
-
-function openEdit(node: Category, parent?: Category) {
-  modal.open = true
-  modal.mode = 'edit'
-  modal.form = {
-    id: node.id,
-    parentId: node.parentId,
-    parentName: parent?.name ?? '一级分类',
-    name: node.name,
-    sort: node.sort,
-  }
-}
-
 async function save() {
-  const name = modal.form.name.trim()
+  const name = form.name.trim()
   if (!name) {
     ElMessage.warning('请填写分类名称')
     return
   }
-  modal.saving = true
-  try {
-    if (modal.mode === 'create') {
-      await createCategory({
-        parentId: modal.form.parentId || undefined,
-        name,
-        sort: Number(modal.form.sort) || 100,
-      })
-      if (modal.form.parentId) {
-        const next = new Set(expanded.value)
-        next.add(modal.form.parentId)
-        expanded.value = next
-      }
-      ElMessage.success('已新增分类')
-    } else {
-      await updateCategory(modal.form.id, { name, sort: Number(modal.form.sort) || 100 })
-      ElMessage.success('已保存分类')
-    }
-    modal.open = false
-    await load()
-  } finally {
-    modal.saving = false
-  }
-}
-
-async function toggleStatus(node: Category) {
-  const next = node.status === 'NORMAL' ? 'DISABLED' : 'NORMAL'
-  const label = next === 'NORMAL' ? '启用' : '停用'
-  try {
-    await ElMessageBox.confirm(
-      next === 'DISABLED'
-        ? `停用「${node.name}」后，该分类下的商品不再被前台检索，确定停用？`
-        : `确定启用「${node.name}」？`,
-      `${label}分类`,
-      { confirmButtonText: label, cancelButtonText: '取消', type: next === 'DISABLED' ? 'warning' : 'success' },
-    )
-  } catch {
+  if (name.length > 20) {
+    ElMessage.warning('分类名称不超过 20 个字')
     return
   }
-  await updateCategoryStatus(node.id, next)
-  ElMessage.success(`已${label}`)
-  await load()
+  saving.value = true
+  try {
+    if (creating.value) {
+      await createCategory({ parentId: form.parentId || undefined, name, icon: form.icon, sort: Number(form.sort) || 1 })
+      ElMessage.success('分类已新增')
+      creating.value = false
+      await reload(false)
+      return
+    }
+    const node = selected.value
+    if (!node) return
+    await updateCategory(node.id, { name, icon: form.icon, sort: Number(form.sort) || 1 })
+    const shouldEnable = node.status === 'DISABLED'
+    if (form.enabled === shouldEnable) {
+      await updateCategoryStatus(node.id, form.enabled ? 'NORMAL' : 'DISABLED')
+    }
+    ElMessage.success('已保存')
+    await reload()
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    saving.value = false
+  }
 }
 
-async function remove(node: Category) {
+async function remove() {
+  const node = selected.value
+  if (!node) return
+  if ((node.children?.length ?? 0) > 0) {
+    ElMessage.warning('请先删除或迁移该分类下的子分类')
+    return
+  }
   try {
     await ElMessageBox.confirm(
-      `删除「${node.name}」？有子分类或商品时后端会拒绝删除。`,
+      `删除分类「${node.name}」？删除为软删除并写入审计日志。`,
       '删除分类',
       { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
     )
   } catch {
     return
   }
+  acting.value = true
   try {
     await deleteCategory(node.id)
-    ElMessage.success('已删除分类')
-    await load()
+    ElMessage.success('已删除')
+    selectedId.value = null
+    await reload(false)
+    if (rows.value.length) select(rows.value[0].node)
   } catch {
-    // 错误提示由 axios 拦截器统一处理
+    /* 拦截器已提示（如类目下仍有商品） */
+  } finally {
+    acting.value = false
   }
 }
 
-onMounted(load)
+onMounted(async () => {
+  await reload(false)
+  if (rows.value.length) select(rows.value[0].node)
+})
 </script>
 
 <template>
   <div class="page">
-    <header class="page-head">
+    <div class="page-head">
       <div>
-        <span class="eyebrow">Catalog</span>
         <h1 class="page-title">分类管理</h1>
+        <p class="page-desc">
+          {{ stats.l1 }} 个一级 / {{ stats.l2 }} 个二级 / {{ stats.l3 }} 个三级；排序与状态改动即时作用于买家端导航与筛选（缓存 5 分钟内生效）。
+        </p>
       </div>
-      <div class="page-actions">
-        <el-input
-          v-model="keyword"
-          placeholder="搜索分类名称"
-          clearable
-          style="width: 230px"
-        />
-        <el-button @click="expandAll">展开全部</el-button>
-        <el-button @click="collapseAll">收起全部</el-button>
-        <el-button type="primary" @click="openCreate()">新增一级分类</el-button>
-      </div>
-    </header>
-
-    <div class="toolbar-row">
-      <div class="chip-row">
-        <button class="f-chip" :class="{ 'is-active': statusFilter === 'ALL' }" @click="setStatusFilter('ALL')">
-          全部 <span class="n">{{ counts.all }}</span>
+      <div class="page-head-actions">
+        <button class="btn btn-outline btn-sm" type="button" @click="expandAll">
+          <AppIcon name="chevrons-down" :size="14" />展开 / 收起
         </button>
-        <button class="f-chip" :class="{ 'is-active': statusFilter === 'NORMAL' }" @click="setStatusFilter('NORMAL')">
-          启用 <span class="n">{{ counts.normal }}</span>
-        </button>
-        <button class="f-chip" :class="{ 'is-active': statusFilter === 'DISABLED' }" @click="setStatusFilter('DISABLED')">
-          停用 <span class="n">{{ counts.disabled }}</span>
+        <button class="btn btn-primary btn-sm" type="button" @click="startCreate">
+          <AppIcon name="plus" :size="14" />新增分类
         </button>
       </div>
-      <span class="toolbar-hint">最多三级；有子分类或商品时不能删除</span>
     </div>
 
-    <div class="table-card">
-      <el-table v-loading="loading" :data="rows" row-key="node.id">
-        <el-table-column label="分类名称" min-width="320">
-          <template #default="{ row }">
-            <div class="name-cell" :style="{ paddingLeft: `${(row.depth - 1) * 22}px` }">
-              <button
-                class="chev"
-                :class="{ open: expanded.has(row.node.id), leaf: !row.node.children?.length }"
-                @click="toggleExpand(row.node)"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="m9 5 7 7-7 7" />
-                </svg>
-              </button>
-              <el-image
-                v-if="sampleOf(row.node.id)"
-                class="cat-thumb"
-                :src="sampleOf(row.node.id)?.mainImage || undefined"
-                fit="cover"
-              >
-                <template #error><div class="thumb-none">无图</div></template>
-              </el-image>
-              <div class="name-stack">
-                <span class="cat-name">{{ row.node.name }}</span>
-                <span v-if="sampleOf(row.node.id)" class="cat-sub">{{ sampleOf(row.node.id)?.productName }}</span>
+    <div class="cat-layout">
+      <section class="card" aria-labelledby="tree-title">
+        <div class="card-head">
+          <h2 id="tree-title" class="card-title">分类树 <span>三级结构</span></h2>
+          <div class="cat-stats">
+            <div class="cat-stat"><b class="num">{{ stats.l1 }}</b><span>一级</span></div>
+            <div class="cat-stat"><b class="num">{{ stats.l2 }}</b><span>二级</span></div>
+            <div class="cat-stat"><b class="num">{{ stats.l3 }}</b><span>三级</span></div>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <label class="search-field">
+            <AppIcon name="search" :size="15" />
+            <input v-model="keyword" type="search" placeholder="搜索分类名称" aria-label="搜索分类" />
+          </label>
+          <div class="select-wrap">
+            <select v-model="statusFilter" class="select" aria-label="分类状态">
+              <option value="">全部状态</option>
+              <option value="NORMAL">已启用</option>
+              <option value="DISABLED">已停用</option>
+            </select>
+          </div>
+          <div class="toolbar-end">
+            <span class="muted" style="font-size: 11px">共 {{ stats.total }} 个 · 停用 {{ disabledCount }} 个</span>
+          </div>
+        </div>
+
+        <div class="tree" role="tree" aria-label="三级分类树">
+          <div
+            v-for="row in rows"
+            :key="row.node.id"
+            class="tree-row"
+            :class="[
+              row.depth === 2 ? 'tree-d2' : '',
+              row.depth === 3 ? 'tree-d3' : '',
+              row.open ? 'is-open' : '',
+              row.node.id === selectedId && !creating ? 'is-active' : '',
+              row.node.status === 'DISABLED' ? 'is-off' : '',
+            ]"
+            role="treeitem"
+            :aria-level="row.depth"
+            :aria-selected="row.node.id === selectedId"
+            tabindex="0"
+            @click="select(row.node)"
+          >
+            <button
+              class="tree-toggle"
+              :class="{ 'is-leaf': !row.hasChildren }"
+              type="button"
+              tabindex="-1"
+              aria-label="展开或收起"
+              @click.stop="toggle(row)"
+            >
+              <AppIcon name="chevron-right" :size="12" />
+            </button>
+            <AppIcon :name="iconOf(row)" :size="15" class="tree-ic" />
+            <span class="tree-name">{{ row.node.name }}</span>
+            <span v-if="row.countText" class="tree-count">{{ row.countText }}</span>
+          </div>
+          <div v-if="!rows.length" class="empty">
+            <AppIcon name="inbox" :size="32" />
+            <b>{{ loading ? '加载中…' : '没有匹配的分类' }}</b>
+            <p>调整搜索词或状态筛选后重试。</p>
+          </div>
+        </div>
+
+        <div class="card-foot">
+          <span>
+            <span class="tag" :class="disabledCount ? 'danger' : ''">{{ disabledCount }} 个停用</span>
+            停用类目不会出现在买家端导航，但历史商品仍可访问。
+          </span>
+        </div>
+      </section>
+
+      <aside class="cat-panel" aria-label="分类编辑面板">
+        <div class="card">
+          <template v-if="creating">
+            <div class="drawer-head">
+              <div>
+                <div class="drawer-no">新增分类</div>
+                <h2>新建类目</h2>
               </div>
-              <div v-if="sampleOf(row.node.id)" class="cat-meta">
-                <span>{{ sampleOf(row.node.id)?.storeName }}</span>
-                <span class="cat-dot">·</span>
-                <span>{{ sampleOf(row.node.id)?.merchantName || '商家未知' }}</span>
+              <span class="tag">未保存</span>
+            </div>
+            <div class="drawer-body">
+              <div class="form-section">
+                <div class="form-grid">
+                  <div class="field form-row">
+                    <label for="cat-name">分类名称 <em>*</em><span class="counter">{{ form.name.length }} / 20</span></label>
+                    <input id="cat-name" v-model="form.name" class="input" type="text" maxlength="20" placeholder="例如：宠物零食" />
+                  </div>
+                  <div class="field">
+                    <label for="cat-parent">父级分类</label>
+                    <div class="select-wrap" style="width: 100%">
+                      <select id="cat-parent" v-model.number="form.parentId" class="select" style="width: 100%; max-width: none">
+                        <option :value="0">无（一级分类）</option>
+                        <option v-for="item in level1Options" :key="item.id" :value="item.id">{{ item.name }}</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div class="field">
+                    <label for="cat-sort">排序</label>
+                    <div class="input-suffix">
+                      <input id="cat-sort" v-model.number="form.sort" class="input num" type="number" min="1" max="99" />
+                      <span>越小越前</span>
+                    </div>
+                  </div>
+                  <div class="field form-row">
+                    <label>分类图标</label>
+                    <div class="icon-picker">
+                      <button
+                        v-for="icon in ICON_OPTIONS"
+                        :key="icon"
+                        class="icon-opt"
+                        :class="{ 'is-on': form.icon === icon }"
+                        type="button"
+                        :aria-label="icon"
+                        @click="form.icon = icon"
+                      >
+                        <AppIcon :name="icon" :size="16" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" type="button" :disabled="saving" @click="save">
+                  <AppIcon name="check" :size="14" />保存
+                </button>
+                <button class="btn btn-outline" type="button" @click="cancelEdit">取消</button>
+              </div>
+              <div class="drawer-hint">
+                <AppIcon name="info" :size="12" />新建二级分类会出现在所选一级分类下；三级分类请先建好二级再在其下新增。
               </div>
             </div>
           </template>
-        </el-table-column>
-        <el-table-column label="状态" width="110" align="center">
-          <template #default="{ row }">
-            <span class="status-pill" :class="statusTone(row.node.status, 'category')">
-              <span class="dot" />{{ CATEGORY_STATUS[row.node.status] ?? row.node.status }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="300" align="center">
-          <template #default="{ row }">
-            <div class="ops">
-              <el-button v-if="row.depth < 3" link @click="openCreate(row.node)">新增子类</el-button>
-              <el-button link @click="openEdit(row.node, rows.find((r) => r.node.id === row.node.parentId)?.node)">编辑</el-button>
-              <el-button link @click="toggleStatus(row.node)">
-                {{ row.node.status === 'NORMAL' ? '停用' : '启用' }}
-              </el-button>
-              <el-button link type="danger" @click="remove(row.node)">删除</el-button>
+
+          <template v-else-if="selected">
+            <div class="drawer-head">
+              <div>
+                <div class="drawer-no">分类 ID {{ selected.id }} · {{ selected.level }} 级</div>
+                <h2>{{ selected.name }}</h2>
+              </div>
+              <span class="tag" :class="selected.status === 'NORMAL' ? 'success' : ''">
+                {{ selected.status === 'NORMAL' ? '已启用' : '已停用' }}
+              </span>
+            </div>
+            <div class="drawer-body">
+              <div class="cat-path">
+                <template v-for="(name, index) in parentPath" :key="index">
+                  <AppIcon v-if="index" name="chevron-right" :size="11" />
+                  <span>{{ name }}</span>
+                </template>
+              </div>
+
+              <div class="form-section" style="margin-top: 14px">
+                <div class="form-grid">
+                  <div class="field form-row">
+                    <label for="cat-name">分类名称 <em>*</em><span class="counter">{{ form.name.length }} / 20</span></label>
+                    <input id="cat-name" v-model="form.name" class="input" type="text" maxlength="20" />
+                    <span class="hint">买家端导航与筛选展示的文案，建议不超过 8 个汉字。</span>
+                  </div>
+                  <div class="field">
+                    <label for="cat-parent">父级分类</label>
+                    <div class="select-wrap" style="width: 100%">
+                      <select id="cat-parent" class="select" style="width: 100%; max-width: none" disabled>
+                        <option>{{ parentName || '无（一级分类）' }}</option>
+                      </select>
+                    </div>
+                    <span class="hint">接口不支持迁移父级，如需调整请在目标父级下新增。</span>
+                  </div>
+                  <div class="field">
+                    <label for="cat-sort">排序</label>
+                    <div class="input-suffix">
+                      <input id="cat-sort" v-model.number="form.sort" class="input num" type="number" min="1" max="99" />
+                      <span>越小越前</span>
+                    </div>
+                  </div>
+                  <div class="field form-row">
+                    <label>分类图标</label>
+                    <div class="icon-picker">
+                      <button
+                        v-for="icon in ICON_OPTIONS"
+                        :key="icon"
+                        class="icon-opt"
+                        :class="{ 'is-on': form.icon === icon }"
+                        type="button"
+                        :aria-label="icon"
+                        @click="form.icon = icon"
+                      >
+                        <AppIcon :name="icon" :size="16" />
+                      </button>
+                    </div>
+                  </div>
+                  <div class="field form-row">
+                    <label>状态</label>
+                    <label class="switch">
+                      <input v-model="form.enabled" type="checkbox" />
+                      <span class="switch-track" />
+                      <span class="switch-state">{{ form.enabled ? '已启用（买家端可见）' : '已停用（买家端隐藏）' }}</span>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="drawer-block" style="margin-top: 16px; padding-top: 14px">
+                <div class="drawer-label"><AppIcon name="eye" :size="13" />买家端预览</div>
+                <div class="cat-preview">
+                  <span class="cat-preview-ic"><AppIcon :name="form.icon || FALLBACK_ICON" :size="18" /></span>
+                  <div>
+                    <b>{{ form.name || '分类名称' }}</b>
+                    <span>{{ parentPath.slice(0, 2).join(' / ') || '一级分类' }}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button class="btn btn-primary" type="button" :disabled="saving" @click="save">
+                  <AppIcon name="check" :size="14" />保存
+                </button>
+                <button class="btn btn-outline" type="button" @click="cancelEdit">取消</button>
+                <button
+                  class="btn btn-outline danger"
+                  type="button"
+                  :class="{ 'is-disabled': (selected.children?.length ?? 0) > 0 }"
+                  :aria-disabled="(selected.children?.length ?? 0) > 0"
+                  :data-tip="(selected.children?.length ?? 0) > 0 ? '需先移出该分类下的子分类' : undefined"
+                  :disabled="acting"
+                  style="margin-left: auto"
+                  @click="remove"
+                >
+                  删除
+                </button>
+              </div>
+              <div class="drawer-hint">
+                <AppIcon name="info" :size="12" />
+                修改名称会同步更新买家端已缓存的分类文案（缓存 5 分钟）；删除为软删除并写入审计日志。
+              </div>
             </div>
           </template>
-        </el-table-column>
-        <template #empty>
-          <el-empty description="没有匹配的分类" :image-size="80" />
-        </template>
-      </el-table>
-    </div>
 
-    <el-dialog v-model="modal.open" :title="modal.mode === 'create' ? '新增分类' : '编辑分类'" width="440px">
-      <el-form label-position="top" @submit.prevent="save">
-        <el-form-item label="上级分类">
-          <div class="readonly">{{ modal.form.parentName }}</div>
-        </el-form-item>
-        <el-form-item label="分类名称" required>
-          <el-input v-model="modal.form.name" maxlength="64" placeholder="如 咖啡冲调" />
-        </el-form-item>
-        <el-form-item label="排序值">
-          <el-input-number v-model="modal.form.sort" :min="0" :max="999" :step="1" style="width: 100%" />
-          <span class="sort-hint">数值越小越靠前，同级内生效</span>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <el-button @click="modal.open = false">取消</el-button>
-        <el-button type="primary" :loading="modal.saving" @click="save">保存</el-button>
-      </template>
-    </el-dialog>
+          <div v-else class="empty">
+            <AppIcon name="git-branch" :size="32" />
+            <b>选择左侧分类</b>
+            <p>查看并编辑名称、排序、图标与启用状态。</p>
+          </div>
+        </div>
+      </aside>
+    </div>
   </div>
 </template>
-
-<style scoped>
-.name-cell {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding-right: 8px;
-}
-
-.cat-thumb {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  overflow: hidden;
-}
-
-.thumb-none {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 10px;
-  color: var(--meta);
-  border: 1px dashed var(--border-strong);
-  border-radius: 8px;
-  box-sizing: border-box;
-}
-
-.name-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.cat-sub {
-  max-width: 280px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  font-size: 11px;
-  color: var(--meta);
-}
-
-.cat-meta {
-  margin-left: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  font-size: 11px;
-  color: var(--muted);
-}
-
-.cat-dot {
-  color: var(--meta);
-}
-
-.chev {
-  width: 24px;
-  height: 24px;
-  flex: 0 0 24px;
-  border: none;
-  background: none;
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  color: var(--meta);
-}
-
-.chev:hover {
-  background: var(--accent-soft);
-  color: var(--fg);
-}
-
-.chev.leaf {
-  visibility: hidden;
-}
-
-.chev svg {
-  width: 13px;
-  height: 13px;
-  transition: transform 0.18s ease;
-}
-
-.chev.open svg {
-  transform: rotate(90deg);
-}
-
-.cat-name {
-  font-weight: 600;
-  font-size: 14px;
-  color: var(--fg);
-}
-
-.cat-path {
-  font-size: 10px;
-  color: var(--meta);
-  opacity: 0.7;
-}
-
-.ops {
-  display: flex;
-  justify-content: center;
-  gap: 2px;
-  flex-wrap: nowrap;
-}
-
-.ops :deep(.el-button) {
-  margin-left: 0;
-  font-size: 12px;
-  padding: 0 4px;
-}
-
-.readonly {
-  width: 100%;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  padding: 0 11px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.sort-hint {
-  margin-top: 4px;
-  font-size: 11px;
-  color: var(--meta);
-}
-</style>
