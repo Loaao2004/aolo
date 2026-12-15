@@ -17,9 +17,9 @@ const auth = useAuthStore()
 const canManage = computed(() => auth.has('merchant:sub-account:manage'))
 
 const ROLES = [
-  { key: 'MERCHANT_ADMIN', label: '商家管理员', desc: '店铺唯一负责人，拥有全部权限，含子账号与结算。', icon: 'shield', scope: ['商品与库存', '订单与发货', '售后与退款', '店铺设置', '子账号管理', '佣金与结算'] },
-  { key: 'MERCHANT_MANAGER', label: '商家经理', desc: '负责日常经营全流程，可改价与上下架，不含子账号管理。', icon: 'sliders', scope: ['商品与库存', '订单与发货', '售后与退款', '评价回复', '佣金查看'] },
-  { key: 'MERCHANT_STAFF', label: '商家员工', desc: '只做履约与客服，不可改价、不可下架、不可见结算数据。', icon: 'message-circle', scope: ['订单发货', '售后处理', '评价回复'] },
+  { key: 'MERCHANT_ADMIN', label: '商家管理员', desc: '店铺唯一负责人，拥有全部 8 项权限，含子账号管理与提现。', icon: 'shield', scope: ['商品与库存', '订单与发货', '售后与退款', '评价回复', '店铺设置', '子账号管理', '资金查看', '提现申请'] },
+  { key: 'MERCHANT_MANAGER', label: '商家经理', desc: '负责日常经营全流程，可改价与上下架；不含子账号管理，可查看资金但不可提现。', icon: 'sliders', scope: ['商品与库存', '订单与发货', '售后与退款', '评价回复', '资金查看'] },
+  { key: 'MERCHANT_STAFF', label: '商家员工', desc: '只做履约与客服，不可改价、不可下架；可查看资金与结算，不可提现。', icon: 'message-circle', scope: ['订单发货', '售后处理', '评价回复', '资金查看'] },
 ]
 
 const loading = ref(false)

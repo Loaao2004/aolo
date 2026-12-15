@@ -1,135 +1,158 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
-import { Coin, Refresh } from '@element-plus/icons-vue'
-import { COMMISSION_STATUS_LABEL, listMerchantCommissions } from '@/api/commissions'
+import { computed, onMounted, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import MIcon from '@/components/MIcon.vue'
+import {
+  COMMISSION_STATUS_LABEL,
+  COMMISSION_STATUS_TONE,
+  COMMISSION_TABS,
+  listMerchantCommissions,
+} from '@/api/commissions'
 import type { CommissionRecord } from '@/api/order-types'
 import { formatDateTime, formatMoney } from '@/utils/format'
 
-const loading = ref(false)
+const router = useRouter()
 const rows = ref<CommissionRecord[]>([])
 const total = ref(0)
-const pageNum = ref(1)
-const pageSize = ref(10)
+const page = ref(1)
+const pageSize = 10
 const status = ref('')
+const loading = ref(false)
 
-const tabs = [
-  { value: '', label: '全部' },
-  { value: 'PENDING', label: '待结算' },
-  { value: 'SETTLED', label: '已结算' },
-]
+const pages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
 
 async function load() {
   loading.value = true
   try {
     const res = await listMerchantCommissions({
       status: status.value || undefined,
-      pageNum: pageNum.value,
-      pageSize: pageSize.value,
+      pageNum: page.value,
+      pageSize,
     })
-    rows.value = res.list
-    total.value = res.total
-  } finally {
+    rows.value = res.list || []
+    total.value = res.total || 0
+  } catch { /* 拦截器已提示 */ } finally {
     loading.value = false
   }
 }
-
 onMounted(load)
 
-function pick(value: string) {
-  status.value = value
-  pageNum.value = 1
+function pick(v: string) {
+  if (status.value === v) return
+  status.value = v
+  page.value = 1
   load()
 }
 
-function refresh() {
-  pageNum.value = 1
+function go(p: number) {
+  if (p < 1 || p > pages.value || p === page.value) return
+  page.value = p
   load()
 }
 
-function percent(rate: number) {
-  if (rate === null || rate === undefined) return '—'
-  return `${(Number(rate) * 100).toFixed(1)}%`
+function rateText(rate?: number | null) {
+  const r = Number(rate ?? 0) * 100
+  return `${Number.isInteger(r) ? r : r.toFixed(1)}%`
 }
 </script>
 
 <template>
-  <div class="page">
-    <div class="page-head" style="display: flex; align-items: flex-end; justify-content: space-between">
-      <div>
-        <h1>佣金记录</h1>
-        <p>订单支付后按平台佣金比例生成，结算由平台操作，本页只读。</p>
-      </div>
-      <el-button :icon="Refresh" @click="refresh">刷新</el-button>
+  <div class="page-head">
+    <div>
+      <h1 class="page-title">佣金明细</h1>
+      <p class="page-desc">平台按子订单实付金额的固定比例收取佣金。确认收货后进入结算，退款冲减的佣金标记为已冲销。</p>
     </div>
-
-    <div class="filters">
-      <div class="chips">
-        <button v-for="tab in tabs" :key="tab.value" class="f-chip" :class="{ on: status === tab.value }" @click="pick(tab.value)">
-          {{ tab.label }}
-        </button>
-      </div>
-    </div>
-
-    <div class="table-card" v-loading="loading">
-      <el-table :data="rows" style="width: 100%">
-        <el-table-column label="子订单号" min-width="182">
-          <template #default="{ row }"><span class="mono">{{ row.orderSubNo }}</span></template>
-        </el-table-column>
-        <el-table-column label="店铺" min-width="140">
-          <template #default="{ row }">{{ row.storeName || '—' }}</template>
-        </el-table-column>
-        <el-table-column label="订单金额" width="110">
-          <template #default="{ row }"><span class="money">{{ formatMoney(row.orderAmount) }}</span></template>
-        </el-table-column>
-        <el-table-column label="佣金比例" width="88">
-          <template #default="{ row }">{{ percent(row.rate) }}</template>
-        </el-table-column>
-        <el-table-column label="佣金" width="100">
-          <template #default="{ row }"><span class="money">{{ formatMoney(row.commissionAmount) }}</span></template>
-        </el-table-column>
-        <el-table-column label="状态" width="92">
-          <template #default="{ row }">
-            <span class="status-pill" :class="row.status === 'SETTLED' ? 'ok' : 'warn'">
-              {{ COMMISSION_STATUS_LABEL[row.status] || row.status }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="结算时间" width="158">
-          <template #default="{ row }"><span class="mono sub">{{ formatDateTime(row.settleTime) }}</span></template>
-        </el-table-column>
-        <el-table-column label="生成时间" width="158">
-          <template #default="{ row }"><span class="mono sub">{{ formatDateTime(row.createTime) }}</span></template>
-        </el-table-column>
-        <template #empty>
-          <div class="empty">
-            <el-icon :size="26"><Coin /></el-icon>
-            <span>暂无佣金记录，订单支付后会自动生成</span>
-          </div>
-        </template>
-      </el-table>
-      <div class="pager">
-        <el-pagination
-          v-model:current-page="pageNum"
-          v-model:page-size="pageSize"
-          :total="total"
-          :page-sizes="[10, 20, 50]"
-          layout="total, sizes, prev, pager, next"
-          @current-change="load"
-          @size-change="refresh"
-        />
-      </div>
+    <div class="page-head-actions">
+      <button class="btn btn-outline btn-sm" type="button" @click="router.push('/finance/settlements')">
+        <MIcon name="bag" />结算单
+      </button>
+      <button class="btn btn-outline btn-sm" type="button" @click="router.push('/finance')">
+        <MIcon name="wallet" />资金总览
+      </button>
     </div>
   </div>
+
+  <section class="card">
+    <div class="card-head cm-head">
+      <div class="tabs cm-tabs" role="tablist" aria-label="佣金状态">
+        <button
+          v-for="t in COMMISSION_TABS"
+          :key="t.value"
+          class="tab"
+          :class="{ 'is-active': status === t.value }"
+          type="button"
+          role="tab"
+          :aria-selected="status === t.value"
+          @click="pick(t.value)"
+        >{{ t.label }}</button>
+      </div>
+      <span class="cm-hint"><MIcon name="info" />佣金 = 订单金额 × 费率；结算单打款后余额才可提现</span>
+    </div>
+
+    <div v-if="rows.length" class="table-wrap">
+      <table class="data" aria-label="佣金明细列表">
+        <thead>
+          <tr>
+            <th>子订单号</th>
+            <th>入账时间</th>
+            <th class="num">订单金额</th>
+            <th class="num">费率</th>
+            <th class="num">平台佣金</th>
+            <th>状态</th>
+            <th>结算时间</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="c in rows" :key="c.id">
+            <td class="mono cm-no">{{ c.orderSubNo }}</td>
+            <td class="time-cell">{{ formatDateTime(c.createTime) }}</td>
+            <td class="num">{{ formatMoney(c.orderAmount) }}</td>
+            <td class="num rate">{{ rateText(c.rate) }}</td>
+            <td class="num amount">{{ formatMoney(c.commissionAmount) }}</td>
+            <td><span class="pill" :class="COMMISSION_STATUS_TONE[c.status] || 'gray'">{{ COMMISSION_STATUS_LABEL[c.status] || c.status }}</span></td>
+            <td class="time-cell muted">{{ c.settleTime ? formatDateTime(c.settleTime) : '—' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div v-else-if="!loading" class="empty">
+      <MIcon name="tag" />
+      <b>暂无佣金记录</b>
+      <p>订单支付后生成佣金，确认收货（或发货 7 天自动确认）后进入账期结算。</p>
+    </div>
+    <div v-else class="empty"><p>正在加载佣金明细…</p></div>
+
+    <div class="card-foot">
+      <span class="pager-total">共 {{ total }} 笔 · 每页 {{ pageSize }} 笔</span>
+      <div class="pager">
+        <button class="page-btn" type="button" :disabled="page <= 1" aria-label="上一页" @click="go(page - 1)">‹</button>
+        <button class="page-btn is-active" type="button" aria-current="page">{{ page }}</button>
+        <span class="muted">/ {{ pages }}</span>
+        <button class="page-btn" type="button" :disabled="page >= pages" aria-label="下一页" @click="go(page + 1)">›</button>
+      </div>
+    </div>
+  </section>
 </template>
 
 <style scoped>
-.filters { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
-.chips { display: flex; gap: 8px; }
-.f-chip { border: 1px solid var(--border); background: #fff; color: var(--muted); border-radius: 999px; padding: 6px 14px; font-size: 12.5px; cursor: pointer; }
-.f-chip.on { background: var(--fg); color: #fff; border-color: var(--fg); }
-.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 11.5px; }
-.sub { color: var(--meta); font-size: 12px; }
-.money { color: var(--accent-deep); font-weight: 600; }
-.pager { padding: 12px 14px; display: flex; justify-content: flex-end; }
-.empty { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--meta); padding: 30px 0; font-size: 13px; }
+.cm-head { align-items: center; gap: 12px; flex-wrap: wrap; }
+.cm-tabs { flex-wrap: wrap; }
+.cm-tabs .tab { padding: 6px 10px; font-size: 12px; }
+.cm-hint { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted); }
+.cm-hint .ic { width: 13px; height: 13px; }
+.cm-no { font-size: 12px; white-space: nowrap; }
+.time-cell { white-space: nowrap; font-size: 12px; }
+.amount { font-weight: 700; color: var(--ink); }
+.rate { color: var(--sub); }
+.muted { color: var(--muted); font-size: 12px; }
+.card-foot { display: flex; align-items: center; gap: 10px; }
+.card-foot .pager { margin-left: auto; }
+@media (max-width: 680px) {
+  .cm-head { align-items: stretch; flex-direction: column; }
+  .cm-tabs { overflow-x: auto; flex-wrap: nowrap; }
+  .cm-tabs .tab { flex: none; }
+  .cm-hint { margin-left: 0; white-space: normal; align-items: flex-start; }
+  .card-foot { flex-wrap: wrap; }
+  .card-foot .pager { margin-left: 0; }
+}
 </style>
