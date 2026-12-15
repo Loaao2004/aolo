@@ -41,7 +41,7 @@ function money(value?: number | null) {
     </div>
     <div class="summary-note">
       <AppIcon name="info" :size="13" />
-      全平台口径，与分页无关；累计提现打款 ¥{{ money(Math.abs(Number(ov?.paidOutAmount ?? 0))) }}。
+      全平台口径，与分页无关；累计提现打款 ¥{{ money(ov?.paidOutAmount) }}。
     </div>
   </section>
 </template>
