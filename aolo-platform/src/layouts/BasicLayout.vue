@@ -1,20 +1,29 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import AppIcon from '@/components/AppIcon.vue'
+import {
+  getPlatformUnreadCount,
+  listPlatformNotifications,
+  markAllPlatformNotificationsRead,
+  markPlatformNotificationRead,
+  type PlatformNotification,
+} from '@/api/notifications'
 import { useAuthStore } from '@/stores/auth'
+import { useFinanceStore } from '@/stores/finance'
 import { useOverviewStore } from '@/stores/overview'
 
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const overview = useOverviewStore()
+const finance = useFinanceStore()
 
 /** 侧栏 4 分组：治理 / 交易 / 运营 / 权限（与 design/platform-v33/DESIGN.md §4 一致） */
 const GROUPS: { key: string; label: string; paths: string[] }[] = [
   { key: 'governance', label: '治理', paths: ['/dashboard', '/merchants', '/merchant-accounts', '/product-audits', '/penalties', '/audit-history'] },
-  { key: 'trade', label: '交易', paths: ['/orders', '/after-sales', '/commissions'] },
+  { key: 'trade', label: '交易', paths: ['/orders', '/after-sales', '/settlements', '/withdrawals', '/commissions'] },
   { key: 'ops', label: '运营', paths: ['/categories', '/coupons', '/banners', '/seckill'] },
   { key: 'rbac', label: '权限', paths: ['/roles', '/platform-accounts', '/audit-logs'] },
 ]
@@ -28,6 +37,8 @@ const FALLBACK_LABELS: Record<string, string> = {
   '/audit-history': '审核历史',
   '/orders': '订单监管',
   '/after-sales': '售后监管',
+  '/settlements': '结算管理',
+  '/withdrawals': '提现审核',
   '/commissions': '佣金管理',
   '/categories': '分类管理',
   '/coupons': '优惠券',
@@ -47,7 +58,9 @@ const ICONS: Record<string, string> = {
   '/audit-history': 'file-text',
   '/orders': 'truck',
   '/after-sales': 'scale',
-  '/commissions': 'wallet',
+  '/settlements': 'wallet',
+  '/withdrawals': 'bank',
+  '/commissions': 'coins',
   '/categories': 'git-branch',
   '/coupons': 'ticket',
   '/banners': 'image',
@@ -63,6 +76,8 @@ const BADGES: Record<string, () => number> = {
   '/product-audits': () => overview.productPending,
   '/after-sales': () => overview.afterSalePending,
   '/penalties': () => overview.penaltyPending,
+  '/settlements': () => finance.pendingSettlement,
+  '/withdrawals': () => finance.pendingWithdrawal,
 }
 
 const navGroups = computed(() =>
@@ -130,6 +145,92 @@ function onDocumentClick(event: MouseEvent) {
   if (!target?.closest('.user-menu')) dropdown.value = null
 }
 
+/* ---------- 站内通知（顶栏铃铛：列表 / 单条已读 / 全部已读 / 60s 轮询未读数） ---------- */
+const notifications = ref<PlatformNotification[]>([])
+const unreadCount = ref(0)
+const notifLoading = ref(false)
+let unreadTimer: number | undefined
+
+const NOTIF_TARGET: Record<string, string> = {
+  AFTER_SALE: '/after-sales',
+  SETTLEMENT: '/settlements',
+  WITHDRAWAL: '/withdrawals',
+}
+/** 按通知 type 前缀着色：AFTER_SALE_* / SETTLEMENT_* / WITHDRAW_* */
+const NOTIF_TONES: Record<string, { label: string; tone: string }> = {
+  AFTER_SALE: { label: '售后', tone: 'warn' },
+  SETTLEMENT: { label: '结算', tone: 'primary' },
+  WITHDRAW: { label: '提现', tone: 'gold' },
+}
+
+function notifTag(type: string) {
+  const prefix = Object.keys(NOTIF_TONES).find((key) => type?.startsWith(key))
+  return prefix ? NOTIF_TONES[prefix] : { label: '通知', tone: '' }
+}
+
+function shortMoment(value?: string | null) {
+  return value ? value.replace('T', ' ').slice(5, 16) : '—'
+}
+
+async function loadUnread() {
+  try {
+    unreadCount.value = (await getPlatformUnreadCount()) ?? 0
+  } catch {
+    /* 轮询失败静默，不打断页面 */
+  }
+}
+
+async function loadNotifications() {
+  notifLoading.value = true
+  try {
+    const result = await listPlatformNotifications({ pageNum: 1, pageSize: 8 })
+    notifications.value = result.list ?? []
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    notifLoading.value = false
+  }
+}
+
+function toggleNotice() {
+  if (dropdown.value === 'notice') {
+    dropdown.value = null
+    return
+  }
+  dropdown.value = 'notice'
+  loadNotifications()
+  loadUnread()
+}
+
+async function readNotification(item: PlatformNotification) {
+  if (!item.readFlag) {
+    try {
+      await markPlatformNotificationRead(item.id)
+      item.readFlag = true
+      unreadCount.value = Math.max(0, unreadCount.value - 1)
+    } catch {
+      return
+    }
+  }
+  const target = item.bizType ? NOTIF_TARGET[item.bizType] : undefined
+  if (target) {
+    dropdown.value = null
+    router.push(target)
+  }
+}
+
+async function readAllNotifications() {
+  if (!unreadCount.value) return
+  try {
+    await markAllPlatformNotificationsRead()
+    notifications.value = notifications.value.map((item) => ({ ...item, readFlag: true }))
+    unreadCount.value = 0
+    ElMessage.success('已全部标为已读')
+  } catch {
+    /* 拦截器已提示 */
+  }
+}
+
 /* ---------- 全局搜索（订单号） ---------- */
 const searchInput = ref<HTMLInputElement | null>(null)
 const keyword = ref('')
@@ -164,12 +265,20 @@ onMounted(async () => {
   } catch {
     /* 角标失败不阻塞页面 */
   }
+  loadUnread()
+  finance.load().catch(() => undefined)
+  unreadTimer = window.setInterval(() => {
+    if (document.hidden) return
+    loadUnread()
+    finance.load(true).catch(() => undefined)
+  }, 60_000)
 })
 
 onBeforeUnmount(() => {
   document.removeEventListener('click', onDocumentClick)
   document.removeEventListener('keydown', onShortcut)
   document.body.classList.remove('no-scroll')
+  if (unreadTimer) window.clearInterval(unreadTimer)
 })
 
 async function onLogout() {
@@ -184,6 +293,9 @@ async function onLogout() {
   }
   await auth.logout()
   overview.reset()
+  finance.reset()
+  notifications.value = []
+  unreadCount.value = 0
   router.replace('/login')
 }
 </script>
@@ -267,32 +379,50 @@ async function onLogout() {
               type="button"
               :aria-expanded="dropdown === 'notice'"
               aria-haspopup="menu"
-              :aria-label="`治理待办 ${overview.todoTotal} 项`"
-              @click.stop="toggleDropdown('notice')"
+              :aria-label="`站内通知，未读 ${unreadCount} 条`"
+              @click.stop="toggleNotice"
             >
               <AppIcon name="bell" :size="17" />
-              <span v-if="overview.todoTotal" class="dot" aria-hidden="true" />
+              <span v-if="unreadCount" class="badge-count" aria-hidden="true">{{ unreadCount > 99 ? '99+' : unreadCount }}</span>
             </button>
-            <div class="dropdown" :class="{ 'is-open': dropdown === 'notice' }" role="menu">
+            <div class="dropdown notice-dd" :class="{ 'is-open': dropdown === 'notice' }" role="menu">
               <div class="dropdown-head">
-                <span>治理待办 · {{ overview.todoTotal }} 项</span>
-                <router-link class="card-link" to="/merchants">进入队列</router-link>
+                <span>站内通知 · {{ unreadCount }} 未读</span>
+                <button class="notice-readall" type="button" :disabled="!unreadCount" @click.stop="readAllNotifications">
+                  全部已读
+                </button>
               </div>
-              <router-link
-                v-for="todo in [
-                  { path: '/merchants', label: '商家入驻待审', count: overview.merchantPending, icon: 'building' },
-                  { path: '/product-audits', label: '商品待审核', count: overview.productPending, icon: 'clipboard' },
-                  { path: '/after-sales', label: '售后待处理', count: overview.afterSalePending, icon: 'scale' },
-                  { path: '/penalties', label: '违规待处理', count: overview.penaltyPending, icon: 'ban' },
-                ]"
-                :key="todo.path"
-                class="dropdown-item"
-                :class="{ unread: todo.count > 0 }"
-                :to="todo.path"
-              >
-                <AppIcon :name="todo.icon" :size="14" />
-                <b>{{ todo.label }}</b>
-                <time class="num">{{ todo.count }}</time>
+              <div class="notice-list">
+                <button
+                  v-for="item in notifications"
+                  :key="item.id"
+                  class="notice-item"
+                  :class="{ unread: !item.readFlag }"
+                  type="button"
+                  role="menuitem"
+                  @click.stop="readNotification(item)"
+                >
+                  <span class="notice-dot" aria-hidden="true" />
+                  <span class="notice-main">
+                    <span class="notice-row">
+                      <span class="tag notif-tag" :class="notifTag(item.type).tone">{{ notifTag(item.type).label }}</span>
+                      <b>{{ item.title }}</b>
+                      <time class="num">{{ shortMoment(item.createTime) }}</time>
+                    </span>
+                    <span v-if="item.content" class="notice-content">{{ item.content }}</span>
+                  </span>
+                </button>
+                <div v-if="!notifications.length" class="notice-empty">
+                  {{ notifLoading ? '加载中…' : '暂无通知' }}
+                </div>
+              </div>
+              <div class="dropdown-sep" role="separator" />
+              <router-link class="dropdown-item notice-todo" to="/merchants">
+                <AppIcon name="shield" :size="14" />
+                <b>治理待办 {{ overview.todoTotal }} 项</b>
+                <span class="todo-brief">
+                  商家 {{ overview.merchantPending }} · 商品 {{ overview.productPending }} · 售后 {{ overview.afterSalePending }}
+                </span>
               </router-link>
             </div>
           </div>
@@ -720,15 +850,155 @@ async function onLogout() {
   color: var(--primary);
 }
 
-.icon-btn .dot {
+.icon-btn .badge-count {
   position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
+  top: 1px;
+  right: -1px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 3px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
   background: var(--danger);
+  color: #fff;
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
   border: 1.5px solid var(--surface);
+  box-sizing: content-box;
+}
+
+/* ---------- 站内通知下拉 ---------- */
+.notice-dd {
+  width: 368px;
+  min-width: 320px;
+  padding: 8px;
+}
+
+.notice-readall {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--primary-deep);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.notice-readall:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.notice-list {
+  max-height: 352px;
+  overflow-y: auto;
+  margin: 0 -4px;
+  padding: 0 4px;
+}
+
+.notice-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.14s;
+}
+
+.notice-item:hover {
+  background: var(--surface-warm);
+}
+
+.notice-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-top: 6px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.notice-item.unread .notice-dot {
+  background: var(--danger);
+}
+
+.notice-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.notice-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.notice-row b {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.notice-item.unread .notice-row b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.notice-row time {
+  flex: none;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.notif-tag {
+  flex: none;
+  padding: 0 4px;
+  font-size: 9.5px;
+  line-height: 15px;
+}
+
+.notice-content {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.55;
+  color: var(--sub);
+}
+
+.notice-empty {
+  padding: 22px 8px;
+  text-align: center;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.notice-todo {
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+
+.todo-brief {
+  width: 100%;
+  padding-left: 22px;
+  font-size: 10px;
+  color: var(--muted);
 }
 
 .user-menu {
@@ -928,6 +1198,13 @@ async function onLogout() {
   .mask.is-open {
     opacity: 1;
     pointer-events: auto;
+  }
+}
+
+@media (max-width: 680px) {
+  .notice-dd {
+    width: min(368px, calc(100vw - 20px));
+    min-width: 0;
   }
 }
 

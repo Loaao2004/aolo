@@ -5,10 +5,10 @@ import AppIcon from '@/components/AppIcon.vue'
 import { createRole, listAccounts, listMenus, listRoles, updateRoleMenus, type PlatformRole } from '@/api/rbac'
 import type { PlatformMenu } from '@/api/types'
 
-/** 与侧栏一致的 4 个分组；不在表内的菜单归「其他」 */
+/** 与侧栏一致的 4 个分组；不在表内的按钮权限归「按钮权限」，其余归「其他」 */
 const GROUP_PATHS: { label: string; paths: string[] }[] = [
   { label: '治理', paths: ['/dashboard', '/merchants', '/merchant-accounts', '/product-audits', '/penalties', '/audit-history'] },
-  { label: '交易', paths: ['/orders', '/after-sales', '/commissions'] },
+  { label: '交易', paths: ['/orders', '/after-sales', '/settlements', '/withdrawals', '/commissions'] },
   { label: '运营', paths: ['/categories', '/coupons', '/banners', '/seckill'] },
   { label: '权限', paths: ['/roles', '/platform-accounts', '/audit-logs'] },
 ]
@@ -34,7 +34,7 @@ const groups = computed(() => {
     if (items.length) result.push({ label: group.label, items })
   })
   const rest = sorted.filter((menu) => !GROUP_PATHS.some((group) => group.paths.includes(menu.path)))
-  if (rest.length) result.push({ label: '其他', items: rest })
+  if (rest.length) result.push({ label: rest.every((menu) => menu.type === 'BUTTON') ? '按钮权限' : '其他', items: rest })
   return result
 })
 

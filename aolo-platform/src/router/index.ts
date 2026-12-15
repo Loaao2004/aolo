@@ -68,6 +68,18 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '售后监管', permission: 'platform:after-sale:view' },
       },
       {
+        path: 'settlements',
+        name: 'platform-settlements',
+        component: () => import('@/views/finance/SettlementListView.vue'),
+        meta: { title: '结算管理', permission: 'platform:settlement:view' },
+      },
+      {
+        path: 'withdrawals',
+        name: 'platform-withdrawals',
+        component: () => import('@/views/finance/WithdrawalListView.vue'),
+        meta: { title: '提现审核', permission: 'platform:withdrawal:view' },
+      },
+      {
         path: 'coupons',
         name: 'coupons',
         component: () => import('@/views/coupons/CouponListView.vue'),

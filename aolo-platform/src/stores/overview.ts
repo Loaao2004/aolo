@@ -7,6 +7,7 @@ import {
   type AuditHistoryRow,
   type PlatformDashboard,
 } from '@/api/governance'
+import { useAuthStore } from '@/stores/auth'
 
 /**
  * 平台治理概览：侧栏角标、看板 KPI 与待办中心共用同一份数据源，
@@ -32,10 +33,17 @@ export const useOverviewStore = defineStore('overview', () => {
     if (!force && loadedAt.value && Date.now() - loadedAt.value < 30_000) return
     loading.value = true
     try {
+      // 受限角色（如审核专员）没有违规/审核历史权限，跳过对应请求，避免整页 403 报错
+      const auth = useAuthStore()
+      const can = (permission: string) => auth.permissions.includes(permission)
       const [overview, penalties, feed] = await Promise.all([
-        getDashboardOverview(),
-        listPenalties({ status: 'ACTIVE', pageNum: 1, pageSize: 1 }).catch(() => null),
-        listAuditHistory({ pageNum: 1, pageSize: 4 }).catch(() => null),
+        can('platform:dashboard:view') ? getDashboardOverview() : Promise.resolve(null),
+        can('platform:penalty:manage')
+          ? listPenalties({ status: 'ACTIVE', pageNum: 1, pageSize: 1 }).catch(() => null)
+          : Promise.resolve(null),
+        can('platform:audit-history:view')
+          ? listAuditHistory({ pageNum: 1, pageSize: 4 }).catch(() => null)
+          : Promise.resolve(null),
       ])
       dashboard.value = overview
       penaltyPending.value = penalties?.total ?? 0

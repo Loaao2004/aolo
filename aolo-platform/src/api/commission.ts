@@ -20,6 +20,3 @@ export function listCommissionRecords(params: CommissionQuery) {
   return request<PageResult<CommissionRecord>>({ url: '/platform/commission-records', params })
 }
 
-export function settleCommissionRecord(id: number) {
-  return request<void>({ url: `/platform/commission-records/${id}/settle`, method: 'post' })
-}

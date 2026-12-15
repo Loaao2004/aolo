@@ -92,5 +92,8 @@ export const SUB_ORDER_STATUS: Record<string, string> = {
 
 export const COMMISSION_STATUS: Record<string, string> = {
   PENDING: '待结算',
+  SETTLING: '结算中',
   SETTLED: '已结算',
+  CANCELLED: '已取消',
+  REVERSED: '已冲减',
 }

@@ -1,16 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import {
-  getCommissionRule,
-  listCommissionRecords,
-  settleCommissionRecord,
-  updateCommissionRule,
-} from '@/api/commission'
+import { ElMessage } from 'element-plus'
+import { getCommissionRule, listCommissionRecords, updateCommissionRule } from '@/api/commission'
 import type { CommissionRecord, CommissionRule } from '@/api/types'
 import { COMMISSION_STATUS, formatDateTime, formatMoney } from '@/utils/format'
 
-type Filter = 'ALL' | 'PENDING' | 'SETTLED'
+type Filter = 'ALL' | 'PENDING' | 'SETTLING' | 'SETTLED' | 'CANCELLED' | 'REVERSED'
 
 const rule = ref<CommissionRule | null>(null)
 const ruleLoading = ref(false)
@@ -25,8 +20,19 @@ const page = reactive({ pageNum: 1, pageSize: 10, total: 0 })
 const tabs: Array<{ key: Filter; label: string }> = [
   { key: 'ALL', label: '全部' },
   { key: 'PENDING', label: '待结算' },
+  { key: 'SETTLING', label: '结算中' },
   { key: 'SETTLED', label: '已结算' },
+  { key: 'CANCELLED', label: '已取消' },
+  { key: 'REVERSED', label: '已冲减' },
 ]
+
+/** 状态标签样式：待结算/结算中/已结算/已取消/已冲减 */
+function statusClass(value: string) {
+  if (value === 'SETTLED') return 'approved'
+  if (value === 'SETTLING') return 'settling'
+  if (value === 'PENDING') return 'pending'
+  return 'draft'
+}
 
 const ruleActive = computed(() => rule.value?.status === 'NORMAL')
 
@@ -77,21 +83,6 @@ function pickFilter(key: Filter) {
   load()
 }
 
-async function settle(row: CommissionRecord) {
-  try {
-    await ElMessageBox.confirm(
-      `结算「${row.orderSubNo}」的佣金 ${formatMoney(row.commissionAmount)}？结算后记录不可撤回。`,
-      '结算佣金',
-      { confirmButtonText: '确认结算', cancelButtonText: '取消', type: 'warning' },
-    )
-  } catch {
-    return
-  }
-  await settleCommissionRecord(row.id)
-  ElMessage.success('已结算')
-  await load()
-}
-
 onMounted(async () => {
   await Promise.all([loadRule(), load()])
 })
@@ -127,7 +118,10 @@ onMounted(async () => {
         <el-button type="primary" style="width: 100%; margin-top: 18px" :loading="saving" @click="saveRule">
           保存比例
         </el-button>
-        <p class="rule-warn">修改只影响之后新支付的订单，历史记录按生成时比例保留。</p>
+        <p class="rule-warn">
+          修改只影响之后新支付的订单，历史记录按生成时比例保留。佣金不再单条结算：子订单完成后进入账期，由
+          <router-link class="rule-link" to="/settlements">结算管理</router-link> 生成结算单 → 审核 → 打款。
+        </p>
       </section>
 
       <section class="table-card">
@@ -164,15 +158,9 @@ onMounted(async () => {
           </el-table-column>
           <el-table-column label="状态" width="100" align="center">
             <template #default="{ row }">
-              <span class="status-pill" :class="row.status === 'SETTLED' ? 'settled' : 'pending'">
+              <span class="status-pill" :class="statusClass(row.status)">
                 <span class="dot" />{{ COMMISSION_STATUS[row.status] ?? row.status }}
               </span>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="80" align="center">
-            <template #default="{ row }">
-              <el-button v-if="row.status !== 'SETTLED'" link type="primary" @click="settle(row)">结算</el-button>
-              <span v-else class="meta">—</span>
             </template>
           </el-table-column>
           <template #empty>
@@ -264,6 +252,18 @@ onMounted(async () => {
 .meta {
   font-size: 11px;
   color: var(--meta);
+}
+
+.rule-link {
+  color: var(--primary-deep);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+:deep(.status-pill.settling) {
+  background: var(--primary-soft);
+  color: var(--primary-deep);
+  border-color: rgba(227, 93, 47, 0.24);
 }
 
 .cell-stack {
