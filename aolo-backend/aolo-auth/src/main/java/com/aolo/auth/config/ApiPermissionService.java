@@ -44,6 +44,15 @@ public class ApiPermissionService {
             new Rule("/api/platform/seckill/**", Set.of("*"), "platform:seckill:manage"),
             new Rule("/api/platform/commission-rule", Set.of("*"), "platform:commission:view"),
             new Rule("/api/platform/commission-records/**", Set.of("*"), "platform:commission:view"),
+            new Rule("/api/platform/settlements/generate", Set.of("POST"), "platform:settlement:audit"),
+            new Rule("/api/platform/settlements/*/audit", Set.of("POST"), "platform:settlement:audit"),
+            new Rule("/api/platform/settlements/*/pay", Set.of("POST"), "platform:settlement:audit"),
+            new Rule("/api/platform/settlements/**", Set.of("*"), "platform:settlement:view"),
+            new Rule("/api/platform/withdrawals/*/audit", Set.of("POST"), "platform:withdrawal:audit"),
+            new Rule("/api/platform/withdrawals/*/pay", Set.of("POST"), "platform:withdrawal:audit"),
+            new Rule("/api/platform/withdrawals/**", Set.of("*"), "platform:withdrawal:view"),
+            new Rule("/api/platform/finance/**", Set.of("*"), "platform:settlement:view"),
+            new Rule("/api/platform/notifications/**", Set.of("*"), "platform:dashboard:view"),
             new Rule("/api/platform/dashboard/**", Set.of("*"), "platform:dashboard:view"),
             new Rule("/api/platform/rbac/**", Set.of("*"), "platform:role:manage"),
             new Rule("/api/platform/accounts/**", Set.of("*"), "platform:account:manage"),
@@ -69,7 +78,8 @@ public class ApiPermissionService {
             new Rule("/api/merchant/files/upload", Set.of("POST"), "merchant:file:upload"),
             new Rule("/api/merchant/orders/*/ship", Set.of("POST"), "merchant:order:ship"),
             new Rule("/api/merchant/after-sales/**", Set.of("POST"), "merchant:after-sale:handle"),
-            new Rule("/api/merchant/reviews/*/reply", Set.of("POST"), "merchant:review:reply"));
+            new Rule("/api/merchant/reviews/*/reply", Set.of("POST"), "merchant:review:reply"),
+            new Rule("/api/merchant/withdrawals", Set.of("POST"), "merchant:finance:withdraw"));
 
     private final PlatformRbacService platformRbacService;
     private final MerchantPermissionService merchantPermissionService;

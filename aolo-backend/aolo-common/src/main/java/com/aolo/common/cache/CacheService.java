@@ -1,5 +1,6 @@
 package com.aolo.common.cache;
 
+import com.aolo.common.metrics.BusinessMetrics;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.Cursor;
 import org.springframework.data.redis.core.RedisTemplate;
@@ -18,16 +19,25 @@ import java.util.List;
 public class CacheService {
 
     private final RedisTemplate<String, Object> redisTemplate;
+    private final BusinessMetrics metrics;
 
-    public CacheService(RedisTemplate<String, Object> redisTemplate) {
+    public CacheService(RedisTemplate<String, Object> redisTemplate, BusinessMetrics metrics) {
         this.redisTemplate = redisTemplate;
+        this.metrics = metrics;
     }
 
     @SuppressWarnings("unchecked")
     public <T> T get(String key) {
         try {
-            return (T) redisTemplate.opsForValue().get(key);
+            T value = (T) redisTemplate.opsForValue().get(key);
+            if (value == null) {
+                metrics.cacheMiss();
+            } else {
+                metrics.cacheHit();
+            }
+            return value;
         } catch (Exception e) {
+            metrics.cacheMiss();
             log.warn("读取缓存失败，key={}，降级查库：{}", key, e.getMessage());
             return null;
         }

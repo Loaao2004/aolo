@@ -38,6 +38,7 @@ public class MemberSeckillController {
 
     @Operation(summary = "秒杀下单")
     @PostMapping("/items/{itemId}/orders")
+    @com.aolo.common.ratelimit.RateLimit(name = "seckill-order", limit = 30, windowSeconds = 60)
     public R<OrderCreateVO> createOrder(@PathVariable Long itemId,
                                         @Valid @RequestBody SeckillOrderDTO dto) {
         return R.ok(seckillOrderService.create(memberStpLogic.getLoginIdAsLong(), itemId, dto));

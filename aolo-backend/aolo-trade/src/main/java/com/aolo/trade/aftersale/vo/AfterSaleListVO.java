@@ -52,4 +52,10 @@ public class AfterSaleListVO {
 
     /** 售后商品总件数（数量求和）。 */
     private Integer itemCount;
+
+    /** SLA：待处理/待裁决状态下的等待小时数（保留 1 位小数），其他状态为 null。 */
+    private Double pendingHours;
+
+    /** SLA 等级：NORMAL / WARN（≥24h）/ OVERDUE（≥48h）。 */
+    private String slaLevel;
 }

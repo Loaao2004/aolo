@@ -1,5 +1,6 @@
 package com.aolo.common.config;
 
+import com.aolo.common.metrics.BusinessMetrics;
 import lombok.extern.slf4j.Slf4j;
 import jakarta.annotation.PostConstruct;
 import org.apache.ibatis.cache.CacheKey;
@@ -12,6 +13,7 @@ import org.apache.ibatis.plugin.Invocation;
 import org.apache.ibatis.plugin.Signature;
 import org.apache.ibatis.session.ResultHandler;
 import org.apache.ibatis.session.RowBounds;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -34,6 +36,12 @@ public class SlowSqlInterceptor implements Interceptor {
     @Value("${app.slow-sql.threshold-ms:500}")
     private long thresholdMs;
 
+    private final ObjectProvider<BusinessMetrics> metricsProvider;
+
+    public SlowSqlInterceptor(ObjectProvider<BusinessMetrics> metricsProvider) {
+        this.metricsProvider = metricsProvider;
+    }
+
     @PostConstruct
     public void init() {
         log.info("慢 SQL 拦截器已启用，阈值 {} ms", thresholdMs);
@@ -51,6 +59,7 @@ public class SlowSqlInterceptor implements Interceptor {
         } finally {
             long elapsedMs = (System.nanoTime() - start) / 1_000_000;
             if (elapsedMs >= thresholdMs) {
+                metricsProvider.ifAvailable(BusinessMetrics::slowSql);
                 Object parameter = invocation.getArgs().length > 1 ? invocation.getArgs()[1] : null;
                 log.warn("慢 SQL: {} ms, id={}, sql={}", elapsedMs, statement.getId(), compactSql(statement, parameter));
             }

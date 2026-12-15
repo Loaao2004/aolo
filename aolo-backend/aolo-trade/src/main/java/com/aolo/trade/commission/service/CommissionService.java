@@ -133,22 +133,6 @@ public class CommissionService {
         return toPage(commissionRecordMapper.selectPage(page, wrapper));
     }
 
-    @Transactional
-    public void settle(Long id) {
-        CommissionRecord record = commissionRecordMapper.selectById(id);
-        if (record == null) {
-            throw new BizException(ErrorCode.NOT_FOUND, "佣金记录不存在");
-        }
-        int updated = commissionRecordMapper.update(null, new LambdaUpdateWrapper<CommissionRecord>()
-                .eq(CommissionRecord::getId, id)
-                .eq(CommissionRecord::getStatus, "PENDING")
-                .set(CommissionRecord::getStatus, "SETTLED")
-                .set(CommissionRecord::getSettleTime, LocalDateTime.now()));
-        if (updated == 0) {
-            throw new BizException(ErrorCode.CONFLICT, "佣金记录已结算或状态不允许");
-        }
-    }
-
     private CommissionRule currentRule() {
         return commissionRuleMapper.selectOne(new LambdaQueryWrapper<CommissionRule>()
                 .eq(CommissionRule::getStatus, "NORMAL")

@@ -32,6 +32,8 @@ public class MerchantAuthController {
 
     @Operation(summary = "商家登录")
     @PostMapping("/auth/login")
+    @com.aolo.common.ratelimit.RateLimit(name = "login", limit = 60, windowSeconds = 60,
+            scope = com.aolo.common.ratelimit.RateLimit.Scope.IP)
     public R<MerchantLoginVO> login(@Valid @RequestBody MerchantLoginDTO dto) {
         return R.ok(merchantAuthService.login(dto));
     }

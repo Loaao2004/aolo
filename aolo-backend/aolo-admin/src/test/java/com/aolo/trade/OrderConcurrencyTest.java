@@ -249,7 +249,16 @@ class OrderConcurrencyTest {
                     return "closed";
                 },
                 () -> {
-                    commissionService.settle(commission.getId());
+                    int updated = commissionRecordMapper.update(null,
+                            new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<CommissionRecord>()
+                                    .eq(CommissionRecord::getId, commission.getId())
+                                    .eq(CommissionRecord::getStatus, "PENDING")
+                                    .set(CommissionRecord::getStatus, "SETTLED")
+                                    .set(CommissionRecord::getSettleTime, java.time.LocalDateTime.now()));
+                    if (updated == 0) {
+                        throw new com.aolo.common.exception.BizException(
+                                com.aolo.common.enums.ErrorCode.CONFLICT, "佣金记录已结算或状态不允许");
+                    }
                     return "settled";
                 });
 

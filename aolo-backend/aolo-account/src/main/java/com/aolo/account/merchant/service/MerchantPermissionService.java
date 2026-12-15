@@ -20,10 +20,11 @@ public class MerchantPermissionService {
     public static final String ORDER_SHIP = "merchant:order:ship";
     public static final String AFTER_SALE_HANDLE = "merchant:after-sale:handle";
     public static final String REVIEW_REPLY = "merchant:review:reply";
+    public static final String FINANCE_WITHDRAW = "merchant:finance:withdraw";
 
     private static final List<String> ADMIN_PERMISSIONS = List.of(
             STORE_MANAGE, SUB_ACCOUNT_MANAGE, PRODUCT_WRITE, FILE_UPLOAD,
-            ORDER_SHIP, AFTER_SALE_HANDLE, REVIEW_REPLY);
+            ORDER_SHIP, AFTER_SALE_HANDLE, REVIEW_REPLY, FINANCE_WITHDRAW);
 
     private static final Map<String, List<String>> ROLE_PERMISSIONS = Map.of(
             "MERCHANT_ADMIN", ADMIN_PERMISSIONS,

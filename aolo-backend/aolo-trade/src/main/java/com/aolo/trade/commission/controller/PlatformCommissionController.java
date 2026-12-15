@@ -52,11 +52,4 @@ public class PlatformCommissionController {
                                                      PageQuery pageQuery) {
         return R.ok(commissionService.pageForPlatform(status, merchantId, pageQuery));
     }
-
-    @Operation(summary = "结算佣金记录")
-    @PostMapping("/commission-records/{id}/settle")
-    public R<Void> settle(@PathVariable Long id) {
-        commissionService.settle(id);
-        return R.ok();
-    }
 }

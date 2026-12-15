@@ -23,7 +23,7 @@ export async function runAuth(ctx, record) {
     const data = await loginMerchant('merchantAdmin');
     ctx.merchantAdminToken = data.token;
     assert(data.roleKey === 'MERCHANT_ADMIN', `roleKey=${data.roleKey}`);
-    assert(data.permissions?.length === 7, `permissions=${data.permissions?.length}`);
+    assert(data.permissions?.length === 8, `permissions=${data.permissions?.length}`);
   });
 
   await record('auth', '商家经理登录', async () => {

@@ -40,6 +40,7 @@ public class MemberOrderController {
 
     @Operation(summary = "购物车结算下单")
     @PostMapping
+    @com.aolo.common.ratelimit.RateLimit(name = "order-create", limit = 60, windowSeconds = 60)
     public R<OrderCreateVO> create(@Valid @RequestBody OrderCreateDTO dto) {
         return R.ok(orderService.create(memberStpLogic.getLoginIdAsLong(), dto));
     }

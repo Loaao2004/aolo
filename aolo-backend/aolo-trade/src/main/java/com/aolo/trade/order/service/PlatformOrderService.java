@@ -122,8 +122,8 @@ public class PlatformOrderService {
         CommissionRecord record = commissionRecordMapper.selectOne(new LambdaQueryWrapper<CommissionRecord>()
                 .eq(CommissionRecord::getOrderSubId, sub.getId())
                 .last("FOR UPDATE"));
-        if (record != null && "SETTLED".equals(record.getStatus())) {
-            throw new BizException(ErrorCode.CONFLICT, "佣金已结算，不能强制关闭");
+        if (record != null && ("SETTLED".equals(record.getStatus()) || "SETTLING".equals(record.getStatus()))) {
+            throw new BizException(ErrorCode.CONFLICT, "佣金已结算或结算中，不能强制关闭");
         }
 
         String closeReason = StringUtils.hasText(reason) ? reason : "平台强制关闭";

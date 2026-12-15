@@ -5,6 +5,7 @@ import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
+import com.aolo.common.metrics.BusinessMetrics;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.trade.aftersale.constant.AfterSaleStatus;
@@ -32,6 +33,7 @@ import com.aolo.trade.order.mapper.OrderItemMapper;
 import com.aolo.trade.order.mapper.OrderMainMapper;
 import com.aolo.trade.order.mapper.OrderSubMapper;
 import com.aolo.trade.order.service.OrderService;
+import com.aolo.trade.notification.service.NotificationService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -43,6 +45,7 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -77,6 +80,8 @@ public class AfterSaleService {
     private final RefundService refundService;
     private final OrderService orderService;
     private final ObjectMapper objectMapper;
+    private final BusinessMetrics metrics;
+    private final NotificationService notificationService;
 
     public AfterSaleService(AfterSaleMapper afterSaleMapper,
                             AfterSaleItemMapper afterSaleItemMapper,
@@ -89,7 +94,9 @@ public class AfterSaleService {
                             AfterSaleLogService afterSaleLogService,
                             RefundService refundService,
                             OrderService orderService,
-                            ObjectMapper objectMapper) {
+                            ObjectMapper objectMapper,
+                            BusinessMetrics metrics,
+                            NotificationService notificationService) {
         this.afterSaleMapper = afterSaleMapper;
         this.afterSaleItemMapper = afterSaleItemMapper;
         this.refundRecordMapper = refundRecordMapper;
@@ -102,6 +109,8 @@ public class AfterSaleService {
         this.refundService = refundService;
         this.orderService = orderService;
         this.objectMapper = objectMapper;
+        this.metrics = metrics;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -246,6 +255,10 @@ public class AfterSaleService {
         }
         afterSaleLogService.log(afterSale.getId(), "MEMBER", memberId, "APPLY",
                 null, AfterSaleStatus.PENDING_MERCHANT, dto.getReason());
+        notificationService.notifyMerchant(afterSale.getMerchantId(), "AFTER_SALE_APPLY", "新的售后申请",
+                "订单 " + afterSale.getSubOrderNo() + " 收到售后申请（" + afterSale.getAfterSaleNo()
+                        + "，¥" + refundAmount + "），请及时处理。",
+                "AFTER_SALE", afterSale.getAfterSaleNo(), "apply:" + afterSale.getAfterSaleNo());
         return afterSale.getAfterSaleNo();
     }
 
@@ -362,6 +375,9 @@ public class AfterSaleService {
         }
         afterSaleLogService.log(afterSale.getId(), "MEMBER", memberId, "REQUEST_ARBITRATION",
                 AfterSaleStatus.MERCHANT_REJECTED, AfterSaleStatus.PLATFORM_PENDING, remark);
+        notificationService.notifyPlatform("AFTER_SALE_ARBITRATE", "售后待平台裁决",
+                "买家已申请平台介入售后单 " + afterSale.getAfterSaleNo() + "，请尽快裁决。",
+                "AFTER_SALE", afterSale.getAfterSaleNo(), "arbitrate:" + afterSale.getAfterSaleNo());
     }
 
     public PageResult<AfterSaleListVO> pageForMerchant(Long merchantUserId, String status,
@@ -406,6 +422,11 @@ public class AfterSaleService {
         if (AfterSaleStatus.REFUNDING.equals(toStatus) && !refundService.refund(afterSale.getId())) {
             throw new BizException(ErrorCode.CONFLICT, "退款失败，请稍后重试");
         }
+        String content = AfterSaleStatus.REFUNDING.equals(toStatus)
+                ? "商家已同意售后单 " + afterSale.getAfterSaleNo() + "，退款将原路退回。"
+                : "商家已同意售后单 " + afterSale.getAfterSaleNo() + "，请寄回商品并填写退货物流。";
+        notificationService.notifyMember(afterSale.getMemberId(), "AFTER_SALE_AUDIT", "商家已同意售后",
+                content, "AFTER_SALE", afterSale.getAfterSaleNo(), "approve:" + afterSale.getAfterSaleNo() + ":" + toStatus);
     }
 
     public void reject(Long merchantUserId, String afterSaleNo, AfterSaleAuditDTO dto) {
@@ -428,6 +449,9 @@ public class AfterSaleService {
         }
         afterSaleLogService.log(afterSale.getId(), "MERCHANT", merchantUserId, "REJECT",
                 AfterSaleStatus.PENDING_MERCHANT, AfterSaleStatus.MERCHANT_REJECTED, remark);
+        notificationService.notifyMember(afterSale.getMemberId(), "AFTER_SALE_AUDIT", "商家已拒绝售后",
+                "售后单 " + afterSale.getAfterSaleNo() + " 被商家拒绝：" + remark + "。如不认可可申请平台介入。",
+                "AFTER_SALE", afterSale.getAfterSaleNo(), "reject:" + afterSale.getAfterSaleNo());
     }
 
     public void confirmReceipt(Long merchantUserId, String afterSaleNo, AfterSaleAuditDTO dto) {
@@ -520,6 +544,13 @@ public class AfterSaleService {
             }
             afterSaleLogService.log(afterSale.getId(), "PLATFORM", platformUserId, "ARBITRATE_REJECT",
                     AfterSaleStatus.PLATFORM_PENDING, AfterSaleStatus.PLATFORM_REJECTED, dto.getRemark());
+            metrics.afterSaleArbitrate("REJECT");
+            notificationService.notifyMember(afterSale.getMemberId(), "AFTER_SALE_ARBITRATE", "平台已裁决售后",
+                    "售后单 " + afterSale.getAfterSaleNo() + " 平台裁决：驳回（" + dto.getRemark() + "）。",
+                    "AFTER_SALE", afterSale.getAfterSaleNo(), "arbitrate-reject:" + afterSale.getAfterSaleNo());
+            notificationService.notifyMerchant(afterSale.getMerchantId(), "AFTER_SALE_ARBITRATE", "平台已裁决售后",
+                    "售后单 " + afterSale.getAfterSaleNo() + " 平台裁决：驳回（" + dto.getRemark() + "）。",
+                    "AFTER_SALE", afterSale.getAfterSaleNo(), "arbitrate-reject:" + afterSale.getAfterSaleNo());
             return;
         }
         if (!"APPROVE".equals(action)) {
@@ -539,6 +570,13 @@ public class AfterSaleService {
         if (!refundService.refund(afterSale.getId())) {
             throw new BizException(ErrorCode.CONFLICT, "退款失败，可稍后重试");
         }
+        metrics.afterSaleArbitrate("APPROVE");
+        notificationService.notifyMember(afterSale.getMemberId(), "AFTER_SALE_ARBITRATE", "平台已裁决售后",
+                "售后单 " + afterSale.getAfterSaleNo() + " 平台裁决：支持退款，退款将原路退回。",
+                "AFTER_SALE", afterSale.getAfterSaleNo(), "arbitrate-approve:" + afterSale.getAfterSaleNo());
+        notificationService.notifyMerchant(afterSale.getMerchantId(), "AFTER_SALE_ARBITRATE", "平台已裁决售后",
+                "售后单 " + afterSale.getAfterSaleNo() + " 平台裁决：支持买家退款。",
+                "AFTER_SALE", afterSale.getAfterSaleNo(), "arbitrate-approve:" + afterSale.getAfterSaleNo());
     }
 
     public void retryRefund(Long platformUserId, String afterSaleNo) {
@@ -634,10 +672,36 @@ public class AfterSaleService {
         vo.setStoreName(store == null ? null : store.getStoreName());
         vo.setCreateTime(afterSale.getCreateTime());
         vo.setUpdateTime(afterSale.getUpdateTime());
-        vo.setLatestStatusTime(afterSale.getUpdateTime() == null
-                ? afterSale.getCreateTime() : afterSale.getUpdateTime());
+        LocalDateTime latest = afterSale.getUpdateTime() == null
+                ? afterSale.getCreateTime() : afterSale.getUpdateTime();
+        vo.setLatestStatusTime(latest);
         vo.setMerchantAuditTime(afterSale.getMerchantAuditTime());
         vo.setPlatformAuditTime(afterSale.getPlatformAuditTime());
+        applySla(vo, afterSale.getStatus(), latest);
+    }
+
+    /**
+     * SLA：待商家处理 / 待平台裁决 按最新状态时间计算等待小时数；≥24h WARN，≥48h OVERDUE。
+     */
+    private void applySla(AfterSaleListVO vo, String status, LocalDateTime latest) {
+        boolean pending = AfterSaleStatus.PENDING_MERCHANT.equals(status)
+                || AfterSaleStatus.PLATFORM_PENDING.equals(status);
+        if (!pending || latest == null) {
+            vo.setPendingHours(null);
+            vo.setSlaLevel("NORMAL");
+            return;
+        }
+        long minutes = Duration.between(latest, LocalDateTime.now()).toMinutes();
+        double hours = Math.max(0, minutes) / 60.0;
+        double rounded = Math.round(hours * 10.0) / 10.0;
+        vo.setPendingHours(rounded);
+        if (rounded >= 48.0) {
+            vo.setSlaLevel("OVERDUE");
+        } else if (rounded >= 24.0) {
+            vo.setSlaLevel("WARN");
+        } else {
+            vo.setSlaLevel("NORMAL");
+        }
     }
 
     private AfterSaleDetailVO toDetailVO(AfterSale afterSale) {

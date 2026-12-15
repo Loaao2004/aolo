@@ -41,6 +41,8 @@ public class MemberAuthController {
 
     @Operation(summary = "买家登录")
     @PostMapping("/auth/login")
+    @com.aolo.common.ratelimit.RateLimit(name = "login", limit = 60, windowSeconds = 60,
+            scope = com.aolo.common.ratelimit.RateLimit.Scope.IP)
     public R<MemberLoginVO> login(@Valid @RequestBody MemberLoginDTO dto) {
         return R.ok(memberAuthService.login(dto));
     }

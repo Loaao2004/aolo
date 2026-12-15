@@ -7,6 +7,7 @@ import com.aolo.account.member.entity.MemberAddress;
 import com.aolo.account.member.mapper.MemberAddressMapper;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
+import com.aolo.common.metrics.BusinessMetrics;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.product.category.service.CategoryService;
@@ -86,6 +87,7 @@ public class OrderService {
     private final PaymentGatewayRegistry paymentGatewayRegistry;
     private final CouponService couponService;
     private final SeckillStockService seckillStockService;
+    private final BusinessMetrics metrics;
 
     public OrderService(OrderMainMapper orderMainMapper,
                         OrderSubMapper orderSubMapper,
@@ -102,7 +104,8 @@ public class OrderService {
                         CommissionService commissionService,
                         PaymentGatewayRegistry paymentGatewayRegistry,
                         CouponService couponService,
-                        SeckillStockService seckillStockService) {
+                        SeckillStockService seckillStockService,
+                        BusinessMetrics metrics) {
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
         this.orderItemMapper = orderItemMapper;
@@ -119,6 +122,7 @@ public class OrderService {
         this.paymentGatewayRegistry = paymentGatewayRegistry;
         this.couponService = couponService;
         this.seckillStockService = seckillStockService;
+        this.metrics = metrics;
     }
 
     @Transactional
@@ -292,6 +296,7 @@ public class OrderService {
             couponService.markUsed(couponUse.memberCoupon().getId(), order.getId(), discountAmount);
         }
         cartItemMapper.deleteBatchIds(cartIds);
+        metrics.orderCreated();
         return new OrderCreateVO(order.getOrderNo(), payAmount, expireTime);
     }
 
@@ -460,6 +465,7 @@ public class OrderService {
         paymentMapper.updateById(payment);
 
         commissionService.createRecordsForOrder(order.getId());
+        metrics.paymentSuccess();
         return new OrderPayVO(payment.getPaymentNo(), now);
     }
 

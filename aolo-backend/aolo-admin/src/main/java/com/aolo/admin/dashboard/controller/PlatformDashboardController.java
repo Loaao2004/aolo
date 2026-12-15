@@ -5,6 +5,7 @@ import com.aolo.admin.dashboard.service.DashboardService;
 import com.aolo.admin.dashboard.vo.CategoryShareVO;
 import com.aolo.admin.dashboard.vo.PlatformDashboardVO;
 import com.aolo.admin.export.PlatformExportService;
+import com.aolo.common.metrics.BusinessMetrics;
 import com.aolo.common.response.R;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -28,13 +29,16 @@ public class PlatformDashboardController {
     private final DashboardService dashboardService;
     private final PlatformExportService platformExportService;
     private final StpLogic platformStpLogic;
+    private final BusinessMetrics metrics;
 
     public PlatformDashboardController(DashboardService dashboardService,
                                        PlatformExportService platformExportService,
-                                       @Qualifier("platformStpLogic") StpLogic platformStpLogic) {
+                                       @Qualifier("platformStpLogic") StpLogic platformStpLogic,
+                                       BusinessMetrics metrics) {
         this.dashboardService = dashboardService;
         this.platformExportService = platformExportService;
         this.platformStpLogic = platformStpLogic;
+        this.metrics = metrics;
     }
 
     @Operation(summary = "平台看板概览")
@@ -53,10 +57,12 @@ public class PlatformDashboardController {
 
     @Operation(summary = "导出平台看板 Excel（KPI / 趋势 / 类目占比）")
     @GetMapping("/export.xlsx")
+    @com.aolo.common.ratelimit.RateLimit(name = "export", limit = 10, windowSeconds = 60)
     public void export(@RequestParam(required = false) String range,
                        @RequestParam(required = false) String sections,
                        HttpServletResponse response) throws IOException {
         platformStpLogic.checkPermission("platform:dashboard:export");
+        metrics.export("platform.dashboard");
         platformExportService.exportDashboard(range, sections, response);
     }
 }

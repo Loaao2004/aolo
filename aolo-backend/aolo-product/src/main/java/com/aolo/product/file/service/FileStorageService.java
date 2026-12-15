@@ -66,12 +66,40 @@ public class FileStorageService {
         if (!ALLOWED_EXTENSIONS.contains(extension)) {
             throw new BizException(ErrorCode.BAD_REQUEST, "文件扩展名不支持");
         }
-
+        byte[] bytes;
         try {
-            return fileStorage.store(file.getBytes(), bizType, extension, contentType);
+            bytes = file.getBytes();
         } catch (IOException e) {
             throw new BizException(ErrorCode.SERVER_ERROR, "文件读取失败");
         }
+        if (!matchesMagic(extension, bytes)) {
+            throw new BizException(ErrorCode.BAD_REQUEST, "文件内容与扩展名不匹配");
+        }
+        return fileStorage.store(bytes, bizType, extension, contentType);
+    }
+
+    /**
+     * 校验文件头魔数，防止伪造 Content-Type 上传非图片内容。
+     */
+    private boolean matchesMagic(String extension, byte[] bytes) {
+        if (bytes == null) {
+            return false;
+        }
+        if ("jpg".equals(extension) || "jpeg".equals(extension)) {
+            return bytes.length >= 3
+                    && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF;
+        }
+        if ("png".equals(extension)) {
+            return bytes.length >= 8
+                    && (bytes[0] & 0xFF) == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47
+                    && bytes[4] == 0x0D && bytes[5] == 0x0A && bytes[6] == 0x1A && bytes[7] == 0x0A;
+        }
+        if ("webp".equals(extension)) {
+            return bytes.length >= 12
+                    && bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                    && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
+        }
+        return false;
     }
 
     private String acquireQuota(Long merchantId) {

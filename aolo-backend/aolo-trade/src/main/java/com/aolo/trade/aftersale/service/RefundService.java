@@ -12,6 +12,7 @@ import com.aolo.trade.aftersale.mapper.AfterSaleMapper;
 import com.aolo.trade.aftersale.mapper.RefundRecordMapper;
 import com.aolo.trade.commission.entity.CommissionRecord;
 import com.aolo.trade.commission.mapper.CommissionRecordMapper;
+import com.aolo.trade.fund.service.FundAccountService;
 import com.aolo.trade.order.entity.OrderMain;
 import com.aolo.trade.order.entity.OrderSub;
 import com.aolo.trade.order.entity.Payment;
@@ -57,6 +58,7 @@ public class RefundService {
     private final CommissionRecordMapper commissionRecordMapper;
     private final PaymentGatewayRegistry paymentGatewayRegistry;
     private final OrderService orderService;
+    private final FundAccountService fundAccountService;
 
     public RefundService(AfterSaleMapper afterSaleMapper,
                          AfterSaleItemMapper afterSaleItemMapper,
@@ -69,7 +71,8 @@ public class RefundService {
                          ProductSkuMapper productSkuMapper,
                          CommissionRecordMapper commissionRecordMapper,
                          PaymentGatewayRegistry paymentGatewayRegistry,
-                         OrderService orderService) {
+                         OrderService orderService,
+                         FundAccountService fundAccountService) {
         this.afterSaleMapper = afterSaleMapper;
         this.afterSaleItemMapper = afterSaleItemMapper;
         this.refundRecordMapper = refundRecordMapper;
@@ -82,6 +85,7 @@ public class RefundService {
         this.commissionRecordMapper = commissionRecordMapper;
         this.paymentGatewayRegistry = paymentGatewayRegistry;
         this.orderService = orderService;
+        this.fundAccountService = fundAccountService;
     }
 
     /**
@@ -258,15 +262,20 @@ public class RefundService {
         if (commission == null) {
             return;
         }
-        if (!"PENDING".equals(commission.getStatus()) && !"SETTLED".equals(commission.getStatus())) {
+        String oldStatus = commission.getStatus();
+        if (!"PENDING".equals(oldStatus) && !"SETTLING".equals(oldStatus) && !"SETTLED".equals(oldStatus)) {
             return;
         }
+        boolean unsettled = !"SETTLED".equals(oldStatus);
         if (fullRefund) {
-            String status = "PENDING".equals(commission.getStatus()) ? "CANCELLED" : "REVERSED";
+            String status = unsettled ? "CANCELLED" : "REVERSED";
             commissionRecordMapper.update(null, new LambdaUpdateWrapper<CommissionRecord>()
                     .eq(CommissionRecord::getId, commission.getId())
                     .set(CommissionRecord::getStatus, status)
                     .set(CommissionRecord::getCommissionAmount, BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP)));
+            if ("REVERSED".equals(status)) {
+                adjustSettledRefund(commission);
+            }
             return;
         }
 
@@ -279,12 +288,30 @@ public class RefundService {
                 .max(BigDecimal.ZERO).setScale(2, RoundingMode.HALF_UP);
         LambdaUpdateWrapper<CommissionRecord> wrapper = new LambdaUpdateWrapper<CommissionRecord>()
                 .eq(CommissionRecord::getId, commission.getId());
+        boolean becomesReversed = remaining.compareTo(BigDecimal.ZERO) == 0 && !unsettled;
         if (remaining.compareTo(BigDecimal.ZERO) == 0) {
-            wrapper.set(CommissionRecord::getStatus,
-                    "PENDING".equals(commission.getStatus()) ? "CANCELLED" : "REVERSED");
+            wrapper.set(CommissionRecord::getStatus, unsettled ? "CANCELLED" : "REVERSED");
         }
         wrapper.set(CommissionRecord::getCommissionAmount, remaining);
         commissionRecordMapper.update(null, wrapper);
+        if (becomesReversed) {
+            adjustSettledRefund(commission);
+        }
+    }
+
+    /**
+     * 已结算（已入账商家余额）的佣金被退款冲销：从可提现余额扣回当时结算给商家的金额。
+     */
+    private void adjustSettledRefund(CommissionRecord commission) {
+        BigDecimal orderAmount = commission.getOrderAmount() == null ? BigDecimal.ZERO : commission.getOrderAmount();
+        BigDecimal paidCommission = commission.getCommissionAmount() == null
+                ? BigDecimal.ZERO : commission.getCommissionAmount();
+        BigDecimal settledAmount = orderAmount.subtract(paidCommission).max(BigDecimal.ZERO);
+        if (settledAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            return;
+        }
+        fundAccountService.debitForRefund(commission.getMerchantId(), settledAmount,
+                "AS-REFUND-" + commission.getId(), "售后退款冲减已结算佣金（子订单 #" + commission.getOrderSubId() + "）");
     }
 
     private String truncate(String message) {

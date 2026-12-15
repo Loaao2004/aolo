@@ -22,6 +22,9 @@ public class CommissionRecord {
 
     private Long merchantId;
 
+    /** 所属结算单ID（SETTLING/SETTLED 时有值）。 */
+    private Long settlementId;
+
     private Long storeId;
 
     private BigDecimal orderAmount;

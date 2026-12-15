@@ -7,6 +7,7 @@ import com.aolo.account.member.entity.MemberAddress;
 import com.aolo.account.member.mapper.MemberAddressMapper;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
+import com.aolo.common.metrics.BusinessMetrics;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.product.category.service.CategoryService;
@@ -70,6 +71,7 @@ public class SeckillOrderService {
     private final OrderSubMapper orderSubMapper;
     private final OrderItemMapper orderItemMapper;
     private final StockReservationMapper stockReservationMapper;
+    private final BusinessMetrics metrics;
 
     public SeckillOrderService(SeckillActivityMapper seckillActivityMapper,
                                SeckillItemMapper seckillItemMapper,
@@ -84,7 +86,8 @@ public class SeckillOrderService {
                                OrderMainMapper orderMainMapper,
                                OrderSubMapper orderSubMapper,
                                OrderItemMapper orderItemMapper,
-                               StockReservationMapper stockReservationMapper) {
+                               StockReservationMapper stockReservationMapper,
+                               BusinessMetrics metrics) {
         this.seckillActivityMapper = seckillActivityMapper;
         this.seckillItemMapper = seckillItemMapper;
         this.seckillRecordMapper = seckillRecordMapper;
@@ -99,10 +102,28 @@ public class SeckillOrderService {
         this.orderSubMapper = orderSubMapper;
         this.orderItemMapper = orderItemMapper;
         this.stockReservationMapper = stockReservationMapper;
+        this.metrics = metrics;
     }
 
     @Transactional
     public OrderCreateVO create(Long memberId, Long itemId, SeckillOrderDTO dto) {
+        try {
+            OrderCreateVO result = doCreate(memberId, itemId, dto);
+            metrics.seckillOrder("success");
+            return result;
+        } catch (BizException e) {
+            String message = e.getMessage() == null ? "" : e.getMessage();
+            String result = message.contains("售罄") ? "sold_out"
+                    : message.contains("限购") ? "limit" : "rejected";
+            metrics.seckillOrder(result);
+            throw e;
+        } catch (RuntimeException e) {
+            metrics.seckillOrder("error");
+            throw e;
+        }
+    }
+
+    private OrderCreateVO doCreate(Long memberId, Long itemId, SeckillOrderDTO dto) {
         OrderMain existing = orderMainMapper.selectOne(new LambdaQueryWrapper<OrderMain>()
                 .eq(OrderMain::getRequestId, dto.getRequestId()));
         if (existing != null) {
