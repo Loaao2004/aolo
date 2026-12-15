@@ -56,6 +56,9 @@ export interface AfterSaleListItem {
   /** 售后商品明细（列表接口已返回，便于展示商品数与摘要） */
   items?: AfterSaleItem[]
   itemCount?: number
+  /** 后端 SLA：待商家处理 / 待平台裁决才有值；≥24h WARN，≥48h OVERDUE */
+  pendingHours?: number | null
+  slaLevel?: 'NORMAL' | 'WARN' | 'OVERDUE' | string | null
 }
 
 export interface AfterSaleDetail extends AfterSaleListItem {

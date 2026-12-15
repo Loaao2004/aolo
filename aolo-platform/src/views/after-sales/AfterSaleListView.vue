@@ -80,12 +80,30 @@ function latestOf(row: AfterSaleListItem) {
   return row.latestStatusTime || row.updateTime || row.createTime
 }
 
-/** 等待/完成状态文案：进行中按 latestStatusTime 算等待时长（>24h 标红）；失败单显示等待重试；终态显示更新时间 */
+/**
+ * 等待/完成状态文案：
+ * - 待商家处理 / 待平台裁决直接渲染后端 SLA（pendingHours + slaLevel，≥24h WARN 标红、≥48h OVERDUE）；
+ * - 其他进行中状态（待买家退货、退款中等）后端无 SLA 字段，按 latestStatusTime 本地兜底；
+ * - 失败单显示等待重试；终态显示更新时间。
+ */
 function waitInfo(row: AfterSaleListItem) {
   const time = latestOf(row)
   if (row.status === 'REFUND_FAILED') return { text: '无需倒计时 · 等待重试', danger: true, idle: false }
   if (['COMPLETED', 'CANCELLED', 'MERCHANT_REJECTED', 'PLATFORM_REJECTED'].includes(row.status)) {
     return { text: `更新于 ${shortMoment(time)}`, danger: false, idle: true }
+  }
+  if (typeof row.pendingHours === 'number' && row.pendingHours >= 0) {
+    const hours = row.pendingHours
+    const text =
+      hours < 1
+        ? `已等待 ${Math.max(1, Math.round(hours * 60))} 分钟`
+        : `已等待 ${hours >= 100 ? Math.round(hours) : hours.toFixed(1)} 小时`
+    const overdue = row.slaLevel === 'OVERDUE'
+    return {
+      text: overdue ? `${text} · 超时` : text,
+      danger: row.slaLevel === 'OVERDUE' || row.slaLevel === 'WARN',
+      idle: false,
+    }
   }
   const ms = Date.now() - new Date(time).getTime()
   if (Number.isNaN(ms)) return { text: '—', danger: false, idle: true }
