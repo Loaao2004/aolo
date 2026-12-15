@@ -1,4 +1,4 @@
--- AOLO V3 demo seed: 36 merchants / 432 products / 360 orders
+-- AOLO V3 demo seed (expanded): 36 merchants / 1290 products / 2691 SKUs / 360 orders / 73 after-sales / 167 categories
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 START TRANSACTION;

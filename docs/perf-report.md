@@ -1,0 +1,98 @@
+# Aolo 单体性能与可观测性报告（方案 A）
+
+> 日期：2026-12-15｜环境：本机 dev 栈（非 Docker）：Windows，Java 17，Spring Boot 3.5.16，本机 MySQL 8 + Redis，数据基线 1290 商品 / 2691 SKU / 360 订单 / 73 售后。
+> 压测工具：Node 原生 fetch 单进程（`tests/api/load.mjs`、`tests/api/load-seckill.mjs`）；数值为单机循环压测，仅用于同一环境前后对比，不代表生产容量。
+
+## 1. 复跑方式
+
+```powershell
+# 基础回归
+node tests/api/run.mjs            # 只读 38 项
+node tests/api/run.mjs --write    # 写入链路 46 项
+
+# 安全回归（跨端 token、越权、限流、上传魔数）
+node tests/api/security.mjs
+
+# 吞吐压测：public / dashboard / checkout
+$env:AOLO_LOAD_SCENARIO='public';  node tests/api/load.mjs
+$env:AOLO_LOAD_SCENARIO='dashboard'; node tests/api/load.mjs
+$env:AOLO_LOAD_SCENARIO='checkout'; node tests/api/load.mjs
+
+# 秒杀并发一致性（创建临时活动 → 并发抢购 → 断言 → 自动取消/删除）
+node tests/api/load-seckill.mjs
+```
+
+CI（`.github/workflows/ci.yml` 的 `api` job）已包含：只读回归 → 安全回归 → public 冒烟压测（100 请求 / 5 并发 / P95 ≤ 2000ms）。
+
+## 2. 吞吐基线
+
+| 场景 | 请求量 / 并发 | RPS | avg (ms) | P95 (ms) | P99 (ms) | 错误 |
+|---|---|---|---|---|---|---|
+| public（健康检查、首页、分类树、商品列表、商品详情） | 200 / 20 | 487.84 | 30.45 | 48.47 | 57.07 | 0 |
+| dashboard（平台看板、类目占比、商家看板、商家订单、买家订单） | 100 / 20 | 155.37 | 61.02 | 101.67 | 110.72 | 0 |
+| checkout（加购→下单→取消，单笔闭环）冷启动轮 | 10 / 1 | 7.30 | 117.25 | 275.90 | 275.90 | 0 |
+| checkout 复跑（JIT/连接池预热后） | 10 / 1 | 9.30 | 91.09 | 105.09 | 105.09 | 0 |
+
+结论：公开目录 98%+ 命中 Redis 缓存（压测期间 `aolo_cache_requests_total{result="hit"}` 332 vs `miss` 5），无持续慢 SQL；Hikari 池 20 连接在 20 并发下 `pending=0`。checkout 首轮 P95 偏高是冷启动（首单类加载 + 连接创建），预热后 P95 105ms。
+
+## 3. 秒杀并发一致性
+
+- 设计：临时活动（库存 5、每人限购 1），9 个买家账号 × 6 请求 = **54 并发**同时抢购。
+- 结果：**成功 5 单 = 库存 5**；平台已售 `soldCount=5`、剩余 `remainingStock=0`；订单号 5 个互不重复；单人最多 1 单；49 个失败全部为业务冲突（409：限购 25 + 售罄 24），**零超卖**。
+- 性能：54 并发整体 RPS 190.85，P95 205.88ms。
+- 清理：脚本自动取消成功订单并删除测试商品/活动（均 code=200）；残留的 CLOSED 测试订单与 CANCELLED 秒杀记录按 §6 SQL 清理。
+
+## 4. 安全回归（9/9 通过）
+
+| 用例 | 结果 |
+|---|---|
+| 未登录访问平台接口 | HTTP 401 |
+| 买家 Token 访问平台接口 | HTTP 401（三套登录态互不通用） |
+| 平台 Token 访问买家接口 | HTTP 401 |
+| 商家 Token 访问平台接口 | HTTP 401 |
+| 员工子账号访问子账号管理 | HTTP 403 |
+| 商家 A 删除商家 B 的商品 | 业务 404，商品仍可公开访问 |
+| 商家 A 查看商家 B 的订单详情 | 业务 404 |
+| 导出接口限流（10 次/分钟） | 前 10 次 200，第 11 次 HTTP 429，带 `Retry-After` |
+| 伪造图片上传（文本 + image/png + .png） | 业务 400「文件内容与扩展名不匹配」 |
+
+限流规则（`@RateLimit`，Redis 固定窗口，Redis 异常 fail-open）：
+- 登录：60 次/分钟/IP
+- 下单：60 次/分钟/Token（`aolo:rl:order-create:*`）
+- 秒杀下单：30 次/分钟/Token
+- 导出（商家 4 个 + 平台 1 个）：10 次/分钟/Token
+- 超限返回 HTTP 429 + `Retry-After`，指标 `aolo_rate_limited_total{rule}`。
+
+上传加固：在原有 5MB 大小、Content-Type、扩展名、每日配额校验之外，新增文件头魔数校验（JPEG `FF D8 FF`、PNG `89 50 4E 47`、WebP `RIFF....WEBP`）。
+
+## 5. 可观测性
+
+- 端点：`GET /actuator/health`、`/actuator/prometheus`、`/actuator/metrics`（`management.endpoints.web.exposure.include` 已配置；生产建议仅内网暴露）。
+- 指标（`application="aolo-backend"` 公共标签）：
+  - HTTP：`http_server_requests_seconds_{count,bucket}`（已开启 percentile histogram，支持 PromQL `histogram_quantile` 计算 P95/P99）
+  - JVM：`jvm_memory_used_bytes`、GC、线程等默认指标
+  - 连接池：`hikaricp_connections_{active,pending,max}`
+  - 业务：`aolo_order_total`（下单）、`aolo_payment_success_total`（支付成功）、`aolo_after_sale_arbitrate_total{decision}`、`aolo_seckill_order_total{result=success|sold_out|limit|rejected|error}`、`aolo_export_total{type}`、`aolo_cache_requests_total{result=hit|miss}`、`aolo_slow_sql_total`、`aolo_rate_limited_total{rule}`
+  - 注：Micrometer/Prometheus 命名会把 `aolo.order.created` 归一为 `aolo_order_total`（`_created` 为 Prometheus 保留后缀）。
+- 日志：`TraceIdFilter` 已生成/透传 `X-Trace-Id` 并写入 MDC；慢 SQL（≥500ms）由 `SlowSqlInterceptor` 输出并计数。
+- Prometheus + Grafana（Docker Compose 可选 profile，不影响默认栈）：
+  ```powershell
+  docker compose --profile observability up -d prometheus grafana
+  # Prometheus: http://localhost:9090  Grafana: http://localhost:3000 (admin / admin123)
+  # 预置数据源 + 看板「Aolo 后端总览」（HTTP QPS、P95/P99、Top URI、JVM 堆、Hikari、缓存命中率、下单/支付、秒杀结果、慢 SQL、售后仲裁）
+  ```
+  配置文件：`docker/observability/prometheus.yml`、`docker/observability/grafana/**`。
+
+## 6. 优化结论与清理
+
+- 压测未发现持续瓶颈（缓存命中 98%+、无并发排队、压测期间无新增慢 SQL），因此**不做无依据的索引/池调参**；保留 Hikari 20 连接。
+- 唯一一条启动期慢 SQL：`PlatformUserMapper.selectCount` 982ms（应用启动首次连库冷查询），非稳态业务查询。
+- 压测/回归产生的测试数据（`request_id` 前缀 `load-ck-` / `load-sk-`）清理 SQL：
+
+```sql
+DELETE FROM seckill_record WHERE request_id LIKE 'load-sk-%';
+DELETE oi FROM order_item oi JOIN order_main om ON oi.main_order_id = om.id WHERE om.request_id LIKE 'load-%';
+DELETE sr FROM stock_reservation sr JOIN order_main om ON sr.main_order_id = om.id WHERE om.request_id LIKE 'load-%';
+DELETE os FROM order_sub os JOIN order_main om ON os.main_order_id = om.id WHERE om.request_id LIKE 'load-%';
+DELETE FROM order_main WHERE request_id LIKE 'load-%';
+```

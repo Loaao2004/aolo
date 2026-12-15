@@ -51,3 +51,103 @@ jobs:
       - uses: actions/checkout@v4
       - name: Validate docker compose
         run: docker compose config
+
+  api:
+    name: API regression (read-only)
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: '123456'
+          MYSQL_DATABASE: aolo
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -uroot -p123456 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd="redis-cli ping"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Import schema, demo seed and backfill
+        run: |
+          set -euo pipefail
+          CID=$(docker ps --filter ancestor=mysql:8.0 --format '{{.ID}}' | head -n1)
+          run_sql() { docker exec -i "$CID" mysql --default-character-set=utf8mb4 -uroot -p123456 aolo < "$1"; }
+          for f in aolo_v1_schema.sql v2_payment.sql v2_after_sale.sql v2_coupon.sql v2_review.sql v2_banner.sql v2_seckill.sql v2_rbac.sql v2_governance.sql v2_freight.sql v2_dashboard_export.sql v2_fund.sql; do
+            run_sql "db/$f"
+          done
+          run_sql docker/mysql-init/02-demo-data.sql
+          run_sql docker/mysql-init/03-after-sale-audit-backfill.sql
+          run_sql docker/mysql-init/04-fund-init.sql
+          echo "SQL imported"
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+
+      - name: Package backend
+        working-directory: aolo-backend
+        run: mvn -q -DskipTests package
+
+      - name: Start backend (docker profile)
+        working-directory: aolo-backend
+        env:
+          SPRING_PROFILES_ACTIVE: docker
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: '3306'
+          MYSQL_DATABASE: aolo
+          MYSQL_USER: root
+          MYSQL_PASSWORD: '123456'
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: '6379'
+          REDIS_PASSWORD: ''
+        run: |
+          nohup java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar > /tmp/aolo-backend.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8082/api/public/health; then echo; exit 0; fi
+            sleep 2
+          done
+          echo "backend failed to start"; tail -n 80 /tmp/aolo-backend.log; exit 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Run API regression
+        env:
+          AOLO_BASE_URL: http://127.0.0.1:8082
+        run: node tests/api/run.mjs
+
+      - name: Run funds suite
+        env:
+          AOLO_BASE_URL: http://127.0.0.1:8082
+        run: node tests/api/funds.mjs
+
+      - name: Run security suite
+        env:
+          AOLO_BASE_URL: http://127.0.0.1:8082
+        run: node tests/api/security.mjs
+
+      - name: Run load smoke
+        env:
+          AOLO_BASE_URL: http://127.0.0.1:8082
+          AOLO_LOAD_SCENARIO: public
+          AOLO_LOAD_REQUESTS: '100'
+          AOLO_LOAD_CONCURRENCY: '5'
+          AOLO_LOAD_MAX_P95_MS: '2000'
+          AOLO_LOAD_REPORT: load-report.json
+        run: node tests/api/load.mjs
