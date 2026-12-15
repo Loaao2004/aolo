@@ -8,7 +8,7 @@ import { listAfterSales } from '@/api/after-sales'
 import { getMerchantDashboard } from '@/api/dashboard'
 import MIcon from '@/components/MIcon.vue'
 
-interface NavItem { key: string; label: string; icon: string; path: string; permission?: string; badge?: 'orders' | 'afterSales' }
+interface NavItem { key: string; label: string; icon: string; path: string; permission?: string; badge?: 'orders' | 'afterSales' | 'pendingProducts' }
 interface NavGroup { group: string; items: NavItem[] }
 
 const NAV: NavGroup[] = [
@@ -16,7 +16,7 @@ const NAV: NavGroup[] = [
   {
     group: '商品',
     items: [
-      { key: 'products', label: '商品管理', icon: 'package', path: '/products' },
+      { key: 'products', label: '商品管理', icon: 'package', path: '/products', badge: 'pendingProducts' },
       { key: 'reviews', label: '评价管理', icon: 'message-circle', path: '/reviews' },
     ],
   },
@@ -90,6 +90,51 @@ const dashboard = ref<{ orderToday: number; salesToday: number; productOnSale: n
 const meta = computed(() => PAGE_META[(route.meta.activeMenu as string) || (route.name as string) || 'home'] || { title: '工作台', crumb: '经营概览' })
 const activeKey = computed(() => (route.meta.activeMenu as string) || (route.name as string) || 'home')
 
+
+/* ---------- T-1215-06 移动端底部 Tabbar（≤1023 显示，≥1024 隐藏） ---------- */
+interface TabItem { key: string; label: string; icon: string; path: string; badge?: 'orders' | 'pendingProducts' | 'afterSales' }
+const TABBAR: TabItem[] = [
+  { key: 'home', label: '工作台', icon: 'dashboard', path: '/' },
+  { key: 'orders', label: '订单', icon: 'truck', path: '/orders', badge: 'orders' },
+  { key: 'products', label: '商品', icon: 'package', path: '/products', badge: 'pendingProducts' },
+  { key: 'after-sales', label: '售后', icon: 'refresh-ccw', path: '/after-sales', badge: 'afterSales' },
+  { key: 'more', label: '更多', icon: 'menu', path: '' },
+]
+/** 子页面归属父 Tab（route.name / activeMenu → Tab）；未列出的走路径前缀与「更多」兜底 */
+const TAB_PARENT: Record<string, string> = {
+  home: 'home',
+  orders: 'orders', 'order-detail': 'orders', 'orders-detail': 'orders',
+  products: 'products', 'product-new': 'products', 'product-edit': 'products',
+  'after-sales': 'after-sales', 'after-sales-detail': 'after-sales',
+}
+const tabActive = computed(() => {
+  const k = activeKey.value
+  if (TAB_PARENT[k]) return TAB_PARENT[k]
+  const p = route.path
+  if (p.startsWith('/orders')) return 'orders'
+  if (p.startsWith('/products')) return 'products'
+  if (p.startsWith('/after-sales')) return 'after-sales'
+  return 'more'
+})
+function cap(n: number) {
+  return n > 99 ? '99+' : String(n)
+}
+function tabBadge(item: TabItem) {
+  if (item.badge === 'orders') return todo.value.toShipOrders || 0
+  if (item.badge === 'pendingProducts') return todo.value.pendingProducts || 0
+  if (item.badge === 'afterSales') return afterSalePending.value || 0
+  return 0
+}
+function onTab(item: TabItem) {
+  if (item.key === 'more') {
+    dropdown.value = ''
+    drawer.value = true
+    return
+  }
+  go(item.path)
+  window.scrollTo(0, 0)
+}
+
 const groups = computed(() => NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.permission || auth.has(i.permission)) })))
 const storeName = computed(() => auth.store?.storeName || '尚未创建店铺')
 const shortName = computed(() => auth.store?.storeName || '商家')
@@ -115,6 +160,7 @@ async function loadBadges() {
 
 function badge(item: NavItem) {
   if (item.badge === 'orders') return todo.value.toShipOrders
+  if (item.badge === 'pendingProducts') return todo.value.pendingProducts
   if (item.badge === 'afterSales') return afterSalePending.value
   if (item.key === 'notifications') return notice.unread
   return 0
@@ -201,7 +247,7 @@ async function onLogout() {
 
 <template>
   <div class="app-shell">
-    <aside class="side" :class="{ 'is-open': drawer }" aria-label="商家中心导航">
+    <aside id="merchant-drawer" class="side" :class="{ 'is-open': drawer }" aria-label="商家中心导航">
       <div class="side-brand">
         <div class="brand-mark">A</div>
         <div>
@@ -226,7 +272,7 @@ async function onLogout() {
           >
             <MIcon :name="item.icon" />
             <span>{{ item.label }}</span>
-            <span v-if="badge(item)" class="nav-count">{{ badge(item) }}</span>
+            <span v-if="badge(item)" class="nav-count">{{ cap(badge(item)) }}</span>
           </a>
         </div>
       </nav>
@@ -343,6 +389,44 @@ async function onLogout() {
     </div>
 
     <div class="mask" :class="{ 'is-open': drawer }" @click="drawer = false"></div>
+
+    <!-- 移动端底部 Tabbar（≤1023 显示；「更多」打开侧栏抽屉，复用全部分组与角标） -->
+    <nav class="tabbar" role="navigation" aria-label="底部导航">
+      <template v-for="item in TABBAR" :key="item.key">
+        <button
+          v-if="item.key === 'more'"
+          type="button"
+          class="tab"
+          data-tab="more"
+          :class="{ 'is-active': tabActive === 'more' }"
+          :aria-current="tabActive === 'more' ? 'page' : undefined"
+          :aria-expanded="drawer"
+          aria-controls="merchant-drawer"
+          @click="onTab(item)"
+        >
+          <span class="tab-icon">
+            <MIcon :name="item.icon" />
+            <span v-if="tabBadge(item)" class="tab-badge" aria-hidden="true">{{ cap(tabBadge(item)) }}</span>
+          </span>
+          <span class="tab-label">{{ item.label }}</span>
+        </button>
+        <a
+          v-else
+          class="tab"
+          :data-tab="item.key"
+          :class="{ 'is-active': tabActive === item.key }"
+          :aria-current="tabActive === item.key ? 'page' : undefined"
+          :href="item.path"
+          @click.prevent="onTab(item)"
+        >
+          <span class="tab-icon">
+            <MIcon :name="item.icon" />
+            <span v-if="tabBadge(item)" class="tab-badge" :aria-label="`待办 ${tabBadge(item)} 项`">{{ cap(tabBadge(item)) }}</span>
+          </span>
+          <span class="tab-label">{{ item.label }}</span>
+        </a>
+      </template>
+    </nav>
   </div>
 </template>
 
@@ -366,5 +450,71 @@ async function onLogout() {
 .notice-empty { padding: 22px 12px; text-align: center; color: var(--muted); font-size: 12px; }
 @media (max-width: 680px) {
   .notice-dropdown { position: fixed; top: 68px; left: 12px; right: 12px; width: auto; min-width: 0; max-width: none; }
+}
+
+
+/* ---------- T-1215-06 移动端底部 Tabbar（对齐买家端：5 列 / 56px / 毛玻璃 / 安全区） ---------- */
+.tabbar { display: none; }
+@media (max-width: 1023px) {
+  .content { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
+  .tabbar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    box-sizing: border-box;
+    height: 56px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45; /* < mask(55) < aside(60) < topbar 下拉(70) < EP 弹层(2000+) */
+    background: rgba(255, 255, 255, 0.96);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tabbar .tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 55px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 400;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+  }
+  .tabbar .tab :deep(.ic) { width: 20px; height: 20px; }
+  .tabbar .tab.is-active { color: var(--primary); font-weight: 600; }
+  .tabbar .tab:active { background: rgba(227, 93, 47, .05); }
+  .tabbar .tab:focus-visible { outline: 2px solid var(--primary); outline-offset: -4px; border-radius: 10px; }
+  .tabbar .tab-icon { position: relative; display: inline-flex; }
+  .tabbar .tab-badge {
+    position: absolute;
+    top: -6px;
+    right: -10px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+  }
 }
 </style>
