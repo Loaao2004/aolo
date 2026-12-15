@@ -329,7 +329,7 @@ async function onLogout() {
         </div>
       </header>
 
-      <main class="content">
+      <main class="content-host">
         <router-view />
       </main>
     </div>
@@ -552,7 +552,7 @@ async function onLogout() {
   flex-direction: column;
 }
 
-.content {
+.content-host {
   flex: 1;
   min-width: 0;
 }

@@ -58,6 +58,7 @@ export interface MerchantApply {
   auditRemark: string
   auditTime: string | null
   createTime: string
+  updateTime?: string
 }
 
 /** 商品（平台审核列表） */
@@ -73,6 +74,9 @@ export interface ProductMerchant {
   categoryId: number
   storeId: number
   storeName: string
+  categoryName?: string
+  auditTime?: string | null
+  auditRemark?: string
   createTime: string
   updateTime: string
 }

@@ -1,614 +1,351 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { approveProduct, getProductAudit, listProductAudits, rejectProduct } from '@/api/product'
-import { getCategoryTree } from '@/api/category'
-import { forceOffShelf } from '@/api/governance'
-import type { Category, ProductDetail, ProductMerchant } from '@/api/types'
-import {
-  AUDIT_STATUS,
-  SALE_STATUS,
-  formatDateTime,
-  formatMoney,
-  formatPriceRange,
-  sanitizeHtml,
-  statusTone,
-} from '@/utils/format'
+import AppIcon from '@/components/AppIcon.vue'
+import { approveProduct, listProductAudits, rejectProduct } from '@/api/product'
+import type { ProductMerchant } from '@/api/types'
+import { useOverviewStore } from '@/stores/overview'
 
-type Filter = 'ALL' | 'PENDING' | 'APPROVED' | 'REJECTED'
+const overview = useOverviewStore()
 
-const filter = ref<Filter>('ALL')
-const keyword = ref('')
-const loading = ref(false)
-const rows = ref<ProductMerchant[]>([])
-const page = reactive({ pageNum: 1, pageSize: 10, total: 0 })
-const stats = reactive({ pending: 0, approved: 0, rejected: 0 })
-const categoryNames = ref<Record<number, string>>({})
-
-const drawer = reactive({
-  open: false,
-  loading: false,
-  data: null as ProductDetail | null,
-  actionLoading: false,
-  offshelfLoading: false,
-  rejectOpen: false,
-  remark: '',
-})
-
-const tabs: Array<{ key: Filter; label: string; count: () => number }> = [
-  { key: 'ALL', label: '全部', count: () => stats.pending + stats.approved + stats.rejected },
-  { key: 'PENDING', label: '待审核', count: () => stats.pending },
-  { key: 'APPROVED', label: '已通过', count: () => stats.approved },
-  { key: 'REJECTED', label: '已驳回', count: () => stats.rejected },
+const REJECT_REASONS = [
+  '主图含「全网最低价」等极限词，请替换后重提',
+  '详情页宣称医疗/保健功效，缺少依据',
+  '类目错放：商品应归入更准确的末级类目',
+  '品牌授权链路不完整，疑似非授权渠道',
+  '商品规格与价格描述不一致',
+  '主图模糊或含水印，不符合图片规范',
 ]
 
-const categoryName = computed(() => (id: number) => categoryNames.value[id] ?? `类目 ${id}`)
+const rows = ref<ProductMerchant[]>([])
+const total = ref(0)
+const pageNum = ref(1)
+const pageSize = 12
+const keyword = ref('')
+const loading = ref(false)
+const acting = ref(false)
 
-function flatten(list: Category[], acc: Record<number, string> = {}) {
-  list.forEach((c) => {
-    acc[c.id] = c.name
-    if (c.children?.length) flatten(c.children, acc)
-  })
-  return acc
-}
+const selected = reactive(new Set<number>())
+const reasons = reactive<Record<number, string>>({})
+
+const totalPages = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
+const selectedCount = computed(() => selected.size)
+const allChecked = computed({
+  get: () => rows.value.length > 0 && rows.value.every((row) => selected.has(row.id)),
+  set: (checked: boolean) => {
+    rows.value.forEach((row) => {
+      if (checked) selected.add(row.id)
+      else selected.delete(row.id)
+    })
+  },
+})
+
+/** 本页超过 6 小时未处理的条目（以 updateTime=提交审核时间 计算，仅本页口径） */
+const overdueCount = computed(() => {
+  const sixHours = 6 * 3600 * 1000
+  return rows.value.filter((row) => {
+    const time = new Date(row.updateTime || row.createTime).getTime()
+    return !Number.isNaN(time) && Date.now() - time > sixHours
+  }).length
+})
 
 async function load() {
   loading.value = true
   try {
-    const result = await listProductAudits({
-      auditStatus: filter.value === 'ALL' ? undefined : filter.value,
+    const res = await listProductAudits({
+      auditStatus: 'PENDING',
       keyword: keyword.value.trim() || undefined,
-      pageNum: page.pageNum,
-      pageSize: page.pageSize,
+      pageNum: pageNum.value,
+      pageSize,
     })
-    rows.value = result.list
-    page.total = result.total
+    rows.value = res.list ?? []
+    total.value = res.total ?? 0
+    selected.clear()
   } finally {
     loading.value = false
   }
 }
 
-async function loadStats() {
-  const [pending, approved, rejected] = await Promise.all([
-    listProductAudits({ auditStatus: 'PENDING', pageNum: 1, pageSize: 1 }),
-    listProductAudits({ auditStatus: 'APPROVED', pageNum: 1, pageSize: 1 }),
-    listProductAudits({ auditStatus: 'REJECTED', pageNum: 1, pageSize: 1 }),
-  ])
-  stats.pending = pending.total
-  stats.approved = approved.total
-  stats.rejected = rejected.total
-}
-
-function pickFilter(key: Filter) {
-  filter.value = key
-  page.pageNum = 1
+function search() {
+  pageNum.value = 1
   load()
 }
 
-async function openDetail(row: ProductMerchant) {
-  drawer.open = true
-  drawer.loading = true
-  drawer.rejectOpen = false
-  drawer.remark = ''
+function goPage(next: number) {
+  if (next < 1 || next > totalPages.value) return
+  pageNum.value = next
+  load()
+}
+
+function toggle(row: ProductMerchant) {
+  if (selected.has(row.id)) selected.delete(row.id)
+  else selected.add(row.id)
+}
+
+function shortTime(value?: string | null) {
+  return value ? value.replace('T', ' ').slice(5, 16) : '—'
+}
+
+function priceText(row: ProductMerchant) {
+  if (row.minPrice === row.maxPrice) return Number(row.minPrice).toFixed(2)
+  return `${Number(row.minPrice).toFixed(2)} ~ ${Number(row.maxPrice).toFixed(2)}`
+}
+
+async function refreshAll() {
+  await Promise.all([load(), overview.load(true)])
+}
+
+async function approveOne(row: ProductMerchant) {
+  acting.value = true
   try {
-    drawer.data = await getProductAudit(row.id)
+    await approveProduct(row.id, '')
+    ElMessage.success(`已通过「${row.name}」`)
+    await refreshAll()
+  } catch {
+    /* 拦截器已提示 */
   } finally {
-    drawer.loading = false
+    acting.value = false
   }
 }
 
-function closeDrawer() {
-  drawer.open = false
-  drawer.data = null
+async function rejectOne(row: ProductMerchant) {
+  const reason = (reasons[row.id] || '').trim()
+  if (!reason) {
+    ElMessage.warning('请先选择驳回原因')
+    return
+  }
+  acting.value = true
+  try {
+    await rejectProduct(row.id, reason)
+    ElMessage.success(`已驳回「${row.name}」`)
+    delete reasons[row.id]
+    await refreshAll()
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    acting.value = false
+  }
 }
 
-async function approve() {
-  if (!drawer.data) return
+async function bulkApprove() {
+  if (!selectedCount.value) return
+  const ids = [...selected]
   try {
-    await ElMessageBox.confirm(`确认通过「${drawer.data.name}」的审核？通过后商品审核状态变为已通过，需商家手动上架。`, '通过商品审核', {
+    await ElMessageBox.confirm(`批量通过已选的 ${ids.length} 件商品？`, '批量通过', {
       confirmButtonText: '通过',
       cancelButtonText: '取消',
-      type: 'success',
+      type: 'info',
     })
   } catch {
     return
   }
-  drawer.actionLoading = true
+  acting.value = true
   try {
-    await approveProduct(drawer.data.id, drawer.remark.trim())
-    ElMessage.success('已通过商品审核')
-    closeDrawer()
-    await Promise.all([load(), loadStats()])
+    const results = await Promise.allSettled(ids.map((id) => approveProduct(id, '批量审核通过')))
+    const ok = results.filter((item) => item.status === 'fulfilled').length
+    if (ok === ids.length) ElMessage.success(`已通过 ${ok} 件商品`)
+    else ElMessage.warning(`通过 ${ok} 件，失败 ${ids.length - ok} 件`)
+    await refreshAll()
   } finally {
-    drawer.actionLoading = false
+    acting.value = false
   }
 }
 
-async function forceOffShelfProduct() {
-  if (!drawer.data) return
-  let reason = ''
+async function bulkReject() {
+  if (!selectedCount.value) return
+  let remark = ''
   try {
-    const { value } = await ElMessageBox.prompt(
-      `将强制下架「${drawer.data.name}」：买家端立即不可见，商家可在商品管理中重新上架。`,
-      '违规强制下架',
+    const result = await ElMessageBox.prompt(
+      `将驳回已选的 ${selectedCount.value} 件商品，请填写统一驳回原因（至少 10 字，会同步给商家）：`,
+      '批量驳回',
       {
-        confirmButtonText: '确认下架',
+        confirmButtonText: '驳回',
         cancelButtonText: '取消',
         inputType: 'textarea',
-        inputPlaceholder: '填写下架原因（会记入审核历史）',
-        inputValidator: (value: string) => (value?.trim() ? true : '请填写下架原因'),
+        inputPlaceholder: '例如：主图含「全网最低价」等极限词，请替换后重提',
+        inputValidator: (value: string) => (value && value.trim().length >= 10) || '驳回原因至少 10 个字',
       },
     )
-    reason = String(value ?? '').trim()
+    remark = result.value
   } catch {
     return
   }
-  drawer.offshelfLoading = true
+  const ids = [...selected]
+  acting.value = true
   try {
-    await forceOffShelf(drawer.data.id, reason)
-    ElMessage.success('已强制下架')
-    drawer.data = await getProductAudit(drawer.data.id)
-    await load()
+    const results = await Promise.allSettled(ids.map((id) => rejectProduct(id, remark.trim())))
+    const ok = results.filter((item) => item.status === 'fulfilled').length
+    if (ok === ids.length) ElMessage.success(`已驳回 ${ok} 件商品`)
+    else ElMessage.warning(`驳回 ${ok} 件，失败 ${ids.length - ok} 件`)
+    await refreshAll()
   } finally {
-    drawer.offshelfLoading = false
-  }
-}
-
-async function reject() {
-  if (!drawer.data) return
-  if (!drawer.rejectOpen) {
-    drawer.rejectOpen = true
-    return
-  }
-  const remark = drawer.remark.trim()
-  if (!remark) {
-    ElMessage.warning('请填写驳回原因，商家会看到这段说明')
-    return
-  }
-  drawer.actionLoading = true
-  try {
-    await rejectProduct(drawer.data.id, remark)
-    ElMessage.success('已驳回商品')
-    closeDrawer()
-    await Promise.all([load(), loadStats()])
-  } finally {
-    drawer.actionLoading = false
+    acting.value = false
   }
 }
 
 onMounted(async () => {
-  await Promise.all([
-    load(),
-    loadStats(),
-    getCategoryTree().then((tree) => {
-      categoryNames.value = flatten(tree)
-    }),
-  ])
+  await load()
+  try {
+    await overview.load()
+  } catch {
+    /* 角标失败不阻塞 */
+  }
 })
 </script>
 
 <template>
   <div class="page">
-    <header class="page-head">
+    <div class="page-head">
       <div>
-        <span class="eyebrow">Product Review</span>
         <h1 class="page-title">商品审核</h1>
+        <p class="page-desc">{{ total }} 件待审，驳回必须选择原因，结论会回写到商家商品列表；按提交时间正序，先到先审。</p>
       </div>
-      <div class="page-actions">
-        <el-input
-          v-model="keyword"
-          placeholder="搜索商品或店铺"
-          clearable
-          style="width: 250px"
-          @keyup.enter="page.pageNum = 1; load()"
-          @clear="page.pageNum = 1; load()"
-        />
-        <el-button @click="load">刷新</el-button>
-      </div>
-    </header>
-
-    <div class="stats">
-      <div class="stat is-no">
-        <div class="stat-label">待审核</div>
-        <div class="stat-value">{{ stats.pending }}</div>
-        <div class="stat-foot">商家提交或修改后进入队列</div>
-      </div>
-      <div class="stat is-ok">
-        <div class="stat-label">已通过</div>
-        <div class="stat-value">{{ stats.approved }}</div>
-        <div class="stat-foot">审核通过后可上架销售</div>
-      </div>
-      <div class="stat">
-        <div class="stat-label">已驳回</div>
-        <div class="stat-value">{{ stats.rejected }}</div>
-        <div class="stat-foot">驳回后商家需修改再提交</div>
-      </div>
-    </div>
-
-    <div class="toolbar-row">
-      <div class="chip-row">
-        <button
-          v-for="tab in tabs"
-          :key="tab.key"
-          class="f-chip"
-          :class="{ 'is-active': filter === tab.key }"
-          @click="pickFilter(tab.key)"
-        >
-          {{ tab.label }} <span class="n">{{ tab.count() }}</span>
+      <div class="page-head-actions">
+        <button class="btn btn-outline btn-sm" type="button" :disabled="loading" @click="load">
+          <AppIcon name="trending-up" :size="14" />刷新
         </button>
       </div>
-      <span class="toolbar-hint">价格与库存免审，标题、分类、主图、详情变更会重新审核</span>
     </div>
 
-    <div class="table-card">
-      <el-table v-loading="loading" :data="rows" row-key="id" @row-click="openDetail">
-        <el-table-column label="商品" min-width="280">
-          <template #default="{ row }">
-            <div class="product-cell">
-              <div class="thumb">
-                <el-image v-if="row.mainImage" :src="row.mainImage" fit="cover">
-                  <template #error><span class="thumb-fallback">无图</span></template>
-                </el-image>
-                <span v-else class="thumb-fallback">无图</span>
-              </div>
-              <div class="product-text">
-                <div class="product-name">{{ row.name }}</div>
-                <div class="product-sub">{{ row.subtitle || '—' }}</div>
-              </div>
-            </div>
-          </template>
-        </el-table-column>
-        <el-table-column label="店铺" min-width="150">
-          <template #default="{ row }">
-            <span class="muted">{{ row.storeName || '—' }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="价格" min-width="185">
-          <template #default="{ row }">
-            <span class="mono price">{{ formatPriceRange(row.minPrice, row.maxPrice) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="类目" min-width="105">
-          <template #default="{ row }">
-            <span class="muted">{{ categoryName(row.categoryId) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="审核" width="110" align="center">
-          <template #default="{ row }">
-            <span class="status-pill" :class="statusTone(row.auditStatus, 'audit')">
-              <span class="dot" />{{ AUDIT_STATUS[row.auditStatus] ?? row.auditStatus }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="销售" width="100" align="center">
-          <template #default="{ row }">
-            <span class="status-pill" :class="statusTone(row.saleStatus, 'sale')">
-              <span class="dot" />{{ SALE_STATUS[row.saleStatus] ?? row.saleStatus }}
-            </span>
-          </template>
-        </el-table-column>
-        <el-table-column label="更新" min-width="155">
-          <template #default="{ row }">
-            <span class="mono muted nowrap">{{ formatDateTime(row.updateTime) }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="操作" width="90" align="center">
-          <template #default="{ row }">
-            <el-button link type="primary" @click.stop="openDetail(row)">查看</el-button>
-          </template>
-        </el-table-column>
-        <template #empty>
-          <el-empty description="没有匹配的商品" :image-size="80" />
-        </template>
-      </el-table>
-
-      <el-pagination
-        v-if="page.total > 0"
-        v-model:current-page="page.pageNum"
-        v-model:page-size="page.pageSize"
-        :total="page.total"
-        :page-sizes="[10, 20, 50]"
-        layout="total, sizes, prev, pager, next"
-        @current-change="load"
-        @size-change="page.pageNum = 1; load()"
-      />
-    </div>
-
-    <el-drawer v-model="drawer.open" size="560px" :with-header="false" @closed="drawer.data = null">
-      <div v-loading="drawer.loading" class="drawer-body">
-        <template v-if="drawer.data">
-          <div class="drawer-head">
-            <div>
-              <h2 class="drawer-title">{{ drawer.data.name }}</h2>
-              <div class="drawer-sub">
-                {{ drawer.data.store?.storeName || drawer.data.storeName || '—' }} ·
-                {{ categoryName(drawer.data.categoryId) }}
-              </div>
-            </div>
-            <div class="head-pills">
-              <span class="status-pill" :class="statusTone(drawer.data.auditStatus, 'audit')">
-                <span class="dot" />{{ AUDIT_STATUS[drawer.data.auditStatus] ?? drawer.data.auditStatus }}
-              </span>
-              <span class="status-pill" :class="statusTone(drawer.data.saleStatus, 'sale')">
-                <span class="dot" />{{ SALE_STATUS[drawer.data.saleStatus] ?? drawer.data.saleStatus }}
-              </span>
-            </div>
-          </div>
-
-          <div class="gallery">
-            <el-image
-              v-for="(img, i) in (drawer.data.images?.length ? drawer.data.images : [{ url: drawer.data.mainImage }])"
-              :key="i"
-              :src="img.url"
-              fit="cover"
-              class="gallery-item"
-              :preview-src-list="[img.url]"
-            >
-              <template #error><span class="thumb-fallback">无图</span></template>
-            </el-image>
-          </div>
-
-          <p class="section-label" style="margin-top: 24px">价格与库存</p>
-          <div class="form-grid">
-            <div>
-              <div class="field-k">价格区间</div>
-              <div class="field-v mono">{{ formatPriceRange(drawer.data.minPrice, drawer.data.maxPrice) }}</div>
-            </div>
-            <div>
-              <div class="field-k">SKU 数</div>
-              <div class="field-v mono">{{ drawer.data.skus?.length ?? 0 }}</div>
-            </div>
-            <div>
-              <div class="field-k">提交时间</div>
-              <div class="field-v mono">{{ formatDateTime(drawer.data.createTime) }}</div>
-            </div>
-            <div>
-              <div class="field-k">最近更新</div>
-              <div class="field-v mono">{{ formatDateTime(drawer.data.updateTime) }}</div>
-            </div>
-          </div>
-
-          <p class="section-label" style="margin-top: 24px">SKU</p>
-          <el-table :data="drawer.data.skus || []" size="small" class="sku-table">
-            <el-table-column prop="skuCode" label="编码" min-width="120">
-              <template #default="{ row }"><span class="mono">{{ row.skuCode }}</span></template>
-            </el-table-column>
-            <el-table-column prop="specText" label="规格" min-width="140" />
-            <el-table-column label="价格" width="110">
-              <template #default="{ row }"><span class="mono">{{ formatMoney(row.price) }}</span></template>
-            </el-table-column>
-            <el-table-column label="库存" width="90" align="center">
-              <template #default="{ row }"><span class="mono">{{ row.stock }}</span></template>
-            </el-table-column>
-            <template #empty>
-              <span class="muted" style="font-size: 12px">没有 SKU 记录</span>
-            </template>
-          </el-table>
-
-          <template v-if="drawer.data.detailHtml">
-            <p class="section-label" style="margin-top: 24px">商品详情</p>
-            <div class="detail-html" v-html="sanitizeHtml(drawer.data.detailHtml)" />
-          </template>
-
-          <template v-if="drawer.data.auditRemark || drawer.data.auditTime">
-            <p class="section-label" style="margin-top: 24px">审核记录</p>
-            <div class="audit-note">
-              <div class="field-k">{{ formatDateTime(drawer.data.auditTime) }}</div>
-              <div class="field-v">{{ drawer.data.auditRemark || '—' }}</div>
-            </div>
-          </template>
-
-          <div v-if="drawer.rejectOpen" class="reject-box">
-            <label>驳回原因</label>
-            <el-input
-              v-model="drawer.remark"
-              type="textarea"
-              :rows="3"
-              maxlength="500"
-              show-word-limit
-              placeholder="说明需要修改的内容，商家会看到这段说明"
-            />
-          </div>
-
-          <div v-if="drawer.data.auditStatus === 'PENDING'" class="drawer-actions">
-            <el-button :loading="drawer.actionLoading" @click="reject">
-              {{ drawer.rejectOpen ? '确认驳回' : '驳回' }}
-            </el-button>
-            <el-button type="primary" :loading="drawer.actionLoading" @click="approve">通过审核</el-button>
-          </div>
-          <div v-else class="drawer-done">
-            该商品{{ AUDIT_STATUS[drawer.data.auditStatus] ?? drawer.data.auditStatus }}，无需再次处理。
-          </div>
-          <div class="drawer-actions" style="margin-top: 12px">
-            <el-button type="danger" plain :loading="drawer.offshelfLoading" @click="forceOffShelfProduct">违规下架</el-button>
-          </div>
-        </template>
+    <section class="card" aria-labelledby="audit-title">
+      <div class="card-head">
+        <h2 id="audit-title" class="card-title">待审商品 <span>按提交时间正序 · 先到先审</span></h2>
+        <label class="search-field" style="width: 220px">
+          <AppIcon name="search" :size="14" />
+          <input v-model="keyword" type="search" placeholder="商品名称 / 店铺" aria-label="搜索待审商品" @keyup.enter="search" />
+        </label>
       </div>
-    </el-drawer>
+
+      <div class="summary-bar">
+        <div class="summary-cell">
+          <span>待审商品</span>
+          <b class="num">{{ total }}<small>件</small></b>
+        </div>
+        <div class="summary-cell">
+          <span>本页待审</span>
+          <b class="num">{{ rows.length }}<small>件</small></b>
+        </div>
+        <div class="summary-cell">
+          <span>本页超 6 小时未审</span>
+          <b class="num" :class="{ danger: overdueCount > 0 }">{{ overdueCount }}<small>件</small></b>
+        </div>
+        <div class="summary-note">
+          <AppIcon name="alert-triangle" :size="13" />
+          驳回原因必选；未选原因时「驳回」按钮置灰并提示。
+        </div>
+      </div>
+
+      <div class="card-body" style="padding: 12px">
+        <div v-if="rows.length" class="audit-list">
+          <article
+            v-for="row in rows"
+            :key="row.id"
+            class="audit-card"
+            :class="{ 'is-selected': selected.has(row.id) }"
+          >
+            <div class="audit-check">
+              <input
+                type="checkbox"
+                :checked="selected.has(row.id)"
+                :aria-label="`选择 ${row.name}`"
+                @change="toggle(row)"
+              />
+            </div>
+            <img class="audit-thumb" :src="row.mainImage" :alt="row.name" />
+            <div class="audit-main">
+              <div class="audit-title">
+                {{ row.name }}
+                <span class="tag warn">待审核</span>
+              </div>
+              <div class="audit-meta">
+                <span>店铺 <b>{{ row.storeName }}</b></span>
+                <span>类目 <b>{{ row.categoryName || row.categoryId }}</b></span>
+                <span>提交 <b class="mono">{{ shortTime(row.updateTime) }}</b></span>
+                <span class="mono muted">#{{ row.id }}</span>
+              </div>
+              <div v-if="row.subtitle" class="muted" style="font-size: 11px; margin-top: 4px">{{ row.subtitle }}</div>
+            </div>
+            <div class="audit-side">
+              <div class="audit-price num"><span class="cur">¥</span>{{ priceText(row) }}</div>
+              <div class="select-wrap">
+                <select v-model="reasons[row.id]" class="select is-compact" :aria-label="`驳回原因（${row.name}）`">
+                  <option :value="undefined">驳回原因…</option>
+                  <option v-for="reason in REJECT_REASONS" :key="reason" :value="reason">{{ reason }}</option>
+                </select>
+              </div>
+              <div class="audit-side-row">
+                <button
+                  class="btn btn-outline btn-sm"
+                  :class="{ 'is-disabled': !reasons[row.id] }"
+                  type="button"
+                  :aria-disabled="!reasons[row.id]"
+                  :data-tip="!reasons[row.id] ? '需先选择驳回原因' : undefined"
+                  :disabled="acting"
+                  @click="reasons[row.id] ? rejectOne(row) : ElMessage.warning('请先选择驳回原因')"
+                >
+                  驳回
+                </button>
+                <button class="btn btn-primary btn-sm" type="button" :disabled="acting" @click="approveOne(row)">
+                  <AppIcon name="check" :size="13" />通过
+                </button>
+              </div>
+            </div>
+          </article>
+        </div>
+        <div v-else class="empty">
+          <AppIcon name="inbox" :size="32" />
+          <b>{{ loading ? '加载中…' : '没有待审商品' }}</b>
+          <p>新的商品提交审核后会出现在这里。</p>
+        </div>
+      </div>
+
+      <div class="bulkbar">
+        <label style="display: inline-flex; align-items: center; gap: 6px">
+          <input v-model="allChecked" type="checkbox" aria-label="全选待审商品" />
+          全选本页
+        </label>
+        <span>已选 <b>{{ selectedCount }}</b> 项</span>
+        <div class="bulkbar-end">
+          <button
+            class="btn btn-outline btn-sm"
+            :class="{ 'is-disabled': !selectedCount }"
+            type="button"
+            :aria-disabled="!selectedCount"
+            :data-tip="!selectedCount ? '请先勾选商品' : undefined"
+            :disabled="acting"
+            @click="selectedCount ? bulkReject() : ElMessage.warning('请先勾选商品')"
+          >
+            批量驳回
+          </button>
+          <button
+            class="btn btn-primary btn-sm"
+            :class="{ 'is-disabled': !selectedCount }"
+            type="button"
+            :aria-disabled="!selectedCount"
+            :data-tip="!selectedCount ? '请先勾选商品' : undefined"
+            :disabled="acting"
+            @click="selectedCount ? bulkApprove() : ElMessage.warning('请先勾选商品')"
+          >
+            <AppIcon name="check" :size="13" />批量通过
+          </button>
+        </div>
+      </div>
+
+      <div class="card-foot">
+        <span class="pager-total">共 {{ total }} 条 · 每页 {{ pageSize }} 条</span>
+        <div class="pager">
+          <button class="page-btn" type="button" :disabled="pageNum <= 1" aria-label="上一页" @click="goPage(pageNum - 1)">上一页</button>
+          <button class="page-btn is-active" type="button" aria-current="page">{{ pageNum }} / {{ totalPages }}</button>
+          <button class="page-btn" type="button" :disabled="pageNum >= totalPages" aria-label="下一页" @click="goPage(pageNum + 1)">下一页</button>
+        </div>
+      </div>
+    </section>
   </div>
 </template>
 
 <style scoped>
-.product-cell {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.thumb {
-  width: 44px;
-  height: 44px;
-  flex: 0 0 44px;
-  border-radius: 8px;
-  overflow: hidden;
-  border: 1px solid var(--border);
-  background: var(--head);
-}
-
-.thumb :deep(.el-image),
-.thumb :deep(img) {
-  width: 100%;
-  height: 100%;
-  display: block;
-}
-
-.thumb-fallback {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  height: 100%;
-  color: var(--meta);
-  font-size: 10px;
-}
-
-.product-name {
-  font-weight: 600;
-  color: var(--fg);
-}
-
-.product-sub {
-  font-size: 12px;
-  color: var(--meta);
-  max-width: 240px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.price {
-  white-space: nowrap;
-  color: var(--fg);
-  font-weight: 600;
-}
-
-.nowrap {
-  white-space: nowrap;
-}
-
-.drawer-body {
-  min-height: 240px;
-}
-
-.drawer-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--border);
-}
-
-.drawer-title {
-  font-size: 22px;
-  color: var(--fg);
-  max-width: 360px;
-}
-
-.drawer-sub {
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--meta);
-}
-
-.head-pills {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  align-items: flex-end;
-}
-
-.gallery {
-  display: flex;
-  gap: 8px;
-  margin-top: 18px;
-  flex-wrap: wrap;
-}
-
-.gallery-item {
-  width: 96px;
-  height: 72px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: var(--head);
-  overflow: hidden;
-}
-
-.sku-table {
-  --el-table-bg-color: var(--surface-2);
-  --el-table-tr-bg-color: var(--surface-2);
-  --el-table-header-bg-color: var(--head);
-  --el-table-border-color: var(--border);
-  --el-table-text-color: var(--fg);
-  --el-table-header-text-color: var(--meta);
-  font-size: 12px;
-}
-
-.sku-table :deep(th.el-table__cell) {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.detail-html {
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-  color: var(--fg);
-  font-size: 13px;
-  max-height: 220px;
-  overflow: auto;
-}
-
-.detail-html :deep(img) {
-  max-width: 100%;
-}
-
-.audit-note {
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
-}
-
-.reject-box {
-  margin-top: 20px;
-  padding: 16px;
-  border: 1px solid rgba(207, 32, 48, 0.4);
-  border-radius: var(--radius-sm);
-  background: rgba(207, 32, 48, 0.06);
-}
-
-.reject-box label {
-  display: block;
-  margin-bottom: 6px;
-  font-size: 11px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #ff7b83;
-  font-weight: 600;
-}
-
-.drawer-actions {
-  display: flex;
-  gap: 12px;
-  margin-top: 24px;
-  padding-top: 20px;
-  border-top: 1px solid var(--border);
-}
-
-.drawer-actions :deep(.el-button) {
-  flex: 1;
-  height: 40px;
-  margin-left: 0;
-}
-
-.drawer-done {
-  margin-top: 24px;
-  padding: 14px;
-  border: 1px dashed var(--border-strong);
-  border-radius: var(--radius-sm);
-  color: var(--muted);
-  font-size: 13px;
+.audit-card.is-selected {
+  border-color: var(--primary);
+  background: #fffdfb;
 }
 </style>
