@@ -648,6 +648,7 @@ h4 {
 
 .el-drawer {
   background: var(--surface);
+  max-width: 100vw;
 }
 
 .el-drawer__header {
@@ -672,6 +673,7 @@ h4 {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
+  max-width: calc(100vw - 24px);
 }
 
 .el-dialog__title,

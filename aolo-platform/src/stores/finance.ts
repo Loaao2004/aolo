@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
 import { getPlatformFinanceOverview, type PlatformFinanceOverview } from '@/api/finance'
+import { useAuthStore } from '@/stores/auth'
 
 /**
  * 平台资金总览：结算管理 / 提现审核两页的顶部汇总条与侧栏角标共用一份数据。
@@ -17,6 +18,12 @@ export const useFinanceStore = defineStore('finance', () => {
 
   /** 30 秒内复用；force 时等待在途请求结束后强制重拉 */
   async function load(force = false) {
+    // 角色无结算/提现查看权限时跳过请求，避免侧栏/轮询在受限角色下产生 403
+    const auth = useAuthStore()
+    if (!auth.permissions.includes('platform:settlement:view') && !auth.permissions.includes('platform:withdrawal:view')) {
+      overview.value = null
+      return
+    }
     if (!force && loadedAt.value && Date.now() - loadedAt.value < 30_000) return
     if (inflight) {
       try {

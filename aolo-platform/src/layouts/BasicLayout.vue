@@ -100,6 +100,46 @@ const navGroups = computed(() =>
 
 const activePath = computed(() => route.meta.activeMenu ?? route.path)
 
+/* ---------- 移动端底部 Tabbar（≤1023px）：高频 4 项 + 「更多」打开侧栏抽屉 ---------- */
+const TABBAR_TABS = [
+  { key: 'dashboard', label: '看板', path: '/dashboard', icon: 'dashboard' },
+  { key: 'merchants', label: '商家审核', path: '/merchants', icon: 'building' },
+  { key: 'product-audits', label: '商品审核', path: '/product-audits', icon: 'clipboard' },
+  { key: 'after-sales', label: '售后', path: '/after-sales', icon: 'scale' },
+]
+
+/** 「更多」角标 = 抽屉内带待办的菜单合计（结算管理 / 提现审核 / 违规处罚），0 隐藏 */
+const moreBadge = computed(
+  () => finance.pendingSettlement + finance.pendingWithdrawal + (overview.penaltyPending ?? 0),
+)
+
+/** Tab 与侧栏同源：菜单禁用或角色无权限时不显示；「更多」固定末尾 */
+const tabItems = computed(() => {
+  const items = TABBAR_TABS.filter((tab) => {
+    const menu = auth.menus.find((item) => item.path === tab.path)
+    return menu ? menu.status !== 'DISABLED' : !auth.menus.length
+  }).map((tab) => ({
+    ...tab,
+    badge: BADGES[tab.path]?.() ?? 0,
+  }))
+  return [...items, { key: 'more', label: '更多', path: '', icon: 'menu', badge: moreBadge.value }]
+})
+
+/** 子页面归属父 Tab：路径前缀命中 → 对应 Tab；其余路由（订单/结算/提现/分类/权限等）→「更多」 */
+const tabActive = computed(() => {
+  const path = activePath.value
+  const matched = TABBAR_TABS.find((tab) => path === tab.path || path.startsWith(`${tab.path}/`))
+  return matched?.key ?? 'more'
+})
+
+function badgeText(count: number) {
+  return count > 99 ? '99+' : String(count)
+}
+
+function openMore() {
+  sideOpen.value = true
+}
+
 const groupLabel = computed(
   () => GROUPS.find((group) => group.paths.includes(activePath.value))?.label ?? '治理',
 )
@@ -126,6 +166,11 @@ watch(
   () => {
     closeSide()
     dropdown.value = null
+    // 切路由后刷新角标（Tabbar 与侧栏、看板同源）；受限角色由 store 内权限守卫跳过
+    if (auth.token) {
+      overview.load(true).catch(() => undefined)
+      finance.load(true).catch(() => undefined)
+    }
   },
 )
 
@@ -463,6 +508,45 @@ async function onLogout() {
         <router-view />
       </main>
     </div>
+
+    <!-- 移动端底部 Tabbar（≤1023px 显示）：高频动作 + 「更多」打开侧栏抽屉；角标与侧栏同源 -->
+    <nav
+      class="tabbar"
+      role="navigation"
+      aria-label="底部导航"
+      :style="{ gridTemplateColumns: `repeat(${tabItems.length}, minmax(0, 1fr))` }"
+    >
+      <template v-for="tab in tabItems" :key="tab.key">
+        <router-link
+          v-if="tab.key !== 'more'"
+          :to="tab.path"
+          class="tabbar-item"
+          :class="{ 'is-active': tabActive === tab.key }"
+          :aria-current="tabActive === tab.key ? 'page' : undefined"
+        >
+          <span class="tabbar-icon">
+            <AppIcon :name="tab.icon" :size="20" />
+            <span v-if="tab.badge > 0" class="tabbar-badge">{{ badgeText(tab.badge) }}</span>
+          </span>
+          <span class="tabbar-label">{{ tab.label }}</span>
+        </router-link>
+        <button
+          v-else
+          type="button"
+          class="tabbar-item"
+          :class="{ 'is-active': tabActive === 'more' }"
+          :aria-current="tabActive === 'more' ? 'page' : undefined"
+          :aria-expanded="sideOpen"
+          @click="openMore"
+        >
+          <span class="tabbar-icon">
+            <AppIcon :name="tab.icon" :size="20" />
+            <span v-if="tab.badge > 0" class="tabbar-badge">{{ badgeText(tab.badge) }}</span>
+          </span>
+          <span class="tabbar-label">{{ tab.label }}</span>
+        </button>
+      </template>
+    </nav>
   </div>
 </template>
 
@@ -1153,6 +1237,11 @@ async function onLogout() {
   color: var(--danger);
 }
 
+/* ---------- 移动端底部 Tabbar ---------- */
+.tabbar {
+  display: none;
+}
+
 /* ---------- 抽屉 ---------- */
 .mask {
   display: none;
@@ -1170,6 +1259,10 @@ async function onLogout() {
 }
 
 @media (max-width: 1023px) {
+  .content-host {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
+  }
+
   .side {
     transform: translateX(-100%);
     transition: transform 0.22s var(--ease);
@@ -1198,6 +1291,78 @@ async function onLogout() {
   .mask.is-open {
     opacity: 1;
     pointer-events: auto;
+  }
+
+  /* 底部 Tabbar：对齐买家端（白底 0.96 + blur、上边框、安全区、胶囊角标、选中主色）
+     层级：tabbar(45) < mask(55) < side(60) < Element Plus 弹层(2000+) */
+  .tabbar {
+    display: grid;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+  }
+
+  .tabbar-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    height: 56px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 11px;
+    line-height: 1.2;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tabbar-item.is-active {
+    color: var(--primary);
+    font-weight: 600;
+  }
+
+  .tabbar-item:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+    border-radius: 8px;
+  }
+
+  .tabbar-icon {
+    position: relative;
+    display: inline-flex;
+  }
+
+  .tabbar-item.is-active .tabbar-icon :deep(.ic) {
+    stroke-width: 2;
+  }
+
+  .tabbar-badge {
+    position: absolute;
+    top: -6px;
+    right: -10px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
   }
 }
 
