@@ -130,14 +130,35 @@ DELETE FROM order_main WHERE request_id LIKE 'load-%';
 - WS 链路真栈验证（拆分后）：`sla-ws.mjs` 经 5173 Nginx（`/api/ws/` → `notify:8083`）**10/10**（WS 4401、三端握手、提现申请→平台 / 驳回→商家双向推送，`unreadCount` 与 REST 一致）；真栈 UI 烟测 **5/5**（平台 1440 收到提现推送角标 **5ms** 即时 +1、下拉首条为新申请；平台 390 Tabbar 56/55；商家 SLA；买家铃铛 + 通知中心 1440/390 无溢出；三端 console 0）；本机双 notify 实例广播 A 40ms / B 0ms（`docs/plan-b-microservices.md §6`）。
 - 报告文件：`.tmp/load-{public,dashboard}-planb*.json`、`.tmp/load-checkout-planb-{cold,warm}.json`、`.tmp/load-seckill-planb*.json`；测试后 Docker 库已用备份 `.tmp/backup-docker-pre-planb.sql` 还原（withdrawal 2 / bill 62 / notification 43 / after_sale 74 / order 361 / platform_user 1 / SLA 24/48）。
 
-## 9. 2026-12-16 方案 B 完成版本机验证（独立网关 + 通知域 REST 迁入 notify）
+## 9. 2026-12-16 方案 B 完成版复测（独立网关 8081 + 通知域 REST 迁入 notify）
 
-> 环境：本机跨进程（非 Docker）：`aolo-gateway` 18080 → `aolo-admin` 单体 18082 / `aolo-notify-service` 18083，本机 MySQL 8 + Redis 8，dev profile（`com.aolo: debug` 日志开启）；数据 = 本机库（已还原至 360 订单基线）。仅验证网关链路可用与量级参考，**不与 §7/§8 的 Docker 真栈数值直接对比**。
+### 9.1 本机跨进程验证（非 Docker）
+
+> 环境：`aolo-gateway` 18080 → `aolo-admin` 单体 18082 / `aolo-notify-service` 18083，本机 MySQL 8 + Redis 8，dev profile（`com.aolo: debug` 日志开启）；数据 = 本机库（已还原至 360 订单基线）。仅验证网关链路可用与量级参考，**不与 §7/§8 的 Docker 真栈数值直接对比**。
 
 | 场景 | 请求量 / 并发 | RPS | avg (ms) | P95 (ms) | P99 (ms) | 错误 |
 |---|---|---|---|---|---|---|
 | public（CI 冒烟同配置，经网关 18080） | 100 / 5 | 266.18 | 11.30 | 17.54 | 24.94 | 0 |
 
-- 结论：REST 经独立网关（gateway → backend）与通知 REST（gateway → notify）均 0 错误，`run.mjs` 38/38、`funds.mjs` 14/14、`sla-ws.mjs` 10/10、`security.mjs` 9/9、专项网关验收 28/28（详见 `docs/plan-b-microservices.md §7.1`）。
-- 网关新增一跳 HTTP 转发的开销与真栈吞吐对比，待重建 `gateway` 镜像后在 Docker 真栈复测补充（`AOLO_BASE_URL=http://localhost:5173` 经 Nginx → gateway）。
-- 可观测性：Prometheus 已追加 `aolo-notify`（`notify:8083`）与 `aolo-gateway`（`gateway:8080`）两个 scrape job；网关指标 `aolo_gateway_requests_total{route,status}`、`aolo_gateway_proxy_duration_seconds{route}`，通知服务指标 `aolo_ws_connections`、`aolo_ws_sessions`、`aolo_ws_push_frames_total`、`aolo_ws_push_offline_total`、`aolo_ws_handshake_rejected_total`。
+- 本机功能：`run.mjs` 38/38、`funds.mjs` 14/14、`sla-ws.mjs` 10/10、`security.mjs` 9/9、专项网关验收 28/28（`docs/plan-b-microservices.md §7.1`）。
+
+### 9.2 Docker 真栈复测（6 镜像重建后）
+
+> 环境：Docker Compose 真栈统一重建 6 镜像 `backend` / `notify` / `gateway`（8081，新模块）/ `web` / `merchant` / `platform`，commit `d2c12ed` + 端口 8080→8081 调整（本机 Windows 保留端口段 7981–8080，8080 无法绑定/映射）；三端 Nginx `/api/`、`/uploads/`、`/demo/` → `gateway:8081`，`/api/ws/` 直通 `notify:8083`。数据与 §8 相同（36 商家 / 1290 商品 / 2691 SKU / 361 订单 / 74 售后）。客户端经 **5173 Nginx → gateway → backend/notify** 访问（`AOLO_BASE_URL=http://localhost:5173`），其余环境同 §8。
+
+| 场景 | 请求量 / 并发 | 轮次 | RPS | avg (ms) | P95 (ms) | P99 (ms) | 错误 |
+|---|---|---|---|---|---|---|---|
+| public（健康检查、首页、分类树、商品列表、商品详情） | 200 / 20 | 第 1 轮 | 320.05 | 41.78 | 70.53 | 82.19 | 0 |
+| public | 200 / 20 | 第 2 轮 | 385.20 | 33.97 | 59.07 | 65.69 | 0 |
+| dashboard（平台看板、类目占比、商家看板、商家订单、买家订单） | 100 / 20 | 第 1 轮 | 145.22 | 69.76 | 105.41 | 117.71 | 0 |
+| dashboard | 100 / 20 | 第 2 轮 | 145.44 | 67.69 | 116.17 | 145.69 | 0 |
+| checkout（加购→下单→取消，冷启动轮） | 10 / 1 | — | 10.18 | 76.69 | 109.46 | 109.46 | 0 |
+| checkout 复跑（预热后） | 10 / 1 | — | 10.33 | 78.67 | 85.16 | 85.16 | 0 |
+
+- 秒杀并发（54 并发 / 9 买家 × 6 请求 / 库存 5 / 限购 1）：两次复跑 `passed=true`，均 **成功 5 = 库存、零超卖**，49 个失败均为 409（限购 25 + 售罄 24）；第 1 轮 RPS 263.45 / P95 192.26ms，第 2 轮 RPS 304.62 / P95 164.14ms。
+- 与 §8（通知推送独立、REST 仍由单体直出的 5 镜像栈）对比：public 320.05~385.20 RPS / P95 59.07~70.53ms（§8：399.00 / 359.69 RPS，P95 58.77 / 58.70），dashboard 145.22~145.44 RPS / P95 105.41~116.17ms（§8：121.56 / 175.48，P95 102.27 / 89.16），checkout 复跑 78.67ms（§8：84.08ms），全部 **0 错误**；网关新增一跳本机 HTTP 转发，未观察到超出单机单轮波动（±10%~20%）的可见退化，不做调参。
+- 真栈功能验收（同一栈，经 5173）：`run.mjs` 38/38、`funds.mjs` 14/14、`sla-ws.mjs` 10/10（REST 经 Nginx→gateway，WS 经 Nginx `/api/ws/`→notify）、`security.mjs` 9/9、UI 烟测 5/5（平台 1440 WS 推送角标 10→11 **107ms**、平台 390 Tabbar 56/55 + SLA 弹窗 24/48、商家 SLA、买家通知中心 1440/390 无溢出、三端 console 0）；公网隧道 `https://7f2da435.r32.cpolar.top` `/` 与 `/api/public/health` 均 200。
+- 指标（压测后实测）：gateway `/actuator/prometheus` 有 `aolo_gateway_requests_total{route="backend",status="200"} 1377`、`{route="notify",status="200"} 70` 等；notify `/actuator/prometheus` 有 `aolo_ws_push_frames_total 3`、`aolo_ws_push_offline_total 14`、`aolo_ws_handshake_rejected_total 2`、空闲时 `aolo_ws_connections 0 / aolo_ws_sessions 0`。
+- 测试辅助说明：`.tmp/pw/t1216-realtstack-smoke.mjs` 的辅助 API 基址由 `http://127.0.0.1:8082/api` 改为 `http://localhost:5173/api`（同源经 Nginx→gateway）；原因：通知 REST 已迁入 notify、单体 8082 不再提供，仅测试脚本调整，前端业务代码零改动。
+- 报告文件：`.tmp/load-public-planb2-{1,2}.json`、`.tmp/load-dashboard-planb2-{1,2}.json`、`.tmp/load-checkout-planb2-{cold,warm}.json`、`.tmp/load-seckill-planb2-{1,2}.json`；测试后 Docker 库已用备份还原（`.tmp/backup-docker-pre-planb2.sql`：notification 43 / platform_user 1 / withdrawal 2 / bill 62 / after_sale 74 / order_main 361）。
+- 可观测性配置：Prometheus 已追加 `aolo-notify`（`notify:8083`）与 `aolo-gateway`（`gateway:8081`）两个 scrape job；指标名 `aolo_gateway_requests_total{route,status}`、`aolo_gateway_proxy_duration_seconds{route}`、`aolo_ws_connections`、`aolo_ws_sessions`、`aolo_ws_push_frames_total`、`aolo_ws_push_offline_total`、`aolo_ws_handshake_rejected_total`。

@@ -1,6 +1,6 @@
 # 方案 B：最小微服务化（通知域独立服务 + 独立网关）
 
-> 2026-12-16｜实施人：Trae｜状态：**已完成本机跨进程验证（gateway 18080 → backend 18082 / notify 18083）；Docker 镜像待用户确认后统一重建做真栈验收**。
+> 2026-12-16｜实施人：Trae｜状态：**已完成本机跨进程验证 + Docker 真栈重建验收（6 镜像：backend/notify/gateway/web/merchant/platform，网关默认 8081）**。
 > 相关：`docs/t1216-ux-design.md` §2（WebSocket 协议）、`docs/perf-report.md`（压测基线，§8 第一期真栈复测 / §9 第二期本机验证）。
 
 ## 1. 目标与边界
@@ -8,7 +8,7 @@
 - 目标：用**绞杀者模式（Strangler Fig）**完成最小微服务化——先把「有状态的通知推送 + 通知域读写」整体拆成独立服务，再用独立网关统一 REST 入口，验证“可独立部署 + 可水平扩展 + 事件解耦 + 可观测”的架构路径，全程**不改前端代码、不改接口契约与消息协议**。
 - 完成版拆分范围（2 个新部署单元）：
   1. `aolo-notify-service`（8083）：**通知域完整能力**——WebSocket 实时推送（订阅 Redis 频道 `aolo:notify:push`）+ 三端通知 REST（列表 / 未读数 / 单条已读 / 全部已读）。
-  2. `aolo-gateway`（8080）：**独立 API 网关**——REST 统一入口，按路径路由到通知微服务或核心单体；WS 升级由边缘 Nginx 直通 notify。
+  2. `aolo-gateway`（8081）：**独立 API 网关**——REST 统一入口，按路径路由到通知微服务或核心单体；WS 升级由边缘 Nginx 直通 notify。
 - 不拆：商品、交易、资金、账户、鉴权仍由原模块化单体 `aolo-admin`（8082）承载。
 - 不拆原因（耦合评估）：`aolo-trade` 直接引用 `com.aolo.account.*` 40 处（Member/Merchant/Store Mapper+Service、MerchantAccessService/MerchantPermissionService）、`com.aolo.product.*` 23 处（Product/ProductSku Mapper、CategoryService），跨库/跨服务拆账户或商品域成本高、回归面大，留到 Phase 3。
 - 不动：前端三端业务代码零改动；接口路径、参数、响应结构、错误码、WS 消息帧格式全部不变。
@@ -28,7 +28,7 @@
                         │                                             ├─ WS 会话（握手鉴权 / ping-pong / 4401）
                         │                                             ├─ REST /api/{member|merchant|platform}/notifications/**
                         │                                             └─ 订阅 Redis 频道 aolo:notify:push → 本实例会话下发
-                        └─ 其余 /api/、/uploads/、/demo/ ──▶ aolo-gateway :8080（REST 统一入口）
+                        └─ 其余 /api/、/uploads/、/demo/ ──▶ aolo-gateway :8081（REST 统一入口）
                                                               ├─ /api/{member|merchant|platform}/notifications/** ─▶ notify:8083
                                                               └─ 其余 ─▶ aolo-admin 单体 :8082
                                                                             ├─ 业务 REST（商品/交易/资金/账户/鉴权…）
@@ -50,12 +50,12 @@
 | 入口 | 目标 | 说明 |
 |---|---|---|
 | Nginx `/api/ws/` | `notify:8083` | WebSocket 升级（upgrade + 3600s），Nginx 直通；Servlet 栈不做 TCP 隧道转发 |
-| Nginx 其余 `/api/`、`/uploads/`、`/demo/` | `gateway:8080` | 统一入口 |
+| Nginx 其余 `/api/`、`/uploads/`、`/demo/` | `gateway:8081` | 统一入口 |
 | 网关 `/api/{member,merchant,platform}/notifications` 及子路径 | `notify:8083` | 通知域 REST（正则 `^/api/(member\|merchant\|platform)/notifications(/.*)?$`） |
 | 网关 `/api/ws/**` | `notify:8083` | 仅作 HTTP 兜底（正常 WS 升级走 Nginx 直通，不会到网关） |
 | 网关其余 `/api/**`、`/uploads/**`、`/demo/**` | `backend:8082` | 核心单体（含静态上传文件映射） |
 | 网关 `/actuator/**` | 网关自身 | health / info / metrics / prometheus（不被代理） |
-| 三端 Vite dev | `/api/ws` → `ws://127.0.0.1:8083`；`/api`、`/demo`、`/uploads` → `http://127.0.0.1:8080` | 本地开发无 Nginx 时同构路由 |
+| 三端 Vite dev | `/api/ws` → `ws://127.0.0.1:8083`；`/api`、`/demo`、`/uploads` → `http://127.0.0.1:8081` | 本地开发无 Nginx 时同构路由 |
 
 ## 5. 代码与配置改动
 
@@ -78,7 +78,9 @@
   - `aolo_ws_handshake_rejected_total`（counter，握手鉴权失败 4401 次数）
   - actuator 暴露 `health,info,metrics,prometheus`；指标公共标签 `application=aolo-notify-service`。
 
-### 5.2 新增模块 `aolo-backend/aolo-gateway`（8080，第二期）
+### 5.2 新增模块 `aolo-backend/aolo-gateway`（8081，第二期）
+
+> 端口说明：网关默认 **8081**（与 backend 8082 / notify 8083 连成一段）。不默认用 8080 的原因：Windows + Docker Desktop/WSL 常把 7981–8080 划入动态保留端口段，主机绑定/映射 8080 会报 `bind: An attempt was made to access a socket in a way forbidden by its access permissions`（本机 12-16 真栈重建时实测命中）；宿主端口可用 `GATEWAY_PORT` 覆盖。
 
 - 选型：**Spring MVC + JDK `java.net.http.HttpClient` 轻量反向代理**（不引入 Spring Cloud Gateway / 新中间件，避免与 Boot 3.5 的版本矩阵和额外依赖；功能边界清晰：按路径转发 HTTP + 可观测）。
 - `config/GatewayProperties`：`aolo.gateway.backend-uri`（dev `http://127.0.0.1:8082` / docker `http://backend:8082`）、`notify-uri`（dev `http://127.0.0.1:8083` / docker `http://notify:8083`）、`connect-timeout=3s`、`request-timeout=60s`；支持环境变量 `AOLO_GATEWAY_BACKEND_URI` / `AOLO_GATEWAY_NOTIFY_URI` 覆盖。
@@ -96,13 +98,13 @@
 
 ### 5.4 路由与部署
 
-- `docker/nginx/frontend.conf`：`/api/ws/` → `notify:8083`（不变）；`/api/`、`/uploads/`、`/demo/` → `gateway:8080`。
-- `docker-compose.yml`：新增 `gateway` 服务（`docker/gateway.Dockerfile`，`${GATEWAY_PORT:-8080}:8080`，actuator healthcheck，`depends_on: backend/notify healthy`）；三端 `depends_on` 增 `gateway healthy`；`prometheus` 增 `depends_on: notify/gateway`。
-- `docker/env.example` 增 `GATEWAY_PORT=8080`。
-- 三端 `vite.config.ts`：`/api`、`/demo`、`/uploads` → `http://127.0.0.1:8080`；`/api/ws` → `ws://127.0.0.1:8083`（不变）。
-- `scripts/start-local.ps1`：增启 gateway jar（8080）并加入等待列表与端口提示（顺序：backend 8082、notify 8083、gateway 8080、三端）。
-- `docker/observability/prometheus.yml`：新增 scrape job `aolo-notify`（`notify:8083`）与 `aolo-gateway`（`gateway:8080`），保留 `aolo-backend`（`backend:8082`）。
-- CI（`.github/workflows/ci.yml`）api job：额外启动 gateway jar（8080，`AOLO_GATEWAY_BACKEND_URI=http://127.0.0.1:8082`、`AOLO_GATEWAY_NOTIFY_URI=http://127.0.0.1:8083`）并等 `/actuator/health`；`run/funds/sla-ws/security/load` 全部改走 `AOLO_BASE_URL=http://127.0.0.1:8080`；`sla-ws` 保留 `AOLO_WS_BASE_URL=http://127.0.0.1:8083`（WS 不经网关）。
+- `docker/nginx/frontend.conf`：`/api/ws/` → `notify:8083`（不变）；`/api/`、`/uploads/`、`/demo/` → `gateway:8081`。
+- `docker-compose.yml`：新增 `gateway` 服务（`docker/gateway.Dockerfile`，`${GATEWAY_PORT:-8081}:8081`，actuator healthcheck，`depends_on: backend/notify healthy`）；三端 `depends_on` 增 `gateway healthy`；`prometheus` 增 `depends_on: notify/gateway`。
+- `docker/env.example` 增 `GATEWAY_PORT=8081`。
+- 三端 `vite.config.ts`：`/api`、`/demo`、`/uploads` → `http://127.0.0.1:8081`；`/api/ws` → `ws://127.0.0.1:8083`（不变）。
+- `scripts/start-local.ps1`：增启 gateway jar（8081）并加入等待列表与端口提示（顺序：backend 8082、notify 8083、gateway 8081、三端）。
+- `docker/observability/prometheus.yml`：新增 scrape job `aolo-notify`（`notify:8083`）与 `aolo-gateway`（`gateway:8081`），保留 `aolo-backend`（`backend:8082`）。
+- CI（`.github/workflows/ci.yml`）api job：额外启动 gateway jar（8081，`AOLO_GATEWAY_BACKEND_URI=http://127.0.0.1:8082`、`AOLO_GATEWAY_NOTIFY_URI=http://127.0.0.1:8083`）并等 `/actuator/health`；`run/funds/sla-ws/security/load` 全部改走 `AOLO_BASE_URL=http://127.0.0.1:8081`；`sla-ws` 保留 `AOLO_WS_BASE_URL=http://127.0.0.1:8083`（WS 不经网关）。
 - `tests/api/sla-ws.mjs`：无需改动（已支持 `AOLO_BASE_URL` 与 `AOLO_WS_BASE_URL`）。
 
 ## 6. 设计决策与权衡
@@ -146,12 +148,14 @@
 - 指标：网关 `/actuator/prometheus` 含 `aolo_gateway_requests_total{route=notify|backend,status}` 与 `aolo_gateway_proxy_duration_seconds`；notify `/actuator/prometheus` 含 `aolo_ws_push_frames_total > 0`（sla-ws 推送帧）、WS 连接时 `aolo_ws_connections=1 / aolo_ws_sessions=1`、断开后归零。
 - 另手工验证：禁用商家账号（`merchant_user.status=DISABLED`）后商家 token 访问通知 REST → HTTP 200 + `code=403`「商家账号已被禁用」，恢复 NORMAL 后返回 200（已随库还原）。
 
-### 7.2 Docker 真栈验收（待执行）
+### 7.2 Docker 真栈验收（2026-12-16 下午，6 镜像重建后）
 
-- 待用户确认「可以了」后统一重建 6 镜像：`backend` / `notify` / `gateway` / `web` / `merchant` / `platform`（`docker compose up -d --build`），随后按既有流程验收：
-  - 接口：`AOLO_BASE_URL=http://localhost:5173 node tests/api/run.mjs`（经 5173 Nginx → gateway → backend/notify）、`funds.mjs`、`sla-ws.mjs`（REST 经 5173，WS 经 5173 `/api/ws/` → notify）。
-  - UI 烟测：复用 `.tmp/pw/t1216-realtstack-smoke.mjs`（平台 WS 推送、Tabbar、商家 SLA、买家通知中心、console 0）。
-  - 压测对比写入 `docs/perf-report.md`（网关一跳开销）、Docker 库备份/还原（`.tmp/backup-docker-pre-planb2.sql`）。
+- 环境：`docker compose up -d --build backend notify gateway web merchant platform`。首次启动 `gateway` 映射 8080 失败（本机 Windows 保留端口段 7981–8080：`bind: An attempt was made to access a socket in a way forbidden by its access permissions`），网关默认端口改为 **8081**（与 8082/8083 连成一段）并重建 gateway + 三端前端镜像后，6 容器全部 healthy（gateway 8081、backend 8082、notify 8083、web 5173、merchant 5174、platform 5175）。
+- 接口验收（经 5173 Nginx → gateway:8081；WS 经 5173 `/api/ws/` → notify:8083，`AOLO_BASE_URL=http://localhost:5173`）：`run.mjs` **38/38**、`funds.mjs` **14/14**、`sla-ws.mjs` **10/10**、`security.mjs` **9/9**。
+- UI 烟测（`.tmp/pw/t1216-realtstack-smoke.mjs`，辅助 API 基址改为 `http://localhost:5173/api`）：**5/5**（平台 390 Tabbar 56/55 + 页头阈值动态 + SLA 弹窗 24/48；平台 1440 经 Nginx WS 实收提现申请推送角标 10→11，**107ms**，下拉首条为新申请；商家 1440 售后 SLA 展示；买家 1440/390 铃铛 + 通知中心无溢出；三端 console 0）。
+- 压测对比：见 `docs/perf-report.md §9.2`（public 320.05 / 385.20 RPS、dashboard 145.22 / 145.44 RPS、checkout 复跑 10.33 RPS / P95 85.16ms；秒杀 54 并发两轮均成功 5 = 库存、零超卖；全部 0 错误）。
+- 指标实测：gateway `/actuator/prometheus` 的 `aolo_gateway_requests_total{route=backend|notify,status}` 与 notify 的 `aolo_ws_*` 指标均有数据；公网 `https://7f2da435.r32.cpolar.top` `/` 与 `/api/public/health` 均 200。
+- Docker 库已还原（`.tmp/backup-docker-pre-planb2.sql`：notification 43 / platform_user 1 / withdrawal 2 / bill 62 / after_sale 74 / order_main 361）。
 
 ### 7.3 第一期记录（保留备查：仅 WS 拆分，Docker 真栈 5 镜像 `49d3b9c`）
 
@@ -160,7 +164,7 @@
 ## 8. 风险与回滚
 
 - **网关单点**：gateway 不可用则全部 REST（含三端页面数据、通知 REST）不可用；WS 不受影响（Nginx 直通 notify）。缓解：网关无状态可多实例/快速重启（`docker compose restart gateway`）；应急回滚：把 `docker/nginx/frontend.conf` 的 `/api/`、`/uploads/`、`/demo/` 指回 `backend:8082`，并在 Nginx 增加精确路由 `/api/member/notifications`、`/api/merchant/notifications`、`/api/platform/notifications` → `notify:8083`（或 `git revert` 本批提交回到第一期）。
-- **性能开销**：每个 REST 请求多一跳 HTTP 转发（同机回环，目标 <1ms 级；真栈压测对比见后续 `perf-report`）；网关按字节缓冲响应体，大文件导出/上传有内存开销（单请求上限 10MB，当前业务可接受）。
+- **性能开销**：每个 REST 请求多一跳 HTTP 转发（同机回环）；真栈压测对比见 `docs/perf-report.md §9.2`（6 镜像重建后 0 错误，未观察到超出单机单轮波动的可见退化）；网关按字节缓冲响应体，大文件导出/上传有内存开销（单请求上限 10MB，当前业务可接受）。
 - **notify 不可用**：WS 断开（前端自动重连 + 60s 轮询兜底）；通知 REST 502/504（经网关返回统一 JSON）；通知产出/落库仍在单体，不受影响。
 - **数据口径**：notify 只读复刻的商家/平台校验若与单体后续演进不一致，需同步修改 `MerchantAccessGuard` / `PlatformPermissionChecker`（Phase 3 拆分账户服务后改为服务间调用/缓存）。
 - **回滚**：`git revert` 第二期提交即可恢复单体通知 REST + Nginx 直连 backend（第一期 WS 拆分可独立保留）；数据无变更、无需迁移。

@@ -9,5 +9,5 @@ FROM eclipse-temurin:17-jre-alpine
 WORKDIR /app
 ENV TZ=Asia/Shanghai
 COPY --from=build /build/aolo-gateway/target/aolo-gateway-0.0.1-SNAPSHOT.jar /app/app.jar
-EXPOSE 8080
+EXPOSE 8081
 ENTRYPOINT ["java", "-Duser.timezone=Asia/Shanghai", "-jar", "/app/app.jar"]

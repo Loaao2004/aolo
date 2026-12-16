@@ -18,4 +18,4 @@ scrape_configs:
   - job_name: aolo-gateway
     metrics_path: /actuator/prometheus
     static_configs:
-      - targets: ['gateway:8080']
+      - targets: ['gateway:8081']

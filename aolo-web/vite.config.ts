@@ -22,22 +22,22 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
-      // 方案 B：WS 升级直通通知微服务 notify:8083；其余 REST/静态资源统一走独立网关 aolo-gateway:8080
+      // 方案 B：WS 升级直通通知微服务 notify:8083；其余 REST/静态资源统一走独立网关 aolo-gateway:8081
       '/api/ws': {
         target: 'ws://127.0.0.1:8083',
         changeOrigin: true,
         ws: true,
       },
       '/api': {
-        target: 'http://127.0.0.1:8080',
+        target: 'http://127.0.0.1:8081',
         changeOrigin: true,
       },
       '/demo': {
-        target: 'http://127.0.0.1:8080',
+        target: 'http://127.0.0.1:8081',
         changeOrigin: true,
       },
       '/uploads': {
-        target: 'http://127.0.0.1:8080',
+        target: 'http://127.0.0.1:8081',
         changeOrigin: true,
       },
     },

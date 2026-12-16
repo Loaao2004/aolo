@@ -77,10 +77,10 @@ if (Test-Port 8083) {
     }
 }
 
-# 3.2 Gateway（方案 B：独立 API 网关，端口 8080；dev 默认转发 127.0.0.1:8082 / 127.0.0.1:8083）
+# 3.2 Gateway（方案 B：独立 API 网关，端口 8081；dev 默认转发 127.0.0.1:8082 / 127.0.0.1:8083）
 $gatewayJar = Join-Path $project 'aolo-backend\aolo-gateway\target\aolo-gateway-0.0.1-SNAPSHOT.jar'
-if (Test-Port 8080) {
-    Write-Host '[Gateway] already running on 8080'
+if (Test-Port 8081) {
+    Write-Host '[Gateway] already running on 8081'
 } else {
     if (Test-Path $gatewayJar) {
         Write-Host '[Gateway] starting jar...'
@@ -126,7 +126,7 @@ do {
         @{ Name = 'Redis';    Port = 6379 },
         @{ Name = 'Backend';  Port = 8082 },
         @{ Name = 'Notify';   Port = 8083 },
-        @{ Name = 'Gateway';  Port = 8080 },
+        @{ Name = 'Gateway';  Port = 8081 },
         @{ Name = 'Web';      Port = 5173 },
         @{ Name = 'Merchant'; Port = 5174 },
         @{ Name = 'Platform'; Port = 5175 }
@@ -149,7 +149,7 @@ Write-Host ''
 Write-Host 'Buyer    http://localhost:5173'
 Write-Host 'Merchant http://localhost:5174'
 Write-Host 'Platform http://localhost:5175'
-Write-Host 'Gateway  http://localhost:8080  (REST 统一入口)'
+Write-Host 'Gateway  http://localhost:8081  (REST 统一入口)'
 Write-Host 'Backend  http://localhost:8082'
 Write-Host 'Notify   http://localhost:8083  (WS + 通知域 REST)'
 Write-Host ''

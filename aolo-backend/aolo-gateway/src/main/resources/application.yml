@@ -1,5 +1,6 @@
 server:
-  port: 8080
+  # 8081：与 backend 8082 / notify 8083 连成一段；避开 Windows 常见保留端口段（如 7981-8080）导致 8080 无法绑定
+  port: 8081
 
 spring:
   application:
