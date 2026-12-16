@@ -76,7 +76,7 @@
   - `aolo_ws_push_frames_total`（counter，成功下发帧数）
   - `aolo_ws_push_offline_total`（counter，推送事件命中本实例但无在线会话次数）
   - `aolo_ws_handshake_rejected_total`（counter，握手鉴权失败 4401 次数）
-  - actuator 暴露 `health,info,metrics,prometheus`；指标公共标签 `application=aolo-notify-service`。
+  - actuator 暴露 `health,info,metrics,prometheus`；指标公共标签 `application=aolo-notify-service`；开启 `http.server.requests` 直方图桶（`management.metrics.distribution.percentiles-histogram`），Grafana 可按 application 算 P95/P99。
 
 ### 5.2 新增模块 `aolo-backend/aolo-gateway`（8081，第二期）
 
@@ -87,7 +87,7 @@
 - `proxy/GatewayRouter`：路径 → `NOTIFY` / `BACKEND`（规则见 §4 路由表）。
 - `proxy/GatewayProxyController`：只映射 `/api/**`、`/uploads/**`、`/demo/**`；原样保留 method/原始路径/query/请求体与业务请求头；过滤逐跳头（`Connection/Keep-Alive/Transfer-Encoding/Upgrade/Host/Content-Length/Expect/Accept-Encoding` 等）；附加 `X-Forwarded-For / X-Real-IP / X-Forwarded-Proto / X-Forwarded-Host`；透传下游状态码、响应头（除逐跳与 `Content-Length/Date`）与响应体（含 xlsx 下载、上传图片等二进制）；下游不可达 → HTTP 502、超时 → HTTP 504，响应体为 `{"code":5xx,"msg":"...","data":null}`。
 - **multipart 原样转发**：`spring.servlet.multipart.enabled: false`（网关不解析 multipart，直接把原始字节转发给后端，避免受 Spring 默认 1MB 上传上限影响；真实上限由 Nginx `client_max_body_size 10m` 与后端 5MB/10MB 控制）。
-- 指标：`aolo_gateway_requests_total{route,status}`（counter，按下游与状态码）、`aolo_gateway_proxy_duration_seconds{route}`（timer，转发耗时），另含 Spring 自带 `http_server_requests_seconds`；actuator 暴露 `health,info,metrics,prometheus`；指标公共标签 `application=aolo-gateway`。
+- 指标：`aolo_gateway_requests_total{route,status}`（counter，按下游与状态码）、`aolo_gateway_proxy_duration_seconds{route}`（timer，转发耗时，按路由建 Timer 并开启 `publishPercentileHistogram` → 输出 `_bucket` 供 P95/P99），另含 Spring 自带 `http_server_requests_seconds`（同样开启直方图桶）；actuator 暴露 `health,info,metrics,prometheus`；指标公共标签 `application=aolo-gateway`。
 - 网关不做鉴权/限流（沿用下游自身的 Sa-Token/RBAC 校验），保持无状态、可多实例。
 
 ### 5.3 单体 `aolo-trade`
@@ -104,6 +104,7 @@
 - 三端 `vite.config.ts`：`/api`、`/demo`、`/uploads` → `http://127.0.0.1:8081`；`/api/ws` → `ws://127.0.0.1:8083`（不变）。
 - `scripts/start-local.ps1`：增启 gateway jar（8081）并加入等待列表与端口提示（顺序：backend 8082、notify 8083、gateway 8081、三端）。
 - `docker/observability/prometheus.yml`：新增 scrape job `aolo-notify`（`notify:8083`）与 `aolo-gateway`（`gateway:8081`），保留 `aolo-backend`（`backend:8082`）。
+- `docker/observability/grafana/dashboards/aolo-microservices.json`：新增方案 B 看板「Aolo 通知域与网关（方案 B）」（12 面板：三服务 HTTP QPS/P95/状态码、网关按路由 QPS/状态码/耗时 P95/P99、通知域 WS 在线/推送帧/离线推送/握手拒绝、通知 HTTP 按 uri/status、通知域 JVM/Hikari、网关 JVM）；Grafana provisioning 自动加载，保留 `aolo-overview.json` 后端总览。
 - CI（`.github/workflows/ci.yml`）api job：额外启动 gateway jar（8081，`AOLO_GATEWAY_BACKEND_URI=http://127.0.0.1:8082`、`AOLO_GATEWAY_NOTIFY_URI=http://127.0.0.1:8083`）并等 `/actuator/health`；`run/funds/sla-ws/security/load` 全部改走 `AOLO_BASE_URL=http://127.0.0.1:8081`；`sla-ws` 保留 `AOLO_WS_BASE_URL=http://127.0.0.1:8083`（WS 不经网关）。
 - `tests/api/sla-ws.mjs`：无需改动（已支持 `AOLO_BASE_URL` 与 `AOLO_WS_BASE_URL`）。
 
@@ -157,7 +158,18 @@
 - 指标实测：gateway `/actuator/prometheus` 的 `aolo_gateway_requests_total{route=backend|notify,status}` 与 notify 的 `aolo_ws_*` 指标均有数据；公网 `https://7f2da435.r32.cpolar.top` `/` 与 `/api/public/health` 均 200。
 - Docker 库已还原（`.tmp/backup-docker-pre-planb2.sql`：notification 43 / platform_user 1 / withdrawal 2 / bill 62 / after_sale 74 / order_main 361）。
 
-### 7.3 第一期记录（保留备查：仅 WS 拆分，Docker 真栈 5 镜像 `49d3b9c`）
+### 7.3 可观测性实测（2026-12-16 下午，observability profile：Prometheus 9090 + Grafana 3000）
+
+- 启动：`docker compose --profile observability up -d prometheus grafana`（同时重建 notify / gateway 镜像以生效直方图桶配置：notify/gateway 开启 `http.server.requests` 直方图桶，gateway 转发 Timer `publishPercentileHistogram`）。
+- 结果（`.tmp/observability-dash-check.mjs` **9/9**，结果 `.tmp/observability-dash-check-result.json`）：
+  - Prometheus 三个 scrape job 全部 `up`：`aolo-backend`、`aolo-notify`、`aolo-gateway`。
+  - 直方图桶已产生：notify / gateway `http_server_requests_seconds_bucket`（各 305 series）、`aolo_gateway_proxy_duration_seconds_bucket`（138 series），面板 P95/P99 可算。
+  - 通知 WS 在线 gauge 随连接变化：经 5173 建立独立收件箱连接后 `aolo_ws_connections 1→2`、`aolo_ws_sessions 1→2`，断开后回落到 `1`（基线 1 为浏览器已打开的会话）。
+  - 新看板 `aolo-microservices`（标题「Aolo 通知域与网关（方案 B）」）12 面板 / 19 条 PromQL 在 Prometheus 全部有数据；Grafana API 已加载 `aolo-overview` 与 `aolo-microservices` 两个看板。
+  - 浏览器渲染（`.tmp/pw/grafana-dashboard-shot.mjs`）：12 个面板全部渲染、console 0；截图 `.tmp/grafana-aolo-microservices.png`、`.tmp/grafana-aolo-microservices-2.png`。
+- 访问：Grafana `http://localhost:3000`（admin / admin123）→ Dashboards → Aolo → 「Aolo 通知域与网关（方案 B）」；Prometheus `http://localhost:9090`。该 profile 不影响默认栈，需要时 `--profile observability` 启动。
+
+### 7.4 第一期记录（保留备查：仅 WS 拆分，Docker 真栈 5 镜像 `49d3b9c`）
 
 - `run.mjs` 38/38；`funds.mjs` 14/14；`sla-ws.mjs` 经 5173 Nginx（`/api/ws/` → `notify:8083`）10/10；真栈 UI 烟测 5/5（平台 WS 推送角标 5ms +1、Tabbar 56/55、商家 SLA、买家通知中心 1440/390、console 0）；双 notify 实例广播均收到（A 40ms / B 0ms）；压测对比见 `docs/perf-report.md §8`（REST 0 错误，秒杀 54 并发零超卖）。
 
@@ -174,5 +186,5 @@
 1. **按域拆分**：账户（auth/account）、商品（product）、交易（trade：购物车/订单/支付/售后/资金）；接口契约已由 `docs/openapi-all.json` 固定，MyBatis Mapper 边界清晰；拆分后只需在网关路由表追加条目并移除对应 controller。
 2. **数据拆分**：各服务独立 schema/库，跨域查询改本地冗余/事件同步/API 组合；notify 的商家/平台校验改调账户服务或缓存。
 3. **网关增强**：鉴权前置/限流/灰度/重试与熔断（可平滑替换为 Spring Cloud Gateway / Kong，路由表与 Nginx 配置不变）；WS 也可按需由网关支持升级（或继续由边缘 Nginx 直通）。
-4. **可观测性深化**：Prometheus 已采集 backend / notify / gateway 三服务；Grafana 新增通知域面板（WS 在线连接、推送帧数、离线推送、握手拒绝、网关路由耗时），并按指标告警（如 handshake rejected 激增、push offline 比例、网关 5xx）。
+4. **可观测性深化**：已落地——Prometheus 采集 backend / notify / gateway 三服务（scrape 5s）+ Grafana 看板 `aolo-microservices`（12 面板：三服务 HTTP QPS/P95/状态码、网关按路由转发与耗时 P95/P99、WS 在线/推送帧/离线推送/握手拒绝、通知 HTTP、JVM/Hikari）；后续可补：Prometheus 告警规则（handshake rejected 激增、push offline 比例过高、网关 5xx/超时）与通知渠道。
 5. **部署形态**：多实例 notify + 网关置于 Nginx 之后（upstream 多实例）；容器编排化（健康检查/滚动更新）。

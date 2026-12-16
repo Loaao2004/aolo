@@ -29,6 +29,14 @@ management:
   metrics:
     tags:
       application: aolo-notify-service
+    distribution:
+      # 与单体一致：为 http.server.requests 输出直方图桶，Grafana 可按 application 计算 P95/P99
+      percentiles-histogram:
+        http.server.requests: true
+      minimum-expected-value:
+        http.server.requests: 1ms
+      maximum-expected-value:
+        http.server.requests: 10s
 
 logging:
   pattern:

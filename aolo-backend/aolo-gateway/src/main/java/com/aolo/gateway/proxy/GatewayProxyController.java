@@ -2,6 +2,7 @@ package com.aolo.gateway.proxy;
 
 import com.aolo.gateway.config.GatewayProperties;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.micrometer.core.instrument.Timer;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -43,12 +44,23 @@ public class GatewayProxyController {
     private final GatewayProperties properties;
     private final GatewayRouter router;
     private final MeterRegistry meterRegistry;
+    private final Map<GatewayRouter.Route, Timer> proxyTimers;
     private final HttpClient httpClient;
 
     public GatewayProxyController(GatewayProperties properties, GatewayRouter router, MeterRegistry meterRegistry) {
         this.properties = properties;
         this.router = router;
         this.meterRegistry = meterRegistry;
+        // 转发耗时按路由建 Timer 并开启直方图（publishPercentileHistogram），Prometheus 侧可算 P95/P99（aolo_gateway_proxy_duration_seconds_bucket）
+        this.proxyTimers = Map.of(
+                GatewayRouter.Route.BACKEND, Timer.builder("aolo.gateway.proxy.duration")
+                        .tag("route", GatewayRouter.Route.BACKEND.tag())
+                        .publishPercentileHistogram()
+                        .register(meterRegistry),
+                GatewayRouter.Route.NOTIFY, Timer.builder("aolo.gateway.proxy.duration")
+                        .tag("route", GatewayRouter.Route.NOTIFY.tag())
+                        .publishPercentileHistogram()
+                        .register(meterRegistry));
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
                 .version(HttpClient.Version.HTTP_1_1)
@@ -135,8 +147,7 @@ public class GatewayProxyController {
         } finally {
             meterRegistry.counter("aolo.gateway.requests",
                     "route", route.tag(), "status", String.valueOf(status)).increment();
-            meterRegistry.timer("aolo.gateway.proxy.duration", "route", route.tag())
-                    .record(Duration.ofNanos(System.nanoTime() - startNanos));
+            proxyTimers.get(route).record(Duration.ofNanos(System.nanoTime() - startNanos));
             if (log.isDebugEnabled()) {
                 log.debug("网关转发: {} {} -> {} [{}]", method, path, route.tag(), status);
             }

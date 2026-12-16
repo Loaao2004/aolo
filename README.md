@@ -53,7 +53,7 @@ docker compose up -d --build
 - 平台超管 `admin` 自动创建，密码由 `PLATFORM_ADMIN_PASSWORD` 控制（默认 `admin123`）；演示买家 `buyer01~08/123456`、商家 `merchant01~36/123456`。
 - 演示图片在 `aolo-admin/src/main/resources/static/demo`，随 jar 打包并通过 `/demo/**` 访问；MySQL/Redis 仅内网，数据在 `mysql-data`/`redis-data` 卷。
 - 三端 Nginx 反代 `/api/`、`/uploads/`、`/demo/` 到独立网关 `gateway:8081`（`docker/gateway.Dockerfile`，网关再按路径把 `/api/{member|merchant|platform}/notifications/**` 转给 `notify:8083`、其余转给 `backend:8082`）并做 SPA fallback；`/api/ws/` 由 Nginx 直通 `notify:8083`（WS 升级不经网关，`docker/notify.Dockerfile`）；backend / notify / gateway 均使用 `docker` profile。
-- 可观测性（`--profile observability`）：Prometheus 采集 `backend:8082`、`notify:8083`、`gateway:8081` 的 `/actuator/prometheus`（`docker/observability/prometheus.yml`），Grafana 面板见 `docker/observability/grafana/dashboards/aolo-overview.json`。
+- 可观测性（`--profile observability`）：Prometheus 采集 `backend:8082`、`notify:8083`、`gateway:8081` 的 `/actuator/prometheus`（`docker/observability/prometheus.yml`）；Grafana 预置两个看板：`aolo-overview.json`「Aolo 后端总览」与 `aolo-microservices.json`「Aolo 通知域与网关（方案 B）」（三服务 HTTP QPS/P95/状态、网关按路由转发与耗时、WS 在线/推送/离线/握手拒绝、通知 HTTP、JVM/Hikari）。
 - 本地已验证：432 张商品图、首页/商品/店铺/Banner、三端登录与看板正常；Docker 镜像与种子已更新，待 Docker Desktop 引擎启动后复验。
 - 常用命令：`docker compose logs -f backend`、`docker compose down`（保留数据）、`docker compose down -v`（清空数据）。
 

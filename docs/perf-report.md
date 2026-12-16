@@ -79,9 +79,13 @@ CI（`.github/workflows/ci.yml` 的 `api` job）已包含：只读回归 → 资
   ```powershell
   docker compose --profile observability up -d prometheus grafana
   # Prometheus: http://localhost:9090  Grafana: http://localhost:3000 (admin / admin123)
-  # 预置数据源 + 看板「Aolo 后端总览」（HTTP QPS、P95/P99、Top URI、JVM 堆、Hikari、缓存命中率、下单/支付、秒杀结果、慢 SQL、售后仲裁）
+  # 预置数据源 + 两个看板（Grafana → Dashboards → Aolo）
   ```
-  配置文件：`docker/observability/prometheus.yml`、`docker/observability/grafana/**`。
+  - `aolo-overview`「Aolo 后端总览」：单体 HTTP QPS、P95/P99（按 URI）、Top URI、JVM 堆、Hikari、缓存命中率、下单/支付、秒杀结果、慢 SQL、售后仲裁。
+  - `aolo-microservices`「Aolo 通知域与网关（方案 B）」：三服务 HTTP QPS / P95 / 状态码（`application=aolo-backend|aolo-notify-service|aolo-gateway`）；网关按路由转发 QPS、按路由/状态码请求数、转发耗时 P95/P99（`aolo_gateway_requests_total{route,status}`、`aolo_gateway_proxy_duration_seconds_bucket{route}`）；通知域 WS 在线收件箱/会话、推送帧/离线推送/握手拒绝（`aolo_ws_*`）、通知 HTTP（按 uri/status）、JVM 堆、Hikari 连接池；网关 JVM 堆。
+  - 采集：`docker/observability/prometheus.yml` 三个 job（`aolo-backend:8082`、`aolo-notify:8083`、`aolo-gateway:8081`，scrape 5s）；notify / gateway 已开启 `http.server.requests` 直方图桶、gateway 转发 Timer 开启 `publishPercentileHistogram`，支持 `histogram_quantile` 计算 P95/P99。
+  - 实测（12-16）：三 job 全部 up、新看板 12 面板 / 19 条 PromQL 全部有数据、Grafana 正常渲染（`.tmp/observability-dash-check.mjs` 9/9、截图 `.tmp/grafana-aolo-microservices*.png`）。
+  - 配置文件：`docker/observability/prometheus.yml`、`docker/observability/grafana/**`。
 
 ## 6. 优化结论与清理
 
