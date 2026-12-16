@@ -1,9 +1,9 @@
 # Aolo 多商户电商平台
 
-多商户电商系统：买家端、商家端、平台端三端分离；后端以 Spring Boot 模块化单体为主，通知 WebSocket 推送已拆为独立微服务 `aolo-notify-service`（方案 B，见 `docs/plan-b-microservices.md`）；前端独立 Vue 3 工程。
+多商户电商系统：买家端、商家端、平台端三端分离；后端以 Spring Boot 模块化单体为主，通知域（WebSocket 推送 + 通知 REST）已拆为独立微服务 `aolo-notify-service`，REST 统一入口为独立网关 `aolo-gateway`（方案 B，见 `docs/plan-b-microservices.md`）；前端独立 Vue 3 工程。
 
 - 远程仓库：<https://github.com/Loaao2004/aolo>
-- 当前版本（2026-12-16）：V1~V3.x 基础上，T-1214 商家/平台端 v3.3 与报表导出、T-1215 资金闭环（结算/提现/通知）与三端 H5 底部导航、方案 A 可观测性/限流/压测基线、T-1216 售后 SLA 阈值配置化与通知 WebSocket 实时推送（含买家通知中心）、方案 B 最小微服务化（通知推送独立服务 + Redis Pub/Sub）均已收口；Docker/CI 链路可用，OpenAPI 180 路径。
+- 当前版本（2026-12-16）：V1~V3.x 基础上，T-1214 商家/平台端 v3.3 与报表导出、T-1215 资金闭环（结算/提现/通知）与三端 H5 底部导航、方案 A 可观测性/限流/压测基线、T-1216 售后 SLA 阈值配置化与通知 WebSocket 实时推送（含买家通知中心）、方案 B 最小微服务化完成版（通知域独立服务 + 独立 API 网关 + Redis Pub/Sub + Prometheus 指标）均已收口；Docker/CI 链路可用，OpenAPI 180 路径。
 - 接口文档：[docs/openapi-all.json](docs/openapi-all.json)（权威全量）｜[docs/api-v1.md](docs/api-v1.md)（V1 基线）｜专题 `docs/t1215-funds-design.md`、`docs/t1216-ux-design.md`、`docs/plan-b-microservices.md`｜Swagger UI `http://127.0.0.1:8082/swagger-ui/index.html`
 - 数据库脚本：[db/aolo_v1_schema.sql](db/aolo_v1_schema.sql)（增量脚本见 `db/v2_*.sql`、`db/v3_sla_config.sql`）
 
@@ -11,7 +11,7 @@
 
 ```
 aolo/
-├── aolo-backend/        # Spring Boot 多模块（common/account/auth/product/trade/notify-service/admin）
+├── aolo-backend/        # Spring Boot 多模块（common/account/auth/product/trade/notify-service/gateway/admin）
 ├── aolo-web/            # 买家端（Vue 3 + Vite）
 ├── aolo-platform/       # 平台端
 ├── aolo-merchant/       # 商家端
@@ -23,9 +23,9 @@ aolo/
 
 ## 技术栈
 
-- 后端：Spring Boot 3.5、MyBatis-Plus 3.5、MySQL 8、Redis、Sa-Token、SpringDoc；通知推送微服务 `aolo-notify-service`（Spring WebSocket + Redis Pub/Sub）。
+- 后端：Spring Boot 3.5、MyBatis-Plus 3.5、MySQL 8、Redis、Sa-Token、SpringDoc；通知微服务 `aolo-notify-service`（Spring WebSocket + 通知 REST + Redis Pub/Sub + Micrometer/Prometheus）；独立网关 `aolo-gateway`（Spring MVC + JDK HttpClient 反向代理 + Micrometer/Prometheus）。
 - 前端：Vue 3 + Vite + TypeScript + Element Plus + Pinia + Vue Router + Axios。
-- 端口：后端 `8082`，通知推送 `8083`，买家 `5173`，商家 `5174`，平台 `5175`。
+- 端口：网关（REST 统一入口）`8080`，业务单体 `8082`，通知微服务 `8083`（WS + 通知域 REST），买家 `5173`，商家 `5174`，平台 `5175`。
 
 ## 本地启动
 
@@ -33,25 +33,27 @@ aolo/
 cd aolo-backend
 mvn -q -DskipTests package
 java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar                        # 业务单体 8082
-java -jar aolo-notify-service/target/aolo-notify-service-0.0.1-SNAPSHOT.jar      # 通知推送服务 8083（方案 B）
+java -jar aolo-notify-service/target/aolo-notify-service-0.0.1-SNAPSHOT.jar      # 通知微服务 8083（WS + 通知域 REST）
+java -jar aolo-gateway/target/aolo-gateway-0.0.1-SNAPSHOT.jar                    # 独立网关 8080（dev 默认转发 8082/8083）
 ```
 
-- 数据库/Redis 连接在 `aolo-admin/src/main/resources/application-dev.yml` 与 `aolo-notify-service/src/main/resources/application-dev.yml`（本地文件，不提交）。
-- 三端分别在 `aolo-web` / `aolo-merchant` / `aolo-platform` 执行 `npm install && npm run dev`（`/api/ws` 代理到 `ws://127.0.0.1:8083`）；也可用 `scripts/start-local.ps1` 一键拉起 8082/8083 + 三端。
+- 数据库/Redis 连接在 `aolo-admin/src/main/resources/application-dev.yml` 与 `aolo-notify-service/src/main/resources/application-dev.yml`（本地文件，不提交）；网关下游地址可用环境变量 `AOLO_GATEWAY_BACKEND_URI` / `AOLO_GATEWAY_NOTIFY_URI` 覆盖（dev 默认 `http://127.0.0.1:8082` / `http://127.0.0.1:8083`）。
+- 三端分别在 `aolo-web` / `aolo-merchant` / `aolo-platform` 执行 `npm install && npm run dev`（`/api/ws` 代理到 `ws://127.0.0.1:8083`，其余 `/api`、`/demo`、`/uploads` 代理到网关 `http://127.0.0.1:8080`）；也可用 `scripts/start-local.ps1` 一键拉起 8082/8083/8080 + 三端。
 
 ## Docker 部署
 
 ```powershell
 copy docker\env.example .env
-# 修改 .env 中的密码；需要与本地服务并存时设置 BACKEND_PORT/WEB_PORT/MERCHANT_PORT/PLATFORM_PORT
+# 修改 .env 中的密码；需要与本地服务并存时设置 GATEWAY_PORT/BACKEND_PORT/NOTIFY_PORT/WEB_PORT/MERCHANT_PORT/PLATFORM_PORT
 docker compose up -d --build
 ```
 
-- 访问：买家 `http://localhost:5173`、商家 `5174`、平台 `5175`、后端 `8082`、通知推送 `8083`（`/actuator/health`）；健康检查 `/api/public/health`。
+- 访问：买家 `http://localhost:5173`、商家 `5174`、平台 `5175`、网关 `8080`、后端 `8082`、通知微服务 `8083`（`/actuator/health`）；健康检查 `/api/public/health`。
 - 首次启动按顺序执行 `db/*.sql` 建表，再导入 `docker/mysql-init/02-demo-data.sql` 演示数据（36 商家/36 店铺/432 商品/906 SKU/360 订单/73 售后/189 评价）；不需要时删除该文件并 `docker compose down -v` 重建。
 - 平台超管 `admin` 自动创建，密码由 `PLATFORM_ADMIN_PASSWORD` 控制（默认 `admin123`）；演示买家 `buyer01~08/123456`、商家 `merchant01~36/123456`。
 - 演示图片在 `aolo-admin/src/main/resources/static/demo`，随 jar 打包并通过 `/demo/**` 访问；MySQL/Redis 仅内网，数据在 `mysql-data`/`redis-data` 卷。
-- 三端 Nginx 反代 `/api/`、`/uploads/`、`/demo/` 到 `backend:8082` 并做 SPA fallback；其中 `/api/ws/` 单独反代到 `notify:8083`（方案 B 通知推送服务，`docker/notify.Dockerfile`）；后端与 notify 均使用 `docker` profile。
+- 三端 Nginx 反代 `/api/`、`/uploads/`、`/demo/` 到独立网关 `gateway:8080`（`docker/gateway.Dockerfile`，网关再按路径把 `/api/{member|merchant|platform}/notifications/**` 转给 `notify:8083`、其余转给 `backend:8082`）并做 SPA fallback；`/api/ws/` 由 Nginx 直通 `notify:8083`（WS 升级不经网关，`docker/notify.Dockerfile`）；backend / notify / gateway 均使用 `docker` profile。
+- 可观测性（`--profile observability`）：Prometheus 采集 `backend:8082`、`notify:8083`、`gateway:8080` 的 `/actuator/prometheus`（`docker/observability/prometheus.yml`），Grafana 面板见 `docker/observability/grafana/dashboards/aolo-overview.json`。
 - 本地已验证：432 张商品图、首页/商品/店铺/Banner、三端登录与看板正常；Docker 镜像与种子已更新，待 Docker Desktop 引擎启动后复验。
 - 常用命令：`docker compose logs -f backend`、`docker compose down`（保留数据）、`docker compose down -v`（清空数据）。
 

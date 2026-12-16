@@ -20,10 +20,11 @@ export default defineConfig({
     port: 5174,
     strictPort: true,
     proxy: {
+      // 方案 B：WS 升级直通 notify:8083；其余 REST/静态资源统一走独立网关 aolo-gateway:8080
       '/api/ws': { target: 'ws://127.0.0.1:8083', changeOrigin: true, ws: true },
-      '/api': { target: 'http://127.0.0.1:8082', changeOrigin: true, ws: true },
-      '/demo': { target: 'http://127.0.0.1:8082', changeOrigin: true },
-      '/uploads': { target: 'http://127.0.0.1:8082', changeOrigin: true },
+      '/api': { target: 'http://127.0.0.1:8080', changeOrigin: true },
+      '/demo': { target: 'http://127.0.0.1:8080', changeOrigin: true },
+      '/uploads': { target: 'http://127.0.0.1:8080', changeOrigin: true },
     },
   },
 

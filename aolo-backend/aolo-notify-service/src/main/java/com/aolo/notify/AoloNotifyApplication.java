@@ -7,9 +7,10 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
 /**
- * 方案 B：通知推送微服务（独立部署，端口 8083）。
- * 职责：维护 WebSocket 长连接、校验 Sa-Token 三端登录态、订阅 Redis 频道 aolo:notify:push 并下发通知。
- * 通知落库与查询/已读仍由核心单体提供，推送载荷由单体在事务提交后发布；本服务无业务写入、可水平扩展。
+ * 方案 B：通知微服务（独立部署，端口 8083）。
+ * 职责：通知域完整能力——WebSocket 长连接维护与推送（订阅 Redis 频道 aolo:notify:push），
+ * 以及三端通知 REST（列表/未读数/已读/全部已读，读写共享库 notification 表）。
+ * 通知产出与落库仍在核心单体（事务内写 notification 并在提交后发布推送事件）；本服务不参与业务写事务、可水平扩展。
  */
 @SpringBootApplication
 public class AoloNotifyApplication {

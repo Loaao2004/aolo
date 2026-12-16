@@ -63,7 +63,7 @@ if (Test-Port 8082) {
     }
 }
 
-# 3.1 Notify service（方案 B：WebSocket 推送微服务，端口 8083）
+# 3.1 Notify service（方案 B：通知微服务，WS 推送 + 通知域 REST，端口 8083）
 $notifyJar = Join-Path $project 'aolo-backend\aolo-notify-service\target\aolo-notify-service-0.0.1-SNAPSHOT.jar'
 if (Test-Port 8083) {
     Write-Host '[Notify] already running on 8083'
@@ -74,6 +74,20 @@ if (Test-Port 8083) {
     } else {
         Write-Host "[Notify] jar not found: $notifyJar"
         Write-Host '[Notify] run "mvn -q -DskipTests package" in aolo-backend first.'
+    }
+}
+
+# 3.2 Gateway（方案 B：独立 API 网关，端口 8080；dev 默认转发 127.0.0.1:8082 / 127.0.0.1:8083）
+$gatewayJar = Join-Path $project 'aolo-backend\aolo-gateway\target\aolo-gateway-0.0.1-SNAPSHOT.jar'
+if (Test-Port 8080) {
+    Write-Host '[Gateway] already running on 8080'
+} else {
+    if (Test-Path $gatewayJar) {
+        Write-Host '[Gateway] starting jar...'
+        Start-Process -FilePath $java -ArgumentList @('-jar', $gatewayJar) -WorkingDirectory (Join-Path $project 'aolo-backend') -WindowStyle Minimized
+    } else {
+        Write-Host "[Gateway] jar not found: $gatewayJar"
+        Write-Host '[Gateway] run "mvn -q -DskipTests package" in aolo-backend first.'
     }
 }
 
@@ -112,6 +126,7 @@ do {
         @{ Name = 'Redis';    Port = 6379 },
         @{ Name = 'Backend';  Port = 8082 },
         @{ Name = 'Notify';   Port = 8083 },
+        @{ Name = 'Gateway';  Port = 8080 },
         @{ Name = 'Web';      Port = 5173 },
         @{ Name = 'Merchant'; Port = 5174 },
         @{ Name = 'Platform'; Port = 5175 }
@@ -134,8 +149,9 @@ Write-Host ''
 Write-Host 'Buyer    http://localhost:5173'
 Write-Host 'Merchant http://localhost:5174'
 Write-Host 'Platform http://localhost:5175'
+Write-Host 'Gateway  http://localhost:8080  (REST 统一入口)'
 Write-Host 'Backend  http://localhost:8082'
-Write-Host 'Notify   http://localhost:8083'
+Write-Host 'Notify   http://localhost:8083  (WS + 通知域 REST)'
 Write-Host ''
 Write-Host 'Accounts: buyer01/123456, merchant01/123456, admin/admin123'
 Write-Host ''

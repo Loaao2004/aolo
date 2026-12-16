@@ -1,6 +1,6 @@
 # Aolo 单体性能与可观测性报告（方案 A）
 
-> 日期：2026-12-15（首版）；**2026-12-16 Docker 真栈复测见 §7**｜环境：本机 dev 栈（非 Docker）：Windows，Java 17，Spring Boot 3.5.16，本机 MySQL 8 + Redis，数据基线 1290 商品 / 2691 SKU / 360 订单 / 73 售后。
+> 日期：2026-12-15（首版）；**2026-12-16 Docker 真栈复测见 §7 / §8，方案 B 完成版本机网关链路见 §9**｜环境：本机 dev 栈（非 Docker）：Windows，Java 17，Spring Boot 3.5.16，本机 MySQL 8 + Redis，数据基线 1290 商品 / 2691 SKU / 360 订单 / 73 售后。
 > 压测工具：Node 原生 fetch 单进程（`tests/api/load.mjs`、`tests/api/load-seckill.mjs`）；数值为单机循环压测，仅用于同一环境前后对比，不代表生产容量。
 
 ## 1. 复跑方式
@@ -129,3 +129,15 @@ DELETE FROM order_main WHERE request_id LIKE 'load-%';
 - 与 §7（拆分前）对比：REST 两轮存在 ±10%~30% 的单机单轮波动（dashboard 121.56~175.48 覆盖 §7 的 170.47；public P95 58.7ms vs §7 的 46.66ms；checkout 复跑 84~100ms vs §7 的 57~68ms），全部 **0 错误**、无功能差异；拆分不改 REST 路径，`notify` 无 WS 连接时无业务负载，差异判定为 Windows/Docker 单机波动，不做调参。
 - WS 链路真栈验证（拆分后）：`sla-ws.mjs` 经 5173 Nginx（`/api/ws/` → `notify:8083`）**10/10**（WS 4401、三端握手、提现申请→平台 / 驳回→商家双向推送，`unreadCount` 与 REST 一致）；真栈 UI 烟测 **5/5**（平台 1440 收到提现推送角标 **5ms** 即时 +1、下拉首条为新申请；平台 390 Tabbar 56/55；商家 SLA；买家铃铛 + 通知中心 1440/390 无溢出；三端 console 0）；本机双 notify 实例广播 A 40ms / B 0ms（`docs/plan-b-microservices.md §6`）。
 - 报告文件：`.tmp/load-{public,dashboard}-planb*.json`、`.tmp/load-checkout-planb-{cold,warm}.json`、`.tmp/load-seckill-planb*.json`；测试后 Docker 库已用备份 `.tmp/backup-docker-pre-planb.sql` 还原（withdrawal 2 / bill 62 / notification 43 / after_sale 74 / order 361 / platform_user 1 / SLA 24/48）。
+
+## 9. 2026-12-16 方案 B 完成版本机验证（独立网关 + 通知域 REST 迁入 notify）
+
+> 环境：本机跨进程（非 Docker）：`aolo-gateway` 18080 → `aolo-admin` 单体 18082 / `aolo-notify-service` 18083，本机 MySQL 8 + Redis 8，dev profile（`com.aolo: debug` 日志开启）；数据 = 本机库（已还原至 360 订单基线）。仅验证网关链路可用与量级参考，**不与 §7/§8 的 Docker 真栈数值直接对比**。
+
+| 场景 | 请求量 / 并发 | RPS | avg (ms) | P95 (ms) | P99 (ms) | 错误 |
+|---|---|---|---|---|---|---|
+| public（CI 冒烟同配置，经网关 18080） | 100 / 5 | 266.18 | 11.30 | 17.54 | 24.94 | 0 |
+
+- 结论：REST 经独立网关（gateway → backend）与通知 REST（gateway → notify）均 0 错误，`run.mjs` 38/38、`funds.mjs` 14/14、`sla-ws.mjs` 10/10、`security.mjs` 9/9、专项网关验收 28/28（详见 `docs/plan-b-microservices.md §7.1`）。
+- 网关新增一跳 HTTP 转发的开销与真栈吞吐对比，待重建 `gateway` 镜像后在 Docker 真栈复测补充（`AOLO_BASE_URL=http://localhost:5173` 经 Nginx → gateway）。
+- 可观测性：Prometheus 已追加 `aolo-notify`（`notify:8083`）与 `aolo-gateway`（`gateway:8080`）两个 scrape job；网关指标 `aolo_gateway_requests_total{route,status}`、`aolo_gateway_proxy_duration_seconds{route}`，通知服务指标 `aolo_ws_connections`、`aolo_ws_sessions`、`aolo_ws_push_frames_total`、`aolo_ws_push_offline_total`、`aolo_ws_handshake_rejected_total`。

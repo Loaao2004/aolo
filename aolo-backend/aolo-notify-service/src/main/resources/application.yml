@@ -9,6 +9,8 @@ spring:
 
 sa-token:
   token-name: Authorization
+  # 与单体一致：REST 请求以 Authorization: Bearer <token> 携带登录态；WS 握手用 query 参数 token（不带前缀）
+  token-prefix: Bearer
   timeout: 2592000
   active-timeout: -1
   is-concurrent: true
@@ -20,10 +22,13 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info,metrics
+        include: health,info,metrics,prometheus
   endpoint:
     health:
       show-details: never
+  metrics:
+    tags:
+      application: aolo-notify-service
 
 logging:
   pattern:

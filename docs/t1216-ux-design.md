@@ -42,8 +42,8 @@
 ## 2. T-1216-02 通知实时推送 + 买家端通知中心
 
 ### 2.1 协议
-- 端点：`ws(s)://<当前站点>/api/ws/notify?token=<Sa-Token>`（同源走 `/api/` 反代；Nginx 已加 `location /api/ws/` upgrade + 3600s；三端 Vite `/api` proxy 已加 `ws: true`）。
-  > **方案 B（12-16）起**：该端点由独立部署的 `aolo-notify-service`（8083）提供，Nginx `/api/ws/` → `notify:8083`；单体在通知落库事务提交后把载荷发布到 Redis 频道 `aolo:notify:push`，notify 订阅后下发。**对外 URL、鉴权与消息协议不变**；直连单体（无 Nginx）时需用 `AOLO_WS_BASE_URL` 指向 notify。详见 `docs/plan-b-microservices.md`。
+- 端点：`ws(s)://<当前站点>/api/ws/notify?token=<Sa-Token>`（同源走 `/api/` 反代；Nginx 已加 `location /api/ws/` upgrade + 3600s；三端 Vite `/api/ws` 代理到 `ws://127.0.0.1:8083`）。
+  > **方案 B（12-16）起**：该端点由独立部署的 `aolo-notify-service`（8083）提供，Nginx `/api/ws/` → `notify:8083`（WS 升级由 Nginx 直通，不经网关）；单体在通知落库事务提交后把载荷发布到 Redis 频道 `aolo:notify:push`，notify 订阅后下发。**方案 B 完成版（12-16 下午）**：三端通知 REST（`GET /api/{member|merchant|platform}/notifications`、`unread-count`、`/{id}/read`、`/read-all`）也由 notify 提供，其余 REST 统一经独立网关 `aolo-gateway`（8080）；**对外 URL、鉴权、响应字段与消息协议不变**；直连环境（无 Nginx）需用 `AOLO_WS_BASE_URL` 指向 notify。详见 `docs/plan-b-microservices.md`。
 - 握手鉴权：token 依次按 `memberStpLogic` / `merchantStpLogic` / `platformStpLogic` 校验；商家需账号启用并按 `merchantId` 归到商家共享收件箱；无效 / 无 token → 服务端 `close(4401)`。
 - 收件箱 key：`MEMBER:{memberId}`、`MERCHANT:{merchantId}`、`PLATFORM:{platformUserId}`。
 - 服务端推送（仅新建通知且 dedupe 未命中时）：

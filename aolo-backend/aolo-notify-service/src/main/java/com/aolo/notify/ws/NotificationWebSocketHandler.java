@@ -1,6 +1,9 @@
 package com.aolo.notify.ws;
 
 import cn.dev33.satoken.stp.StpLogic;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -39,15 +42,35 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
     private final StpLogic merchantStpLogic;
     private final StpLogic platformStpLogic;
     private final JdbcTemplate jdbcTemplate;
+    private final Counter pushFramesCounter;
+    private final Counter pushOfflineCounter;
+    private final Counter handshakeRejectedCounter;
 
     public NotificationWebSocketHandler(@Qualifier("memberStpLogic") StpLogic memberStpLogic,
                                         @Qualifier("merchantStpLogic") StpLogic merchantStpLogic,
                                         @Qualifier("platformStpLogic") StpLogic platformStpLogic,
-                                        JdbcTemplate jdbcTemplate) {
+                                        JdbcTemplate jdbcTemplate,
+                                        MeterRegistry meterRegistry) {
         this.memberStpLogic = memberStpLogic;
         this.merchantStpLogic = merchantStpLogic;
         this.platformStpLogic = platformStpLogic;
         this.jdbcTemplate = jdbcTemplate;
+        // Prometheus 指标（/actuator/prometheus）：在线收件箱数、在线会话数、成功下发帧数、本实例无会话的推送事件数、鉴权失败拒绝数
+        Gauge.builder("aolo.ws.connections", this, NotificationWebSocketHandler::onlineKeyCount)
+                .description("当前实例在线收件箱数（按 member/merchant/platform + id 去重）")
+                .register(meterRegistry);
+        Gauge.builder("aolo.ws.sessions", this, NotificationWebSocketHandler::onlineSessionCount)
+                .description("当前实例在线 WebSocket 会话数")
+                .register(meterRegistry);
+        this.pushFramesCounter = Counter.builder("aolo.ws.push.frames")
+                .description("通知 WebSocket 帧成功下发数")
+                .register(meterRegistry);
+        this.pushOfflineCounter = Counter.builder("aolo.ws.push.offline")
+                .description("推送事件命中本实例但无在线会话的次数")
+                .register(meterRegistry);
+        this.handshakeRejectedCounter = Counter.builder("aolo.ws.handshake.rejected")
+                .description("WebSocket 握手鉴权失败（4401）次数")
+                .register(meterRegistry);
     }
 
     @Override
@@ -55,6 +78,7 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
         String token = resolveToken(session.getUri());
         String key = token == null ? null : resolveKey(token);
         if (key == null) {
+            handshakeRejectedCounter.increment();
             session.close(UNAUTHORIZED);
             return;
         }
@@ -91,29 +115,43 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
         }
         Set<WebSocketSession> targets = sessions.get(key(receiverType, receiverId));
         if (targets == null || targets.isEmpty()) {
+            pushOfflineCounter.increment();
             return;
         }
         for (WebSocketSession session : targets) {
-            sendQuietly(session, frameJson);
+            if (sendQuietly(session, frameJson)) {
+                pushFramesCounter.increment();
+            }
         }
     }
 
-    /** 当前实例在线会话数（按收件箱 key 计数），供健康检查/排查用。 */
+    /** 当前实例在线收件箱数（按收件箱 key 计数），供指标/排查用。 */
     public int onlineKeyCount() {
         return sessions.size();
     }
 
-    private void sendQuietly(WebSocketSession session, String json) {
+    /** 当前实例在线会话数（同一收件箱可多端/多标签页连接）。 */
+    public int onlineSessionCount() {
+        int count = 0;
+        for (Set<WebSocketSession> set : sessions.values()) {
+            count += set.size();
+        }
+        return count;
+    }
+
+    private boolean sendQuietly(WebSocketSession session, String json) {
         try {
             synchronized (session) {
                 if (session.isOpen()) {
                     session.sendMessage(new TextMessage(json));
+                    return true;
                 }
             }
         } catch (Exception e) {
             log.debug("通知 WebSocket 发送失败，移除会话: {}", e.getMessage());
             removeSession(session);
         }
+        return false;
     }
 
     private void removeSession(WebSocketSession session) {

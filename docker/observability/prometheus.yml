@@ -7,3 +7,15 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: ['backend:8082']
+
+  # 方案 B：通知微服务（WS 在线连接/会话、推送帧数、离线推送数、握手拒绝数 + HTTP 指标）
+  - job_name: aolo-notify
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['notify:8083']
+
+  # 方案 B：独立 API 网关（按路由/状态码的转发计数与转发耗时 + HTTP 指标）
+  - job_name: aolo-gateway
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['gateway:8080']

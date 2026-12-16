@@ -143,34 +143,49 @@ jobs:
           done
           echo "notify service failed to start"; tail -n 80 /tmp/aolo-notify.log; exit 1
 
+      - name: Start gateway (docker profile)
+        working-directory: aolo-backend
+        env:
+          SPRING_PROFILES_ACTIVE: docker
+          AOLO_GATEWAY_BACKEND_URI: http://127.0.0.1:8082
+          AOLO_GATEWAY_NOTIFY_URI: http://127.0.0.1:8083
+        run: |
+          nohup java -jar aolo-gateway/target/aolo-gateway-0.0.1-SNAPSHOT.jar > /tmp/aolo-gateway.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8080/actuator/health; then echo; exit 0; fi
+            sleep 2
+          done
+          echo "gateway failed to start"; tail -n 80 /tmp/aolo-gateway.log; exit 1
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
 
+      # 方案 B：REST 统一经网关 8080 访问（通知 REST 由网关转发到 notify:8083）；WS 由 AOLO_WS_BASE_URL 直连 notify
       - name: Run API regression
         env:
-          AOLO_BASE_URL: http://127.0.0.1:8082
+          AOLO_BASE_URL: http://127.0.0.1:8080
         run: node tests/api/run.mjs
 
       - name: Run funds suite
         env:
-          AOLO_BASE_URL: http://127.0.0.1:8082
+          AOLO_BASE_URL: http://127.0.0.1:8080
         run: node tests/api/funds.mjs
 
       - name: Run SLA & WebSocket suite
         env:
-          AOLO_BASE_URL: http://127.0.0.1:8082
+          AOLO_BASE_URL: http://127.0.0.1:8080
           AOLO_WS_BASE_URL: http://127.0.0.1:8083
         run: node tests/api/sla-ws.mjs
 
       - name: Run security suite
         env:
-          AOLO_BASE_URL: http://127.0.0.1:8082
+          AOLO_BASE_URL: http://127.0.0.1:8080
         run: node tests/api/security.mjs
 
       - name: Run load smoke
         env:
-          AOLO_BASE_URL: http://127.0.0.1:8082
+          AOLO_BASE_URL: http://127.0.0.1:8080
           AOLO_LOAD_SCENARIO: public
           AOLO_LOAD_REQUESTS: '100'
           AOLO_LOAD_CONCURRENCY: '5'

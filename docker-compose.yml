@@ -113,6 +113,28 @@ services:
       retries: 12
       start_period: 30s
 
+  # 方案 B 第二期：独立 API 网关（统一 REST 入口）；WS 仍由前端 Nginx /api/ws/ 直通 notify
+  gateway:
+    build:
+      context: .
+      dockerfile: docker/gateway.Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      TZ: Asia/Shanghai
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      backend:
+        condition: service_healthy
+      notify:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
   web:
     build:
       context: .
@@ -125,6 +147,8 @@ services:
       backend:
         condition: service_healthy
       notify:
+        condition: service_healthy
+      gateway:
         condition: service_healthy
 
   merchant:
@@ -139,6 +163,8 @@ services:
       backend:
         condition: service_healthy
       notify:
+        condition: service_healthy
+      gateway:
         condition: service_healthy
 
   platform:
@@ -157,6 +183,8 @@ services:
         condition: service_healthy
       notify:
         condition: service_healthy
+      gateway:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
       interval: 10s
@@ -173,6 +201,8 @@ services:
       - "${PROMETHEUS_PORT:-9090}:9090"
     depends_on:
       - backend
+      - notify
+      - gateway
 
   grafana:
     image: grafana/grafana:11.4.0

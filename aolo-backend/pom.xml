@@ -25,6 +25,7 @@
         <module>aolo-product</module>
         <module>aolo-trade</module>
         <module>aolo-notify-service</module>
+        <module>aolo-gateway</module>
         <module>aolo-admin</module>
     </modules>
 

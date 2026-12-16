@@ -1,104 +1,174 @@
-# 方案 B：最小微服务化（通知推送服务独立化）
+# 方案 B：最小微服务化（通知域独立服务 + 独立网关）
 
-> 2026-12-16｜实施人：Trae｜状态：**已完成本机跨进程验证 + Docker 真栈重建验收（5 镜像：backend/notify/web/merchant/platform）**。
-> 相关：`docs/t1216-ux-design.md` §2（WebSocket 协议）、`docs/perf-report.md`（压测基线）。
+> 2026-12-16｜实施人：Trae｜状态：**已完成本机跨进程验证（gateway 18080 → backend 18082 / notify 18083）；Docker 镜像待用户确认后统一重建做真栈验收**。
+> 相关：`docs/t1216-ux-design.md` §2（WebSocket 协议）、`docs/perf-report.md`（压测基线，§8 第一期真栈复测 / §9 第二期本机验证）。
 
 ## 1. 目标与边界
 
-- 目标：在不动前端、不改接口与消息协议、尽量不动业务代码的前提下，用**绞杀者模式（Strangler Fig）**做第一次服务拆分，验证“可独立部署 + 可水平扩展 + 事件解耦”的架构路径。
-- 拆分对象：**通知 WebSocket 推送通道** → 新服务 `aolo-notify-service`（`aolo-backend/aolo-notify-service`，端口 8083）。
-- 不拆：商品、交易、资金、账户、鉴权仍由原模块化单体 `aolo-admin`（端口 8082）承载；通知的落库、列表、未读数、已读/全部已读 REST 接口仍留在单体。
-- 不动：前端三端代码零改动（WS URL 仍为 `/api/ws/notify?token=`，消息帧格式不变）。
+- 目标：用**绞杀者模式（Strangler Fig）**完成最小微服务化——先把「有状态的通知推送 + 通知域读写」整体拆成独立服务，再用独立网关统一 REST 入口，验证“可独立部署 + 可水平扩展 + 事件解耦 + 可观测”的架构路径，全程**不改前端代码、不改接口契约与消息协议**。
+- 完成版拆分范围（2 个新部署单元）：
+  1. `aolo-notify-service`（8083）：**通知域完整能力**——WebSocket 实时推送（订阅 Redis 频道 `aolo:notify:push`）+ 三端通知 REST（列表 / 未读数 / 单条已读 / 全部已读）。
+  2. `aolo-gateway`（8080）：**独立 API 网关**——REST 统一入口，按路径路由到通知微服务或核心单体；WS 升级由边缘 Nginx 直通 notify。
+- 不拆：商品、交易、资金、账户、鉴权仍由原模块化单体 `aolo-admin`（8082）承载。
+- 不拆原因（耦合评估）：`aolo-trade` 直接引用 `com.aolo.account.*` 40 处（Member/Merchant/Store Mapper+Service、MerchantAccessService/MerchantPermissionService）、`com.aolo.product.*` 23 处（Product/ProductSku Mapper、CategoryService），跨库/跨服务拆账户或商品域成本高、回归面大，留到 Phase 3。
+- 不动：前端三端业务代码零改动；接口路径、参数、响应结构、错误码、WS 消息帧格式全部不变。
 
-## 2. 为什么先拆通知推送
+## 2. 为什么先拆通知域
 
 1. **有状态**：WS 会话在进程内存里，是单体里唯一不能多实例的水平扩展瓶颈；重启单体即断所有长连接。
-2. **边界清晰**：推送只需要「收件箱 key + 未读数 + 通知内容」，不参与任何业务写事务。
-3. **收益直接**：notify 服务无业务写入、可独立扩缩容/重启；单体变为无状态（只保留 REST + 定时任务，可后续多实例化）。
-4. **风险最小**：拆分只涉及通知产出后的“最后一跳”，失败可降级（前端仍保留 60s 轮询兜底与 `onopen` 校准）。
+2. **边界清晰**：推送只需要「收件箱 key + 未读数 + 通知内容」；通知 REST 只读写 `notification` 一张表 + 只读校验（商家主体 / 平台 RBAC），不参与任何业务写事务。
+3. **收益直接**：notify 可独立扩缩容/重启，单体变为无状态（只保留 REST + 定时任务，可后续多实例化）；网关让「通知域」对其他服务而言只是一个路由表条目，后续按域拆分只需往网关加路由。
+4. **风险最小**：拆分只涉及通知产出后的“最后一跳”与独立读接口，失败可降级（前端仍保留 60s 轮询兜底与 `onopen` 校准）；网关是无状态轻代理，可随时回滚 Nginx 路由。
 
-## 3. 架构对比
+## 3. 架构（完成版）
 
-**拆分前（T-1216-02）**
 ```
-三端 Nginx ── /api/**（含 /api/ws/）──▶ aolo-admin 单体 :8082
-                                          ├─ REST 业务
-                                          ├─ NotificationService 落库
-                                          └─ NotificationPushListener → 进程内 WebSocket 会话
-```
-
-**拆分后（方案 B）**
-```
-                    ┌─ /api/ws/  ─────────▶ aolo-notify-service :8083（WS 订阅 Redis 频道）
-三端 Nginx（边缘网关）┤                          ├─ 握手鉴权（Sa-Token 共享 Redis 会话）
-                    └─ 其余 /api/ ───────▶ aolo-admin 单体 :8082（REST 业务）
-                                               └─ 通知落库提交后 publish → Redis Pub/Sub 频道 aolo:notify:push
-                                                                          │
-                                    ┌─────────────────────────────────────┴─────────────────────┐
-                                    ▼                                                           ▼
-                         notify 实例 A（本地 WS 会话）                                 notify 实例 B（本地 WS 会话）
+                        三端前端 Nginx（边缘，5173/5174/5175）
+                        ├─ /api/ws/  ─────────────────────────────▶ aolo-notify-service :8083
+                        │                                             ├─ WS 会话（握手鉴权 / ping-pong / 4401）
+                        │                                             ├─ REST /api/{member|merchant|platform}/notifications/**
+                        │                                             └─ 订阅 Redis 频道 aolo:notify:push → 本实例会话下发
+                        └─ 其余 /api/、/uploads/、/demo/ ──▶ aolo-gateway :8080（REST 统一入口）
+                                                              ├─ /api/{member|merchant|platform}/notifications/** ─▶ notify:8083
+                                                              └─ 其余 ─▶ aolo-admin 单体 :8082
+                                                                            ├─ 业务 REST（商品/交易/资金/账户/鉴权…）
+                                                                            └─ NotificationService 落库 → AFTER_COMMIT publish → Redis Pub/Sub
+                                                                                                                                  │
+                                                                                     ┌────────────────────────────────────────────┘
+                                                                                     ▼
+                                                                          notify 实例 A（本地 WS 会话）
+                                                                          notify 实例 B（本地 WS 会话）
 ```
 
+- 共享中间件：MySQL（同一库 `aolo`；notify 只读 `merchant_user/merchant/platform_user/platform_role/platform_menu/platform_role_menu`，读写 `notification` 表）；Redis（Sa-Token 会话共享 + Pub/Sub 频道 `aolo:notify:push`）。
 - 事件载荷（Redis 频道 `aolo:notify:push`）：`{"receiverType","receiverId","unreadCount","notification":{...同 REST Notification...}}`。
 - notify 输出帧（与拆分前完全一致）：`{"type":"notification","unreadCount":n,"notification":{...}}`；`ping` → `pong`；无/错 token `close(4401)`。
-- 多实例：所有 notify 实例订阅同一频道，各自只推给本实例持有的会话；任一实例在线即可收到（客户端可经 Nginx 轮询/任意实例接入）。
+- 多实例：所有 notify 实例订阅同一频道，各自只推给本实例持有的会话；通知 REST 无状态，可经网关轮询到任意实例。
 
-## 4. 代码与配置改动
+## 4. 路由表（网关 + Nginx + 三端 Vite 一致）
 
-**新增模块 `aolo-backend/aolo-notify-service`**
-- `AoloNotifyApplication`：3 个 Sa-Token `StpLogic`（member/merchant/platform）。
-- `ws/NotificationWebSocketHandler`：`/api/ws/notify` 握手鉴权（依次校验三端 token；商家按 `merchant_user JOIN merchant` 只读校验 `NORMAL + APPROVED + deleted=0`，归到 `MERCHANT:{merchantId}` 共享收件箱）、会话管理、`push`、ping/pong、4401。
-- `ws/NotificationWebSocketConfig`：注册 `/api/ws/notify`。
-- `push/NotificationPushSubscriber` + `config/RedisSubscriberConfig`：订阅 `aolo:notify:push` 并转为前端帧下发。
-- `application*.yml`：端口 8083、Sa-Token（共享 Redis 会话）、MySQL 只读查询（独立 Hikari 池 4 连接）、actuator health。
-- 依赖：`spring-boot-starter-websocket`、`spring-boot-starter-data-redis`、`spring-boot-starter-jdbc`、`spring-boot-starter-actuator`、`sa-token-spring-boot3-starter`、`sa-token-redis-jackson`、`mysql-connector-j`。
+| 入口 | 目标 | 说明 |
+|---|---|---|
+| Nginx `/api/ws/` | `notify:8083` | WebSocket 升级（upgrade + 3600s），Nginx 直通；Servlet 栈不做 TCP 隧道转发 |
+| Nginx 其余 `/api/`、`/uploads/`、`/demo/` | `gateway:8080` | 统一入口 |
+| 网关 `/api/{member,merchant,platform}/notifications` 及子路径 | `notify:8083` | 通知域 REST（正则 `^/api/(member\|merchant\|platform)/notifications(/.*)?$`） |
+| 网关 `/api/ws/**` | `notify:8083` | 仅作 HTTP 兜底（正常 WS 升级走 Nginx 直通，不会到网关） |
+| 网关其余 `/api/**`、`/uploads/**`、`/demo/**` | `backend:8082` | 核心单体（含静态上传文件映射） |
+| 网关 `/actuator/**` | 网关自身 | health / info / metrics / prometheus（不被代理） |
+| 三端 Vite dev | `/api/ws` → `ws://127.0.0.1:8083`；`/api`、`/demo`、`/uploads` → `http://127.0.0.1:8080` | 本地开发无 Nginx 时同构路由 |
 
-**单体 `aolo-trade`**
-- 删除 `notification/ws/*` 与 `notification/service/NotificationPushListener`；移除 `spring-boot-starter-websocket` 依赖。
-- 新增 `notification/service/NotificationPushPublisher`：`@TransactionalEventListener(AFTER_COMMIT, fallbackExecution=true)` 计算未读数后 `StringRedisTemplate.convertAndSend("aolo:notify:push", payload)`；`NotificationService` 的落库与事件不变。
+## 5. 代码与配置改动
 
-**路由与部署**
-- Nginx（`docker/nginx/frontend.conf`）：`location /api/ws/ { proxy_pass http://notify:8083; Upgrade/Connection/3600s }`；其余 `/api/` 仍 → `backend:8082`。
-- `docker-compose.yml`：新增 `notify` 服务（`docker/notify.Dockerfile`，8083，actuator healthcheck，`${NOTIFY_PORT:-8083}`）；三端 `depends_on: notify healthy`（Nginx 启动需能解析 `notify`）。
-- `docker/notify.Dockerfile`：复用后端 Maven 多模块构建上下文，产出 `aolo-notify-service` 镜像。
-- 三端 `vite.config.ts`：新增 `/api/ws` → `ws://127.0.0.1:8083`（dev 代理）；`scripts/start-local.ps1` 同时启动 8082 与 8083；`docker/env.example` 增 `NOTIFY_PORT`。
-- CI（`.github/workflows/ci.yml`）api job：额外启动 notify jar（8083）并等待 `/actuator/health`；`sla-ws.mjs` 传 `AOLO_WS_BASE_URL=http://127.0.0.1:8083`（直连单体时 WS 不在 8082）。
-- `tests/api/sla-ws.mjs`：支持 `AOLO_WS_BASE_URL`；经 Nginx（如 `AOLO_BASE_URL=http://localhost:5173`）时同源默认可用。
+### 5.1 新增模块 `aolo-backend/aolo-notify-service`（8083，第一期 + 第二期）
 
-## 5. 设计决策与权衡
+- `AoloNotifyApplication`：3 个 Sa-Token `StpLogic`（member/merchant/platform）；`application.yml` 补 `token-prefix: Bearer`（与单体一致，REST 以 `Authorization: Bearer <token>` 携带登录态；WS 握手仍用 query token）。
+- **WS（第一期）**：`ws/NotificationWebSocketHandler`（`/api/ws/notify` 握手鉴权，商家按 `merchant_user JOIN merchant` 校验 `NORMAL + APPROVED + deleted=0` 归到 `MERCHANT:{merchantId}` 共享收件箱，`push`、ping/pong、4401）；`ws/NotificationWebSocketConfig`；`push/NotificationPushSubscriber` + `config/RedisSubscriberConfig`（订阅 `aolo:notify:push` 转前端帧）。
+- **通知域 REST（第二期）**：
+  - `notification/MemberNotificationController`、`MerchantNotificationController`、`PlatformNotificationController`：`GET /api/{端}/notifications`（`unreadOnly` + `PageQuery`）、`GET .../unread-count`、`POST .../{id}/read`、`POST .../read-all`，路径/参数/响应与单体完全一致。
+  - `notification/NotificationQueryService`：`JdbcTemplate` 直接操作 `notification` 表；列表 `ORDER BY create_time DESC, id DESC LIMIT ? OFFSET ?`；已读/全部已读均以 `receiver_type + receiver_id` 限定（防越权改他人通知）；`read_flag` 映射为 `Boolean`。
+  - `notification/NotificationView`：JSON 字段与单体 `Notification` 实体一致（`id/receiverType/receiverId/type/title/content/bizType/bizNo/readFlag/dedupeKey/createTime`），`createTime` 为 ISO-8601（`2026-12-16T15:01:55`，与 WS 推送载荷同源同格式）。
+  - `notification/MerchantAccessGuard`：只读 `merchant_user/merchant`，口径同单体 `MerchantAccessService.requireActive`（账号不存在 → 业务码 401；账号禁用 → 业务码 403「商家账号已被禁用」；商家非 APPROVED / 已删除 → 业务码 403「商家已被禁用」）。
+  - `notification/PlatformPermissionChecker`：只读平台 RBAC 四表，口径同单体 `PlatformRbacService.permissionsOf`（账号 NORMAL；SUPER_ADMIN 拥有全部 ENABLED 菜单权限；其他角色须 ENABLED 且经 `role_menu` 绑定 ENABLED 菜单）；`/api/platform/notifications/**` 需 `platform:dashboard:view`，无权限抛 `NotPermissionException`。
+  - `web/R`、`PageResult`、`PageQuery`、`BizException`、`GlobalExceptionHandler`：自包含复刻单体的响应/分页/异常口径（`NotLogin` → HTTP 401 + `R{401,"未登录或 Token 失效"}`；`NotPermission/NotRole` → HTTP 403 + `R{403,"无权限"}`；`BizException` → HTTP 200 + 业务码；`BindException`/参数类型错误 → `R{400}`；未知路径 → `R{404}`；兜底 → `R{500}`）。**不依赖 `aolo-common`**，避免把 MyBatis-Plus 等单体组件带入通知服务。
+- **可观测性（第二期）**：pom 增 `micrometer-registry-prometheus`；`NotificationWebSocketHandler` 注册指标：
+  - `aolo_ws_connections`（gauge，在线收件箱 key 数）
+  - `aolo_ws_sessions`（gauge，在线 WS 会话数）
+  - `aolo_ws_push_frames_total`（counter，成功下发帧数）
+  - `aolo_ws_push_offline_total`（counter，推送事件命中本实例但无在线会话次数）
+  - `aolo_ws_handshake_rejected_total`（counter，握手鉴权失败 4401 次数）
+  - actuator 暴露 `health,info,metrics,prometheus`；指标公共标签 `application=aolo-notify-service`。
+
+### 5.2 新增模块 `aolo-backend/aolo-gateway`（8080，第二期）
+
+- 选型：**Spring MVC + JDK `java.net.http.HttpClient` 轻量反向代理**（不引入 Spring Cloud Gateway / 新中间件，避免与 Boot 3.5 的版本矩阵和额外依赖；功能边界清晰：按路径转发 HTTP + 可观测）。
+- `config/GatewayProperties`：`aolo.gateway.backend-uri`（dev `http://127.0.0.1:8082` / docker `http://backend:8082`）、`notify-uri`（dev `http://127.0.0.1:8083` / docker `http://notify:8083`）、`connect-timeout=3s`、`request-timeout=60s`；支持环境变量 `AOLO_GATEWAY_BACKEND_URI` / `AOLO_GATEWAY_NOTIFY_URI` 覆盖。
+- `proxy/GatewayRouter`：路径 → `NOTIFY` / `BACKEND`（规则见 §4 路由表）。
+- `proxy/GatewayProxyController`：只映射 `/api/**`、`/uploads/**`、`/demo/**`；原样保留 method/原始路径/query/请求体与业务请求头；过滤逐跳头（`Connection/Keep-Alive/Transfer-Encoding/Upgrade/Host/Content-Length/Expect/Accept-Encoding` 等）；附加 `X-Forwarded-For / X-Real-IP / X-Forwarded-Proto / X-Forwarded-Host`；透传下游状态码、响应头（除逐跳与 `Content-Length/Date`）与响应体（含 xlsx 下载、上传图片等二进制）；下游不可达 → HTTP 502、超时 → HTTP 504，响应体为 `{"code":5xx,"msg":"...","data":null}`。
+- **multipart 原样转发**：`spring.servlet.multipart.enabled: false`（网关不解析 multipart，直接把原始字节转发给后端，避免受 Spring 默认 1MB 上传上限影响；真实上限由 Nginx `client_max_body_size 10m` 与后端 5MB/10MB 控制）。
+- 指标：`aolo_gateway_requests_total{route,status}`（counter，按下游与状态码）、`aolo_gateway_proxy_duration_seconds{route}`（timer，转发耗时），另含 Spring 自带 `http_server_requests_seconds`；actuator 暴露 `health,info,metrics,prometheus`；指标公共标签 `application=aolo-gateway`。
+- 网关不做鉴权/限流（沿用下游自身的 Sa-Token/RBAC 校验），保持无状态、可多实例。
+
+### 5.3 单体 `aolo-trade`
+
+- 删除 `notification/controller/{Member,Merchant,Platform}NotificationController.java`（通知 REST 迁入 notify）。
+- 保留：`NotificationService`（落库/去重/事件）、`NotificationCreatedEvent`、`NotificationPushPublisher`（`@TransactionalEventListener(AFTER_COMMIT, fallbackExecution=true)` 计算未读数后 `StringRedisTemplate.convertAndSend("aolo:notify:push", payload)`）。
+- `SaTokenExceptionHandler` / `GlobalExceptionHandler` / `ApiPermissionService` 等保持不变（`/api/platform/notifications/**` 规则在 notify 侧同口径复刻；单体不再有对应 controller）。
+
+### 5.4 路由与部署
+
+- `docker/nginx/frontend.conf`：`/api/ws/` → `notify:8083`（不变）；`/api/`、`/uploads/`、`/demo/` → `gateway:8080`。
+- `docker-compose.yml`：新增 `gateway` 服务（`docker/gateway.Dockerfile`，`${GATEWAY_PORT:-8080}:8080`，actuator healthcheck，`depends_on: backend/notify healthy`）；三端 `depends_on` 增 `gateway healthy`；`prometheus` 增 `depends_on: notify/gateway`。
+- `docker/env.example` 增 `GATEWAY_PORT=8080`。
+- 三端 `vite.config.ts`：`/api`、`/demo`、`/uploads` → `http://127.0.0.1:8080`；`/api/ws` → `ws://127.0.0.1:8083`（不变）。
+- `scripts/start-local.ps1`：增启 gateway jar（8080）并加入等待列表与端口提示（顺序：backend 8082、notify 8083、gateway 8080、三端）。
+- `docker/observability/prometheus.yml`：新增 scrape job `aolo-notify`（`notify:8083`）与 `aolo-gateway`（`gateway:8080`），保留 `aolo-backend`（`backend:8082`）。
+- CI（`.github/workflows/ci.yml`）api job：额外启动 gateway jar（8080，`AOLO_GATEWAY_BACKEND_URI=http://127.0.0.1:8082`、`AOLO_GATEWAY_NOTIFY_URI=http://127.0.0.1:8083`）并等 `/actuator/health`；`run/funds/sla-ws/security/load` 全部改走 `AOLO_BASE_URL=http://127.0.0.1:8080`；`sla-ws` 保留 `AOLO_WS_BASE_URL=http://127.0.0.1:8083`（WS 不经网关）。
+- `tests/api/sla-ws.mjs`：无需改动（已支持 `AOLO_BASE_URL` 与 `AOLO_WS_BASE_URL`）。
+
+## 6. 设计决策与权衡
 
 | 决策 | 选择 | 理由 |
 |---|---|---|
-| 数据库 | 共享 MySQL（不拆库），notify 仅只读 2 张表 | 最小改动；服务边界先在“进程/连接”层验证，按域分库留到 Phase 2 |
-| 通知 REST | 仍留单体 | 列表/已读依赖 RBAC 与商家访问校验逻辑，迁移收益低、改动大 |
+| 通知域范围 | WS 推送 + 通知 REST 都归 notify（第二期） | 通知域内聚（同一收件箱契约、同一服务扩缩容）；避免“推送在微服务、读接口在单体”的割裂；改动集中在 notify 内 |
+| 网关选型 | Spring MVC + JDK HttpClient 轻量反向代理，而非 Spring Cloud Gateway | 零新增中间件/依赖、无版本矩阵风险；本项目只有 2 个下游、静态路由表，轻代理足够；后续若要限流/鉴权/灰度可平滑替换为 Spring Cloud Gateway / Kong（路由表不变） |
+| WS 是否过网关 | 否：Nginx `/api/ws/` 直通 notify | 网关是 Servlet 栈，不做 TCP 隧道转发；WS 需要长连接升级与 3600s 读超时，Nginx 已成熟；对外仍是同源 `/api/ws/notify` |
+| 通知 REST 鉴权 | notify 内只读 SQL 复刻（商家主体校验 + 平台 RBAC） | 与单体口径一致（同一张表/同一状态机），无跨服务同步调用；错误码/文案/HTTP 状态逐项对齐（401/403/业务码 401/403） |
+| 响应契约 | notify 自包含 `R/PageResult/PageQuery/GlobalExceptionHandler` | 不依赖 `aolo-common`，避免带入 MyBatis-Plus 等单体自动配置；JSON 字段与单体逐字一致 |
+| 数据库 | 共享 MySQL（不拆库） | 最小改动；notify 只读 6 张表 + 读写 `notification` 表；按域分库留到 Phase 3 |
 | 事件总线 | 复用 Redis Pub/Sub | 零新中间件；消息可丢（客户端有轮询兜底 + 重连校准），无需持久化队列 |
-| 网关 | 复用前端 Nginx 按路径路由 | 不引入新依赖与端口变更；后续可平滑替换为 Spring Cloud Gateway/Kong |
-| 会话鉴权 | Sa-Token 共享 Redis（三套 StpLogic + `getLoginIdByToken`） | 与单体同一登录态，无需新签发/网关鉴权 |
-| 商家校验 | notify 内 JDBC 只读 `merchant_user`/`merchant` | 与 `MerchantAccessService.requireActive` 同口径（NORMAL/APPROVED/未删除），避免跨服务同步调用 |
+| 会话鉴权 | Sa-Token 共享 Redis（三套 StpLogic + `token-prefix: Bearer`） | 与单体同一登录态，无需新签发/网关鉴权；前后端 Token 传递方式不变 |
+| 网关请求体 | 按字节缓冲转发，multipart 不解析 | 单请求上限 10MB（Nginx），内存占用可控；保证上传/导出二进制原样透传 |
 
-## 6. 本地跨进程验证（2026-12-16，本机 MySQL/Redis）
+## 7. 验证记录
 
-环境：`aolo-admin` 新 jar（18082）+ `aolo-notify-service` jar（18083，另起 18084 验证多实例）；本机 Redis 8 / MySQL 8；测试前备份、测后还原本机库（`withdrawal_apply=2 / platform_user=1 / SLA 24/48 / order_main=360`）。
+### 7.1 本机跨进程验证（2026-12-16 下午，gateway 18080 → backend 18082 / notify 18083，本机 MySQL 8 + Redis 8）
+
+环境：`aolo-admin` jar（18082，dev）+ `aolo-notify-service` jar（18083，dev）+ `aolo-gateway` jar（18080，env `AOLO_GATEWAY_BACKEND_URI=http://127.0.0.1:18082`、`AOLO_GATEWAY_NOTIFY_URI=http://127.0.0.1:18083`）；测试前备份 `.tmp/backup-local-pre-planb2.sql`，测试后已还原（notification=10 / platform_user=1 / platform_role=3 / withdrawal=2 / order_main=360，与基线一致）。
 
 | 验证项 | 结果 |
 |---|---|
-| `mvn -q -DskipTests package`（含新模块） | ✓ |
-| `sla-ws.mjs`（REST→18082，WS→18083） | **10/10**：SLA 配置/校验/联动/恢复、审核员 403、WS 4401、三端握手、提现申请→平台推送、驳回→商家推送（跨进程 Sa-Token 会话校验 + Redis Pub/Sub 下发正常） |
-| `run.mjs`（18082 只读 38 项） | **38/38** |
-| 多实例广播（notify 18083 + 18084，管理员 WS 各连一个） | **通过**：同一提现通知两实例均收到（A 40ms / B 0ms，自请求发出 ~80ms），`unreadCount` 与 `bizNo` 一致 |
-| REST 压测（18082，同机另跑 2 个 notify + Docker 栈） | 0 错误：public 402.19 RPS / P95 56.84ms；dashboard 127.7 / 117.82ms；checkout 9.98 / 112.95ms（仅本机冒烟，不作对比基线） |
+| `mvn -q -DskipTests package`（含 gateway / notify 新模块） | ✓ |
+| `run.mjs`（`AOLO_BASE_URL=http://127.0.0.1:18080`） | **38/38**（1 skipped） |
+| `funds.mjs`（经网关，含通知 REST 读/已读、xlsx 导出、售后通知全部已读） | **14/14** |
+| `sla-ws.mjs`（REST 经网关 18080；WS 直连 18083） | **10/10**（SLA 配置/校验/权限、WS 4401、三端握手、提现申请→平台 / 驳回→商家推送、unreadCount 与 REST 一致） |
+| `security.mjs`（经网关，含跨端 token、越权、限流、伪造图片上传拒绝） | **9/9** |
+| `.tmp/planb2-gateway-check.mjs`（专项验收） | **28/28** |
+| 负载冒烟（CI 同配置：public 100 请求 / 并发 5，经网关） | 0 错误，RPS 266.18，avg 11.3ms，P95 17.54ms（见 `docs/perf-report.md §9`） |
 
-> **Docker 真栈验收（12-16 下午，重建 5 镜像 `49d3b9c`）**：`run.mjs` 38/38；`funds.mjs` 14/14；`sla-ws.mjs` 经 5173 Nginx（`/api/ws/` → `notify:8083`）**10/10**；真栈 UI 烟测 **5/5**（平台 1440 WS 推送角标 5ms +1、Tabbar 56/55、商家 SLA、买家通知中心 1440/390、console 0）；压测复测与 §7 对比见 `docs/perf-report.md §8`（REST 0 错误，秒杀 54 并发零超卖）；Docker 库已用 `.tmp/backup-docker-pre-planb.sql` 还原。
+`planb2-gateway-check.mjs` 专项覆盖（28 项）：
+- 通知 REST 经网关：前端结构（`pageNum/pageSize/total/list`）、列表项 11 个字段与单体和 WS 契约一致、`readFlag` 布尔、`createTime` ISO、`unreadOnly=true` 仅未读、分页边界（`pageNum=0→1`、`pageSize=1000→100`）。
+- 鉴权：未登录 → HTTP 401 + `code=401`「未登录或 Token 失效」；商家 token 访问买家通知 401；买家 token 访问平台通知 401；未登录 POST read-all 401。
+- 迁移确认：直连单体 18082 `/api/member/notifications` → 404（controller 已删除）；同请求经网关 18080 → 200（notify 提供）。
+- 越权隔离：买家 token 调 `POST /api/merchant/notifications/{id}/read` 后商家未读数不变（8→8）、条目仍未读。
+- 平台通知 + RBAC 复刻：SUPER_ADMIN 列表/未读数 200、单条已读未读 -1；新建无菜单受限角色 + 账号 → 访问平台通知 **HTTP 403 + code 403「无权限」**（`unread-count` 同样 403）；授予 `platform:dashboard:view` 菜单后即时 200。
+- 文件上传与静态资源：真实 PNG 经网关 `POST /api/merchant/files/upload` 成功，再经网关 `/uploads/...` 读取字节完全一致（multipart 原样转发）。
+- 后端 404 响应经网关原样透传（code 404）。
+- 指标：网关 `/actuator/prometheus` 含 `aolo_gateway_requests_total{route=notify|backend,status}` 与 `aolo_gateway_proxy_duration_seconds`；notify `/actuator/prometheus` 含 `aolo_ws_push_frames_total > 0`（sla-ws 推送帧）、WS 连接时 `aolo_ws_connections=1 / aolo_ws_sessions=1`、断开后归零。
+- 另手工验证：禁用商家账号（`merchant_user.status=DISABLED`）后商家 token 访问通知 REST → HTTP 200 + `code=403`「商家账号已被禁用」，恢复 NORMAL 后返回 200（已随库还原）。
 
-## 7. 风险与回滚
+### 7.2 Docker 真栈验收（待执行）
 
-- 风险：notify 服务不可用 → WS 断开，前端自动重连并降级 60s 轮询（未读数/通知仍可见）；单体 `publish` 失败只记 warn，不影响通知落库与业务事务。
-- 回滚：`git revert` 本提交即可恢复单体内置 WS（`/api/ws/` 指回 `backend:8082`）；数据无变更、无需迁移。
-- 注意：直连单体 8082 时 `/api/ws/notify` 不再提供服务（需走 Nginx 517x 或 `AOLO_WS_BASE_URL` 指 8083）。
+- 待用户确认「可以了」后统一重建 6 镜像：`backend` / `notify` / `gateway` / `web` / `merchant` / `platform`（`docker compose up -d --build`），随后按既有流程验收：
+  - 接口：`AOLO_BASE_URL=http://localhost:5173 node tests/api/run.mjs`（经 5173 Nginx → gateway → backend/notify）、`funds.mjs`、`sla-ws.mjs`（REST 经 5173，WS 经 5173 `/api/ws/` → notify）。
+  - UI 烟测：复用 `.tmp/pw/t1216-realtstack-smoke.mjs`（平台 WS 推送、Tabbar、商家 SLA、买家通知中心、console 0）。
+  - 压测对比写入 `docs/perf-report.md`（网关一跳开销）、Docker 库备份/还原（`.tmp/backup-docker-pre-planb2.sql`）。
 
-## 8. 后续路线（Phase 2+）
+### 7.3 第一期记录（保留备查：仅 WS 拆分，Docker 真栈 5 镜像 `49d3b9c`）
 
-1. **独立网关**：Spring Cloud Gateway（或 Kong）+ 路由/限流/鉴权前置，`/api/ws` → notify，`/api/{domain}` → 各域服务。
-2. **按域拆分**：账户（auth/account）、商品（product）、交易（trade：购物车/订单/支付/售后/资金）；接口契约已由 `docs/openapi-all.json` 固定，MyBatis Mapper 边界清晰。
-3. **数据拆分**：各服务独立 schema/库，跨域查询改本地冗余/事件同步/API 组合；通知服务接管通知 REST（需把商家访问校验下沉到账户服务）。
-4. **可观测性**：notify 暴露连接数/推送量/广播延迟指标并接入 Prometheus/Grafana（当前仅 actuator health）。
+- `run.mjs` 38/38；`funds.mjs` 14/14；`sla-ws.mjs` 经 5173 Nginx（`/api/ws/` → `notify:8083`）10/10；真栈 UI 烟测 5/5（平台 WS 推送角标 5ms +1、Tabbar 56/55、商家 SLA、买家通知中心 1440/390、console 0）；双 notify 实例广播均收到（A 40ms / B 0ms）；压测对比见 `docs/perf-report.md §8`（REST 0 错误，秒杀 54 并发零超卖）。
+
+## 8. 风险与回滚
+
+- **网关单点**：gateway 不可用则全部 REST（含三端页面数据、通知 REST）不可用；WS 不受影响（Nginx 直通 notify）。缓解：网关无状态可多实例/快速重启（`docker compose restart gateway`）；应急回滚：把 `docker/nginx/frontend.conf` 的 `/api/`、`/uploads/`、`/demo/` 指回 `backend:8082`，并在 Nginx 增加精确路由 `/api/member/notifications`、`/api/merchant/notifications`、`/api/platform/notifications` → `notify:8083`（或 `git revert` 本批提交回到第一期）。
+- **性能开销**：每个 REST 请求多一跳 HTTP 转发（同机回环，目标 <1ms 级；真栈压测对比见后续 `perf-report`）；网关按字节缓冲响应体，大文件导出/上传有内存开销（单请求上限 10MB，当前业务可接受）。
+- **notify 不可用**：WS 断开（前端自动重连 + 60s 轮询兜底）；通知 REST 502/504（经网关返回统一 JSON）；通知产出/落库仍在单体，不受影响。
+- **数据口径**：notify 只读复刻的商家/平台校验若与单体后续演进不一致，需同步修改 `MerchantAccessGuard` / `PlatformPermissionChecker`（Phase 3 拆分账户服务后改为服务间调用/缓存）。
+- **回滚**：`git revert` 第二期提交即可恢复单体通知 REST + Nginx 直连 backend（第一期 WS 拆分可独立保留）；数据无变更、无需迁移。
+
+## 9. 后续路线（Phase 3+）
+
+1. **按域拆分**：账户（auth/account）、商品（product）、交易（trade：购物车/订单/支付/售后/资金）；接口契约已由 `docs/openapi-all.json` 固定，MyBatis Mapper 边界清晰；拆分后只需在网关路由表追加条目并移除对应 controller。
+2. **数据拆分**：各服务独立 schema/库，跨域查询改本地冗余/事件同步/API 组合；notify 的商家/平台校验改调账户服务或缓存。
+3. **网关增强**：鉴权前置/限流/灰度/重试与熔断（可平滑替换为 Spring Cloud Gateway / Kong，路由表与 Nginx 配置不变）；WS 也可按需由网关支持升级（或继续由边缘 Nginx 直通）。
+4. **可观测性深化**：Prometheus 已采集 backend / notify / gateway 三服务；Grafana 新增通知域面板（WS 在线连接、推送帧数、离线推送、握手拒绝、网关路由耗时），并按指标告警（如 handshake rejected 激增、push offline 比例、网关 5xx）。
+5. **部署形态**：多实例 notify + 网关置于 Nginx 之后（upstream 多实例）；容器编排化（健康检查/滚动更新）。
