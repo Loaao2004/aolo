@@ -1,4 +1,4 @@
-package com.aolo.trade.notification.ws;
+package com.aolo.notify.ws;
 
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.socket.config.annotation.EnableWebSocket;
@@ -6,7 +6,7 @@ import org.springframework.web.socket.config.annotation.WebSocketConfigurer;
 import org.springframework.web.socket.config.annotation.WebSocketHandlerRegistry;
 
 /**
- * 通知 WebSocket 端点注册：/api/ws/notify（走现有 /api/ 反向代理，Nginx 需开启 Upgrade）。
+ * 通知 WebSocket 端点：/api/ws/notify（对外经 Nginx /api/ws/ → notify:8083）。
  */
 @Configuration
 @EnableWebSocket

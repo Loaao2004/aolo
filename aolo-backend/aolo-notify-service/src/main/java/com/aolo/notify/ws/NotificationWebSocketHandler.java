@@ -1,12 +1,9 @@
-package com.aolo.trade.notification.ws;
+package com.aolo.notify.ws;
 
 import cn.dev33.satoken.stp.StpLogic;
-import com.aolo.account.merchant.service.MerchantAccessService;
-import com.aolo.trade.notification.entity.Notification;
-import com.aolo.trade.notification.service.NotificationService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -16,13 +13,13 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 站内通知 WebSocket 通道：/api/ws/notify?token=xxx。
+ * 站内通知 WebSocket 通道：/api/ws/notify?token=xxx（对外 URL 与拆分前一致，由边缘网关/Nginx 路由到本服务）。
  * 握手时按 Sa-Token 依次校验 member / merchant / platform 三套登录态；
  * 收件箱 key 与通知表一致：MEMBER:{memberId} / MERCHANT:{merchantId} / PLATFORM:{platformUserId}。
  */
@@ -30,26 +27,27 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class NotificationWebSocketHandler extends TextWebSocketHandler {
 
+    public static final String RECEIVER_MEMBER = "MEMBER";
+    public static final String RECEIVER_MERCHANT = "MERCHANT";
+    public static final String RECEIVER_PLATFORM = "PLATFORM";
+
     private static final String ATTR_KEY = "aolo.notify.key";
     private static final CloseStatus UNAUTHORIZED = new CloseStatus(4401, "unauthorized");
 
     private final Map<String, Set<WebSocketSession>> sessions = new ConcurrentHashMap<>();
-    private final ObjectMapper objectMapper;
     private final StpLogic memberStpLogic;
     private final StpLogic merchantStpLogic;
     private final StpLogic platformStpLogic;
-    private final MerchantAccessService merchantAccessService;
+    private final JdbcTemplate jdbcTemplate;
 
-    public NotificationWebSocketHandler(ObjectMapper objectMapper,
-                                        @Qualifier("memberStpLogic") StpLogic memberStpLogic,
+    public NotificationWebSocketHandler(@Qualifier("memberStpLogic") StpLogic memberStpLogic,
                                         @Qualifier("merchantStpLogic") StpLogic merchantStpLogic,
                                         @Qualifier("platformStpLogic") StpLogic platformStpLogic,
-                                        MerchantAccessService merchantAccessService) {
-        this.objectMapper = objectMapper;
+                                        JdbcTemplate jdbcTemplate) {
         this.memberStpLogic = memberStpLogic;
         this.merchantStpLogic = merchantStpLogic;
         this.platformStpLogic = platformStpLogic;
-        this.merchantAccessService = merchantAccessService;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Override
@@ -85,9 +83,9 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
     }
 
     /**
-     * 推送新建通知：{"type":"notification","unreadCount":n,"notification":{...}}。
+     * 推送已序列化好的 WS 帧到某收件箱在本实例上的全部在线会话。
      */
-    public void push(String receiverType, Long receiverId, long unreadCount, Notification notification) {
+    public void push(String receiverType, Long receiverId, String frameJson) {
         if (receiverId == null) {
             return;
         }
@@ -95,20 +93,14 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
         if (targets == null || targets.isEmpty()) {
             return;
         }
-        String json;
-        try {
-            Map<String, Object> payload = new HashMap<>();
-            payload.put("type", "notification");
-            payload.put("unreadCount", unreadCount);
-            payload.put("notification", notification);
-            json = objectMapper.writeValueAsString(payload);
-        } catch (Exception e) {
-            log.warn("序列化通知推送失败: {}", e.getMessage());
-            return;
-        }
         for (WebSocketSession session : targets) {
-            sendQuietly(session, json);
+            sendQuietly(session, frameJson);
         }
+    }
+
+    /** 当前实例在线会话数（按收件箱 key 计数），供健康检查/排查用。 */
+    public int onlineKeyCount() {
+        return sessions.size();
     }
 
     private void sendQuietly(WebSocketSession session, String json) {
@@ -156,22 +148,33 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
         try {
             Object memberId = memberStpLogic.getLoginIdByToken(token);
             if (memberId != null) {
-                return key(NotificationService.RECEIVER_MEMBER, Long.valueOf(memberId.toString()));
+                return key(RECEIVER_MEMBER, Long.valueOf(memberId.toString()));
             }
             Object merchantUserId = merchantStpLogic.getLoginIdByToken(token);
             if (merchantUserId != null) {
-                Long userId = Long.valueOf(merchantUserId.toString());
-                Long merchantId = merchantAccessService.requireActiveUser(userId).getMerchantId();
-                return merchantId == null ? null : key(NotificationService.RECEIVER_MERCHANT, merchantId);
+                Long merchantId = activeMerchantId(Long.valueOf(merchantUserId.toString()));
+                return merchantId == null ? null : key(RECEIVER_MERCHANT, merchantId);
             }
             Object platformUserId = platformStpLogic.getLoginIdByToken(token);
             if (platformUserId != null) {
-                return key(NotificationService.RECEIVER_PLATFORM, Long.valueOf(platformUserId.toString()));
+                return key(RECEIVER_PLATFORM, Long.valueOf(platformUserId.toString()));
             }
         } catch (Exception e) {
             log.debug("通知 WebSocket 鉴权失败: {}", e.getMessage());
         }
         return null;
+    }
+
+    /**
+     * 商家账号须为 NORMAL 且商家主体 APPROVED（与单体 MerchantAccessService.requireActive 口径一致），
+     * 按 merchantId 归到商家共享收件箱。
+     */
+    private Long activeMerchantId(Long merchantUserId) {
+        List<Long> ids = jdbcTemplate.query(
+                "SELECT u.merchant_id FROM merchant_user u JOIN merchant m ON m.id = u.merchant_id "
+                        + "WHERE u.id = ? AND u.status = 'NORMAL' AND m.status = 'APPROVED' AND m.deleted = 0",
+                (rs, rowNum) -> rs.getLong(1), merchantUserId);
+        return ids.isEmpty() ? null : ids.get(0);
     }
 
     private static String key(String receiverType, Long receiverId) {

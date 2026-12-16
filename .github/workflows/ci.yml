@@ -123,6 +123,26 @@ jobs:
           done
           echo "backend failed to start"; tail -n 80 /tmp/aolo-backend.log; exit 1
 
+      - name: Start notify service (docker profile)
+        working-directory: aolo-backend
+        env:
+          SPRING_PROFILES_ACTIVE: docker
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: '3306'
+          MYSQL_DATABASE: aolo
+          MYSQL_USER: root
+          MYSQL_PASSWORD: '123456'
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: '6379'
+          REDIS_PASSWORD: ''
+        run: |
+          nohup java -jar aolo-notify-service/target/aolo-notify-service-0.0.1-SNAPSHOT.jar > /tmp/aolo-notify.log 2>&1 &
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:8083/actuator/health; then echo; exit 0; fi
+            sleep 2
+          done
+          echo "notify service failed to start"; tail -n 80 /tmp/aolo-notify.log; exit 1
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -140,6 +160,7 @@ jobs:
       - name: Run SLA & WebSocket suite
         env:
           AOLO_BASE_URL: http://127.0.0.1:8082
+          AOLO_WS_BASE_URL: http://127.0.0.1:8083
         run: node tests/api/sla-ws.mjs
 
       - name: Run security suite

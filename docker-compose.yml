@@ -83,6 +83,36 @@ services:
       retries: 12
       start_period: 60s
 
+  # 方案 B：通知推送微服务（WebSocket + Redis 订阅）；对外 WS 路径仍为 /api/ws/notify，由前端 Nginx 路由到本服务
+  notify:
+    build:
+      context: .
+      dockerfile: docker/notify.Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-aolo}
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-aolo123456}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
+      TZ: Asia/Shanghai
+    ports:
+      - "${NOTIFY_PORT:-8083}:8083"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
   web:
     build:
       context: .
@@ -93,6 +123,8 @@ services:
       - "${WEB_PORT:-5173}:80"
     depends_on:
       backend:
+        condition: service_healthy
+      notify:
         condition: service_healthy
 
   merchant:
@@ -105,6 +137,8 @@ services:
       - "${MERCHANT_PORT:-5174}:80"
     depends_on:
       backend:
+        condition: service_healthy
+      notify:
         condition: service_healthy
 
   platform:
@@ -120,6 +154,8 @@ services:
       - "${PLATFORM_PORT:-5175}:80"
     depends_on:
       backend:
+        condition: service_healthy
+      notify:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]

@@ -20,6 +20,7 @@ export default defineConfig({
     port: 5174,
     strictPort: true,
     proxy: {
+      '/api/ws': { target: 'ws://127.0.0.1:8083', changeOrigin: true, ws: true },
       '/api': { target: 'http://127.0.0.1:8082', changeOrigin: true, ws: true },
       '/demo': { target: 'http://127.0.0.1:8082', changeOrigin: true },
       '/uploads': { target: 'http://127.0.0.1:8082', changeOrigin: true },

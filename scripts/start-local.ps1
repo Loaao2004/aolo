@@ -63,6 +63,20 @@ if (Test-Port 8082) {
     }
 }
 
+# 3.1 Notify service（方案 B：WebSocket 推送微服务，端口 8083）
+$notifyJar = Join-Path $project 'aolo-backend\aolo-notify-service\target\aolo-notify-service-0.0.1-SNAPSHOT.jar'
+if (Test-Port 8083) {
+    Write-Host '[Notify] already running on 8083'
+} else {
+    if (Test-Path $notifyJar) {
+        Write-Host '[Notify] starting jar...'
+        Start-Process -FilePath $java -ArgumentList @('-jar', $notifyJar) -WorkingDirectory (Join-Path $project 'aolo-backend') -WindowStyle Minimized
+    } else {
+        Write-Host "[Notify] jar not found: $notifyJar"
+        Write-Host '[Notify] run "mvn -q -DskipTests package" in aolo-backend first.'
+    }
+}
+
 # 4. Frontends
 $frontends = @(
     @{ Name = 'Web';      Dir = (Join-Path $project 'aolo-web');      Port = 5173 },
@@ -97,6 +111,7 @@ do {
         @{ Name = 'MySQL';    Port = 3306 },
         @{ Name = 'Redis';    Port = 6379 },
         @{ Name = 'Backend';  Port = 8082 },
+        @{ Name = 'Notify';   Port = 8083 },
         @{ Name = 'Web';      Port = 5173 },
         @{ Name = 'Merchant'; Port = 5174 },
         @{ Name = 'Platform'; Port = 5175 }
@@ -120,6 +135,7 @@ Write-Host 'Buyer    http://localhost:5173'
 Write-Host 'Merchant http://localhost:5174'
 Write-Host 'Platform http://localhost:5175'
 Write-Host 'Backend  http://localhost:8082'
+Write-Host 'Notify   http://localhost:8083'
 Write-Host ''
 Write-Host 'Accounts: buyer01/123456, merchant01/123456, admin/admin123'
 Write-Host ''

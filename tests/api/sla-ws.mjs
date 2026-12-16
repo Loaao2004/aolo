@@ -12,7 +12,9 @@ import { config } from './config.mjs';
  */
 const reportPath = process.env.AOLO_SLA_WS_REPORT ?? '.tmp/sla-ws-report.json';
 const apiBase = config.baseUrl;
-const wsBase = apiBase.replace(/^http/, 'ws');
+// 方案 B：WS 由独立 notify 服务提供；经 Nginx（如 AOLO_BASE_URL=http://localhost:5173）时同源自动可用，
+// 直连单体（CI/本地 8082）时需用 AOLO_WS_BASE_URL 指向 notify（如 http://127.0.0.1:8083）。
+const wsBase = (process.env.AOLO_WS_BASE_URL ?? apiBase).replace(/^http/, 'ws');
 const AUDITOR_USERNAME = 't1216audit';
 const AUDITOR_PASSWORD = '123456';
 const results = [];
