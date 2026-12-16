@@ -7,8 +7,10 @@ import com.aolo.common.response.PageResult;
 import com.aolo.common.response.R;
 import com.aolo.trade.aftersale.dto.AfterSaleAuditDTO;
 import com.aolo.trade.aftersale.service.AfterSaleService;
+import com.aolo.trade.aftersale.service.AfterSaleSlaConfigService;
 import com.aolo.trade.aftersale.vo.AfterSaleDetailVO;
 import com.aolo.trade.aftersale.vo.AfterSaleListVO;
+import com.aolo.trade.aftersale.vo.AfterSaleSlaConfigVO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -30,11 +32,14 @@ import org.springframework.web.bind.annotation.RestController;
 public class MerchantAfterSaleController {
 
     private final AfterSaleService afterSaleService;
+    private final AfterSaleSlaConfigService afterSaleSlaConfigService;
     private final StpLogic merchantStpLogic;
 
     public MerchantAfterSaleController(AfterSaleService afterSaleService,
+                                       AfterSaleSlaConfigService afterSaleSlaConfigService,
                                        @Qualifier("merchantStpLogic") StpLogic merchantStpLogic) {
         this.afterSaleService = afterSaleService;
+        this.afterSaleSlaConfigService = afterSaleSlaConfigService;
         this.merchantStpLogic = merchantStpLogic;
     }
 
@@ -51,6 +56,12 @@ public class MerchantAfterSaleController {
     @GetMapping("/{afterSaleNo}")
     public R<AfterSaleDetailVO> detail(@PathVariable String afterSaleNo) {
         return R.ok(afterSaleService.detailForMerchant(merchantStpLogic.getLoginIdAsLong(), afterSaleNo));
+    }
+
+    @Operation(summary = "查询售后 SLA 阈值")
+    @GetMapping("/sla-config")
+    public R<AfterSaleSlaConfigVO> getSlaConfig() {
+        return R.ok(afterSaleSlaConfigService.getConfig());
     }
 
     @Operation(summary = "商家同意售后")

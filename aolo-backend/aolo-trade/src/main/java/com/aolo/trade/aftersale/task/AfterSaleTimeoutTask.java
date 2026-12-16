@@ -4,6 +4,7 @@ import com.aolo.trade.aftersale.constant.AfterSaleStatus;
 import com.aolo.trade.aftersale.entity.AfterSale;
 import com.aolo.trade.aftersale.mapper.AfterSaleMapper;
 import com.aolo.trade.aftersale.service.AfterSaleService;
+import com.aolo.trade.aftersale.service.AfterSaleSlaConfigService;
 import com.aolo.trade.notification.service.NotificationService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.extern.slf4j.Slf4j;
@@ -33,6 +34,7 @@ public class AfterSaleTimeoutTask {
 
     private final AfterSaleMapper afterSaleMapper;
     private final AfterSaleService afterSaleService;
+    private final AfterSaleSlaConfigService afterSaleSlaConfigService;
     private final NotificationService notificationService;
     private final StringRedisTemplate redisTemplate;
 
@@ -41,10 +43,12 @@ public class AfterSaleTimeoutTask {
 
     public AfterSaleTimeoutTask(AfterSaleMapper afterSaleMapper,
                                 AfterSaleService afterSaleService,
+                                AfterSaleSlaConfigService afterSaleSlaConfigService,
                                 NotificationService notificationService,
                                 StringRedisTemplate redisTemplate) {
         this.afterSaleMapper = afterSaleMapper;
         this.afterSaleService = afterSaleService;
+        this.afterSaleSlaConfigService = afterSaleSlaConfigService;
         this.notificationService = notificationService;
         this.redisTemplate = redisTemplate;
     }
@@ -85,12 +89,15 @@ public class AfterSaleTimeoutTask {
     }
 
     /**
-     * SLA 催办：待商家处理/待平台裁决超过 24h 提醒（WARN），超过 48h 再次提醒（OVERDUE）；dedupe 幂等。
+     * SLA 催办：待商家处理/待平台裁决超过预警阈值提醒（WARN），超过超时阈值再次提醒（OVERDUE）；dedupe 幂等。
+     * 阈值取 after_sale_sla_config（默认 24h / 48h），与列表 applySla 同源。
      */
     private void scanSla() {
+        int warnHours = afterSaleSlaConfigService.warnHours();
+        int overdueHours = afterSaleSlaConfigService.overdueHours();
         LocalDateTime now = LocalDateTime.now();
-        LocalDateTime warnLine = now.minusHours(24);
-        LocalDateTime overdueLine = now.minusHours(48);
+        LocalDateTime warnLine = now.minusHours(warnHours);
+        LocalDateTime overdueLine = now.minusHours(overdueHours);
         List<AfterSale> pendingMerchant = afterSaleMapper.selectList(new LambdaQueryWrapper<AfterSale>()
                 .eq(AfterSale::getStatus, AfterSaleStatus.PENDING_MERCHANT)
                 .le(AfterSale::getUpdateTime, warnLine)
@@ -99,9 +106,9 @@ public class AfterSaleTimeoutTask {
         for (AfterSale afterSale : pendingMerchant) {
             boolean overdue = afterSale.getUpdateTime() != null && !afterSale.getUpdateTime().isAfter(overdueLine);
             String level = overdue ? "OVERDUE" : "WARN";
-            String hours = overdue ? "48" : "24";
+            int hours = overdue ? overdueHours : warnHours;
             notificationService.notifyMerchant(afterSale.getMerchantId(), "AFTER_SALE_SLA",
-                    overdue ? "售后处理已超 48 小时" : "售后待处理提醒",
+                    overdue ? "售后处理已超 " + overdueHours + " 小时" : "售后待处理提醒",
                     "售后单 " + afterSale.getAfterSaleNo() + " 已等待超过 " + hours + " 小时未处理，请尽快处理。",
                     "AFTER_SALE", afterSale.getAfterSaleNo(),
                     "sla:" + afterSale.getAfterSaleNo() + ":PENDING_MERCHANT:" + level);
@@ -114,9 +121,9 @@ public class AfterSaleTimeoutTask {
         for (AfterSale afterSale : pendingPlatform) {
             boolean overdue = afterSale.getUpdateTime() != null && !afterSale.getUpdateTime().isAfter(overdueLine);
             String level = overdue ? "OVERDUE" : "WARN";
-            String hours = overdue ? "48" : "24";
+            int hours = overdue ? overdueHours : warnHours;
             notificationService.notifyPlatform("AFTER_SALE_SLA",
-                    overdue ? "售后裁决已超 48 小时" : "售后待裁决提醒",
+                    overdue ? "售后裁决已超 " + overdueHours + " 小时" : "售后待裁决提醒",
                     "售后单 " + afterSale.getAfterSaleNo() + " 已等待平台裁决超过 " + hours + " 小时，请尽快处理。",
                     "AFTER_SALE", afterSale.getAfterSaleNo(),
                     "sla:" + afterSale.getAfterSaleNo() + ":PLATFORM_PENDING:" + level);

@@ -16,6 +16,7 @@ SCRIPTS=(
   "v2_freight.sql"
   "v2_dashboard_export.sql"
   "v2_fund.sql"
+  "v3_sla_config.sql"
 )
 
 for file in "${SCRIPTS[@]}"; do

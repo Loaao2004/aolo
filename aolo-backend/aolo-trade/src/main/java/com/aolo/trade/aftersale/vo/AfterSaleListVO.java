@@ -56,6 +56,6 @@ public class AfterSaleListVO {
     /** SLA：待处理/待裁决状态下的等待小时数（保留 1 位小数），其他状态为 null。 */
     private Double pendingHours;
 
-    /** SLA 等级：NORMAL / WARN（≥24h）/ OVERDUE（≥48h）。 */
+    /** SLA 等级：NORMAL / WARN（≥预警阈值，默认 24h）/ OVERDUE（≥超时阈值，默认 48h），阈值见 after_sale_sla_config。 */
     private String slaLevel;
 }

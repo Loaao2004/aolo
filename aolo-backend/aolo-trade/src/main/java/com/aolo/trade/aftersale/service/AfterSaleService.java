@@ -82,6 +82,7 @@ public class AfterSaleService {
     private final ObjectMapper objectMapper;
     private final BusinessMetrics metrics;
     private final NotificationService notificationService;
+    private final AfterSaleSlaConfigService afterSaleSlaConfigService;
 
     public AfterSaleService(AfterSaleMapper afterSaleMapper,
                             AfterSaleItemMapper afterSaleItemMapper,
@@ -96,7 +97,8 @@ public class AfterSaleService {
                             OrderService orderService,
                             ObjectMapper objectMapper,
                             BusinessMetrics metrics,
-                            NotificationService notificationService) {
+                            NotificationService notificationService,
+                            AfterSaleSlaConfigService afterSaleSlaConfigService) {
         this.afterSaleMapper = afterSaleMapper;
         this.afterSaleItemMapper = afterSaleItemMapper;
         this.refundRecordMapper = refundRecordMapper;
@@ -111,6 +113,7 @@ public class AfterSaleService {
         this.objectMapper = objectMapper;
         this.metrics = metrics;
         this.notificationService = notificationService;
+        this.afterSaleSlaConfigService = afterSaleSlaConfigService;
     }
 
     /**
@@ -681,7 +684,8 @@ public class AfterSaleService {
     }
 
     /**
-     * SLA：待商家处理 / 待平台裁决 按最新状态时间计算等待小时数；≥24h WARN，≥48h OVERDUE。
+     * SLA：待商家处理 / 待平台裁决 按最新状态时间计算等待小时数；
+     * 阈值取 after_sale_sla_config（默认 ≥24h WARN，≥48h OVERDUE）。
      */
     private void applySla(AfterSaleListVO vo, String status, LocalDateTime latest) {
         boolean pending = AfterSaleStatus.PENDING_MERCHANT.equals(status)
@@ -695,9 +699,11 @@ public class AfterSaleService {
         double hours = Math.max(0, minutes) / 60.0;
         double rounded = Math.round(hours * 10.0) / 10.0;
         vo.setPendingHours(rounded);
-        if (rounded >= 48.0) {
+        int warnHours = afterSaleSlaConfigService.warnHours();
+        int overdueHours = afterSaleSlaConfigService.overdueHours();
+        if (rounded >= overdueHours) {
             vo.setSlaLevel("OVERDUE");
-        } else if (rounded >= 24.0) {
+        } else if (rounded >= warnHours) {
             vo.setSlaLevel("WARN");
         } else {
             vo.setSlaLevel("NORMAL");

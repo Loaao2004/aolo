@@ -38,6 +38,7 @@ public class ApiPermissionService {
             new Rule("/api/platform/product-audits/**", Set.of("*"), "platform:product:audit"),
             new Rule("/api/platform/categories/**", Set.of("*"), "platform:category:manage"),
             new Rule("/api/platform/orders/**", Set.of("*"), "platform:order:view"),
+            new Rule("/api/platform/after-sales/sla-config", Set.of("PUT"), "platform:after-sale:sla-config"),
             new Rule("/api/platform/after-sales/**", Set.of("*"), "platform:after-sale:view"),
             new Rule("/api/platform/coupons/**", Set.of("*"), "platform:coupon:manage"),
             new Rule("/api/platform/banners/**", Set.of("*"), "platform:banner:manage"),

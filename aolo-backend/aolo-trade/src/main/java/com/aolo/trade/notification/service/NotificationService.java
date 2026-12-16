@@ -4,11 +4,13 @@ import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.trade.fund.mapper.FundQueryMapper;
 import com.aolo.trade.notification.entity.Notification;
+import com.aolo.trade.notification.event.NotificationCreatedEvent;
 import com.aolo.trade.notification.mapper.NotificationMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -28,10 +30,13 @@ public class NotificationService {
 
     private final NotificationMapper notificationMapper;
     private final FundQueryMapper fundQueryMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
-    public NotificationService(NotificationMapper notificationMapper, FundQueryMapper fundQueryMapper) {
+    public NotificationService(NotificationMapper notificationMapper, FundQueryMapper fundQueryMapper,
+                               ApplicationEventPublisher eventPublisher) {
         this.notificationMapper = notificationMapper;
         this.fundQueryMapper = fundQueryMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     public void notifyMember(Long memberId, String type, String title, String content,
@@ -73,6 +78,7 @@ public class NotificationService {
         notification.setCreateTime(LocalDateTime.now());
         try {
             notificationMapper.insert(notification);
+            eventPublisher.publishEvent(new NotificationCreatedEvent(receiverType, receiverId, notification));
         } catch (DuplicateKeyException e) {
             log.debug("通知去重跳过: {}", notification.getDedupeKey());
         }
