@@ -1,7 +1,7 @@
 package com.aolo.trade.fund.controller;
 
 import cn.dev33.satoken.stp.StpLogic;
-import com.aolo.account.merchant.service.MerchantAccessService;
+import com.aolo.trade.port.MerchantAccessPort;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.common.response.R;
@@ -42,25 +42,25 @@ public class MerchantFinanceController {
     private final FundAccountService fundAccountService;
     private final SettlementService settlementService;
     private final WithdrawalService withdrawalService;
-    private final MerchantAccessService merchantAccessService;
+    private final MerchantAccessPort merchantAccessPort;
     private final StpLogic merchantStpLogic;
 
     public MerchantFinanceController(FinanceOverviewService financeOverviewService,
                                      FundAccountService fundAccountService,
                                      SettlementService settlementService,
                                      WithdrawalService withdrawalService,
-                                     MerchantAccessService merchantAccessService,
+                                     MerchantAccessPort merchantAccessPort,
                                      @Qualifier("merchantStpLogic") StpLogic merchantStpLogic) {
         this.financeOverviewService = financeOverviewService;
         this.fundAccountService = fundAccountService;
         this.settlementService = settlementService;
         this.withdrawalService = withdrawalService;
-        this.merchantAccessService = merchantAccessService;
+        this.merchantAccessPort = merchantAccessPort;
         this.merchantStpLogic = merchantStpLogic;
     }
 
     private Long merchantId() {
-        return merchantAccessService.requireActiveUser(merchantStpLogic.getLoginIdAsLong()).getMerchantId();
+        return merchantAccessPort.requireActiveUser(merchantStpLogic.getLoginIdAsLong()).getMerchantId();
     }
 
     @Operation(summary = "商家资金总览")

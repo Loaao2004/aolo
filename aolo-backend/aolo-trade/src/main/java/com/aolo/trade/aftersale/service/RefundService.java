@@ -2,7 +2,7 @@ package com.aolo.trade.aftersale.service;
 
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
-import com.aolo.product.spu.mapper.ProductSkuMapper;
+import com.aolo.trade.port.InventoryPort;
 import com.aolo.trade.aftersale.constant.AfterSaleStatus;
 import com.aolo.trade.aftersale.entity.AfterSale;
 import com.aolo.trade.aftersale.entity.AfterSaleItem;
@@ -54,7 +54,7 @@ public class RefundService {
     private final OrderSubMapper orderSubMapper;
     private final PaymentMapper paymentMapper;
     private final StockReservationMapper stockReservationMapper;
-    private final ProductSkuMapper productSkuMapper;
+    private final InventoryPort inventoryPort;
     private final CommissionRecordMapper commissionRecordMapper;
     private final PaymentGatewayRegistry paymentGatewayRegistry;
     private final OrderService orderService;
@@ -68,7 +68,7 @@ public class RefundService {
                          OrderSubMapper orderSubMapper,
                          PaymentMapper paymentMapper,
                          StockReservationMapper stockReservationMapper,
-                         ProductSkuMapper productSkuMapper,
+                         InventoryPort inventoryPort,
                          CommissionRecordMapper commissionRecordMapper,
                          PaymentGatewayRegistry paymentGatewayRegistry,
                          OrderService orderService,
@@ -81,7 +81,7 @@ public class RefundService {
         this.orderSubMapper = orderSubMapper;
         this.paymentMapper = paymentMapper;
         this.stockReservationMapper = stockReservationMapper;
-        this.productSkuMapper = productSkuMapper;
+        this.inventoryPort = inventoryPort;
         this.commissionRecordMapper = commissionRecordMapper;
         this.paymentGatewayRegistry = paymentGatewayRegistry;
         this.orderService = orderService;
@@ -219,7 +219,7 @@ public class RefundService {
                 && "TO_SHIP".equals(subStatusBeforeRefund));
         if (restoreStock) {
             for (AfterSaleItem item : items) {
-                int restored = productSkuMapper.restoreStock(item.getSkuId(), item.getQuantity());
+                int restored = inventoryPort.restoreStock(item.getSkuId(), item.getQuantity());
                 if (restored == 0) {
                     throw new BizException(ErrorCode.CONFLICT, "库存回补失败");
                 }

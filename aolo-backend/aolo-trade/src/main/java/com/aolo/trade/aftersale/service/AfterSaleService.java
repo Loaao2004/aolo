@@ -1,8 +1,5 @@
 package com.aolo.trade.aftersale.service;
 
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.StoreMapper;
-import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.metrics.BusinessMetrics;
@@ -34,6 +31,9 @@ import com.aolo.trade.order.mapper.OrderMainMapper;
 import com.aolo.trade.order.mapper.OrderSubMapper;
 import com.aolo.trade.order.service.OrderService;
 import com.aolo.trade.notification.service.NotificationService;
+import com.aolo.trade.port.MerchantAccessPort;
+import com.aolo.trade.port.StoreQueryPort;
+import com.aolo.trade.port.dto.StoreInfo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -74,8 +74,8 @@ public class AfterSaleService {
     private final OrderMainMapper orderMainMapper;
     private final OrderSubMapper orderSubMapper;
     private final OrderItemMapper orderItemMapper;
-    private final StoreMapper storeMapper;
-    private final MerchantAccessService merchantAccessService;
+    private final StoreQueryPort storeQueryPort;
+    private final MerchantAccessPort merchantAccessPort;
     private final AfterSaleLogService afterSaleLogService;
     private final RefundService refundService;
     private final OrderService orderService;
@@ -90,8 +90,8 @@ public class AfterSaleService {
                             OrderMainMapper orderMainMapper,
                             OrderSubMapper orderSubMapper,
                             OrderItemMapper orderItemMapper,
-                            StoreMapper storeMapper,
-                            MerchantAccessService merchantAccessService,
+                            StoreQueryPort storeQueryPort,
+                            MerchantAccessPort merchantAccessPort,
                             AfterSaleLogService afterSaleLogService,
                             RefundService refundService,
                             OrderService orderService,
@@ -105,8 +105,8 @@ public class AfterSaleService {
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
         this.orderItemMapper = orderItemMapper;
-        this.storeMapper = storeMapper;
-        this.merchantAccessService = merchantAccessService;
+        this.storeQueryPort = storeQueryPort;
+        this.merchantAccessPort = merchantAccessPort;
         this.afterSaleLogService = afterSaleLogService;
         this.refundService = refundService;
         this.orderService = orderService;
@@ -385,7 +385,7 @@ public class AfterSaleService {
 
     public PageResult<AfterSaleListVO> pageForMerchant(Long merchantUserId, String status,
                                                        String keyword, PageQuery pageQuery) {
-        Long merchantId = merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
+        Long merchantId = merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
         LambdaQueryWrapper<AfterSale> wrapper = new LambdaQueryWrapper<AfterSale>()
                 .eq(AfterSale::getMerchantId, merchantId);
         if (StringUtils.hasText(status)) {
@@ -611,7 +611,7 @@ public class AfterSaleService {
 
     private AfterSale requireMerchant(Long merchantUserId, String afterSaleNo) {
         AfterSale afterSale = getByNo(afterSaleNo);
-        Long merchantId = merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
+        Long merchantId = merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
         if (!merchantId.equals(afterSale.getMerchantId())) {
             throw new BizException(ErrorCode.NOT_FOUND, "售后单不存在");
         }
@@ -630,9 +630,7 @@ public class AfterSaleService {
     private PageResult<AfterSaleListVO> toPage(Page<AfterSale> result) {
         List<AfterSale> records = result.getRecords();
         Set<Long> storeIds = records.stream().map(AfterSale::getStoreId).collect(Collectors.toSet());
-        Map<Long, Store> storeMap = storeIds.isEmpty() ? Map.of()
-                : storeMapper.selectBatchIds(storeIds).stream()
-                .collect(Collectors.toMap(Store::getId, Function.identity()));
+        Map<Long, StoreInfo> storeMap = storeQueryPort.findStores(storeIds);
         Set<Long> afterSaleIds = records.stream().map(AfterSale::getId).collect(Collectors.toSet());
         Map<Long, List<AfterSaleItem>> itemsBySale = afterSaleIds.isEmpty() ? Map.of()
                 : afterSaleItemMapper.selectList(new LambdaQueryWrapper<AfterSaleItem>()
@@ -646,7 +644,7 @@ public class AfterSaleService {
         return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
     }
 
-    private AfterSaleListVO toListVO(AfterSale afterSale, Map<Long, Store> storeMap,
+    private AfterSaleListVO toListVO(AfterSale afterSale, Map<Long, StoreInfo> storeMap,
                                      List<AfterSaleItem> items, AfterSaleSlaConfigService.Thresholds sla) {
         AfterSaleListVO vo = new AfterSaleListVO();
         fillListFields(vo, afterSale, storeMap, sla);
@@ -661,7 +659,7 @@ public class AfterSaleService {
                 .sum();
     }
 
-    private void fillListFields(AfterSaleListVO vo, AfterSale afterSale, Map<Long, Store> storeMap,
+    private void fillListFields(AfterSaleListVO vo, AfterSale afterSale, Map<Long, StoreInfo> storeMap,
                                 AfterSaleSlaConfigService.Thresholds sla) {
         vo.setAfterSaleNo(afterSale.getAfterSaleNo());
         vo.setOrderNo(afterSale.getOrderNo());
@@ -673,7 +671,7 @@ public class AfterSaleService {
         vo.setMemberId(afterSale.getMemberId());
         vo.setMerchantId(afterSale.getMerchantId());
         vo.setStoreId(afterSale.getStoreId());
-        Store store = storeMap.get(afterSale.getStoreId());
+        StoreInfo store = storeMap.get(afterSale.getStoreId());
         vo.setStoreName(store == null ? null : store.getStoreName());
         vo.setCreateTime(afterSale.getCreateTime());
         vo.setUpdateTime(afterSale.getUpdateTime());
@@ -714,8 +712,8 @@ public class AfterSaleService {
     }
 
     private AfterSaleDetailVO toDetailVO(AfterSale afterSale) {
-        Map<Long, Store> storeMap = new HashMap<>();
-        Store store = storeMapper.selectById(afterSale.getStoreId());
+        Map<Long, StoreInfo> storeMap = new HashMap<>();
+        StoreInfo store = storeQueryPort.findStore(afterSale.getStoreId());
         if (store != null) {
             storeMap.put(store.getId(), store);
         }

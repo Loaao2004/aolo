@@ -1,6 +1,6 @@
 package com.aolo.trade.cart.vo;
 
-import com.aolo.account.member.vo.AddressVO;
+import com.aolo.trade.port.dto.AddressInfo;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -21,5 +21,5 @@ public class CheckoutPreviewVO {
     private Long memberCouponId;
     private String couponName;
     private Long defaultAddressId;
-    private List<AddressVO> addresses = new ArrayList<>();
+    private List<AddressInfo> addresses = new ArrayList<>();
 }

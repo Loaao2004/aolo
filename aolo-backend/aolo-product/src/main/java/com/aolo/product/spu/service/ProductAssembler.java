@@ -1,7 +1,7 @@
 package com.aolo.product.spu.service;
 
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.product.port.StoreQueryPort;
+import com.aolo.product.port.dto.StoreInfo;
 import com.aolo.product.spu.entity.Product;
 import com.aolo.product.spu.entity.ProductImage;
 import com.aolo.product.spu.entity.ProductSku;
@@ -31,16 +31,16 @@ public class ProductAssembler {
 
     private final ProductImageMapper productImageMapper;
     private final ProductSkuMapper productSkuMapper;
-    private final StoreMapper storeMapper;
+    private final StoreQueryPort storeQueryPort;
     private final ObjectMapper objectMapper;
 
     public ProductAssembler(ProductImageMapper productImageMapper,
                             ProductSkuMapper productSkuMapper,
-                            StoreMapper storeMapper,
+                            StoreQueryPort storeQueryPort,
                             ObjectMapper objectMapper) {
         this.productImageMapper = productImageMapper;
         this.productSkuMapper = productSkuMapper;
-        this.storeMapper = storeMapper;
+        this.storeQueryPort = storeQueryPort;
         this.objectMapper = objectMapper;
     }
 
@@ -65,12 +65,12 @@ public class ProductAssembler {
         vo.setUpdateTime(product.getUpdateTime());
         vo.setImages(images(product.getId()));
         vo.setSkus(skus(product.getId()));
-        Store store = storeMapper.selectById(product.getStoreId());
+        StoreInfo store = storeQueryPort.findStore(product.getStoreId());
         vo.setStore(store == null ? null : storeSimple(store));
         return vo;
     }
 
-    public ProductCardVO card(Product product, Store store) {
+    public ProductCardVO card(Product product, StoreInfo store) {
         ProductCardVO vo = new ProductCardVO();
         vo.setId(product.getId());
         vo.setName(product.getName());
@@ -84,7 +84,7 @@ public class ProductAssembler {
         return vo;
     }
 
-    public ProductMerchantVO merchantCard(Product product, Store store) {
+    public ProductMerchantVO merchantCard(Product product, StoreInfo store) {
         ProductMerchantVO vo = new ProductMerchantVO();
         vo.setId(product.getId());
         vo.setName(product.getName());
@@ -154,7 +154,7 @@ public class ProductAssembler {
         }
     }
 
-    private StoreSimpleVO storeSimple(Store store) {
+    private StoreSimpleVO storeSimple(StoreInfo store) {
         StoreSimpleVO vo = new StoreSimpleVO();
         vo.setId(store.getId());
         vo.setStoreName(store.getStoreName());

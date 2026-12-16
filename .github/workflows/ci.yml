@@ -19,6 +19,12 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: maven
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check module boundaries
+        working-directory: .
+        run: node scripts/check-module-boundaries.mjs
       - name: Package backend
         run: mvn -q -DskipTests package
 

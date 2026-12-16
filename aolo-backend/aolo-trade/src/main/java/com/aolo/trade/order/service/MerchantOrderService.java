@@ -1,8 +1,5 @@
 package com.aolo.trade.order.service;
 
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.StoreMapper;
-import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -19,6 +16,9 @@ import com.aolo.trade.order.mapper.OrderMainMapper;
 import com.aolo.trade.order.mapper.OrderSubMapper;
 import com.aolo.trade.order.vo.MerchantOrderVO;
 import com.aolo.trade.order.vo.OrderItemVO;
+import com.aolo.trade.port.MerchantAccessPort;
+import com.aolo.trade.port.StoreQueryPort;
+import com.aolo.trade.port.dto.StoreInfo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -44,21 +44,21 @@ public class MerchantOrderService {
     private final OrderSubMapper orderSubMapper;
     private final OrderMainMapper orderMainMapper;
     private final OrderItemMapper orderItemMapper;
-    private final StoreMapper storeMapper;
-    private final MerchantAccessService merchantAccessService;
+    private final StoreQueryPort storeQueryPort;
+    private final MerchantAccessPort merchantAccessPort;
     private final AfterSaleMapper afterSaleMapper;
 
     public MerchantOrderService(OrderSubMapper orderSubMapper,
                                 OrderMainMapper orderMainMapper,
                                 OrderItemMapper orderItemMapper,
-                                StoreMapper storeMapper,
-                                MerchantAccessService merchantAccessService,
+                                StoreQueryPort storeQueryPort,
+                                MerchantAccessPort merchantAccessPort,
                                 AfterSaleMapper afterSaleMapper) {
         this.orderSubMapper = orderSubMapper;
         this.orderMainMapper = orderMainMapper;
         this.orderItemMapper = orderItemMapper;
-        this.storeMapper = storeMapper;
-        this.merchantAccessService = merchantAccessService;
+        this.storeQueryPort = storeQueryPort;
+        this.merchantAccessPort = merchantAccessPort;
         this.afterSaleMapper = afterSaleMapper;
     }
 
@@ -126,7 +126,7 @@ public class MerchantOrderService {
     }
 
     private Long getMerchantId(Long merchantUserId) {
-        return merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
+        return merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
     }
 
     private List<MerchantOrderVO> toVOs(List<OrderSub> subs) {
@@ -138,9 +138,7 @@ public class MerchantOrderService {
         Set<Long> subIds = subs.stream().map(OrderSub::getId).collect(Collectors.toSet());
         Map<Long, OrderMain> mainMap = orderMainMapper.selectBatchIds(mainIds).stream()
                 .collect(Collectors.toMap(OrderMain::getId, Function.identity()));
-        Map<Long, Store> storeMap = storeIds.isEmpty() ? Map.of()
-                : storeMapper.selectBatchIds(storeIds).stream()
-                .collect(Collectors.toMap(Store::getId, Function.identity()));
+        Map<Long, StoreInfo> storeMap = storeQueryPort.findStores(storeIds);
         Map<Long, List<OrderItem>> itemsBySub = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
                         .in(OrderItem::getOrderSubId, subIds)
                         .orderByAsc(OrderItem::getId)).stream()
@@ -155,7 +153,7 @@ public class MerchantOrderService {
     private MerchantOrderVO toVO(OrderSub sub) {
         return toVO(sub,
                 orderMainMapper.selectById(sub.getMainOrderId()),
-                storeMapper.selectById(sub.getStoreId()),
+                storeQueryPort.findStore(sub.getStoreId()),
                 orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
                         .eq(OrderItem::getOrderSubId, sub.getId())
                         .orderByAsc(OrderItem::getId)),
@@ -188,7 +186,7 @@ public class MerchantOrderService {
                 .last("LIMIT 1"));
     }
 
-    private MerchantOrderVO toVO(OrderSub sub, OrderMain main, Store store, List<OrderItem> items,
+    private MerchantOrderVO toVO(OrderSub sub, OrderMain main, StoreInfo store, List<OrderItem> items,
                                  AfterSale activeAfterSale) {
         MerchantOrderVO vo = new MerchantOrderVO();
         vo.setId(sub.getId());

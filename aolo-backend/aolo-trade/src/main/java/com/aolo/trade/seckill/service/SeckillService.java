@@ -4,13 +4,11 @@ import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
-import com.aolo.product.category.service.CategoryService;
-import com.aolo.product.spu.entity.Product;
-import com.aolo.product.spu.entity.ProductSku;
-import com.aolo.product.spu.mapper.ProductMapper;
-import com.aolo.product.spu.mapper.ProductSkuMapper;
 import com.aolo.trade.seckill.dto.SeckillActivityDTO;
 import com.aolo.trade.seckill.dto.SeckillItemDTO;
+import com.aolo.trade.port.ProductCatalogPort;
+import com.aolo.trade.port.dto.ProductInfo;
+import com.aolo.trade.port.dto.SkuInfo;
 import com.aolo.trade.seckill.entity.SeckillActivity;
 import com.aolo.trade.seckill.entity.SeckillItem;
 import com.aolo.trade.seckill.mapper.SeckillActivityMapper;
@@ -46,23 +44,17 @@ public class SeckillService {
 
     private final SeckillActivityMapper seckillActivityMapper;
     private final SeckillItemMapper seckillItemMapper;
-    private final ProductMapper productMapper;
-    private final ProductSkuMapper productSkuMapper;
+    private final ProductCatalogPort productCatalogPort;
     private final SeckillStockService seckillStockService;
-    private final CategoryService categoryService;
 
     public SeckillService(SeckillActivityMapper seckillActivityMapper,
                           SeckillItemMapper seckillItemMapper,
-                          ProductMapper productMapper,
-                          ProductSkuMapper productSkuMapper,
-                          SeckillStockService seckillStockService,
-                          CategoryService categoryService) {
+                          ProductCatalogPort productCatalogPort,
+                          SeckillStockService seckillStockService) {
         this.seckillActivityMapper = seckillActivityMapper;
         this.seckillItemMapper = seckillItemMapper;
-        this.productMapper = productMapper;
-        this.productSkuMapper = productSkuMapper;
+        this.productCatalogPort = productCatalogPort;
         this.seckillStockService = seckillStockService;
-        this.categoryService = categoryService;
     }
 
     public PageResult<SeckillActivityVO> pagePlatform(String status, String keyword, PageQuery pageQuery) {
@@ -254,23 +246,19 @@ public class SeckillService {
 
         Set<Long> productIds = items.stream().map(SeckillItem::getProductId).collect(Collectors.toSet());
         Set<Long> skuIds = items.stream().map(SeckillItem::getSkuId).collect(Collectors.toSet());
-        Map<Long, Product> productMap = productIds.isEmpty() ? Map.of()
-                : productMapper.selectBatchIds(productIds).stream()
-                .collect(Collectors.toMap(Product::getId, Function.identity()));
+        Map<Long, ProductInfo> productMap = productCatalogPort.findProducts(productIds);
         if (enabledItemsOnly) {
-            Set<Long> hiddenCategoryIds = categoryService.hiddenCategoryIds();
+            Set<Long> hiddenCategoryIds = productCatalogPort.hiddenCategoryIds();
             if (!hiddenCategoryIds.isEmpty()) {
                 items = items.stream()
                         .filter(item -> {
-                            Product product = productMap.get(item.getProductId());
+                            ProductInfo product = productMap.get(item.getProductId());
                             return product == null || !hiddenCategoryIds.contains(product.getCategoryId());
                         })
                         .toList();
             }
         }
-        Map<Long, ProductSku> skuMap = skuIds.isEmpty() ? Map.of()
-                : productSkuMapper.selectBatchIds(skuIds).stream()
-                .collect(Collectors.toMap(ProductSku::getId, Function.identity()));
+        Map<Long, SkuInfo> skuMap = productCatalogPort.findSkus(skuIds);
         Map<Long, List<SeckillItem>> itemsByActivity = items.stream()
                 .collect(Collectors.groupingBy(SeckillItem::getActivityId));
 
@@ -308,7 +296,7 @@ public class SeckillService {
         return vo;
     }
 
-    private SeckillItemVO toItemVO(SeckillItem item, Product product, ProductSku sku) {
+    private SeckillItemVO toItemVO(SeckillItem item, ProductInfo product, SkuInfo sku) {
         SeckillItemVO vo = new SeckillItemVO();
         vo.setId(item.getId());
         vo.setActivityId(item.getActivityId());
@@ -383,12 +371,12 @@ public class SeckillService {
         }
     }
 
-    private ProductSku validateProductSku(SeckillItemDTO dto) {
-        Product product = productMapper.selectById(dto.getProductId());
+    private SkuInfo validateProductSku(SeckillItemDTO dto) {
+        ProductInfo product = productCatalogPort.findProduct(dto.getProductId());
         if (product == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "商品不存在");
         }
-        ProductSku sku = productSkuMapper.selectById(dto.getSkuId());
+        SkuInfo sku = productCatalogPort.findSku(dto.getSkuId());
         if (sku == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "SKU 不存在");
         }

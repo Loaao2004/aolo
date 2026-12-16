@@ -1,8 +1,5 @@
 package com.aolo.product.spu.service;
 
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.StoreMapper;
-import com.aolo.account.platform.audit.service.AuditHistoryService;
 import com.aolo.common.cache.CatalogCacheService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
@@ -14,6 +11,9 @@ import com.aolo.product.spu.vo.ProductDetailVO;
 import com.aolo.product.spu.vo.ProductMerchantVO;
 import com.aolo.product.category.entity.Category;
 import com.aolo.product.category.mapper.CategoryMapper;
+import com.aolo.product.port.PlatformAuthorityPort;
+import com.aolo.product.port.StoreQueryPort;
+import com.aolo.product.port.dto.StoreInfo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -35,22 +35,22 @@ import java.util.stream.Collectors;
 public class PlatformProductService {
 
     private final ProductMapper productMapper;
-    private final StoreMapper storeMapper;
+    private final StoreQueryPort storeQueryPort;
     private final ProductAssembler productAssembler;
-    private final AuditHistoryService auditHistoryService;
+    private final PlatformAuthorityPort platformAuthorityPort;
     private final CatalogCacheService catalogCache;
     private final CategoryMapper categoryMapper;
 
     public PlatformProductService(ProductMapper productMapper,
-                                  StoreMapper storeMapper,
+                                  StoreQueryPort storeQueryPort,
                                   ProductAssembler productAssembler,
-                                  AuditHistoryService auditHistoryService,
+                                  PlatformAuthorityPort platformAuthorityPort,
                                   CatalogCacheService catalogCache,
                                   CategoryMapper categoryMapper) {
         this.productMapper = productMapper;
-        this.storeMapper = storeMapper;
+        this.storeQueryPort = storeQueryPort;
         this.productAssembler = productAssembler;
-        this.auditHistoryService = auditHistoryService;
+        this.platformAuthorityPort = platformAuthorityPort;
         this.catalogCache = catalogCache;
         this.categoryMapper = categoryMapper;
     }
@@ -69,7 +69,7 @@ public class PlatformProductService {
         Page<Product> result = productMapper.selectPage(page, wrapper);
         List<ProductMerchantVO> list = result.getRecords().stream()
                 .map(product -> {
-                    Store store = storeMapper.selectById(product.getStoreId());
+                    StoreInfo store = storeQueryPort.findStore(product.getStoreId());
                     return productAssembler.merchantCard(product, store);
                 })
                 .toList();
@@ -108,7 +108,7 @@ public class PlatformProductService {
                 .set(Product::getAuditStatus, "APPROVED")
                 .set(Product::getAuditRemark, "")
                 .set(Product::getAuditTime, LocalDateTime.now()));
-        auditHistoryService.record("PRODUCT", productId, product.getMerchantId(), String.valueOf(productId),
+        platformAuthorityPort.recordAudit("PRODUCT", productId, product.getMerchantId(), String.valueOf(productId),
                 product.getName(), "APPROVE", null, operatorId);
         catalogCache.evictProductChanged(productId);
     }
@@ -125,7 +125,7 @@ public class PlatformProductService {
                 .set(Product::getAuditRemark, remark == null ? "" : remark)
                 .set(Product::getAuditTime, LocalDateTime.now())
                 .set(Product::getSaleStatus, "OFF_SHELF"));
-        auditHistoryService.record("PRODUCT", productId, product.getMerchantId(), String.valueOf(productId),
+        platformAuthorityPort.recordAudit("PRODUCT", productId, product.getMerchantId(), String.valueOf(productId),
                 product.getName(), "REJECT", remark, operatorId);
         catalogCache.evictProductChanged(productId);
     }
@@ -136,7 +136,7 @@ public class PlatformProductService {
         productMapper.update(null, new LambdaUpdateWrapper<Product>()
                 .eq(Product::getId, productId)
                 .set(Product::getSaleStatus, "OFF_SHELF"));
-        auditHistoryService.record("PRODUCT", productId, product.getMerchantId(), String.valueOf(productId),
+        platformAuthorityPort.recordAudit("PRODUCT", productId, product.getMerchantId(), String.valueOf(productId),
                 product.getName(), "FORCE_OFF_SHELF", reason, operatorId);
         catalogCache.evictProductChanged(productId);
     }

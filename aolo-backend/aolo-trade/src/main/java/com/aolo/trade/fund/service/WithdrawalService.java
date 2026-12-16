@@ -1,8 +1,5 @@
 package com.aolo.trade.fund.service;
 
-import com.aolo.account.merchant.entity.Merchant;
-import com.aolo.account.merchant.mapper.MerchantMapper;
-import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -16,6 +13,7 @@ import com.aolo.trade.fund.entity.WithdrawalApply;
 import com.aolo.trade.fund.mapper.WithdrawalApplyMapper;
 import com.aolo.trade.fund.vo.WithdrawalVO;
 import com.aolo.trade.notification.service.NotificationService;
+import com.aolo.trade.port.MerchantAccessPort;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -41,19 +39,16 @@ public class WithdrawalService {
     private final WithdrawalApplyMapper withdrawalApplyMapper;
     private final FundAccountService fundAccountService;
     private final NotificationService notificationService;
-    private final MerchantAccessService merchantAccessService;
-    private final MerchantMapper merchantMapper;
+    private final MerchantAccessPort merchantAccessPort;
 
     public WithdrawalService(WithdrawalApplyMapper withdrawalApplyMapper,
                              FundAccountService fundAccountService,
                              NotificationService notificationService,
-                             MerchantAccessService merchantAccessService,
-                             MerchantMapper merchantMapper) {
+                             MerchantAccessPort merchantAccessPort) {
         this.withdrawalApplyMapper = withdrawalApplyMapper;
         this.fundAccountService = fundAccountService;
         this.notificationService = notificationService;
-        this.merchantAccessService = merchantAccessService;
-        this.merchantMapper = merchantMapper;
+        this.merchantAccessPort = merchantAccessPort;
     }
 
     @Transactional
@@ -115,9 +110,7 @@ public class WithdrawalService {
         wrapper.orderByDesc(WithdrawalApply::getCreateTime).orderByDesc(WithdrawalApply::getId);
         Page<WithdrawalApply> result = withdrawalApplyMapper.selectPage(page, wrapper);
         Set<Long> merchantIds = result.getRecords().stream().map(WithdrawalApply::getMerchantId).collect(Collectors.toSet());
-        Map<Long, String> names = merchantIds.isEmpty() ? Map.of()
-                : merchantMapper.selectBatchIds(merchantIds).stream()
-                .collect(Collectors.toMap(Merchant::getId, Merchant::getMerchantName, (a, b) -> a));
+        Map<Long, String> names = merchantAccessPort.merchantNames(merchantIds);
         List<WithdrawalVO> list = result.getRecords().stream().map(row -> {
             WithdrawalVO vo = new WithdrawalVO();
             BeanUtils.copyProperties(row, vo);
@@ -131,8 +124,7 @@ public class WithdrawalService {
         WithdrawalApply apply = requireApply(id);
         WithdrawalVO vo = new WithdrawalVO();
         BeanUtils.copyProperties(apply, vo);
-        Merchant merchant = merchantMapper.selectById(apply.getMerchantId());
-        vo.setMerchantName(merchant == null ? null : merchant.getMerchantName());
+        vo.setMerchantName(merchantAccessPort.merchantName(apply.getMerchantId()));
         return vo;
     }
 
@@ -223,7 +215,7 @@ public class WithdrawalService {
     }
 
     private Long resolveMerchantId(Long merchantUserId) {
-        return merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
+        return merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
     }
 
     private String maskAccount(String accountNo) {

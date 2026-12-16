@@ -1,7 +1,7 @@
 package com.aolo.trade.aftersale.controller;
 
 import cn.dev33.satoken.stp.StpLogic;
-import com.aolo.account.merchant.service.MerchantPermissionService;
+import com.aolo.trade.port.MerchantPermissions;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.common.response.R;
@@ -68,7 +68,7 @@ public class MerchantAfterSaleController {
     @PostMapping("/{afterSaleNo}/approve")
     public R<Void> approve(@PathVariable String afterSaleNo,
                            @Valid @RequestBody(required = false) AfterSaleAuditDTO dto) {
-        merchantStpLogic.checkPermission(MerchantPermissionService.AFTER_SALE_HANDLE);
+        merchantStpLogic.checkPermission(MerchantPermissions.AFTER_SALE_HANDLE);
         afterSaleService.approve(merchantStpLogic.getLoginIdAsLong(), afterSaleNo, dto);
         return R.ok();
     }
@@ -77,7 +77,7 @@ public class MerchantAfterSaleController {
     @PostMapping("/{afterSaleNo}/reject")
     public R<Void> reject(@PathVariable String afterSaleNo,
                           @Valid @RequestBody AfterSaleAuditDTO dto) {
-        merchantStpLogic.checkPermission(MerchantPermissionService.AFTER_SALE_HANDLE);
+        merchantStpLogic.checkPermission(MerchantPermissions.AFTER_SALE_HANDLE);
         afterSaleService.reject(merchantStpLogic.getLoginIdAsLong(), afterSaleNo, dto);
         return R.ok();
     }
@@ -86,7 +86,7 @@ public class MerchantAfterSaleController {
     @PostMapping("/{afterSaleNo}/confirm-receipt")
     public R<Void> confirmReceipt(@PathVariable String afterSaleNo,
                                   @Valid @RequestBody(required = false) AfterSaleAuditDTO dto) {
-        merchantStpLogic.checkPermission(MerchantPermissionService.AFTER_SALE_HANDLE);
+        merchantStpLogic.checkPermission(MerchantPermissions.AFTER_SALE_HANDLE);
         afterSaleService.confirmReceipt(merchantStpLogic.getLoginIdAsLong(), afterSaleNo, dto);
         return R.ok();
     }

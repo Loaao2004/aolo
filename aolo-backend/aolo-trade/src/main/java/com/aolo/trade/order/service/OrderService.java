@@ -1,20 +1,10 @@
 package com.aolo.trade.order.service;
 
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.StoreMapper;
-import com.aolo.account.merchant.service.MerchantAccessService;
-import com.aolo.account.member.entity.MemberAddress;
-import com.aolo.account.member.mapper.MemberAddressMapper;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.metrics.BusinessMetrics;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
-import com.aolo.product.category.service.CategoryService;
-import com.aolo.product.spu.entity.Product;
-import com.aolo.product.spu.entity.ProductSku;
-import com.aolo.product.spu.mapper.ProductMapper;
-import com.aolo.product.spu.mapper.ProductSkuMapper;
 import com.aolo.trade.cart.entity.CartItem;
 import com.aolo.trade.commission.service.CommissionService;
 import com.aolo.trade.coupon.service.CouponService;
@@ -38,6 +28,15 @@ import com.aolo.trade.order.vo.OrderSubVO;
 import com.aolo.trade.order.vo.PaymentChannelVO;
 import com.aolo.trade.order.vo.PaymentInfoVO;
 import com.aolo.trade.payment.gateway.PaymentGatewayRegistry;
+import com.aolo.trade.port.InventoryPort;
+import com.aolo.trade.port.MemberAddressPort;
+import com.aolo.trade.port.MerchantAccessPort;
+import com.aolo.trade.port.ProductCatalogPort;
+import com.aolo.trade.port.StoreQueryPort;
+import com.aolo.trade.port.dto.AddressInfo;
+import com.aolo.trade.port.dto.ProductInfo;
+import com.aolo.trade.port.dto.SkuInfo;
+import com.aolo.trade.port.dto.StoreInfo;
 import com.aolo.trade.seckill.service.SeckillStockService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -77,12 +76,11 @@ public class OrderService {
     private final StockReservationMapper stockReservationMapper;
     private final PaymentMapper paymentMapper;
     private final CartItemMapper cartItemMapper;
-    private final MemberAddressMapper memberAddressMapper;
-    private final ProductMapper productMapper;
-    private final ProductSkuMapper productSkuMapper;
-    private final StoreMapper storeMapper;
-    private final MerchantAccessService merchantAccessService;
-    private final CategoryService categoryService;
+    private final MemberAddressPort memberAddressPort;
+    private final ProductCatalogPort productCatalogPort;
+    private final InventoryPort inventoryPort;
+    private final StoreQueryPort storeQueryPort;
+    private final MerchantAccessPort merchantAccessPort;
     private final CommissionService commissionService;
     private final PaymentGatewayRegistry paymentGatewayRegistry;
     private final CouponService couponService;
@@ -95,12 +93,11 @@ public class OrderService {
                         StockReservationMapper stockReservationMapper,
                         PaymentMapper paymentMapper,
                         CartItemMapper cartItemMapper,
-                        MemberAddressMapper memberAddressMapper,
-                        ProductMapper productMapper,
-                        ProductSkuMapper productSkuMapper,
-                        StoreMapper storeMapper,
-                        MerchantAccessService merchantAccessService,
-                        CategoryService categoryService,
+                        MemberAddressPort memberAddressPort,
+                        ProductCatalogPort productCatalogPort,
+                        InventoryPort inventoryPort,
+                        StoreQueryPort storeQueryPort,
+                        MerchantAccessPort merchantAccessPort,
                         CommissionService commissionService,
                         PaymentGatewayRegistry paymentGatewayRegistry,
                         CouponService couponService,
@@ -112,12 +109,11 @@ public class OrderService {
         this.stockReservationMapper = stockReservationMapper;
         this.paymentMapper = paymentMapper;
         this.cartItemMapper = cartItemMapper;
-        this.memberAddressMapper = memberAddressMapper;
-        this.productMapper = productMapper;
-        this.productSkuMapper = productSkuMapper;
-        this.storeMapper = storeMapper;
-        this.merchantAccessService = merchantAccessService;
-        this.categoryService = categoryService;
+        this.memberAddressPort = memberAddressPort;
+        this.productCatalogPort = productCatalogPort;
+        this.inventoryPort = inventoryPort;
+        this.storeQueryPort = storeQueryPort;
+        this.merchantAccessPort = merchantAccessPort;
         this.commissionService = commissionService;
         this.paymentGatewayRegistry = paymentGatewayRegistry;
         this.couponService = couponService;
@@ -146,12 +142,12 @@ public class OrderService {
             throw new BizException(ErrorCode.BAD_REQUEST, "请选择要结算的商品");
         }
 
-        MemberAddress address = resolveAddress(memberId, dto.getAddressId());
+        AddressInfo address = memberAddressPort.resolveAddress(memberId, dto.getAddressId());
         List<CheckoutLine> lines = new ArrayList<>();
         for (CartItem cartItem : cartItems) {
-            Product product = productMapper.selectById(cartItem.getProductId());
-            ProductSku sku = productSkuMapper.selectById(cartItem.getSkuId());
-            Store store = product == null ? null : storeMapper.selectById(product.getStoreId());
+            ProductInfo product = productCatalogPort.findProduct(cartItem.getProductId());
+            SkuInfo sku = productCatalogPort.findSku(cartItem.getSkuId());
+            StoreInfo store = product == null ? null : storeQueryPort.findStore(product.getStoreId());
             int quantity = cartItem.getQuantity() == null ? 0 : cartItem.getQuantity();
             String reason = invalidReason(product, sku, store, quantity);
             if (reason != null) {
@@ -222,7 +218,7 @@ public class OrderService {
         List<Long> cartIds = new ArrayList<>();
         for (Map.Entry<Long, List<CheckoutLine>> entry : groups.entrySet()) {
             List<CheckoutLine> storeLines = entry.getValue();
-            Store store = storeLines.get(0).store();
+            StoreInfo store = storeLines.get(0).store();
 
             OrderSub sub = new OrderSub();
             sub.setSubOrderNo(generateNo("S"));
@@ -240,7 +236,7 @@ public class OrderService {
 
             BigDecimal storeTotal = BigDecimal.ZERO;
             for (CheckoutLine line : storeLines) {
-                int locked = productSkuMapper.lockStock(line.sku().getId(), line.quantity());
+                int locked = inventoryPort.lockStock(line.sku().getId(), line.quantity());
                 if (locked == 0) {
                     throw new BizException(ErrorCode.CONFLICT, "商品库存不足：" + line.product().getName());
                 }
@@ -375,7 +371,7 @@ public class OrderService {
         List<OrderSub> orderSubs = orderSubMapper.selectList(new LambdaQueryWrapper<OrderSub>()
                 .eq(OrderSub::getMainOrderId, order.getId()));
         for (OrderSub sub : orderSubs) {
-            if (!merchantAccessService.isApprovedMerchant(sub.getMerchantId())) {
+            if (!merchantAccessPort.isApprovedMerchant(sub.getMerchantId())) {
                 throw new BizException(ErrorCode.CONFLICT, "商家已被禁用，订单无法支付");
             }
         }
@@ -418,7 +414,7 @@ public class OrderService {
         List<OrderSub> orderSubs = orderSubMapper.selectList(new LambdaQueryWrapper<OrderSub>()
                 .eq(OrderSub::getMainOrderId, order.getId()));
         for (OrderSub sub : orderSubs) {
-            if (!merchantAccessService.isApprovedMerchant(sub.getMerchantId())) {
+            if (!merchantAccessPort.isApprovedMerchant(sub.getMerchantId())) {
                 throw new BizException(ErrorCode.CONFLICT, "商家已被禁用，订单无法支付");
             }
         }
@@ -451,7 +447,7 @@ public class OrderService {
                         .eq(StockReservation::getMainOrderId, order.getId())
                         .eq(StockReservation::getStatus, "LOCKED"));
         for (StockReservation reservation : reservations) {
-            int confirmed = productSkuMapper.confirmStock(reservation.getSkuId(), reservation.getQuantity());
+            int confirmed = inventoryPort.confirmStock(reservation.getSkuId(), reservation.getQuantity());
             if (confirmed == 0) {
                 throw new BizException(ErrorCode.CONFLICT, "库存扣减失败");
             }
@@ -532,7 +528,7 @@ public class OrderService {
                         .eq(StockReservation::getMainOrderId, order.getId())
                         .eq(StockReservation::getStatus, "LOCKED"));
         for (StockReservation reservation : reservations) {
-            int confirmed = productSkuMapper.confirmStock(reservation.getSkuId(), reservation.getQuantity());
+            int confirmed = inventoryPort.confirmStock(reservation.getSkuId(), reservation.getQuantity());
             if (confirmed == 0) {
                 throw new BizException(ErrorCode.CONFLICT, "库存扣减失败");
             }
@@ -628,7 +624,7 @@ public class OrderService {
                         .eq(StockReservation::getMainOrderId, order.getId())
                         .eq(StockReservation::getStatus, "LOCKED"));
         for (StockReservation reservation : reservations) {
-            int released = productSkuMapper.releaseStock(reservation.getSkuId(), reservation.getQuantity());
+            int released = inventoryPort.releaseStock(reservation.getSkuId(), reservation.getQuantity());
             if (released == 0) {
                 throw new BizException(ErrorCode.CONFLICT, "库存释放失败");
             }
@@ -661,33 +657,14 @@ public class OrderService {
         return order;
     }
 
-    private MemberAddress resolveAddress(Long memberId, Long addressId) {
-        MemberAddress address;
-        if (addressId != null) {
-            address = memberAddressMapper.selectById(addressId);
-            if (address == null || !memberId.equals(address.getMemberId())) {
-                throw new BizException(ErrorCode.NOT_FOUND, "收货地址不存在");
-            }
-        } else {
-            address = memberAddressMapper.selectOne(new LambdaQueryWrapper<MemberAddress>()
-                    .eq(MemberAddress::getMemberId, memberId)
-                    .eq(MemberAddress::getIsDefault, true)
-                    .last("LIMIT 1"));
-            if (address == null) {
-                throw new BizException(ErrorCode.BAD_REQUEST, "请先选择收货地址");
-            }
-        }
-        return address;
-    }
-
-    private String invalidReason(Product product, ProductSku sku, Store store, int quantity) {
+    private String invalidReason(ProductInfo product, SkuInfo sku, StoreInfo store, int quantity) {
         if (product == null) {
             return "商品已删除";
         }
         if (!"APPROVED".equals(product.getAuditStatus()) || !"ON_SALE".equals(product.getSaleStatus())) {
             return "商品已下架";
         }
-        if (categoryService.hiddenCategoryIds().contains(product.getCategoryId())) {
+        if (productCatalogPort.hiddenCategoryIds().contains(product.getCategoryId())) {
             return "商品分类已禁用";
         }
         if (sku == null || !"NORMAL".equals(sku.getStatus())) {
@@ -696,7 +673,7 @@ public class OrderService {
         if (store == null || !"OPEN".equals(store.getStatus())) {
             return "店铺已关闭";
         }
-        if (!merchantAccessService.isApprovedMerchant(store.getMerchantId())) {
+        if (!merchantAccessPort.isApprovedMerchant(store.getMerchantId())) {
             return "商家已被禁用";
         }
         if (availableStock(sku) < quantity) {
@@ -705,7 +682,7 @@ public class OrderService {
         return null;
     }
 
-    private int availableStock(ProductSku sku) {
+    private int availableStock(SkuInfo sku) {
         if (sku == null || sku.getStock() == null) {
             return 0;
         }
@@ -724,9 +701,7 @@ public class OrderService {
         Map<Long, List<OrderSub>> subsByMain = allSubs.stream()
                 .collect(Collectors.groupingBy(OrderSub::getMainOrderId));
         Set<Long> storeIds = allSubs.stream().map(OrderSub::getStoreId).collect(Collectors.toSet());
-        Map<Long, Store> storeMap = storeIds.isEmpty() ? Map.of()
-                : storeMapper.selectBatchIds(storeIds).stream()
-                .collect(Collectors.toMap(Store::getId, Function.identity()));
+        Map<Long, StoreInfo> storeMap = storeQueryPort.findStores(storeIds);
         Set<Long> subIds = allSubs.stream().map(OrderSub::getId).collect(Collectors.toSet());
         Map<Long, List<OrderItem>> itemsBySub = subIds.isEmpty() ? Map.of()
                 : orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
@@ -742,7 +717,7 @@ public class OrderService {
         return toVOs(List.of(order)).get(0);
     }
 
-    private OrderMainVO toVO(OrderMain order, List<OrderSub> subs, Map<Long, Store> storeMap,
+    private OrderMainVO toVO(OrderMain order, List<OrderSub> subs, Map<Long, StoreInfo> storeMap,
                              Map<Long, List<OrderItem>> itemsBySub) {
         OrderMainVO vo = new OrderMainVO();
         vo.setId(order.getId());
@@ -769,7 +744,7 @@ public class OrderService {
             subVO.setId(sub.getId());
             subVO.setSubOrderNo(sub.getSubOrderNo());
             subVO.setStoreId(sub.getStoreId());
-            Store store = storeMap.get(sub.getStoreId());
+            StoreInfo store = storeMap.get(sub.getStoreId());
             subVO.setStoreName(store == null ? null : store.getStoreName());
             subVO.setStatus(sub.getStatus());
             subVO.setTotalAmount(sub.getTotalAmount());
@@ -858,7 +833,7 @@ public class OrderService {
                 + String.format("%04d", ThreadLocalRandom.current().nextInt(10000));
     }
 
-    private record CheckoutLine(CartItem cartItem, Product product, ProductSku sku,
-                                Store store, int quantity, BigDecimal price) {
+    private record CheckoutLine(CartItem cartItem, ProductInfo product, SkuInfo sku,
+                                StoreInfo store, int quantity, BigDecimal price) {
     }
 }

@@ -1,20 +1,10 @@
 package com.aolo.trade.seckill.service;
 
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.StoreMapper;
-import com.aolo.account.merchant.service.MerchantAccessService;
-import com.aolo.account.member.entity.MemberAddress;
-import com.aolo.account.member.mapper.MemberAddressMapper;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.metrics.BusinessMetrics;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
-import com.aolo.product.category.service.CategoryService;
-import com.aolo.product.spu.entity.Product;
-import com.aolo.product.spu.entity.ProductSku;
-import com.aolo.product.spu.mapper.ProductMapper;
-import com.aolo.product.spu.mapper.ProductSkuMapper;
 import com.aolo.trade.common.TradeNoGenerator;
 import com.aolo.trade.order.entity.OrderItem;
 import com.aolo.trade.order.entity.OrderMain;
@@ -25,6 +15,15 @@ import com.aolo.trade.order.mapper.OrderMainMapper;
 import com.aolo.trade.order.mapper.OrderSubMapper;
 import com.aolo.trade.order.mapper.StockReservationMapper;
 import com.aolo.trade.order.vo.OrderCreateVO;
+import com.aolo.trade.port.InventoryPort;
+import com.aolo.trade.port.MemberAddressPort;
+import com.aolo.trade.port.MerchantAccessPort;
+import com.aolo.trade.port.ProductCatalogPort;
+import com.aolo.trade.port.StoreQueryPort;
+import com.aolo.trade.port.dto.AddressInfo;
+import com.aolo.trade.port.dto.ProductInfo;
+import com.aolo.trade.port.dto.SkuInfo;
+import com.aolo.trade.port.dto.StoreInfo;
 import com.aolo.trade.seckill.dto.SeckillOrderDTO;
 import com.aolo.trade.seckill.entity.SeckillActivity;
 import com.aolo.trade.seckill.entity.SeckillItem;
@@ -61,12 +60,11 @@ public class SeckillOrderService {
     private final SeckillItemMapper seckillItemMapper;
     private final SeckillRecordMapper seckillRecordMapper;
     private final SeckillStockService seckillStockService;
-    private final MemberAddressMapper memberAddressMapper;
-    private final ProductMapper productMapper;
-    private final ProductSkuMapper productSkuMapper;
-    private final StoreMapper storeMapper;
-    private final MerchantAccessService merchantAccessService;
-    private final CategoryService categoryService;
+    private final MemberAddressPort memberAddressPort;
+    private final ProductCatalogPort productCatalogPort;
+    private final InventoryPort inventoryPort;
+    private final StoreQueryPort storeQueryPort;
+    private final MerchantAccessPort merchantAccessPort;
     private final OrderMainMapper orderMainMapper;
     private final OrderSubMapper orderSubMapper;
     private final OrderItemMapper orderItemMapper;
@@ -77,12 +75,11 @@ public class SeckillOrderService {
                                SeckillItemMapper seckillItemMapper,
                                SeckillRecordMapper seckillRecordMapper,
                                SeckillStockService seckillStockService,
-                               MemberAddressMapper memberAddressMapper,
-                               ProductMapper productMapper,
-                               ProductSkuMapper productSkuMapper,
-                               StoreMapper storeMapper,
-                               MerchantAccessService merchantAccessService,
-                               CategoryService categoryService,
+                               MemberAddressPort memberAddressPort,
+                               ProductCatalogPort productCatalogPort,
+                               InventoryPort inventoryPort,
+                               StoreQueryPort storeQueryPort,
+                               MerchantAccessPort merchantAccessPort,
                                OrderMainMapper orderMainMapper,
                                OrderSubMapper orderSubMapper,
                                OrderItemMapper orderItemMapper,
@@ -92,12 +89,11 @@ public class SeckillOrderService {
         this.seckillItemMapper = seckillItemMapper;
         this.seckillRecordMapper = seckillRecordMapper;
         this.seckillStockService = seckillStockService;
-        this.memberAddressMapper = memberAddressMapper;
-        this.productMapper = productMapper;
-        this.productSkuMapper = productSkuMapper;
-        this.storeMapper = storeMapper;
-        this.merchantAccessService = merchantAccessService;
-        this.categoryService = categoryService;
+        this.memberAddressPort = memberAddressPort;
+        this.productCatalogPort = productCatalogPort;
+        this.inventoryPort = inventoryPort;
+        this.storeQueryPort = storeQueryPort;
+        this.merchantAccessPort = merchantAccessPort;
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
         this.orderItemMapper = orderItemMapper;
@@ -158,15 +154,15 @@ public class SeckillOrderService {
             throw new BizException(ErrorCode.CONFLICT, "超过每人限购数量");
         }
 
-        Product product = productMapper.selectById(item.getProductId());
-        ProductSku sku = productSkuMapper.selectById(item.getSkuId());
-        Store store = product == null ? null : storeMapper.selectById(product.getStoreId());
+        ProductInfo product = productCatalogPort.findProduct(item.getProductId());
+        SkuInfo sku = productCatalogPort.findSku(item.getSkuId());
+        StoreInfo store = product == null ? null : storeQueryPort.findStore(product.getStoreId());
         String reason = invalidReason(product, sku, store, quantity);
         if (reason != null) {
             throw new BizException(ErrorCode.CONFLICT, reason);
         }
 
-        MemberAddress address = resolveAddress(memberId, dto.getAddressId());
+        AddressInfo address = memberAddressPort.resolveAddress(memberId, dto.getAddressId());
 
         int bought = seckillRecordMapper.sumValidQuantity(item.getId(), memberId);
         if (bought + quantity > limit) {
@@ -188,7 +184,7 @@ public class SeckillOrderService {
             if (sold == 0) {
                 throw new BizException(ErrorCode.CONFLICT, "秒杀商品已售罄");
             }
-            int locked = productSkuMapper.lockStock(sku.getId(), quantity);
+            int locked = inventoryPort.lockStock(sku.getId(), quantity);
             if (locked == 0) {
                 throw new BizException(ErrorCode.CONFLICT, "商品库存不足");
             }
@@ -310,12 +306,8 @@ public class SeckillOrderService {
                 .collect(Collectors.toMap(SeckillItem::getId, Function.identity()));
         Set<Long> productIds = itemMap.values().stream().map(SeckillItem::getProductId).collect(Collectors.toSet());
         Set<Long> skuIds = itemMap.values().stream().map(SeckillItem::getSkuId).collect(Collectors.toSet());
-        Map<Long, Product> productMap = productIds.isEmpty() ? Map.of()
-                : productMapper.selectBatchIds(productIds).stream()
-                .collect(Collectors.toMap(Product::getId, Function.identity()));
-        Map<Long, ProductSku> skuMap = skuIds.isEmpty() ? Map.of()
-                : productSkuMapper.selectBatchIds(skuIds).stream()
-                .collect(Collectors.toMap(ProductSku::getId, Function.identity()));
+        Map<Long, ProductInfo> productMap = productCatalogPort.findProducts(productIds);
+        Map<Long, SkuInfo> skuMap = productCatalogPort.findSkus(skuIds);
         Map<String, String> orderStatusMap = orderMainMapper.selectList(new LambdaQueryWrapper<OrderMain>()
                         .in(OrderMain::getOrderNo, orderNos)).stream()
                 .collect(Collectors.toMap(OrderMain::getOrderNo, OrderMain::getStatus));
@@ -332,8 +324,8 @@ public class SeckillOrderService {
             if (item != null) {
                 vo.setProductId(item.getProductId());
                 vo.setSkuId(item.getSkuId());
-                Product product = productMap.get(item.getProductId());
-                ProductSku sku = skuMap.get(item.getSkuId());
+                ProductInfo product = productMap.get(item.getProductId());
+                SkuInfo sku = skuMap.get(item.getSkuId());
                 vo.setProductName(product == null ? null : product.getName());
                 vo.setProductImage(product == null ? null : product.getMainImage());
                 vo.setSkuSpec(sku == null ? null : sku.getSpecText());
@@ -358,33 +350,14 @@ public class SeckillOrderService {
         return new OrderCreateVO(order.getOrderNo(), order.getPayAmount(), expireTime);
     }
 
-    private MemberAddress resolveAddress(Long memberId, Long addressId) {
-        MemberAddress address;
-        if (addressId != null) {
-            address = memberAddressMapper.selectById(addressId);
-            if (address == null || !memberId.equals(address.getMemberId())) {
-                throw new BizException(ErrorCode.NOT_FOUND, "收货地址不存在");
-            }
-        } else {
-            address = memberAddressMapper.selectOne(new LambdaQueryWrapper<MemberAddress>()
-                    .eq(MemberAddress::getMemberId, memberId)
-                    .eq(MemberAddress::getIsDefault, true)
-                    .last("LIMIT 1"));
-            if (address == null) {
-                throw new BizException(ErrorCode.BAD_REQUEST, "请先选择收货地址");
-            }
-        }
-        return address;
-    }
-
-    private String invalidReason(Product product, ProductSku sku, Store store, int quantity) {
+    private String invalidReason(ProductInfo product, SkuInfo sku, StoreInfo store, int quantity) {
         if (product == null) {
             return "商品已删除";
         }
         if (!"APPROVED".equals(product.getAuditStatus()) || !"ON_SALE".equals(product.getSaleStatus())) {
             return "商品已下架";
         }
-        if (categoryService.hiddenCategoryIds().contains(product.getCategoryId())) {
+        if (productCatalogPort.hiddenCategoryIds().contains(product.getCategoryId())) {
             return "商品分类已禁用";
         }
         if (sku == null || !"NORMAL".equals(sku.getStatus())) {
@@ -393,7 +366,7 @@ public class SeckillOrderService {
         if (store == null || !"OPEN".equals(store.getStatus())) {
             return "店铺已关闭";
         }
-        if (!merchantAccessService.isApprovedMerchant(store.getMerchantId())) {
+        if (!merchantAccessPort.isApprovedMerchant(store.getMerchantId())) {
             return "商家已被禁用";
         }
         int stock = sku.getStock() == null ? 0 : sku.getStock();

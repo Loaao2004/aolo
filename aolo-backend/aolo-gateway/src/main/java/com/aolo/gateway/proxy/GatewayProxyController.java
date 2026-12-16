@@ -6,6 +6,7 @@ import io.micrometer.core.instrument.Timer;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -27,6 +28,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
+import java.util.regex.Pattern;
 
 /**
  * 轻量 HTTP 反向代理（Spring MVC + JDK HttpClient，不引入 Spring Cloud Gateway，零额外中间件）。
@@ -44,11 +47,15 @@ public class GatewayProxyController {
     private static final Set<String> SKIP_REQUEST_HEADERS = Set.of(
             "host", "content-length", "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
             "te", "trailer", "transfer-encoding", "upgrade", "expect", "accept-encoding",
-            "x-forwarded-for", "x-real-ip", "x-forwarded-proto", "x-forwarded-host");
+            "x-forwarded-for", "x-real-ip", "x-forwarded-proto", "x-forwarded-host", "x-trace-id");
 
     private static final Set<String> SKIP_RESPONSE_HEADERS = Set.of(
             "content-length", "connection", "keep-alive", "proxy-authenticate", "proxy-authorization",
-            "te", "trailer", "transfer-encoding", "upgrade", "date");
+            "te", "trailer", "transfer-encoding", "upgrade", "date", "x-trace-id");
+
+    private static final String TRACE_HEADER = "X-Trace-Id";
+    private static final String TRACE_MDC_KEY = "traceId";
+    private static final Pattern VALID_TRACE_ID = Pattern.compile("[A-Za-z0-9_-]{8,64}");
 
     private final GatewayProperties properties;
     private final GatewayRouter router;
@@ -85,6 +92,9 @@ public class GatewayProxyController {
     public void proxy(HttpServletRequest request, HttpServletResponse response) throws IOException {
         String path = request.getRequestURI();
         String method = request.getMethod();
+        String traceId = resolveTraceId(request);
+        response.setHeader(TRACE_HEADER, traceId);
+        MDC.put(TRACE_MDC_KEY, traceId);
         GatewayRouter.Route route = router.route(path);
         UpstreamPool pool = pools.get(route);
         String query = request.getQueryString();
@@ -95,7 +105,7 @@ public class GatewayProxyController {
         int upstreamIndex = pool.nextIndex();
         try {
             byte[] requestBody = request.getInputStream().readAllBytes();
-            List<String[]> headers = collectForwardHeaders(request);
+            List<String[]> headers = collectForwardHeaders(request, traceId);
             int startIndex = upstreamIndex;
             int attempts = pool.size();
             for (int attempt = 0; attempt < attempts; attempt++) {
@@ -154,10 +164,22 @@ public class GatewayProxyController {
             if (log.isDebugEnabled()) {
                 log.debug("网关转发: {} {} -> {}@{} [{}]", method, path, route.tag(), upstreamTag, status);
             }
+            MDC.remove(TRACE_MDC_KEY);
         }
     }
 
-    private List<String[]> collectForwardHeaders(HttpServletRequest request) {
+    /**
+     * 入站携带合法 X-Trace-Id 时沿用（跨服务串联），否则生成新的 32 位 traceId。
+     */
+    private static String resolveTraceId(HttpServletRequest request) {
+        String traceId = request.getHeader(TRACE_HEADER);
+        if (traceId == null || !VALID_TRACE_ID.matcher(traceId).matches()) {
+            traceId = UUID.randomUUID().toString().replace("-", "");
+        }
+        return traceId;
+    }
+
+    private List<String[]> collectForwardHeaders(HttpServletRequest request, String traceId) {
         List<String[]> headers = new ArrayList<>();
         Enumeration<String> headerNames = request.getHeaderNames();
         while (headerNames != null && headerNames.hasMoreElements()) {
@@ -180,6 +202,7 @@ public class GatewayProxyController {
         if (host != null && !host.isBlank()) {
             headers.add(new String[]{"X-Forwarded-Host", host});
         }
+        headers.add(new String[]{TRACE_HEADER, traceId});
         return headers;
     }
 

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.aolo</groupId>
+        <artifactId>aolo-backend</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>aolo-integration</artifactId>
+    <name>aolo-integration</name>
+    <description>模块边界适配层：以端口接口连接 trade / product / account 领域（Phase 3.1 边界收口）</description>
+
+    <dependencies>
+        <dependency>
+            <groupId>com.aolo</groupId>
+            <artifactId>aolo-common</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.aolo</groupId>
+            <artifactId>aolo-account</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.aolo</groupId>
+            <artifactId>aolo-product</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>com.aolo</groupId>
+            <artifactId>aolo-trade</artifactId>
+        </dependency>
+    </dependencies>
+</project>

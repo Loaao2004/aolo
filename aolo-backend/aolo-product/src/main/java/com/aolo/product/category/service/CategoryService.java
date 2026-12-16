@@ -1,9 +1,5 @@
 package com.aolo.product.category.service;
 
-import com.aolo.account.merchant.entity.Merchant;
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.MerchantMapper;
-import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.common.cache.CacheKeys;
 import com.aolo.common.cache.CatalogCacheService;
 import com.aolo.common.enums.ErrorCode;
@@ -14,6 +10,10 @@ import com.aolo.product.category.entity.Category;
 import com.aolo.product.category.mapper.CategoryMapper;
 import com.aolo.product.category.vo.CategorySampleProductVO;
 import com.aolo.product.category.vo.CategoryVO;
+import com.aolo.product.port.MerchantAccessPort;
+import com.aolo.product.port.StoreQueryPort;
+import com.aolo.product.port.dto.MerchantInfo;
+import com.aolo.product.port.dto.StoreInfo;
 import com.aolo.product.spu.entity.Product;
 import com.aolo.product.spu.mapper.ProductMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
@@ -40,19 +40,19 @@ public class CategoryService {
 
     private final CategoryMapper categoryMapper;
     private final ProductMapper productMapper;
-    private final StoreMapper storeMapper;
-    private final MerchantMapper merchantMapper;
+    private final StoreQueryPort storeQueryPort;
+    private final MerchantAccessPort merchantAccessPort;
     private final CatalogCacheService catalogCache;
 
     public CategoryService(CategoryMapper categoryMapper,
                            ProductMapper productMapper,
-                           StoreMapper storeMapper,
-                           MerchantMapper merchantMapper,
+                           StoreQueryPort storeQueryPort,
+                           MerchantAccessPort merchantAccessPort,
                            CatalogCacheService catalogCache) {
         this.categoryMapper = categoryMapper;
         this.productMapper = productMapper;
-        this.storeMapper = storeMapper;
-        this.merchantMapper = merchantMapper;
+        this.storeQueryPort = storeQueryPort;
+        this.merchantAccessPort = merchantAccessPort;
         this.catalogCache = catalogCache;
     }
 
@@ -149,8 +149,8 @@ public class CategoryService {
         }
 
         Product product = products.get(0);
-        Store store = product.getStoreId() == null ? null : storeMapper.selectById(product.getStoreId());
-        Merchant merchant = product.getMerchantId() == null ? null : merchantMapper.selectById(product.getMerchantId());
+        StoreInfo store = product.getStoreId() == null ? null : storeQueryPort.findStore(product.getStoreId());
+        MerchantInfo merchant = product.getMerchantId() == null ? null : merchantAccessPort.findMerchant(product.getMerchantId());
 
         CategorySampleProductVO vo = new CategorySampleProductVO();
         vo.setProductId(product.getId());

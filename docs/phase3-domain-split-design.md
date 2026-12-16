@@ -1,6 +1,6 @@
 # Phase 3 设计：按业务域拆分（账户 / 商品 / 交易）
 
-> 2026-12-16｜作者：Trae｜状态：**设计评审稿（本期只出设计，不改业务代码）**｜上游：`docs/plan-b-microservices.md`（方案 B 通知域独立 + 方案 C 单体多实例化，§10）
+> 2026-12-16｜作者：Trae｜状态：**3.1 边界收口已完成（2026-12-16），3.2 起待执行**｜上游：`docs/plan-b-microservices.md`（方案 B 通知域独立 + 方案 C 单体多实例化，§10）
 > 关联：`docs/openapi-all.json`（对外接口契约已固定，拆分过程中路径与响应不变）、`docs/perf-report.md`（基线）、`README.md`（部署与模块总览）。
 
 ## 1. 背景、目标与范围
@@ -146,11 +146,20 @@ aolo-admin ──▶ aolo-auth ──▶ aolo-account
 | 阶段 | 内容 | 关键验收 | 回滚 |
 |---|---|---|---|
 | **3.0 设计评审（本期）** | 本文档 + 决策点确认 | 评审通过，试点选定 | — |
-| **3.1 边界收口（模块内防腐蚀）** | 单体内引入端口接口（`InventoryPort`、`MerchantAccessPort`、`MemberAddressPort`、`StoreQueryPort`、`PlatformAuthorityPort`），把 `trade→product/account`、`product→account` 的 Mapper/Entity 直引改为端口接口调用（本地实现）；新增依赖检查（禁止跨模块 import `*.mapper`/`*.entity`）；网关/各服务统一 `X-Trace-Id` 透传 | `run` 38/38、`funds` 14/14、`sla-ws` 10/10、`security` 9/9 全绿；依赖检查通过；无行为变化 | `git revert` |
+| **3.1 边界收口（模块内防腐蚀）✅ 已完成（2026-12-16）** | 单体内引入端口接口（`InventoryPort`、`MerchantAccessPort`、`MemberAddressPort`、`StoreQueryPort`、`PlatformAuthorityPort`），把 `trade→product/account`、`product→account` 的 Mapper/Entity 直引改为端口接口调用（本地实现）；新增依赖检查（禁止跨模块 import `*.mapper`/`*.entity`）；网关/各服务统一 `X-Trace-Id` 透传 | `run` 38/38、`funds` 14/14、`sla-ws` 10/10、`security` 9/9 全绿；依赖检查通过；无行为变化 | `git revert` |
 | **3.2 通知域完全归属 notify（推荐试点）** | `notification` 表迁入独立 schema `aolo_notify`；trade 停止直写表，改为 Outbox 写 `NotificationRequested` 事件（含 dedupeKey）→ notify 消费落库 + 推送；`notification` 数据迁移脚本 + 对账 | 通知 REST/WS/推送回归（`sla-ws` 10/10、`funds` 通知断言、UI 烟测 5/5）；通知不丢不重；双写切换演练 | 保留旧表写入开关，切回单体直写 |
 | **3.3 账户域独立（account-service）** | account + auth 合并为独立服务；网关路由 `/auth/**`、`/profile`、`/password`、`/rbac/**`、商家/店铺/平台账号相关前缀；其余服务经 `AccountPort` → 内部 API + Redis 短缓存；notify 的 `MerchantAccessGuard`/`PlatformPermissionChecker` 改调内部 API | 三端登录、RBAC 403/401 口径、商家禁用/未审核拦截、越权测试全绿；`sla-ws`/`security`/`funds` 全绿 | 网关路由切回单体路径；服务保留旧实现 |
 | **3.4 商品域独立（product-service + 库存边界）** | 商品/类目/文件/首页/商家商品接口迁出；库存原子接口（预占/确认/释放/回滚）落地，trade 经 `InventoryPort` 调 product（或独立 inventory）；订单/售后补店铺名称快照；admin 看板/导出先走多库只读或服务 API | `run`、`funds`、`sla-ws`、`security`、秒杀 54 并发零超卖、压测对比（`perf-report` 0 错误、P95 不劣化超阈值） | 库存接口保留本地实现开关；网关路由切回 |
 | **3.5 交易/资金域独立 + admin-bff 收敛** | `trade-service` 独立（订单/支付/售后/资金/营销/评价）；admin 聚合层改为 BFF（API 组合或事件读模型）；物理分库与只读副本按需推进 | 全量回归 + 真栈验收 + 压测 + 公网复验 | 按阶段回滚；旧表只读窗口内可切回 |
+
+**3.1 实施记录（2026-12-16 已完成，只重构不改行为）**
+
+- **端口与适配**：`aolo-trade` 新增 `com.aolo.trade.port`：`InventoryPort`（lock/release/confirm/restore 库存原子接口）、`MerchantAccessPort`（商家账号可用校验/商家名称）、`MemberAddressPort`（地址列表/下单地址解析）、`StoreQueryPort`（店铺单个/批量）、`ProductCatalogPort`（商品/SKU 查询/隐藏分类）、`MemberQueryPort`（买家昵称）+ 端口 DTO（`StoreInfo/MerchantUserInfo/AddressInfo/MemberInfo/ProductInfo/SkuInfo`）与 `MerchantPermissions` 常量；`aolo-product` 新增 `com.aolo.product.port`：`StoreQueryPort`（店铺详情/商家首店/营业中且商家审核通过列表与搜索）、`MerchantAccessPort`（商家账号校验/商家信息）、`PlatformAuthorityPort`（审核历史写入）+ 端口 DTO（`StoreInfo` 字段与旧 `StoreVO` 一致，`/api/public/stores` 响应不变）与 `MerchantPermissions` 常量。
+- **适配层**：新增 Maven 模块 `aolo-backend/aolo-integration`（包 `com.aolo.integration`，含 `integration.trade.*` 6 个适配器与 `integration.product.*` 3 个适配器），委托 account/product 域 Service/Mapper 实现端口；`aolo-admin` 依赖 `aolo-integration`，由 `@SpringBootApplication(com.aolo)` 自动扫描装配；后续 3.3/3.4 拆服务时仅需替换适配器为内部 HTTP 调用。
+- **依赖收口**：`aolo-trade/pom.xml` 移除 `aolo-account`、`aolo-product` 依赖；`aolo-product/pom.xml` 移除 `aolo-account` 依赖（两者显式声明实际使用的 `sa-token-spring-boot3-starter`）；`aolo-backend/pom.xml` 新增模块与 dependencyManagement；`aolo-admin/pom.xml` 增加 `aolo-integration`。trade 17 个文件 / product 9 个文件跨模块引用全部迁至端口，`trade→account`、`trade→product`、`product→account` import 归零（由编译器强制）。
+- **边界检查**：新增 `scripts/check-module-boundaries.mjs`（Node 22 零依赖）：按模块 import 白名单扫描 `aolo-backend/aolo-*/src/main/java`，并禁止跨模块直引 `*.mapper.*` / `*.entity.*`（`aolo-admin` BFF 聚合、`aolo-integration` 适配器、`aolo-auth→aolo-account` 同域合并例外）；违规打印文件行并 exit 1；已接入 `.github/workflows/ci.yml` backend job（Node 22 + 检查步骤在 `mvn package` 前）。
+- **TraceId 统一**：网关 `GatewayProxyController` 入站校验/沿用合法 `X-Trace-Id`（`[A-Za-z0-9_-]{8,64}`），缺失/非法生成 32 位 UUID，写入 MDC 与响应头（含 `writeError` 错误响应）并转发下游；`notify` 新增本地 `TraceIdFilter`（不依赖 common）；gateway/notify 日志格式增加 `[%X{traceId:-}]`（与后端 `aolo-admin` 一致）。
+- **验收结果**：本地（gateway 18080 → backend 18082 / notify 18083，备份 `.tmp/backup-local-pre-p31.sql` 已还原）`run` 38/38（`--write` 46/46）、`funds` 14/14、`sla-ws` 10/10、`security` 9/9、`OrderConcurrencyTest` 4/4；Docker 真栈（重建 backend/notify/gateway 后经 5173 Nginx，备份 `.tmp/backup-docker-pre-p31.sql` 已还原）`run` 38/38、`funds` 14/14、`sla-ws` 10/10、`security` 9/9、UI 烟测 5/5；边界脚本 0 违规（负向探针可拦截）；traceId 无头生成/合法透传/非法重置/notify 直连透传及 gateway→backend/notify 日志同一 traceId 实测通过；Prometheus 三 job up、`aolo_gateway_requests_total` 有数据、Grafana 正常；对外 REST JSON 字段/状态码/错误文案不变。
 
 > 每阶段都是“绞杀者”模式：先加新路由/新端口 → 双写或影子读校验 → 切流 → 下掉旧路径；网关路由表是总开关。
 
@@ -191,9 +200,9 @@ aolo-admin ──▶ aolo-auth ──▶ aolo-account
 
 ## 8. 附录：现状量化清单
 
-- 模块依赖：`account→common`；`auth→common,account`；`product→common,account`；`trade→common,account,product`；`admin→account,auth,product,trade`。
+- 模块依赖（3.1 收口后）：`account→common`；`auth→common,account`；`product→common`；`trade→common`；`integration→common,account,product,trade`；`notify/gateway` 独立；`admin→account,auth,product,trade,integration`。
 - 表归属：账户域 13（含 `platform_role_menu`）、商品域 4、交易域 28、通知域 1（`notification`，现由 trade 写入 / notify 读写）。
-- 跨模块 import：trade→account 39、trade→product 23、product→account 28、auth→account 32、admin→trade 23 / product 10 / account 10。
+- 跨模块 import（3.1 前基线）：trade→account 39、trade→product 23、product→account 28、auth→account 32、admin→trade 23 / product 10 / account 10；**3.1 收口后 trade→account / trade→product / product→account 均为 0**（端口 + `aolo-integration` 适配器），auth→account 32 与 admin 聚合保留为边界脚本显式例外。
 - 跨域 SQL JOIN：仅 admin 聚合层 3 处（`order_item/order_sub JOIN product` ×2、`product_sku JOIN product` ×1）。
 - 接口契约：`docs/openapi-all.json`（180 路径，拆分过程中保持不变）；`docs/t1216-ux-design.md` §2（通知 WS 协议）。
 - 既有基础设施：`aolo-notify-service`、`aolo-gateway`（多上游/失败切换）、4 个 Redis 锁定时任务、Prometheus/Grafana 看板、Docker Compose + CI。

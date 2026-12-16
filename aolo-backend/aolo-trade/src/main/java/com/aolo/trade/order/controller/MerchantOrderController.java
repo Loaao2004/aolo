@@ -1,7 +1,7 @@
 package com.aolo.trade.order.controller;
 
 import cn.dev33.satoken.stp.StpLogic;
-import com.aolo.account.merchant.service.MerchantPermissionService;
+import com.aolo.trade.port.MerchantPermissions;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.common.response.R;
@@ -55,7 +55,7 @@ public class MerchantOrderController {
     @PostMapping("/{subOrderNo}/ship")
     public R<Void> ship(@PathVariable String subOrderNo,
                         @Valid @RequestBody OrderShipDTO dto) {
-        merchantStpLogic.checkPermission(MerchantPermissionService.ORDER_SHIP);
+        merchantStpLogic.checkPermission(MerchantPermissions.ORDER_SHIP);
         merchantOrderService.ship(merchantStpLogic.getLoginIdAsLong(), subOrderNo, dto);
         return R.ok();
     }

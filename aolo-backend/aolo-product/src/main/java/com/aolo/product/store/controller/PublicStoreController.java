@@ -1,9 +1,9 @@
 package com.aolo.product.store.controller;
 
-import com.aolo.account.merchant.vo.StoreVO;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.common.response.R;
+import com.aolo.product.port.dto.StoreInfo;
 import com.aolo.product.spu.vo.ProductCardVO;
 import com.aolo.product.store.service.PublicStoreService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -32,14 +32,14 @@ public class PublicStoreController {
 
     @Operation(summary = "店铺搜索")
     @GetMapping("/search")
-    public R<List<StoreVO>> search(@RequestParam(required = false) String keyword,
+    public R<List<StoreInfo>> search(@RequestParam(required = false) String keyword,
                                    @RequestParam(defaultValue = "10") int limit) {
         return R.ok(publicStoreService.search(keyword, limit));
     }
 
     @Operation(summary = "店铺详情")
     @GetMapping("/{id}")
-    public R<StoreVO> detail(@PathVariable Long id) {
+    public R<StoreInfo> detail(@PathVariable Long id) {
         return R.ok(publicStoreService.detail(id));
     }
 

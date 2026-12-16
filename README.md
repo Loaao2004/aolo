@@ -3,7 +3,7 @@
 多商户电商系统：买家端、商家端、平台端三端分离；后端以 Spring Boot 模块化单体为主，通知域（WebSocket 推送 + 通知 REST）已拆为独立微服务 `aolo-notify-service`，REST 统一入口为独立网关 `aolo-gateway`（方案 B，见 `docs/plan-b-microservices.md`）；前端独立 Vue 3 工程。
 
 - 远程仓库：<https://github.com/Loaao2004/aolo>
-- 当前版本（2026-12-16）：V1~V3.x 基础上，T-1214 商家/平台端 v3.3 与报表导出、T-1215 资金闭环（结算/提现/通知）与三端 H5 底部导航、方案 A 可观测性/限流/压测基线、T-1216 售后 SLA 阈值配置化与通知 WebSocket 实时推送（含买家通知中心）、方案 B 最小微服务化完成版（通知域独立服务 + 独立 API 网关 + Redis Pub/Sub + Prometheus 指标）均已收口；Docker/CI 链路可用，OpenAPI 180 路径。
+- 当前版本（2026-12-16）：V1~V3.x 基础上，T-1214 商家/平台端 v3.3 与报表导出、T-1215 资金闭环（结算/提现/通知）与三端 H5 底部导航、方案 A 可观测性/限流/压测基线、T-1216 售后 SLA 阈值配置化与通知 WebSocket 实时推送（含买家通知中心）、方案 B 最小微服务化完成版（通知域独立服务 + 独立 API 网关 + Redis Pub/Sub + Prometheus 指标）均已收口；Phase 3.1 边界收口（trade/product 端口化 + `aolo-integration` 适配层 + 模块边界检查 + `X-Trace-Id` 统一透传）已完成；Docker/CI 链路可用，OpenAPI 180 路径。
 - 接口文档：[docs/openapi-all.json](docs/openapi-all.json)（权威全量）｜[docs/api-v1.md](docs/api-v1.md)（V1 基线）｜专题 `docs/t1215-funds-design.md`、`docs/t1216-ux-design.md`、`docs/plan-b-microservices.md`｜Swagger UI `http://127.0.0.1:8082/swagger-ui/index.html`
 - 数据库脚本：[db/aolo_v1_schema.sql](db/aolo_v1_schema.sql)（增量脚本见 `db/v2_*.sql`、`db/v3_sla_config.sql`）
 
@@ -11,7 +11,7 @@
 
 ```
 aolo/
-├── aolo-backend/        # Spring Boot 多模块（common/account/auth/product/trade/notify-service/gateway/admin）
+├── aolo-backend/        # Spring Boot 多模块（common/account/auth/product/trade/integration/notify-service/gateway/admin）
 ├── aolo-web/            # 买家端（Vue 3 + Vite）
 ├── aolo-platform/       # 平台端
 ├── aolo-merchant/       # 商家端
@@ -39,6 +39,7 @@ java -jar aolo-gateway/target/aolo-gateway-0.0.1-SNAPSHOT.jar                   
 
 - 数据库/Redis 连接在 `aolo-admin/src/main/resources/application-dev.yml` 与 `aolo-notify-service/src/main/resources/application-dev.yml`（本地文件，不提交）；网关下游地址可用环境变量 `AOLO_GATEWAY_BACKEND_URI` / `AOLO_GATEWAY_NOTIFY_URI` 覆盖（dev 默认 `http://127.0.0.1:8082` / `http://127.0.0.1:8083`）。
 - 三端分别在 `aolo-web` / `aolo-merchant` / `aolo-platform` 执行 `npm install && npm run dev`（`/api/ws` 代理到 `ws://127.0.0.1:8083`，其余 `/api`、`/demo`、`/uploads` 代理到网关 `http://127.0.0.1:8081`）；也可用 `scripts/start-local.ps1` 一键拉起 8082/8083/8081 + 三端。
+- 模块边界（Phase 3.1）：`aolo-trade` / `aolo-product` 仅依赖自身与 `aolo-common`；跨域访问走 `com.aolo.trade.port.*` / `com.aolo.product.port.*` 端口接口，本地实现由 `aolo-integration` 适配器提供（后续可替换为内部 HTTP 客户端）；在仓库根目录执行 `node scripts/check-module-boundaries.mjs` 检查模块白名单与禁止跨模块 `mapper/entity` 直引（已接入 CI backend job）。网关与三服务统一生成/透传 `X-Trace-Id`（响应头 + 日志 `[%X{traceId:-}]`）。
 
 ## Docker 部署
 

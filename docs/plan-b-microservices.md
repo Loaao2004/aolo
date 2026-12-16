@@ -237,3 +237,23 @@
 - 定时任务锁续租（长任务超过 TTL 时防止并发）+ 任务执行指标（`aolo_task_runs_total{task,result}`）与告警；
 - 多实例压测对比（单实例 vs 双实例吞吐）与真栈 `backend2` 常驻组合的 compose override 文件；
 - Nginx 使用 Docker 内置 DNS `resolver 127.0.0.11` + 变量形式 `proxy_pass` 动态解析网关容器 IP，避免重建后需重启前端。
+
+## 11. Phase 3.1 边界收口（端口化 + 模块边界检查 + X-Trace-Id 统一，2026-12-16 下午，T-1216-11）
+
+> 目标：按 `docs/phase3-domain-split-design.md` §4 的 3.1 做单体内防腐蚀——只重构不改行为：trade/product 跨域访问改端口调用、禁止跨模块 mapper/entity 直引、网关与各服务统一 traceId。
+
+### 11.1 改动
+
+- **端口与适配（新增模块 `aolo-backend/aolo-integration`，包 `com.aolo.integration`）**：
+  - `aolo-trade` 新增 `com.aolo.trade.port`：`InventoryPort`（库存 lock/release/confirm/restore 原子接口）、`MerchantAccessPort`（商家可用校验/商家名称）、`MemberAddressPort`（地址列表/下单地址解析）、`StoreQueryPort`（店铺单个/批量）、`ProductCatalogPort`（商品/SKU 查询/隐藏分类）、`MemberQueryPort`（买家昵称）+ 端口 DTO（`StoreInfo/MerchantUserInfo/AddressInfo/MemberInfo/ProductInfo/SkuInfo`）+ `MerchantPermissions` 常量。
+  - `aolo-product` 新增 `com.aolo.product.port`：`StoreQueryPort`（店铺详情/商家首店/营业中且商家审核通过列表与搜索）、`MerchantAccessPort`（商家账号校验/商家信息）、`PlatformAuthorityPort`（审核历史写入）+ 端口 DTO（`StoreInfo` 字段与旧 `StoreVO` 契约一致，`/api/public/stores` 响应不变）+ `MerchantPermissions` 常量。
+  - 适配器：`integration.trade.*` 6 个（委托 account/product 的 Service/Mapper）、`integration.product.*` 3 个（委托 account）；`aolo-admin` 依赖 `aolo-integration`，由 `@SpringBootApplication` 扫描 `com.aolo` 自动生效；后续拆服务时把适配器替换为内部 HTTP 客户端即可。
+- **依赖收口**：`aolo-trade/pom.xml` 移除 `aolo-account`、`aolo-product` 依赖，`aolo-product/pom.xml` 移除 `aolo-account` 依赖（两者显式声明实际使用的 `sa-token-spring-boot3-starter`）；`aolo-backend/pom.xml` 新增模块与 dependencyManagement，`aolo-admin/pom.xml` 增加 `aolo-integration`。trade 17 个文件 / product 9 个文件的跨模块引用全部迁到端口，trade/product 跨模块 import 归零（编译器强制）。
+- **边界检查**：新增 `scripts/check-module-boundaries.mjs`（Node 22 零依赖）：模块 import 白名单 + 禁止跨模块 `*.mapper.*` / `*.entity.*`（豁免 `aolo-admin` BFF、`aolo-integration` 适配器、`aolo-auth→aolo-account` 同域合并）；违规列出文件行并 exit 1；已接入 `.github/workflows/ci.yml` backend job（Node 22，`mvn package` 前）。
+- **TraceId 统一**：网关 `GatewayProxyController` 入站校验/沿用合法 `X-Trace-Id`（`[A-Za-z0-9_-]{8,64}`），缺失/非法生成 32 位 UUID，写入 MDC 与响应头（含错误响应）并转发下游；`notify` 新增 `TraceIdFilter`（与 common 语义一致，本地实现不依赖 common）；gateway/notify 日志格式增加 `[%X{traceId:-}]`（与后端一致）。
+
+### 11.2 验证记录（2026-12-16 下午）
+
+- 本机（gateway 18080 → backend 18082 / notify 18083，本机 MySQL/Redis；备份 `.tmp/backup-local-pre-p31.sql` 已还原）：`run.mjs` **38/38**（含 observability traceId 用例；`--write` **46/46**）、`funds.mjs` **14/14**、`sla-ws.mjs` **10/10**、`security.mjs` **9/9**、`OrderConcurrencyTest` **4/4**；traceId：无头生成 32 位 / 合法透传 / 非法重置 / notify 直连透传均通过，gateway→backend/notify 日志同一 traceId。
+- Docker 真栈（重建 backend/notify/gateway 镜像，重启 web/merchant/platform 刷新 Nginx DNS；经 5173 Nginx → gateway；备份 `.tmp/backup-docker-pre-p31.sql` 已还原 43/1/2/62/74/361）：`run` **38/38**、`funds` **14/14**、`sla-ws` **10/10**、`security` **9/9**、UI 烟测 `.tmp/pw/t1216-realtstack-smoke.mjs` **5/5**；`X-Trace-Id` 响应头与后端/通知日志实测通过；Prometheus 三 job up、`aolo_gateway_requests_total` 有数据、Grafana 健康；observability 保持运行。
+- 边界检查：`node scripts/check-module-boundaries.mjs` 通过（9 模块 0 违规；临时注入 trade→account entity import 可拦截 exit 1）。

@@ -1,10 +1,5 @@
 package com.aolo.product.spu.service;
 
-import com.aolo.account.merchant.entity.Merchant;
-import com.aolo.account.merchant.entity.MerchantUser;
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.service.MerchantAccessService;
-import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.common.cache.CatalogCacheService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
@@ -12,6 +7,10 @@ import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.product.category.entity.Category;
 import com.aolo.product.category.mapper.CategoryMapper;
+import com.aolo.product.port.MerchantAccessPort;
+import com.aolo.product.port.StoreQueryPort;
+import com.aolo.product.port.dto.MerchantUserInfo;
+import com.aolo.product.port.dto.StoreInfo;
 import com.aolo.product.spu.dto.ProductImageDTO;
 import com.aolo.product.spu.dto.ProductSaveDTO;
 import com.aolo.product.spu.dto.ProductSkuDTO;
@@ -53,8 +52,8 @@ public class MerchantProductService {
     private final ProductSkuMapper productSkuMapper;
     private final ProductImageMapper productImageMapper;
     private final CategoryMapper categoryMapper;
-    private final MerchantAccessService merchantAccessService;
-    private final StoreMapper storeMapper;
+    private final MerchantAccessPort merchantAccessPort;
+    private final StoreQueryPort storeQueryPort;
     private final ProductAssembler productAssembler;
     private final ObjectMapper objectMapper;
     private final CatalogCacheService catalogCache;
@@ -63,8 +62,8 @@ public class MerchantProductService {
                                   ProductSkuMapper productSkuMapper,
                                   ProductImageMapper productImageMapper,
                                   CategoryMapper categoryMapper,
-                                  MerchantAccessService merchantAccessService,
-                                  StoreMapper storeMapper,
+                                  MerchantAccessPort merchantAccessPort,
+                                  StoreQueryPort storeQueryPort,
                                   ProductAssembler productAssembler,
                                   ObjectMapper objectMapper,
                                   CatalogCacheService catalogCache) {
@@ -72,8 +71,8 @@ public class MerchantProductService {
         this.productSkuMapper = productSkuMapper;
         this.productImageMapper = productImageMapper;
         this.categoryMapper = categoryMapper;
-        this.merchantAccessService = merchantAccessService;
-        this.storeMapper = storeMapper;
+        this.merchantAccessPort = merchantAccessPort;
+        this.storeQueryPort = storeQueryPort;
         this.productAssembler = productAssembler;
         this.objectMapper = objectMapper;
         this.catalogCache = catalogCache;
@@ -251,11 +250,8 @@ public class MerchantProductService {
     }
 
     private MerchantContext context(Long merchantUserId) {
-        MerchantAccessService.MerchantAccess access = merchantAccessService.requireActive(merchantUserId);
-        MerchantUser user = access.user();
-        Store store = storeMapper.selectOne(new LambdaQueryWrapper<Store>()
-                .eq(Store::getMerchantId, user.getMerchantId())
-                .last("LIMIT 1"));
+        MerchantUserInfo user = merchantAccessPort.requireActiveUser(merchantUserId);
+        StoreInfo store = storeQueryPort.findStoreByMerchantId(user.getMerchantId());
         if (store == null) {
             throw new BizException(ErrorCode.STORE_NOT_CREATED);
         }
@@ -494,7 +490,7 @@ public class MerchantProductService {
         return toJson(normalized);
     }
 
-    private record MerchantContext(MerchantUser user, Store store) {
+    private record MerchantContext(MerchantUserInfo user, StoreInfo store) {
     }
 
     private record SkuStats(BigDecimal minPrice, BigDecimal maxPrice) {

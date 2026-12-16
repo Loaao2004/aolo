@@ -1,6 +1,6 @@
 package com.aolo.trade.order.service;
 
-import com.aolo.account.merchant.entity.Store;
+import com.aolo.trade.port.dto.StoreInfo;
 
 import java.math.BigDecimal;
 
@@ -17,7 +17,7 @@ public final class FreightCalculator {
      * @param goodsAmount 该店铺商品金额（不含运费）
      * @return 应收运费
      */
-    public static BigDecimal calculate(Store store, BigDecimal goodsAmount) {
+    public static BigDecimal calculate(StoreInfo store, BigDecimal goodsAmount) {
         if (store == null) {
             return BigDecimal.ZERO;
         }

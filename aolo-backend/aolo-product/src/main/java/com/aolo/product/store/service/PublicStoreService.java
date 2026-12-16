@@ -1,10 +1,5 @@
 package com.aolo.product.store.service;
 
-import com.aolo.account.merchant.entity.Merchant;
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.MerchantMapper;
-import com.aolo.account.merchant.mapper.StoreMapper;
-import com.aolo.account.merchant.vo.StoreVO;
 import com.aolo.common.cache.CacheKeys;
 import com.aolo.common.cache.CatalogCacheService;
 import com.aolo.common.enums.ErrorCode;
@@ -12,6 +7,9 @@ import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
 import com.aolo.product.category.service.CategoryService;
+import com.aolo.product.port.MerchantAccessPort;
+import com.aolo.product.port.StoreQueryPort;
+import com.aolo.product.port.dto.StoreInfo;
 import com.aolo.product.spu.entity.Product;
 import com.aolo.product.spu.mapper.ProductMapper;
 import com.aolo.product.spu.service.ProductAssembler;
@@ -31,62 +29,45 @@ import java.util.Set;
 @Service
 public class PublicStoreService {
 
-    private final StoreMapper storeMapper;
-    private final MerchantMapper merchantMapper;
+    private final StoreQueryPort storeQueryPort;
+    private final MerchantAccessPort merchantAccessPort;
     private final ProductMapper productMapper;
     private final CategoryService categoryService;
     private final ProductAssembler productAssembler;
     private final CatalogCacheService catalogCache;
 
-    public PublicStoreService(StoreMapper storeMapper,
-                              MerchantMapper merchantMapper,
+    public PublicStoreService(StoreQueryPort storeQueryPort,
+                              MerchantAccessPort merchantAccessPort,
                               ProductMapper productMapper,
                               CategoryService categoryService,
                               ProductAssembler productAssembler,
                               CatalogCacheService catalogCache) {
-        this.storeMapper = storeMapper;
-        this.merchantMapper = merchantMapper;
+        this.storeQueryPort = storeQueryPort;
+        this.merchantAccessPort = merchantAccessPort;
         this.productMapper = productMapper;
         this.categoryService = categoryService;
         this.productAssembler = productAssembler;
         this.catalogCache = catalogCache;
     }
 
-    public List<StoreVO> search(String keyword, int limit) {
+    public List<StoreInfo> search(String keyword, int limit) {
         int size = Math.min(Math.max(limit, 1), 50);
-        List<Long> approvedMerchantIds = merchantMapper.selectList(new LambdaQueryWrapper<Merchant>()
-                        .select(Merchant::getId)
-                        .eq(Merchant::getStatus, "APPROVED"))
-                .stream()
-                .map(Merchant::getId)
-                .toList();
-        if (approvedMerchantIds.isEmpty()) {
-            return List.of();
-        }
-
-        LambdaQueryWrapper<Store> wrapper = new LambdaQueryWrapper<Store>()
-                .eq(Store::getStatus, "OPEN")
-                .in(Store::getMerchantId, approvedMerchantIds);
-        if (StringUtils.hasText(keyword)) {
-            wrapper.like(Store::getStoreName, keyword);
-        }
-        wrapper.orderByDesc(Store::getCreateTime).last("LIMIT " + size);
-        return storeMapper.selectList(wrapper).stream()
-                .map(StoreVO::from)
-                .toList();
+        return storeQueryPort.searchOpenApprovedStores(keyword, size);
     }
 
-    public StoreVO detail(Long id) {
-        Store store = storeMapper.selectById(id);
-        if (store == null || !"OPEN".equals(store.getStatus()) || !merchantApproved(store.getMerchantId())) {
+    public StoreInfo detail(Long id) {
+        StoreInfo store = storeQueryPort.findStore(id);
+        if (store == null || !"OPEN".equals(store.getStatus())
+                || !merchantAccessPort.isApprovedMerchant(store.getMerchantId())) {
             throw new BizException(ErrorCode.NOT_FOUND, "店铺不存在或已关闭");
         }
-        return StoreVO.from(store);
+        return store;
     }
 
     public PageResult<ProductCardVO> products(Long storeId, String sort, PageQuery pageQuery) {
-        Store store = storeMapper.selectById(storeId);
-        if (store == null || !"OPEN".equals(store.getStatus()) || !merchantApproved(store.getMerchantId())) {
+        StoreInfo store = storeQueryPort.findStore(storeId);
+        if (store == null || !"OPEN".equals(store.getStatus())
+                || !merchantAccessPort.isApprovedMerchant(store.getMerchantId())) {
             throw new BizException(ErrorCode.NOT_FOUND, "店铺不存在或已关闭");
         }
         String cacheKey = CacheKeys.storeProducts(storeId, sort,
@@ -121,10 +102,5 @@ public class PublicStoreService {
                 result.getTotal(), list);
         catalogCache.put(cacheKey, pageResult, CatalogCacheService.PRODUCT_LIST_TTL);
         return pageResult;
-    }
-
-    private boolean merchantApproved(Long merchantId) {
-        Merchant merchant = merchantMapper.selectById(merchantId);
-        return merchant != null && "APPROVED".equals(merchant.getStatus());
     }
 }

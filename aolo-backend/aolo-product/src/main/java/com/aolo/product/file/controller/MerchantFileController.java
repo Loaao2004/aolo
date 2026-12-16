@@ -1,12 +1,12 @@
 package com.aolo.product.file.controller;
 
 import cn.dev33.satoken.stp.StpLogic;
-import com.aolo.account.merchant.entity.MerchantUser;
-import com.aolo.account.merchant.service.MerchantAccessService;
-import com.aolo.account.merchant.service.MerchantPermissionService;
 import com.aolo.common.response.R;
 import com.aolo.product.file.service.FileStorageService;
 import com.aolo.product.file.vo.FileUploadVO;
+import com.aolo.product.port.MerchantAccessPort;
+import com.aolo.product.port.MerchantPermissions;
+import com.aolo.product.port.dto.MerchantUserInfo;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -26,14 +26,14 @@ import org.springframework.web.multipart.MultipartFile;
 public class MerchantFileController {
 
     private final FileStorageService fileStorageService;
-    private final MerchantAccessService merchantAccessService;
+    private final MerchantAccessPort merchantAccessPort;
     private final StpLogic merchantStpLogic;
 
     public MerchantFileController(FileStorageService fileStorageService,
-                                  MerchantAccessService merchantAccessService,
+                                  MerchantAccessPort merchantAccessPort,
                                   @Qualifier("merchantStpLogic") StpLogic merchantStpLogic) {
         this.fileStorageService = fileStorageService;
-        this.merchantAccessService = merchantAccessService;
+        this.merchantAccessPort = merchantAccessPort;
         this.merchantStpLogic = merchantStpLogic;
     }
 
@@ -41,8 +41,8 @@ public class MerchantFileController {
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public R<FileUploadVO> upload(@RequestParam("file") MultipartFile file,
                                   @RequestParam(defaultValue = "product") String bizType) {
-        merchantStpLogic.checkPermission(MerchantPermissionService.FILE_UPLOAD);
-        MerchantUser user = merchantAccessService.requireActiveUser(merchantStpLogic.getLoginIdAsLong());
+        merchantStpLogic.checkPermission(MerchantPermissions.FILE_UPLOAD);
+        MerchantUserInfo user = merchantAccessPort.requireActiveUser(merchantStpLogic.getLoginIdAsLong());
         return R.ok(fileStorageService.store(file, bizType, user.getMerchantId()));
     }
 }

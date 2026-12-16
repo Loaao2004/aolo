@@ -1,8 +1,5 @@
 package com.aolo.trade.commission.service;
 
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.StoreMapper;
-import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -15,6 +12,9 @@ import com.aolo.trade.commission.vo.CommissionRecordVO;
 import com.aolo.trade.commission.vo.CommissionRuleVO;
 import com.aolo.trade.order.entity.OrderSub;
 import com.aolo.trade.order.mapper.OrderSubMapper;
+import com.aolo.trade.port.MerchantAccessPort;
+import com.aolo.trade.port.StoreQueryPort;
+import com.aolo.trade.port.dto.StoreInfo;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -42,19 +42,19 @@ public class CommissionService {
     private final CommissionRuleMapper commissionRuleMapper;
     private final CommissionRecordMapper commissionRecordMapper;
     private final OrderSubMapper orderSubMapper;
-    private final StoreMapper storeMapper;
-    private final MerchantAccessService merchantAccessService;
+    private final StoreQueryPort storeQueryPort;
+    private final MerchantAccessPort merchantAccessPort;
 
     public CommissionService(CommissionRuleMapper commissionRuleMapper,
                              CommissionRecordMapper commissionRecordMapper,
                              OrderSubMapper orderSubMapper,
-                             StoreMapper storeMapper,
-                             MerchantAccessService merchantAccessService) {
+                             StoreQueryPort storeQueryPort,
+                             MerchantAccessPort merchantAccessPort) {
         this.commissionRuleMapper = commissionRuleMapper;
         this.commissionRecordMapper = commissionRecordMapper;
         this.orderSubMapper = orderSubMapper;
-        this.storeMapper = storeMapper;
-        this.merchantAccessService = merchantAccessService;
+        this.storeQueryPort = storeQueryPort;
+        this.merchantAccessPort = merchantAccessPort;
     }
 
     public CommissionRuleVO getRule() {
@@ -146,7 +146,7 @@ public class CommissionService {
     }
 
     private Long resolveMerchantId(Long merchantUserId) {
-        return merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
+        return merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
     }
 
     private PageResult<CommissionRecordVO> toPage(Page<CommissionRecord> result) {
@@ -156,16 +156,14 @@ public class CommissionService {
         Map<Long, OrderSub> subMap = subIds.isEmpty() ? Map.of()
                 : orderSubMapper.selectBatchIds(subIds).stream()
                 .collect(Collectors.toMap(OrderSub::getId, Function.identity()));
-        Map<Long, Store> storeMap = storeIds.isEmpty() ? Map.of()
-                : storeMapper.selectBatchIds(storeIds).stream()
-                .collect(Collectors.toMap(Store::getId, Function.identity()));
+        Map<Long, StoreInfo> storeMap = storeQueryPort.findStores(storeIds);
         List<CommissionRecordVO> list = records.stream()
                 .map(record -> toVO(record, subMap, storeMap))
                 .toList();
         return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
     }
 
-    private CommissionRecordVO toVO(CommissionRecord record, Map<Long, OrderSub> subMap, Map<Long, Store> storeMap) {
+    private CommissionRecordVO toVO(CommissionRecord record, Map<Long, OrderSub> subMap, Map<Long, StoreInfo> storeMap) {
         CommissionRecordVO vo = new CommissionRecordVO();
         vo.setId(record.getId());
         vo.setOrderSubId(record.getOrderSubId());
@@ -173,7 +171,7 @@ public class CommissionService {
         vo.setOrderSubNo(sub == null ? null : sub.getSubOrderNo());
         vo.setMerchantId(record.getMerchantId());
         vo.setStoreId(record.getStoreId());
-        Store store = storeMap.get(record.getStoreId());
+        StoreInfo store = storeMap.get(record.getStoreId());
         vo.setStoreName(store == null ? null : store.getStoreName());
         vo.setOrderAmount(record.getOrderAmount());
         vo.setRate(record.getRate());

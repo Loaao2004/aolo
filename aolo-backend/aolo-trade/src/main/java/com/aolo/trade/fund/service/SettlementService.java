@@ -1,8 +1,5 @@
 package com.aolo.trade.fund.service;
 
-import com.aolo.account.merchant.entity.Merchant;
-import com.aolo.account.merchant.mapper.MerchantMapper;
-import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -22,6 +19,7 @@ import com.aolo.trade.fund.vo.SettlementDetailVO;
 import com.aolo.trade.notification.service.NotificationService;
 import com.aolo.trade.order.entity.OrderSub;
 import com.aolo.trade.order.mapper.OrderSubMapper;
+import com.aolo.trade.port.MerchantAccessPort;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
@@ -55,8 +53,7 @@ public class SettlementService {
     private final FundQueryMapper fundQueryMapper;
     private final FundAccountService fundAccountService;
     private final NotificationService notificationService;
-    private final MerchantAccessService merchantAccessService;
-    private final MerchantMapper merchantMapper;
+    private final MerchantAccessPort merchantAccessPort;
 
     public SettlementService(SettlementBillMapper billMapper,
                              SettlementItemMapper itemMapper,
@@ -65,8 +62,7 @@ public class SettlementService {
                              FundQueryMapper fundQueryMapper,
                              FundAccountService fundAccountService,
                              NotificationService notificationService,
-                             MerchantAccessService merchantAccessService,
-                             MerchantMapper merchantMapper) {
+                             MerchantAccessPort merchantAccessPort) {
         this.billMapper = billMapper;
         this.itemMapper = itemMapper;
         this.commissionRecordMapper = commissionRecordMapper;
@@ -74,8 +70,7 @@ public class SettlementService {
         this.fundQueryMapper = fundQueryMapper;
         this.fundAccountService = fundAccountService;
         this.notificationService = notificationService;
-        this.merchantAccessService = merchantAccessService;
-        this.merchantMapper = merchantMapper;
+        this.merchantAccessPort = merchantAccessPort;
     }
 
     /**
@@ -234,8 +229,7 @@ public class SettlementService {
     private SettlementDetailVO detail(SettlementBill bill) {
         SettlementDetailVO vo = new SettlementDetailVO();
         BeanUtils.copyProperties(bill, vo);
-        Merchant merchant = merchantMapper.selectById(bill.getMerchantId());
-        vo.setMerchantName(merchant == null ? null : merchant.getMerchantName());
+        vo.setMerchantName(merchantAccessPort.merchantName(bill.getMerchantId()));
         vo.setItems(itemMapper.selectList(new LambdaQueryWrapper<SettlementItem>()
                 .eq(SettlementItem::getBillId, bill.getId())
                 .orderByAsc(SettlementItem::getId)));
@@ -357,15 +351,14 @@ public class SettlementService {
     }
 
     private Long resolveMerchantId(Long merchantUserId) {
-        return merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
+        return merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
     }
 
     private Map<Long, String> merchantNames(Set<Long> ids) {
         if (ids == null || ids.isEmpty()) {
             return Map.of();
         }
-        return merchantMapper.selectBatchIds(ids).stream()
-                .collect(Collectors.toMap(Merchant::getId, Merchant::getMerchantName, (a, b) -> a));
+        return merchantAccessPort.merchantNames(ids);
     }
 
     private BigDecimal nvl(BigDecimal value) {

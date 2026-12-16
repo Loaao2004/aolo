@@ -19,8 +19,8 @@
             <artifactId>aolo-common</artifactId>
         </dependency>
         <dependency>
-            <groupId>com.aolo</groupId>
-            <artifactId>aolo-account</artifactId>
+            <groupId>cn.dev33</groupId>
+            <artifactId>sa-token-spring-boot3-starter</artifactId>
         </dependency>
         <dependency>
             <groupId>com.baomidou</groupId>

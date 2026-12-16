@@ -1,17 +1,15 @@
 package com.aolo.trade.cart.service;
 
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.StoreMapper;
-import com.aolo.account.merchant.service.MerchantAccessService;
-import com.aolo.account.member.service.MemberAddressService;
-import com.aolo.account.member.vo.AddressVO;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
-import com.aolo.product.category.service.CategoryService;
-import com.aolo.product.spu.entity.Product;
-import com.aolo.product.spu.entity.ProductSku;
-import com.aolo.product.spu.mapper.ProductMapper;
-import com.aolo.product.spu.mapper.ProductSkuMapper;
+import com.aolo.trade.port.MemberAddressPort;
+import com.aolo.trade.port.MerchantAccessPort;
+import com.aolo.trade.port.ProductCatalogPort;
+import com.aolo.trade.port.StoreQueryPort;
+import com.aolo.trade.port.dto.AddressInfo;
+import com.aolo.trade.port.dto.ProductInfo;
+import com.aolo.trade.port.dto.SkuInfo;
+import com.aolo.trade.port.dto.StoreInfo;
 import com.aolo.trade.cart.dto.CartAddDTO;
 import com.aolo.trade.cart.dto.CartUpdateDTO;
 import com.aolo.trade.cart.entity.CartItem;
@@ -47,31 +45,25 @@ public class CartService {
     private static final int MAX_SKU_QUANTITY = 99;
 
     private final CartItemMapper cartItemMapper;
-    private final ProductMapper productMapper;
-    private final ProductSkuMapper productSkuMapper;
-    private final StoreMapper storeMapper;
-    private final MemberAddressService memberAddressService;
-    private final MerchantAccessService merchantAccessService;
-    private final CategoryService categoryService;
+    private final ProductCatalogPort productCatalogPort;
+    private final StoreQueryPort storeQueryPort;
+    private final MemberAddressPort memberAddressPort;
+    private final MerchantAccessPort merchantAccessPort;
     private final CouponService couponService;
     private final ObjectMapper objectMapper;
 
     public CartService(CartItemMapper cartItemMapper,
-                       ProductMapper productMapper,
-                       ProductSkuMapper productSkuMapper,
-                       StoreMapper storeMapper,
-                       MemberAddressService memberAddressService,
-                       MerchantAccessService merchantAccessService,
-                       CategoryService categoryService,
+                       ProductCatalogPort productCatalogPort,
+                       StoreQueryPort storeQueryPort,
+                       MemberAddressPort memberAddressPort,
+                       MerchantAccessPort merchantAccessPort,
                        CouponService couponService,
                        ObjectMapper objectMapper) {
         this.cartItemMapper = cartItemMapper;
-        this.productMapper = productMapper;
-        this.productSkuMapper = productSkuMapper;
-        this.storeMapper = storeMapper;
-        this.memberAddressService = memberAddressService;
-        this.merchantAccessService = merchantAccessService;
-        this.categoryService = categoryService;
+        this.productCatalogPort = productCatalogPort;
+        this.storeQueryPort = storeQueryPort;
+        this.memberAddressPort = memberAddressPort;
+        this.merchantAccessPort = merchantAccessPort;
         this.couponService = couponService;
         this.objectMapper = objectMapper;
     }
@@ -94,9 +86,9 @@ public class CartService {
         BigDecimal checkedAmount = BigDecimal.ZERO;
 
         for (CartItem item : items) {
-            Product product = productMapper.selectById(item.getProductId());
-            ProductSku sku = productSkuMapper.selectById(item.getSkuId());
-            Store store = storeMapper.selectById(item.getStoreId());
+            ProductInfo product = productCatalogPort.findProduct(item.getProductId());
+            SkuInfo sku = productCatalogPort.findSku(item.getSkuId());
+            StoreInfo store = storeQueryPort.findStore(item.getStoreId());
             int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
             String invalidReason = invalidReason(product, sku, store, quantity);
             boolean invalid = invalidReason != null;
@@ -184,9 +176,9 @@ public class CartService {
         Map<Long, CheckoutStoreGroupVO> groupMap = new LinkedHashMap<>();
         BigDecimal total = BigDecimal.ZERO;
         for (CartItem item : items) {
-            Product product = productMapper.selectById(item.getProductId());
-            ProductSku sku = productSkuMapper.selectById(item.getSkuId());
-            Store store = storeMapper.selectById(item.getStoreId());
+            ProductInfo product = productCatalogPort.findProduct(item.getProductId());
+            SkuInfo sku = productCatalogPort.findSku(item.getSkuId());
+            StoreInfo store = storeQueryPort.findStore(item.getStoreId());
             int quantity = item.getQuantity() == null ? 0 : item.getQuantity();
             String reason = invalidReason(product, sku, store, quantity);
             if (reason != null) {
@@ -226,17 +218,17 @@ public class CartService {
 
         BigDecimal shippingTotal = BigDecimal.ZERO;
         for (CheckoutStoreGroupVO group : groupMap.values()) {
-            Store store = storeMapper.selectById(group.getStoreId());
+            StoreInfo store = storeQueryPort.findStore(group.getStoreId());
             BigDecimal shipping = FreightCalculator.calculate(store, group.getTotalAmount());
             group.setShippingFee(shipping);
             group.setPayAmount(group.getTotalAmount().add(shipping));
             shippingTotal = shippingTotal.add(shipping);
         }
 
-        List<AddressVO> addresses = memberAddressService.list(memberId);
+        List<AddressInfo> addresses = memberAddressPort.listAddresses(memberId);
         Long defaultAddressId = addresses.stream()
                 .filter(address -> Boolean.TRUE.equals(address.getIsDefault()))
-                .map(AddressVO::getId)
+                .map(AddressInfo::getId)
                 .findFirst()
                 .orElse(null);
 
@@ -267,12 +259,12 @@ public class CartService {
 
     @Transactional
     public Long add(Long memberId, CartAddDTO dto) {
-        ProductSku sku = productSkuMapper.selectById(dto.getSkuId());
+        SkuInfo sku = productCatalogPort.findSku(dto.getSkuId());
         if (sku == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "SKU 不存在");
         }
-        Product product = productMapper.selectById(sku.getProductId());
-        Store store = product == null ? null : storeMapper.selectById(product.getStoreId());
+        ProductInfo product = productCatalogPort.findProduct(sku.getProductId());
+        StoreInfo store = product == null ? null : storeQueryPort.findStore(product.getStoreId());
         String reason = invalidReason(product, sku, store, dto.getQuantity());
         if (reason != null) {
             throw new BizException(ErrorCode.CONFLICT, reason);
@@ -326,9 +318,9 @@ public class CartService {
                 ? (item.getQuantity() == null ? 0 : item.getQuantity())
                 : dto.getQuantity();
         if (dto.getQuantity() != null || Boolean.TRUE.equals(dto.getChecked())) {
-            Product product = productMapper.selectById(item.getProductId());
-            ProductSku sku = productSkuMapper.selectById(item.getSkuId());
-            Store store = storeMapper.selectById(item.getStoreId());
+            ProductInfo product = productCatalogPort.findProduct(item.getProductId());
+            SkuInfo sku = productCatalogPort.findSku(item.getSkuId());
+            StoreInfo store = storeQueryPort.findStore(item.getStoreId());
             String reason = invalidReason(product, sku, store, quantity);
             if (reason != null) {
                 throw new BizException(ErrorCode.CONFLICT, reason);
@@ -352,9 +344,9 @@ public class CartService {
     public void checkItem(Long memberId, Long itemId, Boolean checked) {
         CartItem item = getOwnedItem(memberId, itemId);
         if (Boolean.TRUE.equals(checked)) {
-            Product product = productMapper.selectById(item.getProductId());
-            ProductSku sku = productSkuMapper.selectById(item.getSkuId());
-            Store store = storeMapper.selectById(item.getStoreId());
+            ProductInfo product = productCatalogPort.findProduct(item.getProductId());
+            SkuInfo sku = productCatalogPort.findSku(item.getSkuId());
+            StoreInfo store = storeQueryPort.findStore(item.getStoreId());
             String reason = invalidReason(product, sku, store, item.getQuantity() == null ? 0 : item.getQuantity());
             if (reason != null) {
                 throw new BizException(ErrorCode.CONFLICT, reason);
@@ -382,9 +374,9 @@ public class CartService {
 
         List<Long> validIds = new ArrayList<>();
         for (CartItem item : items) {
-            Product product = productMapper.selectById(item.getProductId());
-            ProductSku sku = productSkuMapper.selectById(item.getSkuId());
-            Store store = storeMapper.selectById(item.getStoreId());
+            ProductInfo product = productCatalogPort.findProduct(item.getProductId());
+            SkuInfo sku = productCatalogPort.findSku(item.getSkuId());
+            StoreInfo store = storeQueryPort.findStore(item.getStoreId());
             if (invalidReason(product, sku, store, item.getQuantity() == null ? 0 : item.getQuantity()) == null) {
                 validIds.add(item.getId());
             }
@@ -403,9 +395,9 @@ public class CartService {
                 .eq(CartItem::getMemberId, memberId));
         List<Long> invalidIds = new ArrayList<>();
         for (CartItem item : items) {
-            Product product = productMapper.selectById(item.getProductId());
-            ProductSku sku = productSkuMapper.selectById(item.getSkuId());
-            Store store = storeMapper.selectById(item.getStoreId());
+            ProductInfo product = productCatalogPort.findProduct(item.getProductId());
+            SkuInfo sku = productCatalogPort.findSku(item.getSkuId());
+            StoreInfo store = storeQueryPort.findStore(item.getStoreId());
             if (invalidReason(product, sku, store, item.getQuantity() == null ? 0 : item.getQuantity()) != null) {
                 invalidIds.add(item.getId());
             }
@@ -432,14 +424,14 @@ public class CartService {
         return item;
     }
 
-    private String invalidReason(Product product, ProductSku sku, Store store, int quantity) {
+    private String invalidReason(ProductInfo product, SkuInfo sku, StoreInfo store, int quantity) {
         if (product == null) {
             return "商品已删除";
         }
         if (!"APPROVED".equals(product.getAuditStatus()) || !"ON_SALE".equals(product.getSaleStatus())) {
             return "商品已下架";
         }
-        if (categoryService.hiddenCategoryIds().contains(product.getCategoryId())) {
+        if (productCatalogPort.hiddenCategoryIds().contains(product.getCategoryId())) {
             return "商品分类已禁用";
         }
         if (sku == null || !"NORMAL".equals(sku.getStatus())) {
@@ -448,7 +440,7 @@ public class CartService {
         if (store == null || !"OPEN".equals(store.getStatus())) {
             return "店铺已关闭";
         }
-        if (!merchantAccessService.isApprovedMerchant(store.getMerchantId())) {
+        if (!merchantAccessPort.isApprovedMerchant(store.getMerchantId())) {
             return "商家已被禁用";
         }
         if (availableStock(sku) < quantity) {
@@ -457,7 +449,7 @@ public class CartService {
         return null;
     }
 
-    private int availableStock(ProductSku sku) {
+    private int availableStock(SkuInfo sku) {
         if (sku == null || sku.getStock() == null) {
             return 0;
         }

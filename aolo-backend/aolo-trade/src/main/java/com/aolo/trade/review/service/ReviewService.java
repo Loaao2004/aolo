@@ -1,20 +1,20 @@
 package com.aolo.trade.review.service;
 
-import com.aolo.account.merchant.service.MerchantAccessService;
-import com.aolo.account.member.entity.Member;
-import com.aolo.account.member.mapper.MemberMapper;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
-import com.aolo.product.spu.entity.Product;
-import com.aolo.product.spu.mapper.ProductMapper;
 import com.aolo.trade.order.entity.OrderItem;
 import com.aolo.trade.order.entity.OrderMain;
 import com.aolo.trade.order.entity.OrderSub;
 import com.aolo.trade.order.mapper.OrderItemMapper;
 import com.aolo.trade.order.mapper.OrderMainMapper;
 import com.aolo.trade.order.mapper.OrderSubMapper;
+import com.aolo.trade.port.MemberQueryPort;
+import com.aolo.trade.port.MerchantAccessPort;
+import com.aolo.trade.port.ProductCatalogPort;
+import com.aolo.trade.port.dto.MemberInfo;
+import com.aolo.trade.port.dto.ProductInfo;
 import com.aolo.trade.review.dto.ReviewCreateDTO;
 import com.aolo.trade.review.dto.ReviewReplyDTO;
 import com.aolo.trade.review.entity.ProductFavorite;
@@ -59,9 +59,9 @@ public class ReviewService {
     private final OrderItemMapper orderItemMapper;
     private final OrderSubMapper orderSubMapper;
     private final OrderMainMapper orderMainMapper;
-    private final ProductMapper productMapper;
-    private final MemberMapper memberMapper;
-    private final MerchantAccessService merchantAccessService;
+    private final ProductCatalogPort productCatalogPort;
+    private final MemberQueryPort memberQueryPort;
+    private final MerchantAccessPort merchantAccessPort;
     private final ObjectMapper objectMapper;
 
     public ReviewService(ProductReviewMapper reviewMapper,
@@ -69,18 +69,18 @@ public class ReviewService {
                          OrderItemMapper orderItemMapper,
                          OrderSubMapper orderSubMapper,
                          OrderMainMapper orderMainMapper,
-                         ProductMapper productMapper,
-                         MemberMapper memberMapper,
-                         MerchantAccessService merchantAccessService,
+                         ProductCatalogPort productCatalogPort,
+                         MemberQueryPort memberQueryPort,
+                         MerchantAccessPort merchantAccessPort,
                          ObjectMapper objectMapper) {
         this.reviewMapper = reviewMapper;
         this.favoriteMapper = favoriteMapper;
         this.orderItemMapper = orderItemMapper;
         this.orderSubMapper = orderSubMapper;
         this.orderMainMapper = orderMainMapper;
-        this.productMapper = productMapper;
-        this.memberMapper = memberMapper;
-        this.merchantAccessService = merchantAccessService;
+        this.productCatalogPort = productCatalogPort;
+        this.memberQueryPort = memberQueryPort;
+        this.merchantAccessPort = merchantAccessPort;
         this.objectMapper = objectMapper;
     }
 
@@ -129,7 +129,7 @@ public class ReviewService {
         Page<ProductReview> result = reviewMapper.selectPage(page, new LambdaQueryWrapper<ProductReview>()
                 .eq(ProductReview::getMemberId, memberId)
                 .orderByDesc(ProductReview::getCreateTime));
-        Map<Long, Member> memberMap = memberMap(result.getRecords().stream()
+        Map<Long, MemberInfo> memberMap = memberMap(result.getRecords().stream()
                 .map(ProductReview::getMemberId).collect(Collectors.toSet()));
         OrderMaps orderMaps = loadOrderMaps(result.getRecords());
         List<ReviewVO> list = result.getRecords().stream()
@@ -192,7 +192,7 @@ public class ReviewService {
     }
 
     public ProductReviewPageVO pageProductReviews(Long productId, PageQuery pageQuery) {
-        Product product = productMapper.selectById(productId);
+        ProductInfo product = productCatalogPort.findProduct(productId);
         if (product == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "商品不存在");
         }
@@ -201,7 +201,7 @@ public class ReviewService {
                 .eq(ProductReview::getProductId, productId)
                 .eq(ProductReview::getStatus, "PUBLISHED")
                 .orderByDesc(ProductReview::getCreateTime));
-        Map<Long, Member> memberMap = memberMap(result.getRecords().stream()
+        Map<Long, MemberInfo> memberMap = memberMap(result.getRecords().stream()
                 .map(ProductReview::getMemberId).collect(Collectors.toSet()));
         List<ReviewVO> list = result.getRecords().stream()
                 .map(review -> toReviewVO(review, memberMap, null, true))
@@ -216,7 +216,7 @@ public class ReviewService {
     }
 
     public PageResult<ReviewVO> pageMerchantReviews(Long merchantUserId, String status, PageQuery pageQuery) {
-        Long merchantId = merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
+        Long merchantId = merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
         Page<ProductReview> page = new Page<>(pageQuery.getPageNum(), pageQuery.getPageSize());
         LambdaQueryWrapper<ProductReview> wrapper = new LambdaQueryWrapper<ProductReview>()
                 .eq(ProductReview::getMerchantId, merchantId);
@@ -225,7 +225,7 @@ public class ReviewService {
         }
         wrapper.orderByDesc(ProductReview::getCreateTime);
         Page<ProductReview> result = reviewMapper.selectPage(page, wrapper);
-        Map<Long, Member> memberMap = memberMap(result.getRecords().stream()
+        Map<Long, MemberInfo> memberMap = memberMap(result.getRecords().stream()
                 .map(ProductReview::getMemberId).collect(Collectors.toSet()));
         OrderMaps orderMaps = loadOrderMaps(result.getRecords());
         List<ReviewVO> list = result.getRecords().stream()
@@ -240,7 +240,7 @@ public class ReviewService {
         if (review == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "评价不存在");
         }
-        Long merchantId = merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
+        Long merchantId = merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
         if (!merchantId.equals(review.getMerchantId())) {
             throw new BizException(ErrorCode.NOT_FOUND, "评价不存在");
         }
@@ -251,7 +251,7 @@ public class ReviewService {
 
     @Transactional
     public FavoriteStatusVO toggleFavorite(Long memberId, Long productId) {
-        Product product = productMapper.selectById(productId);
+        ProductInfo product = productCatalogPort.findProduct(productId);
         if (product == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "商品不存在");
         }
@@ -286,12 +286,11 @@ public class ReviewService {
         if (favorites.isEmpty()) {
             return List.of();
         }
-        Map<Long, Product> productMap = productMapper.selectBatchIds(favorites.stream()
-                        .map(ProductFavorite::getProductId).distinct().toList())
-                .stream().collect(Collectors.toMap(Product::getId, Function.identity()));
+        Map<Long, ProductInfo> productMap = productCatalogPort.findProducts(favorites.stream()
+                .map(ProductFavorite::getProductId).distinct().toList());
         List<FavoriteVO> list = new ArrayList<>();
         for (ProductFavorite favorite : favorites) {
-            Product product = productMap.get(favorite.getProductId());
+            ProductInfo product = productMap.get(favorite.getProductId());
             if (product == null) {
                 continue;
             }
@@ -316,12 +315,11 @@ public class ReviewService {
         return new FavoriteStatusVO(count != null && count > 0, total == null ? 0L : total);
     }
 
-    private Map<Long, Member> memberMap(Set<Long> memberIds) {
+    private Map<Long, MemberInfo> memberMap(Set<Long> memberIds) {
         if (memberIds.isEmpty()) {
             return Map.of();
         }
-        return memberMapper.selectBatchIds(memberIds).stream()
-                .collect(Collectors.toMap(Member::getId, Function.identity()));
+        return memberQueryPort.findMembers(memberIds);
     }
 
     private OrderMaps loadOrderMaps(List<ProductReview> reviews) {
@@ -337,7 +335,7 @@ public class ReviewService {
         return new OrderMaps(mainMap, subMap);
     }
 
-    private ReviewVO toReviewVO(ProductReview review, Map<Long, Member> memberMap,
+    private ReviewVO toReviewVO(ProductReview review, Map<Long, MemberInfo> memberMap,
                                 OrderMaps orderMaps, boolean publicView) {
         ReviewVO vo = new ReviewVO();
         vo.setId(review.getId());
@@ -368,11 +366,11 @@ public class ReviewService {
         return vo;
     }
 
-    private String displayName(Long memberId, Boolean anonymous, Map<Long, Member> memberMap) {
+    private String displayName(Long memberId, Boolean anonymous, Map<Long, MemberInfo> memberMap) {
         if (Boolean.TRUE.equals(anonymous)) {
             return "匿名用户";
         }
-        Member member = memberMap.get(memberId);
+        MemberInfo member = memberMap.get(memberId);
         if (member != null && StringUtils.hasText(member.getNickname())) {
             return member.getNickname();
         }
