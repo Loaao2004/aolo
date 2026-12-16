@@ -151,7 +151,7 @@ const tabActive = computed(() => {
 const initial = computed(() => (auth.user?.nickname || auth.user?.username || 'U').slice(0, 1).toUpperCase())
 const flatItems = computed<CartItem[]>(() => cartData.value?.stores.flatMap((store) => store.items) ?? [])
 const cartTotal = computed(() => cartData.value?.checkedAmount ?? 0)
-const drawerSize = computed(() => (isMobile.value ? '92vw' : '420px'))
+const drawerSize = computed(() => (isMobile.value ? 'min(92vw, 420px)' : '420px'))
 
 watch(
   () => route.query.keyword,
@@ -267,7 +267,7 @@ function toCart() {
 
 onMounted(async () => {
   window.addEventListener('scroll', onScroll, { passive: true })
-  const media = window.matchMedia('(max-width: 899px)')
+  const media = window.matchMedia('(max-width: 1023px)')
   isMobile.value = media.matches
   media.addEventListener('change', (event) => {
     isMobile.value = event.matches
@@ -1090,7 +1090,7 @@ onUnmounted(() => {
   .header-search { display: none; }
   .nav-link { padding: 8px 9px; font-size: 13.5px; }
 }
-@media (max-width: 899px) {
+@media (max-width: 1023px) {
   .menu-btn { display: grid; place-items: center; }
   .main-nav { display: none; }
   .header-inner { height: 60px; gap: 12px; }
@@ -1156,8 +1156,8 @@ onUnmounted(() => {
   .head-user .chev { display: none; }
 }
 
-/* 桌面端隐藏移动按钮 */
-@media (min-width: 900px) {
+/* 桌面端隐藏移动按钮（与商家/平台端一致：≤1023 走移动导航 + Tabbar） */
+@media (min-width: 1024px) {
   .menu-btn { display: none; }
 }
 </style>
