@@ -47,8 +47,18 @@ export interface AfterSaleListItem {
   storeName: string
   items?: AfterSaleItem[]
   itemCount?: number
+  pendingHours?: number | null
+  slaLevel?: string | null
+  latestStatusTime?: string | null
   createTime: string
   updateTime: string
+}
+
+export interface AfterSaleSlaConfig {
+  warnHours: number
+  overdueHours: number
+  updateBy?: string | null
+  updateTime?: string | null
 }
 
 export interface AfterSaleDetail extends AfterSaleListItem {
@@ -148,4 +158,8 @@ export function rejectAfterSale(afterSaleNo: string, data: { remark: string }) {
 
 export function confirmAfterSaleReceipt(afterSaleNo: string, data: { remark?: string }) {
   return request<void>({ url: `/merchant/after-sales/${afterSaleNo}/confirm-receipt`, method: 'post', data })
+}
+
+export function getSlaConfig() {
+  return request<AfterSaleSlaConfig>({ url: '/merchant/after-sales/sla-config', method: 'get' })
 }

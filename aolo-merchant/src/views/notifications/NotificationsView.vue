@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import MIcon from '@/components/MIcon.vue'
@@ -43,6 +43,15 @@ async function refreshAll() {
 }
 
 onMounted(refreshAll)
+
+// 实时推送到达（WebSocket）后刷新当前页，保证列表与角标一致
+watch(
+  () => notice.version,
+  () => {
+    if (document.visibilityState === 'hidden') return
+    load()
+  },
+)
 
 function pick(unreadOnly: boolean) {
   if (onlyUnread.value === unreadOnly) return
@@ -100,7 +109,7 @@ function typeLabel(t: string) {
   <div class="page-head">
     <div>
       <h1 class="page-title">通知中心</h1>
-      <p class="page-desc">售后、结算与提现的重要进展都会在这里提醒。未读数量每 60 秒自动刷新，也可随时手动刷新。</p>
+      <p class="page-desc">售后、结算与提现的重要进展都会在这里提醒。新通知实时推送，断线自动重连并每 60 秒兜底刷新，也可随时手动刷新。</p>
     </div>
     <div class="page-head-actions">
       <button class="btn btn-outline btn-sm" type="button" :disabled="loading" @click="refreshAll">

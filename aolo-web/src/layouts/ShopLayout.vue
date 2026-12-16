@@ -4,6 +4,7 @@ import { ElMessage } from 'element-plus'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useCartStore } from '@/stores/cart'
+import { useNotificationStore } from '@/stores/notifications'
 import { getCart, removeCartItem, updateCartItem } from '@/api/member'
 import { useCategories } from '@/composables/useCategories'
 import { formatMoney } from '@/utils/format'
@@ -14,7 +15,10 @@ const router = useRouter()
 const route = useRoute()
 const auth = useAuthStore()
 const cart = useCartStore()
+const notice = useNotificationStore()
 const { tree: categories, counts: catCounts, loadCategories, categoryIcon } = useCategories()
+
+const noticeBadge = computed(() => (notice.unread > 99 ? '99+' : String(notice.unread)))
 
 const keyword = ref('')
 const menuOpen = ref(false)
@@ -180,6 +184,11 @@ function submitSearch() {
   search()
 }
 
+function goNotice() {
+  menuOpen.value = false
+  router.push('/notifications')
+}
+
 function goCategory(item: Category) {
   menuOpen.value = false
   router.push({ path: '/products', query: { categoryId: String(item.id) } })
@@ -196,6 +205,7 @@ function onCommand(command: string) {
 function logout() {
   menuOpen.value = false
   auth.logout().then(() => {
+    notice.reset()
     cart.count = 0
     router.push('/')
   })
@@ -265,6 +275,7 @@ onMounted(async () => {
   if (auth.isLogin) {
     auth.loadProfile()
     cart.refresh()
+    notice.startPolling()
   }
   document.addEventListener('click', onDocumentClick)
   document.addEventListener('keydown', onEscape)
@@ -272,6 +283,7 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  notice.stopPolling()
   window.removeEventListener('scroll', onScroll)
   document.removeEventListener('click', onDocumentClick)
   document.removeEventListener('keydown', onEscape)
@@ -411,6 +423,10 @@ onUnmounted(() => {
             <Icon name="bag" :size="20" />
             <span v-if="cart.count" class="badge">{{ cart.count > 99 ? '99+' : cart.count }}</span>
           </button>
+          <button v-if="auth.isLogin" class="icon-btn head-notice" aria-label="通知中心" @click="goNotice">
+            <Icon name="bell" :size="19" />
+            <span v-if="notice.unread" class="notice-badge">{{ noticeBadge }}</span>
+          </button>
 
           <el-dropdown v-if="auth.isLogin" trigger="click" @command="onCommand">
             <button class="head-user">
@@ -503,6 +519,11 @@ onUnmounted(() => {
           {{ item.label }}
         </button>
       </nav>
+
+      <button v-if="auth.isLogin" class="drawer-link drawer-link-notice" @click="goNotice">
+        <span>通知中心</span>
+        <span v-if="notice.unread" class="drawer-notice-badge">{{ noticeBadge }}</span>
+      </button>
 
       <div class="drawer-cats">
         <div class="drawer-cats-head">
@@ -818,6 +839,25 @@ onUnmounted(() => {
 }
 .search-go:hover { color: var(--primary); }
 .header-actions { display: flex; align-items: center; gap: 10px; flex: none; }
+.head-notice { position: relative; }
+.notice-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  box-shadow: 0 0 0 2px var(--bg);
+  white-space: nowrap;
+  pointer-events: none;
+}
 .header-actions .head-search-btn { display: none; }
 @media (max-width: 1023px) {
   .header-actions .head-search-btn { display: grid; place-items: center; }
@@ -949,6 +989,8 @@ onUnmounted(() => {
   cursor: pointer;
 }
 .drawer-link:hover, .drawer-link.is-active { background: var(--primary-soft); color: var(--primary-deep); font-weight: 600; }
+.drawer-link-notice { display: flex; align-items: center; justify-content: space-between; margin-top: 2px; }
+.drawer-notice-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 11px; font-weight: 700; line-height: 20px; text-align: center; }
 .drawer-cats { padding: 16px 0; }
 .drawer-cats-head { display: flex; align-items: center; justify-content: space-between; font-size: 11px; letter-spacing: 0.14em; color: var(--muted-c); margin-bottom: 10px; }
 .cat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -1108,7 +1150,10 @@ onUnmounted(() => {
   .notice-link { display: none; }
   .logo-word { font-size: 17px; }
   .logo-word em { display: none; }
-  .head-cart, .icon-btn { width: 38px; height: 38px; }
+  .head-cart, .icon-btn { width: 36px; height: 36px; }
+  .header-actions { gap: 6px; }
+  .head-user { padding: 2px 4px 2px 2px; gap: 2px; }
+  .head-user .chev { display: none; }
 }
 
 /* 桌面端隐藏移动按钮 */

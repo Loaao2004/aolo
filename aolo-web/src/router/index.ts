@@ -50,6 +50,12 @@ const router = createRouter({
       meta: { title: '优惠券', requiresAuth: true, activeMenu: '/coupons' },
     },
         {
+          path: 'notifications',
+          name: 'notifications',
+          component: () => import('@/views/notification/NotificationsView.vue'),
+          meta: { title: '通知中心', requiresAuth: true },
+        },
+        {
           path: 'after-sales',
           name: 'after-sales',
           component: () => import('@/views/after-sales/AfterSaleListView.vue'),

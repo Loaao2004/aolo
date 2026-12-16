@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import {
@@ -9,10 +9,11 @@ import {
   approveAfterSale,
   confirmAfterSaleReceipt,
   getAfterSale,
+  getSlaConfig,
   listAfterSales,
   rejectAfterSale,
 } from '@/api/after-sales'
-import type { AfterSaleDetail, AfterSaleListItem } from '@/api/after-sales'
+import type { AfterSaleDetail, AfterSaleListItem, AfterSaleSlaConfig } from '@/api/after-sales'
 import MIcon from '@/components/MIcon.vue'
 import { downloadXlsx } from '@/utils/download'
 
@@ -49,27 +50,53 @@ const detail = ref<AfterSaleDetail | null>(null)
 const detailLoading = ref(false)
 const remark = ref('')
 const acting = ref(false)
-const now = ref(Date.now())
-let timer: number | undefined
-
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / pageSize)))
-const deadlineMs = 7 * 24 * 3600 * 1000
 
-function countdown(row: AfterSaleListItem): { label: string; text: string; idle: boolean } {
-  if (row.status !== 'PENDING_MERCHANT') {
+/** SLA 阈值来自平台配置（GET /merchant/after-sales/sla-config），页面不再本地推算时效 */
+const sla = ref<Pick<AfterSaleSlaConfig, 'warnHours' | 'overdueHours'>>({ warnHours: 24, overdueHours: 48 })
+type SlaRow = Pick<AfterSaleListItem, 'status' | 'pendingHours' | 'slaLevel' | 'latestStatusTime'>
+
+async function loadSlaConfig() {
+  try {
+    const cfg = await getSlaConfig()
+    if (cfg && Number.isFinite(Number(cfg.warnHours)) && Number.isFinite(Number(cfg.overdueHours))) {
+      sla.value = { warnHours: Number(cfg.warnHours), overdueHours: Number(cfg.overdueHours) }
+    }
+  } catch { /* 读取失败沿用默认阈值展示文案，不影响列表 */ }
+}
+
+function isWaiting(row: SlaRow) {
+  return (row.status === 'PENDING_MERCHANT' || row.status === 'PLATFORM_PENDING') && row.pendingHours != null
+}
+
+function slaLevel(row: SlaRow): 'normal' | 'warn' | 'overdue' {
+  const l = String(row.slaLevel || 'NORMAL').toLowerCase()
+  return l === 'overdue' || l === 'warn' ? l : 'normal'
+}
+
+function slaThreshold(row: SlaRow) {
+  return slaLevel(row) === 'overdue' ? sla.value.overdueHours : sla.value.warnHours
+}
+
+/** 卡片左下角时效文案：仅进行中的待处理售后按后端 pendingHours/slaLevel 展示 */
+function slaState(row: SlaRow): { label: string; text: string; idle: boolean } {
+  if (!isWaiting(row)) {
     return { label: '处理进度', text: AFTER_SALE_STATUS_LABEL[row.status] || row.status, idle: true }
   }
-  const left = new Date(row.createTime).getTime() + deadlineMs - now.value
-  if (left <= 0) return { label: '处理倒计时', text: '已超时', idle: true }
-  const s = Math.floor(left / 1000)
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
-  const sec = s % 60
+  const lv = slaLevel(row)
   return {
-    label: '处理倒计时',
-    text: `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`,
+    label: lv === 'overdue' ? '已超时' : lv === 'warn' ? '即将超时' : '等待处理',
+    text: `已等待 ${Number(row.pendingHours ?? 0).toFixed(1)} 小时`,
     idle: false,
   }
+}
+
+function slaHint(row: SlaRow) {
+  if (!isWaiting(row)) return ''
+  const lv = slaLevel(row)
+  if (lv === 'overdue') return `按平台 SLA：待处理满 ${sla.value.overdueHours} 小时为超时`
+  if (lv === 'warn') return `按平台 SLA：待处理满 ${sla.value.warnHours} 小时开始预警`
+  return `按平台 SLA：待处理满 ${sla.value.warnHours} 小时预警、满 ${sla.value.overdueHours} 小时超时`
 }
 
 async function loadCounts() {
@@ -202,21 +229,19 @@ async function confirmReceipt() {
 onMounted(async () => {
   const no = String(route.query.afterSaleNo || '')
   if (no) keyword.value = no
-  await Promise.all([loadCounts(), load()])
+  await Promise.all([loadSlaConfig(), loadCounts(), load()])
   if (no) {
     const hit = rows.value.find((r) => r.afterSaleNo === no)
     if (hit) select(hit.afterSaleNo)
   }
-  timer = window.setInterval(() => { now.value = Date.now() }, 1000)
 })
-onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
 </script>
 
 <template>
   <div class="page-head">
     <div>
       <h1 class="page-title">售后管理</h1>
-      <p class="page-desc">售后按子订单处理。待处理售后请在倒计时结束前响应，超时平台将自动同意退款。</p>
+      <p class="page-desc">售后按子订单处理。待处理时效按平台 SLA 展示：满 {{ sla.warnHours }} 小时预警、满 {{ sla.overdueHours }} 小时超时；超过 7 天未响应将自动同意退款。</p>
     </div>
     <div class="page-head-actions">
       <span v-if="counts.PENDING_MERCHANT" class="tag warn">
@@ -232,7 +257,8 @@ onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
         <div class="rules">
           <p><b>仅退款</b>：未发货或未收到货时买家可直接申请，商家同意后原路退款。</p>
           <p><b>退货退款</b>：买家先寄回商品，商家确认收货后再退款；拒收/运费争议可申请平台介入。</p>
-          <p><b>超时</b>：待处理超过 7 天未响应，平台自动同意退款并打款。</p>
+          <p><b>处理时效</b>：待处理满 {{ sla.warnHours }} 小时预警、满 {{ sla.overdueHours }} 小时超时（当前平台 SLA 配置），预警与超时会提醒并计入商家体验考核。</p>
+          <p><b>超时自动同意</b>：待处理超过 7 天未响应，平台自动同意退款并打款（独立于上方的 SLA 时效提醒）。</p>
         </div>
       </el-popover>
     </div>
@@ -296,8 +322,14 @@ onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
         </dl>
 
         <div class="as-foot">
-          <span class="countdown" :class="{ 'is-idle': countdown(row).idle }">
-            <MIcon name="clock" />{{ countdown(row).label }} <b v-if="!countdown(row).idle">{{ countdown(row).text }}</b><template v-else> · {{ countdown(row).text }}</template>
+          <span
+            class="countdown sla"
+            :class="[`is-${slaLevel(row)}`, { 'is-idle': slaState(row).idle }]"
+            :data-tip="slaHint(row)"
+            data-tip-pos="top"
+          >
+            <MIcon name="clock" />{{ slaState(row).label }} <b v-if="!slaState(row).idle">{{ slaState(row).text }}</b><template v-else> · {{ slaState(row).text }}</template>
+            <em v-if="isWaiting(row) && slaLevel(row) !== 'normal'" class="sla-limit">阈值 {{ slaThreshold(row) }}h</em>
           </span>
           <span class="spacer"></span>
           <template v-if="row.status === 'PENDING_MERCHANT'">
@@ -333,6 +365,13 @@ onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
             <div class="panel-sub">{{ AFTER_SALE_TYPE_LABEL[detail.type] }} · 申请于 {{ (detail.createTime || '').slice(5, 16) }}</div>
           </div>
           <span class="pill" :class="tone[detail.status] || 'gray'">{{ AFTER_SALE_STATUS_LABEL[detail.status] }}</span>
+        </div>
+
+        <div v-if="isWaiting(detail)" class="sla-banner" :class="`is-${slaLevel(detail)}`" role="status">
+          <MIcon name="clock" />
+          <b>{{ slaState(detail).label }}</b>
+          <span>{{ slaState(detail).text }}</span>
+          <span class="sla-banner-note">{{ slaLevel(detail) === 'normal' ? `满 ${sla.warnHours}h 预警 / 满 ${sla.overdueHours}h 超时` : `已触及 ${slaThreshold(detail)}h 阈值` }}</span>
         </div>
 
         <div class="panel-body">
@@ -436,4 +475,27 @@ onBeforeUnmount(() => { if (timer) window.clearInterval(timer) })
 .as-panel .empty { display: flex; flex-direction: column; align-items: center; gap: 6px; color: var(--muted); }
 .as-panel .empty .ic { width: 28px; height: 28px; }
 .as-panel .empty b { color: var(--ink-soft); font-size: 13px; }
+
+/* SLA 时效（后端 pendingHours / slaLevel） */
+.countdown.sla.is-normal { color: var(--sub); }
+.countdown.sla.is-warn { color: var(--warning); background: var(--warning-soft); padding: 3px 9px; border-radius: 999px; }
+.countdown.sla.is-overdue { color: var(--danger); background: var(--danger-soft); padding: 3px 9px; border-radius: 999px; }
+.countdown.sla.is-idle { background: transparent; padding: 0; }
+.countdown.sla .sla-limit { font-style: normal; font-family: var(--font-mono); font-size: 10.5px; opacity: .78; margin-left: 2px; }
+.sla-banner {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px;
+  margin: 0 18px 12px; padding: 9px 12px; border-radius: var(--radius-sm);
+  background: var(--surface-warm); color: var(--sub); font-size: 12px;
+  border: 1px solid var(--border);
+}
+.sla-banner .ic { width: 14px; height: 14px; }
+.sla-banner b { font-weight: 600; }
+.sla-banner-note { margin-left: auto; font-size: 11px; color: var(--muted); }
+.sla-banner.is-warn { color: var(--warning); background: var(--warning-soft); border-color: rgba(183, 121, 31, .22); }
+.sla-banner.is-overdue { color: var(--danger); background: var(--danger-soft); border-color: rgba(192, 57, 43, .24); }
+.sla-banner.is-warn .sla-banner-note, .sla-banner.is-overdue .sla-banner-note { color: inherit; opacity: .8; }
+@media (max-width: 680px) {
+  .sla-banner { margin: 0 14px 10px; }
+  .sla-banner-note { margin-left: 0; width: 100%; }
+}
 </style>
