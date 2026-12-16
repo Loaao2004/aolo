@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import AppIcon from '@/components/AppIcon.vue'
 import {
@@ -9,14 +9,22 @@ import {
   REFUND_STATUS_LABEL,
   arbitrateAfterSale,
   getAfterSale,
+  getSlaConfig,
   listAfterSales,
   retryRefund,
+  updateSlaConfig,
   type AfterSaleDetail,
   type AfterSaleListItem,
+  type AfterSaleSlaConfig,
 } from '@/api/after-sales'
+import { useAuthStore } from '@/stores/auth'
 import { useOverviewStore } from '@/stores/overview'
 
+const auth = useAuthStore()
 const overview = useOverviewStore()
+const canConfigSla = computed(() => auth.has('platform:after-sale:sla-config'))
+/** SLA 阈值（数据驱动列表底色与兜底等待判定；接口失败时沿用后端默认 24/48） */
+const slaConfig = ref<AfterSaleSlaConfig>({ warnHours: 24, overdueHours: 48 })
 
 type Tone = 'warn' | 'success' | 'danger' | 'gray' | 'primary'
 const STATUS_PILL: Record<string, Tone> = {
@@ -82,12 +90,14 @@ function latestOf(row: AfterSaleListItem) {
 
 /**
  * 等待/完成状态文案：
- * - 待商家处理 / 待平台裁决直接渲染后端 SLA（pendingHours + slaLevel，≥24h WARN 标红、≥48h OVERDUE）；
- * - 其他进行中状态（待买家退货、退款中等）后端无 SLA 字段，按 latestStatusTime 本地兜底；
+ * - 待商家处理 / 待平台裁决直接渲染后端 SLA（pendingHours + slaLevel，等级阈值来自 sla-config）；
+ * - 其他进行中状态（待买家退货、退款中等）后端无 SLA 字段，按 latestStatusTime 本地兜底，
+ *   兜底阈值同样取 slaConfig（warnHours / overdueHours），不再硬编码 24/48；
  * - 失败单显示等待重试；终态显示更新时间。
  */
 function waitInfo(row: AfterSaleListItem) {
   const time = latestOf(row)
+  const { warnHours, overdueHours } = slaConfig.value
   if (row.status === 'REFUND_FAILED') return { text: '无需倒计时 · 等待重试', danger: true, idle: false }
   if (['COMPLETED', 'CANCELLED', 'MERCHANT_REJECTED', 'PLATFORM_REJECTED'].includes(row.status)) {
     return { text: `更新于 ${shortMoment(time)}`, danger: false, idle: true }
@@ -98,23 +108,92 @@ function waitInfo(row: AfterSaleListItem) {
       hours < 1
         ? `已等待 ${Math.max(1, Math.round(hours * 60))} 分钟`
         : `已等待 ${hours >= 100 ? Math.round(hours) : hours.toFixed(1)} 小时`
-    const overdue = row.slaLevel === 'OVERDUE'
+    const overdue = row.slaLevel === 'OVERDUE' || hours >= overdueHours
     return {
       text: overdue ? `${text} · 超时` : text,
-      danger: row.slaLevel === 'OVERDUE' || row.slaLevel === 'WARN',
+      danger: overdue || row.slaLevel === 'WARN' || hours >= warnHours,
       idle: false,
     }
   }
   const ms = Date.now() - new Date(time).getTime()
   if (Number.isNaN(ms)) return { text: '—', danger: false, idle: true }
   const minutes = Math.max(1, Math.floor(ms / 60000))
-  if (minutes < 60) return { text: `已等待 ${minutes} 分钟`, danger: false, idle: false }
+  if (minutes < 60) return { text: `已等待 ${minutes} 分钟`, danger: minutes / 60 >= warnHours, idle: false }
   const hours = minutes / 60
+  const overdue = hours >= overdueHours
   return {
-    text: `已等待 ${hours >= 100 ? Math.round(hours) : hours.toFixed(1)} 小时`,
-    danger: hours > 24,
+    text: `已等待 ${hours >= 100 ? Math.round(hours) : hours.toFixed(1)} 小时${overdue ? ' · 超时' : ''}`,
+    danger: overdue || hours >= warnHours,
     idle: false,
   }
+}
+
+/* ---------- SLA 阈值配置（T-1216-01） ---------- */
+const slaDialog = reactive({ open: false, saving: false, warnHours: 24, overdueHours: 48 })
+
+async function loadSlaConfig() {
+  try {
+    const cfg = await getSlaConfig()
+    if (cfg && typeof cfg.warnHours === 'number' && typeof cfg.overdueHours === 'number') {
+      slaConfig.value = cfg
+    }
+  } catch {
+    /* 读取失败沿用默认 24/48，不阻塞列表 */
+  }
+}
+
+function openSlaDialog() {
+  if (!canConfigSla.value) return
+  slaDialog.warnHours = slaConfig.value.warnHours
+  slaDialog.overdueHours = slaConfig.value.overdueHours
+  slaDialog.open = true
+}
+
+async function saveSlaConfig() {
+  if (slaDialog.saving) return
+  const warnRaw = Number(slaDialog.warnHours)
+  const overdueRaw = Number(slaDialog.overdueHours)
+  if (!Number.isInteger(warnRaw) || !Number.isInteger(overdueRaw)) {
+    ElMessage.warning('预警阈值与超时阈值必须为整数小时')
+    return
+  }
+  if (warnRaw < 1 || warnRaw > 720) {
+    ElMessage.warning('预警阈值需在 1~720 小时之间')
+    return
+  }
+  if (overdueRaw < 2 || overdueRaw > 720) {
+    ElMessage.warning('超时阈值需在 2~720 小时之间')
+    return
+  }
+  if (overdueRaw <= warnRaw) {
+    ElMessage.warning('超时阈值必须大于预警阈值')
+    return
+  }
+  try {
+    await ElMessageBox.confirm(
+      `将售后 SLA 阈值调整为：预警 ${warnRaw} 小时、超时 ${overdueRaw} 小时？保存后即时生效（列表 SLA 等级与超时催办同源）。`,
+      '保存 SLA 阈值',
+      { confirmButtonText: '保存', cancelButtonText: '取消', type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  slaDialog.saving = true
+  try {
+    const updated = await updateSlaConfig({ warnHours: warnRaw, overdueHours: overdueRaw })
+    if (updated) slaConfig.value = updated
+    ElMessage.success(`SLA 阈值已更新：预警 ${slaConfig.value.warnHours} 小时 / 超时 ${slaConfig.value.overdueHours} 小时`)
+    slaDialog.open = false
+    await Promise.all([loadCounts(), load()])
+  } catch {
+    /* 拦截器已提示 */
+  } finally {
+    slaDialog.saving = false
+  }
+}
+
+async function refresh() {
+  await Promise.all([loadSlaConfig(), loadCounts(), load()])
 }
 
 async function loadCounts() {
@@ -235,7 +314,7 @@ async function retry(row: AfterSaleListItem | AfterSaleDetail) {
 }
 
 onMounted(async () => {
-  await Promise.all([loadCounts(), load()])
+  await Promise.all([loadSlaConfig(), loadCounts(), load()])
   try {
     await overview.load()
   } catch {
@@ -250,12 +329,23 @@ onMounted(async () => {
       <div>
         <h1 class="page-title">售后监管</h1>
         <p class="page-desc">
-          仲裁队列 {{ pendingCount }} 起待裁决、{{ failedCount }} 笔退款待重试；超时 24 小时未裁决将自动升级到治理队列。
+          仲裁队列 {{ pendingCount }} 起待裁决、{{ failedCount }} 笔退款待重试；售后等待超过
+          {{ slaConfig.warnHours }} 小时进入预警，超过 {{ slaConfig.overdueHours }} 小时标记超时并升级治理。
         </p>
       </div>
       <div class="page-head-actions">
         <span class="tab is-active" style="cursor: default; height: 26px">待处理 {{ pendingTotal }}</span>
-        <button class="btn btn-outline btn-sm" type="button" :disabled="loading" @click="load">
+        <button
+          class="btn btn-outline btn-sm"
+          :class="{ 'is-disabled': !canConfigSla }"
+          :aria-disabled="!canConfigSla"
+          :data-tip="canConfigSla ? undefined : '当前角色无 platform:after-sale:sla-config 权限'"
+          type="button"
+          @click="openSlaDialog"
+        >
+          <AppIcon name="settings" :size="14" />SLA 阈值
+        </button>
+        <button class="btn btn-outline btn-sm" type="button" :disabled="loading" @click="refresh">
           <AppIcon name="trending-up" :size="14" />刷新
         </button>
       </div>
@@ -525,5 +615,136 @@ onMounted(async () => {
         </div>
       </aside>
     </div>
+
+    <!-- SLA 阈值配置（T-1216-01） -->
+    <el-dialog v-model="slaDialog.open" title="售后 SLA 阈值配置" width="480px" :close-on-click-modal="false">
+      <div class="dialog-body">
+        <div class="brief-box">
+          <div>
+            <span class="strong">当前生效阈值</span>
+            <span class="sub">预警 {{ slaConfig.warnHours }} 小时 · 超时 {{ slaConfig.overdueHours }} 小时</span>
+          </div>
+          <div class="brief-amount">
+            <span>最近更新</span>
+            <b class="num" style="font-size: 12px">{{ slaConfig.updateTime ? formatFull(slaConfig.updateTime) : '默认配置' }}</b>
+          </div>
+        </div>
+        <div class="form-grid" style="margin-top: 14px">
+          <div class="field">
+            <label for="sla-warn-hours">预警阈值 <em>*</em> <span class="muted">（小时）</span></label>
+            <input
+              id="sla-warn-hours"
+              v-model.number="slaDialog.warnHours"
+              class="input"
+              type="number"
+              min="1"
+              max="720"
+              step="1"
+              placeholder="1 ~ 720"
+            />
+          </div>
+          <div class="field">
+            <label for="sla-overdue-hours">超时阈值 <em>*</em> <span class="muted">（小时）</span></label>
+            <input
+              id="sla-overdue-hours"
+              v-model.number="slaDialog.overdueHours"
+              class="input"
+              type="number"
+              min="2"
+              max="720"
+              step="1"
+              placeholder="2 ~ 720"
+            />
+          </div>
+        </div>
+        <div class="dialog-note">
+          <AppIcon name="alert-triangle" :size="13" />
+          取值范围 1~720 整数小时，超时阈值必须大于预警阈值；保存后立即生效：列表 SLA 等级（预警 / 超时）与超时催办通知同源更新，7 天未处理自动同意规则不受影响。
+        </div>
+        <div class="dialog-actions">
+          <button class="btn btn-outline" type="button" @click="slaDialog.open = false">取消</button>
+          <button class="btn btn-primary" type="button" :disabled="slaDialog.saving" @click="saveSlaConfig">
+            {{ slaDialog.saving ? '保存中…' : '保存阈值' }}
+          </button>
+        </div>
+      </div>
+    </el-dialog>
   </div>
 </template>
+
+<style scoped>
+.dialog-body {
+  font-size: 12.5px;
+}
+
+.brief-box {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-warm);
+}
+
+.brief-box .strong {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.brief-box .sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.brief-amount {
+  text-align: right;
+  flex: none;
+}
+
+.brief-amount span {
+  display: block;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.dialog-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 9px 11px;
+  border: 1px solid #efdfbd;
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-size: 11px;
+  line-height: 1.65;
+}
+
+.dialog-note .ic {
+  margin-top: 2px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+@media (max-width: 680px) {
+  .brief-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .brief-amount {
+    text-align: left;
+  }
+}
+</style>

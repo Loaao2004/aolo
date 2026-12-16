@@ -13,6 +13,7 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { useFinanceStore } from '@/stores/finance'
 import { useOverviewStore } from '@/stores/overview'
+import { getToken } from '@/utils/token'
 
 const route = useRoute()
 const router = useRouter()
@@ -276,6 +277,127 @@ async function readAllNotifications() {
   }
 }
 
+/* ---------- 站内通知 WebSocket（T-1216-02）：实时推送 + 指数退避重连 + 60s 轮询兜底 ---------- */
+const RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 16000, 30000]
+const PING_INTERVAL = 25_000
+const wsConnected = ref(false)
+let notifySocket: WebSocket | null = null
+let reconnectTimer: number | undefined
+let pingTimer: number | undefined
+let reconnectAttempt = 0
+let manualSocketClose = false
+
+function stopPingTimer() {
+  if (pingTimer) {
+    window.clearInterval(pingTimer)
+    pingTimer = undefined
+  }
+}
+
+function scheduleReconnect() {
+  if (manualSocketClose || reconnectTimer) return
+  const delay = RECONNECT_DELAYS[Math.min(reconnectAttempt, RECONNECT_DELAYS.length - 1)]
+  reconnectAttempt += 1
+  reconnectTimer = window.setTimeout(() => {
+    reconnectTimer = undefined
+    connectNotifySocket()
+  }, delay)
+}
+
+function handleNotifyPush(raw: unknown) {
+  let payload: { type?: string; unreadCount?: number; notification?: PlatformNotification } | null = null
+  try {
+    payload = JSON.parse(String(raw))
+  } catch {
+    return
+  }
+  if (!payload || payload.type !== 'notification') return
+  if (typeof payload.unreadCount === 'number') {
+    unreadCount.value = payload.unreadCount
+  }
+  const incoming = payload.notification
+  if (incoming && typeof incoming.id === 'number') {
+    // 按 id 去重后插到最近列表首位，保持最多 8 条
+    const rest = notifications.value.filter((item) => item.id !== incoming.id)
+    notifications.value = [incoming, ...rest].slice(0, 8)
+  } else {
+    loadUnread()
+  }
+}
+
+function connectNotifySocket() {
+  const token = getToken()
+  if (!token) return
+  if (notifySocket && (notifySocket.readyState === WebSocket.OPEN || notifySocket.readyState === WebSocket.CONNECTING)) {
+    return
+  }
+  manualSocketClose = false
+  const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws'
+  const socket = new WebSocket(`${protocol}://${window.location.host}/api/ws/notify?token=${encodeURIComponent(token)}`)
+  notifySocket = socket
+
+  socket.onopen = () => {
+    if (notifySocket !== socket) return
+    reconnectAttempt = 0
+    wsConnected.value = true
+    stopPingTimer()
+    pingTimer = window.setInterval(() => {
+      if (socket.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: 'ping' }))
+      }
+    }, PING_INTERVAL)
+    // 重连成功后校准未读角标与最近列表（断线期间可能漏推）
+    loadUnread()
+    loadNotifications()
+  }
+
+  socket.onmessage = (event) => {
+    if (notifySocket !== socket) return
+    handleNotifyPush(event.data)
+  }
+
+  socket.onclose = (event) => {
+    if (notifySocket !== socket) return
+    notifySocket = null
+    wsConnected.value = false
+    stopPingTimer()
+    if (event.code === 4401) {
+      // 登录态无效 / token 错误：停止重连，等下一次登录重新建连
+      manualSocketClose = true
+      return
+    }
+    if (!manualSocketClose) scheduleReconnect()
+  }
+
+  socket.onerror = () => {
+    /* 浏览器随后触发 onclose，由 onclose 统一安排重连 */
+  }
+}
+
+function closeNotifySocket() {
+  manualSocketClose = true
+  if (reconnectTimer) {
+    window.clearTimeout(reconnectTimer)
+    reconnectTimer = undefined
+  }
+  stopPingTimer()
+  if (notifySocket) {
+    const socket = notifySocket
+    notifySocket = null
+    socket.onopen = null
+    socket.onmessage = null
+    socket.onclose = null
+    socket.onerror = null
+    try {
+      socket.close()
+    } catch {
+      /* ignore */
+    }
+  }
+  wsConnected.value = false
+  reconnectAttempt = 0
+}
+
 /* ---------- 全局搜索（订单号） ---------- */
 const searchInput = ref<HTMLInputElement | null>(null)
 const keyword = ref('')
@@ -312,9 +434,11 @@ onMounted(async () => {
   }
   loadUnread()
   finance.load().catch(() => undefined)
+  connectNotifySocket()
   unreadTimer = window.setInterval(() => {
     if (document.hidden) return
-    loadUnread()
+    // WS 已连接时未读数由推送维护；断线期间用 60s 轮询兜底
+    if (!wsConnected.value) loadUnread()
     finance.load(true).catch(() => undefined)
   }, 60_000)
 })
@@ -324,6 +448,7 @@ onBeforeUnmount(() => {
   document.removeEventListener('keydown', onShortcut)
   document.body.classList.remove('no-scroll')
   if (unreadTimer) window.clearInterval(unreadTimer)
+  closeNotifySocket()
 })
 
 async function onLogout() {
@@ -336,6 +461,7 @@ async function onLogout() {
   } catch {
     return
   }
+  closeNotifySocket()
   await auth.logout()
   overview.reset()
   finance.reset()
@@ -1297,6 +1423,8 @@ async function onLogout() {
      层级：tabbar(45) < mask(55) < side(60) < Element Plus 弹层(2000+) */
   .tabbar {
     display: grid;
+    box-sizing: border-box;
+    height: 56px;
     position: fixed;
     left: 0;
     right: 0;
@@ -1315,7 +1443,7 @@ async function onLogout() {
     align-items: center;
     justify-content: center;
     gap: 2px;
-    height: 56px;
+    height: 55px;
     padding: 0;
     border: 0;
     background: none;

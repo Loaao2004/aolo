@@ -153,3 +153,19 @@ export function arbitrateAfterSale(afterSaleNo: string, data: { action: 'APPROVE
 export function retryRefund(afterSaleNo: string) {
   return request<void>({ url: `/platform/after-sales/${afterSaleNo}/retry-refund`, method: 'post' })
 }
+
+/** 售后 SLA 阈值配置（单行全局配置，默认 24/48 小时） */
+export interface AfterSaleSlaConfig {
+  warnHours: number
+  overdueHours: number
+  updateBy?: number | null
+  updateTime?: string | null
+}
+
+export function getSlaConfig() {
+  return request<AfterSaleSlaConfig>({ url: '/platform/after-sales/sla-config', method: 'get' })
+}
+
+export function updateSlaConfig(data: { warnHours: number; overdueHours: number }) {
+  return request<AfterSaleSlaConfig>({ url: '/platform/after-sales/sla-config', method: 'put', data })
+}
