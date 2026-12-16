@@ -183,7 +183,7 @@
 
 ## 9. 后续路线（Phase 3+）
 
-1. **按域拆分**：账户（auth/account）、商品（product）、交易（trade：购物车/订单/支付/售后/资金）；接口契约已由 `docs/openapi-all.json` 固定，MyBatis Mapper 边界清晰；拆分后只需在网关路由表追加条目并移除对应 controller。
+1. **按域拆分**：账户（auth/account）、商品（product）、交易（trade：购物车/订单/支付/售后/资金）；接口契约已由 `docs/openapi-all.json` 固定，MyBatis Mapper 边界清晰；拆分后只需在网关路由表追加条目并移除对应 controller。**Phase 3 设计评审稿已产出**：`docs/phase3-domain-split-design.md`（服务边界、45 张表归属、跨模块耦合量化、库存/通知/聚合等策略、分阶段迁移路线、最小试点建议与待决策点）。
 2. **数据拆分**：各服务独立 schema/库，跨域查询改本地冗余/事件同步/API 组合；notify 的商家/平台校验改调账户服务或缓存。
 3. **网关增强**：鉴权前置/限流/灰度/重试与熔断（可平滑替换为 Spring Cloud Gateway / Kong，路由表与 Nginx 配置不变）；WS 也可按需由网关支持升级（或继续由边缘 Nginx 直通）。
 4. **可观测性深化**：已落地——Prometheus 采集 backend / notify / gateway 三服务（scrape 5s）+ Grafana 看板 `aolo-microservices`（12 面板：三服务 HTTP QPS/P95/状态码、网关按路由转发与耗时 P95/P99、WS 在线/推送帧/离线推送/握手拒绝、通知 HTTP、JVM/Hikari）；后续可补：Prometheus 告警规则（handshake rejected 激增、push offline 比例过高、网关 5xx/超时）与通知渠道。

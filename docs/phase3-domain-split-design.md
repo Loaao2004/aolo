@@ -1,0 +1,199 @@
+# Phase 3 设计：按业务域拆分（账户 / 商品 / 交易）
+
+> 2026-12-16｜作者：Trae｜状态：**设计评审稿（本期只出设计，不改业务代码）**｜上游：`docs/plan-b-microservices.md`（方案 B 通知域独立 + 方案 C 单体多实例化，§10）
+> 关联：`docs/openapi-all.json`（对外接口契约已固定，拆分过程中路径与响应不变）、`docs/perf-report.md`（基线）、`README.md`（部署与模块总览）。
+
+## 1. 背景、目标与范围
+
+**已完成的基础（方案 B / C）**
+- 通知域已独立为 `aolo-notify-service`（8083：WebSocket 推送 + 三端通知 REST），通过 Redis Pub/Sub 解耦，可多实例。
+- 独立网关 `aolo-gateway`（8081）：REST 统一入口、按路径路由、支持多上游轮询与连接失败切换。
+- 单体 `aolo-admin`（8082）已完成多实例化验证：4 个 `@Scheduled` 任务 Redis 分布式锁防重、SLA 阈值跨实例一致、会话/限流/缓存共享 Redis、上传走共享卷/OSS。
+- 可观测：Prometheus 采集三服务 + Grafana 看板（后端总览 + 通知域与网关）。
+
+**Phase 3 目标**
+- 把模块化单体沿业务域拆为可独立部署、独立演进的服务与数据所有权：**账户域（含认证/RBAC）、商品域、交易域（含资金/营销）**，通知域已完成拆分。
+- 明确**服务边界、数据表归属、跨域调用与事件、分阶段迁移路线、风险与回滚**；评估最小试点（推荐：通知域独立库）。
+- **不在本期**：不改业务代码、不迁数据、不新增中间件。
+
+## 2. 现状盘点（基于当前代码实测）
+
+### 2.1 Maven 模块与职责
+
+| 模块 | 职责 | 编译依赖（com.aolo） | 现状定位 |
+|---|---|---|---|
+| `aolo-common` | 统一响应/异常、分页、Redis 缓存、限流、审计/慢 SQL 拦截、TraceId、Micrometer 指标 | 无 | 基础设施（被所有模块依赖） |
+| `aolo-account` | `member`（买家）、`merchant`（商家/子账号/店铺/入驻/处罚）、`platform`（账号/RBAC/审计历史） | common | 账户域候选 |
+| `aolo-auth` | 三端登录/注册/改密、Sa-Token 配置、接口权限拦截（`ApiPermissionService`）、平台审计、超管初始化 | common, account | 账户域认证能力（不建议单独成服务） |
+| `aolo-product` | 类目、SPU/SKU/图片、文件存储（本地/OSS）、商城首页聚合、商家商品管理 | common, account | 商品域候选 |
+| `aolo-trade` | 购物车、订单、支付、库存预占、售后/退款、资金（佣金/结算/提现/钱包）、营销（券/秒杀/Banner）、评价/收藏、通知落库 | common, account, product | 交易域候选（体量最大） |
+| `aolo-admin` | 启动入口 + `dashboard` / `export` / `file` 聚合控制器 | account, auth, product, trade | 聚合层（BFF） |
+| `aolo-notify-service` / `aolo-gateway` | 通知域（WS + REST）、API 网关 | 独立部署（不依赖上述业务模块） | 已完成拆分 |
+
+```
+编译依赖（箭头 = 依赖方向，现状）：
+aolo-admin ──▶ aolo-auth ──▶ aolo-account
+     │              │              ▲
+     ├──▶ aolo-product ────────────┘
+     └──▶ aolo-trade ──▶ aolo-product / aolo-account
+（所有模块 ──▶ aolo-common）
+```
+
+### 2.2 跨模块代码耦合量化（import 计数）
+
+| 来源 → 目标 | 次数 | 主要引用（Top） |
+|---|---:|---|
+| `aolo-trade → aolo-account` | 39 | `MerchantAccessService`×10、`Store/StoreMapper`×13、`MerchantPermissionService`×3、`Merchant/MerchantMapper`×4、`Member/MemberAddress/AddressVO/MemberMapper/MemberAddressService`×6 |
+| `aolo-trade → aolo-product` | 23 | `ProductMapper`×5、`ProductSkuMapper`×5、`Product/ProductSku` 实体×9、`CategoryService`×4 |
+| `aolo-product → aolo-account` | 28 | `Store/StoreMapper`×12、`Merchant/MerchantMapper`×7、`MerchantPermissionService`×2、`MerchantAccessService`×2、`MerchantUser`×2、`StoreVO`×2、`AuditHistoryService`×1 |
+| `aolo-auth → aolo-account` | 32 | 三端 `VO/Mapper/Entity`、`MerchantPermissionService`、`PlatformRbacService`、`PlatformAuditService` |
+| `aolo-admin → aolo-trade / product / account` | 23 / 10 / 10 | 看板与导出聚合（订单、售后、结算、商品、类目、商家入驻/账号） |
+
+**跨域 SQL JOIN 很少**：全库仅 `aolo-admin` 的 `DashboardMapper`（`order_item/order_sub JOIN product` ×2）与 `ExportMapper`（`product_sku JOIN product` ×1）。业务模块内部基本不跨域 JOIN，拆域的主要阻力是 **Java 层直接引用 Mapper/Entity/Service** 与 **库存强一致写**，不是 SQL 联表。
+
+### 2.3 数据表归属（45 张表）
+
+| 域 | 表（数量） | 关键强一致/跨域点 |
+|---|---|---|
+| 账户域（account + auth） | `member`、`member_address`、`merchant`、`merchant_apply`、`merchant_user`、`merchant_penalty`、`store`、`platform_user`、`platform_role`、`platform_menu`、`platform_role_menu`、`platform_audit_log`、`audit_history`（13，含无实体映射的 `platform_role_menu`） | 三端身份、商家/店铺状态是商品与交易域的高频校验源 |
+| 商品域（product） | `category`、`product`、`product_sku`、`product_image`（4） | **`product_sku.stock` / `locked_stock` 在商品域，但下单/取消/退款/秒杀由交易域原子增减**（当前 `trade→product` 最核心耦合）；订单/售后没有店铺名称快照，仅存 `store_id/merchant_id`，列表需查 `store` |
+| 交易域（trade） | `order_main`、`order_sub`、`order_item`、`payment`、`payment_notify_log`、`stock_reservation`、`refund_record`、`after_sale`、`after_sale_item`、`after_sale_log`、`after_sale_sla_config`、`cart_item`、`coupon`、`member_coupon`、`banner`、`seckill_activity`、`seckill_item`、`seckill_record`、`product_favorite`、`product_review`、`commission_rule`、`commission_record`、`merchant_account`、`merchant_wallet_log`、`settlement_bill`、`settlement_item`、`withdrawal_apply`、`notification`（28） | 交易/资金/售后强事务；`seckill_item.seckill_stock` 与 SKU 库存联动；`notification` 表目标归属通知域 |
+| 通知域（notify） | `notification`（已在独立服务读写，当前共享同一库） | 目标独立 schema；落库路径改为事件驱动 |
+
+> 数据规模参考（当前种子+留痕）：36 商家 / 1290 商品 / 2691 SKU / 361 订单 / 74 售后，迁移窗口与对账成本低。
+
+### 2.4 异步与定时任务现状
+
+- 唯一跨服务事件：通知落库后的 `NotificationPushPublisher` → Redis Pub/Sub `aolo:notify:push` → notify 下发（无持久化队列，前端 60s 轮询兜底）。
+- 定时任务 4 个（均已有 Redis 锁）：`OrderTimeoutTask`、`AutoConfirmReceiptTask`、`AfterSaleTimeoutTask`（trade）、`FileCleanupTask`（product）。
+- 无消息队列、无分布式事务框架、无服务注册中心（网关静态路由）。
+
+## 3. 目标架构
+
+```
+                       三端前端 Nginx（5173/5174/5175）
+                       ├─ /api/ws/ ───────────────▶ notify-service :8083（WS + 通知 REST + 通知落库）
+                       └─ 其余 /api/、/uploads/、/demo/ ─▶ gateway :8081（多上游轮询 / 失败切换）
+                              │
+                              ├─ /api/{端}/notifications/** ─────────────▶ notify-service
+                              ├─ /api/*/auth/**、/profile、/password、/rbac/**、
+                              │   /merchant 商户/店铺/子账号/入驻/处罚、/platform/accounts ─▶ account-service
+                              ├─ /api/public/**（类目/商品/店铺首页/首页聚合）、
+                              │   /api/merchant/products/**、/platform/product-audits/**、
+                              │   /api/*/files/**、/categories/**（平台类目管理） ─────────▶ product-service
+                              ├─ /api/member/{cart,orders,after-sales}、/merchant/{orders,after-sales,finance,withdrawals}、
+                              │   /api/platform/{orders,after-sales,withdrawals,settlements,commissions,coupons,seckill,banners}、
+                              │   payments、reviews ─────────────────────────────────────▶ trade-service
+                              └─ /api/platform/{dashboard,finance 报表/导出,audit-logs,audit-history,merchants 治理视图} ─▶ admin-bff（聚合层）
+
+  共享基础设施：MySQL（→ 按域分 schema/库）、Redis（会话/限流/缓存/PubSub）、对象存储（OSS 或共享卷）、Prometheus + Grafana
+```
+
+### 3.1 服务边界与所有权
+
+| 服务 | 负责能力 | 拥有的数据表 | 同步依赖（目标） | 发布/订阅事件（目标） |
+|---|---|---|---|---|
+| **notify-service**（已有，Phase 3.2 补齐所有权） | 通知落库、三端通知 REST、WS 推送、多实例广播 | `notification`（独立 schema `aolo_notify`） | 只读校验改调 account/product? 现状只读 6 张账户/RBAC 表 → 阶段 3.3 起改为 account-service 内部 API + Redis 短缓存 | 订阅 `aolo:notify:requested`（新建通知）；发布 `aolo:notify:push`（保持现状） |
+| **account-service**（account + auth 合并） | 三端账号/登录/注册/改密、会员地址、商家/子账号/店铺/入驻/处罚、平台 RBAC/菜单/审计、超管初始化 | 账户域 13 张表 | 无（最上游） | 发布 `merchant.status.changed`、`store.updated` 等（供 product/trade 缓存失效与冗余更新） |
+| **product-service** | 类目、SPU/SKU/图片、文件上传（本地/OSS）、商城首页聚合、商家商品管理、商品审核记录 | 商品域 4 张表 + 库存字段（`product_sku.stock/locked_stock`） | account-service（商家/店铺状态、商家权限校验走内部 API + 本地缓存） | 发布 `product.audited`、`product.off_shelved`（供 trade 校验/缓存失效）；库存以内部原子 API 为主 |
+| **trade-service** | 购物车、订单/支付/预占、售后/退款、资金（佣金/结算/提现/钱包）、券/秒杀/Banner、评价/收藏、SLA 配置、订单/售后定时任务 | 交易域 28 张表（除 `notification`） | account-service（商家访问校验、收货地址、店铺展示信息）、product-service（商品/规格/类目查询、**库存预占/确认/释放**） | 发布 `order.created/paid/closed`、`after_sale.*`、`settlement.*`、`withdrawal.*`、`notify.requested`；订阅 `merchant.status.changed`（商家停用拦截）等 |
+| **admin-bff**（`aolo-admin` 保留） | 平台看板、财务报表/导出、审计日志查询等跨域聚合 | 无自有业务表（或只读模型表） | 聚合调用各服务 API / 读模型（Phase 3.4 前可临时只读多库） | 消费领域事件构建读模型（可选） |
+
+> 评价/收藏（`product_review`、`product_favorite`）当前在 `trade.review`，依赖“订单完成才可评价”的校验；初版随 trade-service，后续可评估迁 product-service（列为决策点）。
+
+### 3.2 依赖与边界原则
+
+1. **依赖单向无环**：`trade → product → account`；`account` 不依赖业务域；`notify` 只依赖事件与内部 API；禁止反向依赖与跨服务 Mapper/Entity 直引。
+2. **数据私有**：每个服务只读写自己的库/schema；跨域读走内部 API（批量接口 + Redis 短缓存）或本地副本/读模型；跨域写走命令 API 或可靠事件（Outbox + 幂等消费）。
+3. **接口不变**：对外 REST 路径/契约以 `docs/openapi-all.json` 为准，拆分只在网关层按路径改路由，前端零改动（延续方案 B 的做法）。
+4. **公共模块收敛**：`aolo-common` 只保留零业务语义的基础设施；跨服务共享 DTO 不放进 common，走各自 OpenAPI/内部契约。
+5. **事务边界**：域内强事务（本地 DB）；跨域最终一致 + 幂等 + 补偿（Saga/重试/对账脚本）；定时任务锁继续复用 Redis。
+6. **鉴权**：短期继续共享 Sa-Token Redis 会话（三端 `StpLogic` + `token-prefix: Bearer`，各服务自校验/读只读权限）；网关只做路由与透传 `X-Trace-Id`。是否演进为网关统一鉴权/JWT 留作决策点。
+
+### 3.3 关键耦合点与处理策略
+
+| 耦合点 | 现状（代码） | Phase 3 策略 |
+|---|---|---|
+| 商家访问校验（`NORMAL + APPROVED + deleted=0`） | `trade`/`product` 直接调 `MerchantAccessService`；notify 已用只读 SQL 复刻 | account-service 内部 API（批量校验/解析 `merchantId`）+ Redis 短缓存（5~30s）+ `merchant.status.changed` 失效 |
+| 店铺/商家展示字段 | 订单/售后只存 `store_id/merchant_id`，列表经 `StoreMapper` 取名称 | 订单/售后落快照列（`store_name` 等，变更前下单记录不受改名影响）或批量查询 API；短期两者并行 |
+| 会员收货地址 | `trade` 直接读 `MemberAddressMapper`/`AddressVO` | account-service 内部 API 查询地址；下单成功后订单地址快照（已有地址快照字段则保持） |
+| 商品/规格/类目查询 | `trade` 直接读 `ProductMapper`、`ProductSkuMapper`、`CategoryService` | product-service 内部批量 API（按 skuId/productId 批量）+ Redis 缓存；`CategoryService` 改走内部 API/本地缓存 |
+| **SKU 库存扣减/预占** | `product_sku.stock/locked_stock` 由 `trade` 的 `ProductSkuMapper` 原子 SQL 直接改；`stock_reservation` 在 trade；秒杀另有 `seckill_item.seckill_stock` | **库存能力归 product-service（或独立 inventory-service）**：对外提供原子接口 `reserve/confirm/release/rollback`（内部基于 `product_sku` + 预占记录）；trade 通过 `InventoryPort` 调用；秒杀库存同样走库存服务；并发一致性以现有 54 并发零超卖为门禁 |
+| 商品审核历史 | `product` 调 `account.platform.audit.AuditHistoryService` | 归 account-service 通用审计：product-service 调内部 API 写入或发事件异步落审计 |
+| 平台 RBAC 与接口权限 | `auth.ApiPermissionService` 读 `PlatformRbacService`；notify 用只读 SQL 复刻 | account-service 提供权限查询内部 API + 缓存；网关若做粗粒度拦截仅按路由前缀，细粒度仍在服务侧 |
+| 通知落库 | trade `NotificationService` 写 `notification` 表 + 发事件 → Redis | trade 只发 `NotificationRequested` 事件（Outbox 持久化，含 `dedupe_key`）→ notify 消费落库（幂等）并推送；`notification` 表归 notify 独立 schema |
+| 看板/导出跨域聚合 | `admin.DashboardMapper` 直接 JOIN `order_item/order_sub/product`；`ExportMapper` JOIN `product_sku/product`；导出服务直读会计/订单表 | 短期 admin-bff 保留多库只读账号；目标改为调用各服务 API 或消费事件建读模型（Phase 3.4/3.5） |
+| 文件上传/访问 | product 提供 `FileStorageService`，admin-file 控制器复用；`/uploads/**` 走静态映射 | 文件能力保留 product-service（对象存储 OSS 公共 URL），网关路由 `/uploads/` 指向静态存储/OSS，或 product 提供读取；不阻塞首期拆分 |
+| 定时任务 | trade 3 个 + product 1 个，均 Redis 锁 | 跟随各自服务；锁 key 不变；后续可加任务指标与锁续租（见 plan-b §10.4） |
+
+### 3.4 数据拆分策略
+
+1. **逻辑隔离先行**（推荐第一步）：同一 MySQL 实例下按域建 schema（`aolo_account` / `aolo_product` / `aolo_trade` / `aolo_notify`），每服务独立 DB 账号仅授权自有 schema；禁用跨 schema SQL；跨域读改内部 API。成本低、可快速暴露遗漏的跨域访问。
+2. **物理分库**：按域拆实例/只读副本；迁移按表导出 + 校验（行数/金额/库存总量对账）；切换用“双写 → 影子读校验 → 切读 → 停旧写”四步，保留旧表只读窗口。
+3. **跨域一致性**：域内本地事务；跨域事件用 **Outbox 表**（同库事务写业务表 + 事件表，后台轮询投递到 Redis Stream 或后续 MQ）+ 消费幂等键；失败重试与死信补偿；补偿型流程（取消/退款/回滚佣金）用编排式 Saga 明确定义各步幂等。
+4. **缓存与会话**：Redis key 统一 `aolo:{domain}:` 前缀（现有 `aolo:rl:`、`aolo:notify:push`、`aolo:task:` 可保持兼容），必要时按域拆 Redis DB index；Sa-Token 会话短期共享，后续可集中到 account/auth。
+5. **组织与仓库**：短期保留 Mono-repo 多模块（一个新模块 = 一个可部署服务，沿用 notify/gateway 的 Dockerfile 模式）；服务稳定后再评估独立仓库。
+
+### 3.5 网关与部署
+
+- 网关路由表按域扩展（静态路由即可，沿用 `GatewayRouter` 正则/前缀规则 + `UpstreamPool` 多实例）。
+- 每域服务独立镜像 + compose 服务（可参考 `backend2` 的 `profile` 或统一编排）；Nginx 前端仍只代理到 `gateway` 与 `notify`。
+- 可观测：Prometheus 每服务一个 job（`application` 标签分线），沿用 `aolo-microservices` 看板模式；新增跨服务 **TraceId 透传**（网关生成/透传 `X-Trace-Id`，各服务接入 MDC）。
+- 建议后续用 Nginx `resolver`（Docker 内置 DNS）或服务发现替代静态 upstream，消除“重建网关容器需重启前端 Nginx”（见 plan-b §10.1 注意事项）。
+
+## 4. 分阶段迁移路线（每阶段独立可回滚）
+
+| 阶段 | 内容 | 关键验收 | 回滚 |
+|---|---|---|---|
+| **3.0 设计评审（本期）** | 本文档 + 决策点确认 | 评审通过，试点选定 | — |
+| **3.1 边界收口（模块内防腐蚀）** | 单体内引入端口接口（`InventoryPort`、`MerchantAccessPort`、`MemberAddressPort`、`StoreQueryPort`、`PlatformAuthorityPort`），把 `trade→product/account`、`product→account` 的 Mapper/Entity 直引改为端口接口调用（本地实现）；新增依赖检查（禁止跨模块 import `*.mapper`/`*.entity`）；网关/各服务统一 `X-Trace-Id` 透传 | `run` 38/38、`funds` 14/14、`sla-ws` 10/10、`security` 9/9 全绿；依赖检查通过；无行为变化 | `git revert` |
+| **3.2 通知域完全归属 notify（推荐试点）** | `notification` 表迁入独立 schema `aolo_notify`；trade 停止直写表，改为 Outbox 写 `NotificationRequested` 事件（含 dedupeKey）→ notify 消费落库 + 推送；`notification` 数据迁移脚本 + 对账 | 通知 REST/WS/推送回归（`sla-ws` 10/10、`funds` 通知断言、UI 烟测 5/5）；通知不丢不重；双写切换演练 | 保留旧表写入开关，切回单体直写 |
+| **3.3 账户域独立（account-service）** | account + auth 合并为独立服务；网关路由 `/auth/**`、`/profile`、`/password`、`/rbac/**`、商家/店铺/平台账号相关前缀；其余服务经 `AccountPort` → 内部 API + Redis 短缓存；notify 的 `MerchantAccessGuard`/`PlatformPermissionChecker` 改调内部 API | 三端登录、RBAC 403/401 口径、商家禁用/未审核拦截、越权测试全绿；`sla-ws`/`security`/`funds` 全绿 | 网关路由切回单体路径；服务保留旧实现 |
+| **3.4 商品域独立（product-service + 库存边界）** | 商品/类目/文件/首页/商家商品接口迁出；库存原子接口（预占/确认/释放/回滚）落地，trade 经 `InventoryPort` 调 product（或独立 inventory）；订单/售后补店铺名称快照；admin 看板/导出先走多库只读或服务 API | `run`、`funds`、`sla-ws`、`security`、秒杀 54 并发零超卖、压测对比（`perf-report` 0 错误、P95 不劣化超阈值） | 库存接口保留本地实现开关；网关路由切回 |
+| **3.5 交易/资金域独立 + admin-bff 收敛** | `trade-service` 独立（订单/支付/售后/资金/营销/评价）；admin 聚合层改为 BFF（API 组合或事件读模型）；物理分库与只读副本按需推进 | 全量回归 + 真栈验收 + 压测 + 公网复验 | 按阶段回滚；旧表只读窗口内可切回 |
+
+> 每阶段都是“绞杀者”模式：先加新路由/新端口 → 双写或影子读校验 → 切流 → 下掉旧路径；网关路由表是总开关。
+
+## 5. 最小试点评估（供选择）
+
+| 候选试点 | 改动面 | 风险 | 收益 | 结论 |
+|---|---|---|---|---|
+| **通知域独立库（3.2）** | 中：notification 迁移 + Outbox/事件改造 + notify 落库（现由 trade 写）+ 数据迁移脚本 | **低**：边界最清晰、已有事件与推送链路、失败可降级（前端轮询兜底）、表最少（1 张） | 验证“事件 Outbox + 独立 schema + 幂等消费 + 数据迁移对账”整套机制，为后续域拆分打样 | **推荐首试点** |
+| 单独拆 `aolo-auth` 服务 | 中高：所有接口鉴权/RBAC 前置，跨服务权限查询 | 中高：auth 与 account 数据/逻辑强耦合（32 处引用），单独拆收益有限 | 认证集中 | 不单独拆，与 account 合并（3.3） |
+| 商品域先拆代码不拆库（3.1 + 3.4 前半） | 中：`trade→product` 23 处 + `product→account` 28 处改端口；库存接口化 | 中：库存强一致需严谨设计 | 解锁 trade 独立、为库存服务边界铺路 | 先做 3.1 端口化，再评估 |
+
+**建议下一步执行顺序**：3.1（边界收口 + 端口化，改动小、纯重构可回归）→ 3.2（通知域独立库试点）→ 3.3 账户域 → 3.4 商品域/库存 → 3.5 交易域。
+
+## 6. 关键决策点（需确认）
+
+1. **库存归属**：`product_sku.stock/locked_stock` 与预占逻辑放 `product-service` 还是独立 `inventory-service`？（直接影响 trade→product 耦合强度与后续秒杀扩容方案）
+2. **营销域归属**：`coupon`/`seckill`/`banner` 初版留 `trade-service` 还是单独 `marketing-service`？
+3. **评价/收藏归属**：留 `trade-service`（依赖订单完成校验，现状）还是迁 `product-service`？
+4. **管理端聚合**：`aolo-admin` 作为独立 BFF 保留（API 组合/读模型），还是最终并入 `trade-service`？
+5. **数据拆分节奏**：先逻辑 schema 隔离（同 MySQL 实例、独立账号）再物理分库（推荐），还是一次性物理分库？
+6. **服务间通信与中间件**：HTTP + 重试 + Outbox（Redis Stream）轻量路线，还是引入 MQ（RocketMQ/RabbitMQ）与 Spring Cloud/注册中心？是否保持“零新中间件”的现有风格？
+7. **鉴权形态**：继续共享 Sa-Token Redis 会话（现状，各服务自校验），还是统一网关鉴权/JWT？
+8. **通知事件语义**：`NotificationRequested` 采用 Outbox+Redis Stream（至少一次 + 幂等）还是保留 Pub/Sub（可丢 + 轮询兜底）？（试点 3.2 需确定）
+
+## 7. 风险与回滚
+
+| 风险 | 影响 | 缓解 |
+|---|---|---|
+| 跨域最终一致数据漂移（订单/佣金/库存/通知） | 业务口径不一致 | Outbox + 消费幂等 + 定时对账脚本（行数/金额/库存总量）；灰度双写校验 |
+| 库存超卖/少卖 | 交易正确性 | 库存原子接口 + 预占/确认模型；保留 54 并发零超卖作为每阶段硬门禁 |
+| 跨服务调用延迟/故障放大 | P95 上升、级联失败 | 批量内部 API + Redis 短缓存 + 超时/重试/熔断；网关已有多上游切换；压测对比门禁 |
+| 单体内端口化遗漏/回归 | 功能回归 | 端口接口保持本地实现（默认开关）；每阶段全量回归 + 真栈验收 |
+| 数据迁移窗口 | 数据丢失/不一致 | 备份 + 双写 + 切读校验 + 保留旧表只读窗口；可回滚脚本 |
+| Nginx/网关 DNS 与路由变更 | 502/流量错误 | 路由表变更走配置评审；Nginx resolver 动态解析；灰度前缀可秒级回退 |
+| 可观测性割裂 | 排障困难 | 每服务标准 actuator/prometheus + `X-Trace-Id` 透传 + Grafana 按 application 分线 |
+
+**回滚原则**：每个阶段独立提交/部署单元；网关路由表与开关控制切流；数据迁移先双写后切读、旧表保留；任阶段 `git revert` 可回到上一形态。
+
+## 8. 附录：现状量化清单
+
+- 模块依赖：`account→common`；`auth→common,account`；`product→common,account`；`trade→common,account,product`；`admin→account,auth,product,trade`。
+- 表归属：账户域 13（含 `platform_role_menu`）、商品域 4、交易域 28、通知域 1（`notification`，现由 trade 写入 / notify 读写）。
+- 跨模块 import：trade→account 39、trade→product 23、product→account 28、auth→account 32、admin→trade 23 / product 10 / account 10。
+- 跨域 SQL JOIN：仅 admin 聚合层 3 处（`order_item/order_sub JOIN product` ×2、`product_sku JOIN product` ×1）。
+- 接口契约：`docs/openapi-all.json`（180 路径，拆分过程中保持不变）；`docs/t1216-ux-design.md` §2（通知 WS 协议）。
+- 既有基础设施：`aolo-notify-service`、`aolo-gateway`（多上游/失败切换）、4 个 Redis 锁定时任务、Prometheus/Grafana 看板、Docker Compose + CI。

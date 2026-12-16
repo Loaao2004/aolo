@@ -107,5 +107,5 @@ node tests/api/load.mjs         # 轻量压测（默认 200 请求 / 并发 20�
 
 ## 文档与工具
 
-- 接口定义：`docs/openapi-all.json`（权威全量）、`docs/api-v1.md`（V1 基线）；Swagger UI：`http://127.0.0.1:8082/swagger-ui/index.html`；专题：`docs/t1215-funds-design.md`、`docs/t1216-ux-design.md`、`docs/plan-b-microservices.md`、`docs/perf-report.md`
+- 接口定义：`docs/openapi-all.json`（权威全量）、`docs/api-v1.md`（V1 基线）；Swagger UI：`http://127.0.0.1:8082/swagger-ui/index.html`；专题：`docs/t1215-funds-design.md`、`docs/t1216-ux-design.md`、`docs/plan-b-microservices.md`、`docs/phase3-domain-split-design.md`（Phase 3 按域拆分设计评审稿）、`docs/perf-report.md`
 - Apifox 同步：`python .tmp/apifox_sync.py`（脚本与 Token 不提交），详见 [docs/apifox-sync.md](docs/apifox-sync.md)
