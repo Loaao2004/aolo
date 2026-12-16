@@ -1,6 +1,6 @@
 # 方案 B：最小微服务化（通知域独立服务 + 独立网关）
 
-> 2026-12-16｜实施人：Trae｜状态：**已完成本机跨进程验证 + Docker 真栈重建验收（6 镜像：backend/notify/gateway/web/merchant/platform，网关默认 8081）**。
+> 2026-12-16｜实施人：Trae｜状态：**已完成本机跨进程验证 + Docker 真栈重建验收（6 镜像：backend/notify/gateway/web/merchant/platform，网关默认 8081）；并完成方案 C 单体多实例化验证（网关多上游负载均衡 + 双后端实例，本机与 Docker 真栈均通过，见 §10）**。
 > 相关：`docs/t1216-ux-design.md` §2（WebSocket 协议）、`docs/perf-report.md`（压测基线，§8 第一期真栈复测 / §9 第二期本机验证）。
 
 ## 1. 目标与边界
@@ -188,3 +188,52 @@
 3. **网关增强**：鉴权前置/限流/灰度/重试与熔断（可平滑替换为 Spring Cloud Gateway / Kong，路由表与 Nginx 配置不变）；WS 也可按需由网关支持升级（或继续由边缘 Nginx 直通）。
 4. **可观测性深化**：已落地——Prometheus 采集 backend / notify / gateway 三服务（scrape 5s）+ Grafana 看板 `aolo-microservices`（12 面板：三服务 HTTP QPS/P95/状态码、网关按路由转发与耗时 P95/P99、WS 在线/推送帧/离线推送/握手拒绝、通知 HTTP、JVM/Hikari）；后续可补：Prometheus 告警规则（handshake rejected 激增、push offline 比例过高、网关 5xx/超时）与通知渠道。
 5. **部署形态**：多实例 notify + 网关置于 Nginx 之后（upstream 多实例）；容器编排化（健康检查/滚动更新）。
+
+## 10. 方案 C：单体多实例化（水平扩展）验证（2026-12-16 下午）
+
+> 目标：验证方案 B 后「单体无状态、可水平扩展」的承诺——网关支持多上游负载均衡，单体补齐多实例运行所需的并发幂等/防重，并用双实例（本机 + Docker 真栈）实测。
+
+### 10.1 代码与配置改动
+
+- **网关多上游（`aolo-gateway`）**：
+  - `GatewayProperties.backendUri / notifyUri` 改为 `List<String>`，沿用 `AOLO_GATEWAY_BACKEND_URI / AOLO_GATEWAY_NOTIFY_URI`（逗号分隔多值，如 `http://backend:8082,http://backend2:8082`）；默认单实例不变。
+  - 新增 `proxy/UpstreamPool`：解析逗号分隔列表、按请求轮询（`AtomicInteger` 取模）；`GatewayProxyController` 每请求从轮询下标开始，**仅连接失败/连接超时（请求未发出）时切换下一上游**；读超时与上游业务响应不重放（避免非幂等重复执行）；`X-Forwarded-*` 改为去重后统一附加。
+  - 指标：`aolo_gateway_requests_total{route, upstream, status}` 增加 `upstream`（上游 `host:port`）维度；新增 `aolo_gateway_failover_total{route}`（切换次数）。
+  - Grafana 看板 `aolo-microservices` 面板 4/5 改为按 `route + upstream` 展示。
+- **定时任务防重（多实例）**：订单超时关单、自动确认收货、售后超时/SLA 催办此前已用 Redis `SET NX` + Lua 校验解锁（TTL 55s）；本次为 `FileCleanupTask` 补同款分布式锁（`aolo:task:file-cleanup`，TTL 10min），4 个 `@Scheduled` 任务在多实例下均同一时刻只跑一个实例。
+- **跨实例一致性**：
+  - `AfterSaleSlaConfigService` 去掉“实例本地缓存为权威”的旧实现：`thresholds()` 每次从 DB 读取（`AfterSaleService` 列表/详情每请求只读一次并复用；`AfterSaleTimeoutTask.scanSla` 每轮一次），DB 异常回退最近成功值/默认值 → 任一实例 `PUT /api/platform/after-sales/sla-config` 后其余实例立即生效。
+  - `PlatformAdminInitializer` 并发首次启动时忽略唯一键冲突，避免多实例同时初始化超级管理员导致启动失败。
+- **部署（`docker-compose.yml`）**：
+  - `gateway.environment` 显式注入 `AOLO_GATEWAY_BACKEND_URI` / `AOLO_GATEWAY_NOTIFY_URI`（默认 `http://backend:8082` / `http://notify:8083`）。
+  - 新增可选服务 `backend2`（`profiles: ["scale"]`，复用 `aolo-backend:latest` 镜像、同一 `backend-env` 环境、同一 `./uploads` 宿主卷、不映射宿主端口）；启用方式：
+    ```powershell
+    $env:AOLO_GATEWAY_BACKEND_URI='http://backend:8082,http://backend2:8082'
+    docker compose --profile scale up -d backend2 gateway
+    ```
+  - 注意：重建/替换 `gateway` 容器后其容器 IP 会变化，三端 Nginx 在启动时解析并缓存 `gateway` 地址，若页面 502 需 `docker compose restart web merchant platform` 刷新（或后续改为 Nginx `resolver` 动态解析）。
+  - 共享存储：本地文件上传/`/uploads` 依赖共享卷（当前 compose 两个 backend 均挂载宿主 `./uploads`）；生产多实例应使用共享存储或 OSS（`AOLO_FILE_STORAGE_TYPE=oss` 已支持）。
+- **不变**：Sa-Token 会话（Redis 共享）、限流（Redis 计数）、公开目录缓存（Redis）、WebSocket（notify 多实例 + Redis Pub/Sub）均天然支持多实例。
+
+### 10.2 本机跨进程验证（gateway 18080 → backend 18082 + 18084 / notify 18083；本机 MySQL/Redis）
+
+- 备份 `.tmp/backup-local-pre-scale.sql`，测后还原（notification=10 / platform_user=1 / withdrawal=2 / order_main=360）。
+- 经网关 `AOLO_BASE_URL=http://127.0.0.1:18080`：`run.mjs` **38/38**、`funds.mjs` **14/14**、`sla-ws.mjs` **10/10**（REST 轮询两台后端、WS 直连 18083；SLA 配置 PUT 后跨实例列表/详情即时生效）。
+- 轮询分布（gateway `/actuator/prometheus`）：`route=backend` 200 计数 `18082=59 / 18084=62`（另 401/403 共 6 次分布两实例），`route=notify` 均命中 18083；`aolo_gateway_failover_total=0`。
+- 故障切换：停掉 18084 后经网关连发 12 次 `/api/public/health` **12/12 成功**，`aolo_gateway_failover_total{route="backend"}=6`（一半请求起始落到已停实例→自动切到 18082）。
+- 定时任务锁：两台后端同一分钟均输出「已被其他实例执行，跳过本轮」（debug 日志各 4 行；外部占锁/同秒竞争均验证）→ 锁生效；`FileCleanupTask` 锁逻辑与三者同款并通过编译。
+
+### 10.3 Docker 真栈双实例验收（backend + backend2 + gateway，经 5173 Nginx）
+
+- 先备份 Docker 库 `.tmp/backup-docker-pre-scale.sql`；重建 backend / gateway 镜像；`AOLO_GATEWAY_BACKEND_URI=http://backend:8082,http://backend2:8082` + `--profile scale up -d backend2 gateway`，`aolo-backend-1`、`aolo-backend2-1`、`aolo-gateway-1` 均 healthy（gateway 容器环境变量确认双上游）。
+- 经 5173 Nginx → gateway 验收：`run.mjs` **38/38**、`funds.mjs` **14/14**、`sla-ws.mjs` **10/10**、`security.mjs` **9/9**；真栈 UI 烟测 `.tmp/pw/t1216-realtstack-smoke.mjs` **5/5**（平台 WS 推送角标 10→11 **112ms**、商家/买家页面正常、三端 console 0）。
+- 负载分布（Prometheus 5m increase）：`backend@backend:8082≈81.8` / `backend@backend2:8082≈82.1` / `notify@notify:8083≈13.6`，双后端基本 1:1；Grafana 看板面板 4/5 已按 upstream 展示。
+- 故障切换：`docker stop aolo-backend2-1` 后经 5173 连发 12 次 `/api/public/health` **12/12 成功**，`aolo_gateway_failover_total{route="backend"}=6`。
+- 收尾：Docker 库已还原（notification 43 / platform_user 1 / withdrawal 2 / bill 62 / after_sale 74 / order_main 361）；移除 `backend2` 容器，`gateway` 恢复默认单上游 `http://backend:8082` 并重启三端前端刷新 DNS，全栈 6 容器 healthy、5173 `/api/public/health` 200；observability profile（Prometheus/Grafana）保持运行。
+
+### 10.4 后续可选项
+
+- 网关故障切换增强：上游健康探测/摘除（被动熔断）、对幂等 GET 的 5xx 重试、加权轮询；
+- 定时任务锁续租（长任务超过 TTL 时防止并发）+ 任务执行指标（`aolo_task_runs_total{task,result}`）与告警；
+- 多实例压测对比（单实例 vs 双实例吞吐）与真栈 `backend2` 常驻组合的 compose override 文件；
+- Nginx 使用 Docker 内置 DNS `resolver 127.0.0.11` + 变量形式 `proxy_pass` 动态解析网关容器 IP，避免重建后需重启前端。

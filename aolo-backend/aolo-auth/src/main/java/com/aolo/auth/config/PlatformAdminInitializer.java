@@ -43,7 +43,12 @@ public class PlatformAdminInitializer implements ApplicationRunner {
         user.setPassword(passwordEncoder.encode(adminPassword));
         user.setRoleKey("SUPER_ADMIN");
         user.setStatus("NORMAL");
-        platformUserMapper.insert(user);
-        log.info("平台超级管理员初始化完成：username=admin");
+        try {
+            platformUserMapper.insert(user);
+            log.info("平台超级管理员初始化完成：username=admin");
+        } catch (org.springframework.dao.DuplicateKeyException e) {
+            // 多实例同时首次启动时可能并发插入，唯一键冲突视为其他实例已初始化
+            log.info("平台超级管理员已由其他实例初始化，跳过");
+        }
     }
 }

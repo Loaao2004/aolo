@@ -38,7 +38,7 @@ services:
     build:
       context: .
       dockerfile: docker/backend.Dockerfile
-    environment:
+    environment: &backend-env
       SPRING_PROFILES_ACTIVE: docker
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
@@ -71,6 +71,26 @@ services:
       - ./uploads:/app/uploads
     ports:
       - "${BACKEND_PORT:-8082}:8082"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8082/api/public/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  # 方案 C（单体多实例化）：可选第二后端实例，与 backend 共用镜像 / 环境 / 上传卷，不映射宿主端口。
+  # 启用：docker compose --profile scale up -d backend2，并把网关后端上游设为 http://backend:8082,http://backend2:8082
+  backend2:
+    profiles: ["scale"]
+    image: aolo-backend:latest
+    environment: *backend-env
+    volumes:
+      - ./uploads:/app/uploads
     depends_on:
       mysql:
         condition: service_healthy
@@ -121,6 +141,9 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: docker
       TZ: Asia/Shanghai
+      # 下游上游列表（逗号分隔支持多实例，按请求轮询、连接失败切换下一实例）；默认单实例
+      AOLO_GATEWAY_BACKEND_URI: ${AOLO_GATEWAY_BACKEND_URI:-http://backend:8082}
+      AOLO_GATEWAY_NOTIFY_URI: ${AOLO_GATEWAY_NOTIFY_URI:-http://notify:8083}
     ports:
       - "${GATEWAY_PORT:-8081}:8081"
     depends_on:

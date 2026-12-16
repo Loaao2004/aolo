@@ -639,16 +639,17 @@ public class AfterSaleService {
                         .in(AfterSaleItem::getAfterSaleId, afterSaleIds)
                         .orderByAsc(AfterSaleItem::getId)).stream()
                 .collect(Collectors.groupingBy(AfterSaleItem::getAfterSaleId));
+        AfterSaleSlaConfigService.Thresholds sla = afterSaleSlaConfigService.thresholds();
         List<AfterSaleListVO> list = records.stream()
-                .map(afterSale -> toListVO(afterSale, storeMap, itemsBySale.getOrDefault(afterSale.getId(), List.of())))
+                .map(afterSale -> toListVO(afterSale, storeMap, itemsBySale.getOrDefault(afterSale.getId(), List.of()), sla))
                 .toList();
         return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), list);
     }
 
     private AfterSaleListVO toListVO(AfterSale afterSale, Map<Long, Store> storeMap,
-                                     List<AfterSaleItem> items) {
+                                     List<AfterSaleItem> items, AfterSaleSlaConfigService.Thresholds sla) {
         AfterSaleListVO vo = new AfterSaleListVO();
-        fillListFields(vo, afterSale, storeMap);
+        fillListFields(vo, afterSale, storeMap, sla);
         vo.setItems(items.stream().map(this::toItemVO).toList());
         vo.setItemCount(sumQuantity(items));
         return vo;
@@ -660,7 +661,8 @@ public class AfterSaleService {
                 .sum();
     }
 
-    private void fillListFields(AfterSaleListVO vo, AfterSale afterSale, Map<Long, Store> storeMap) {
+    private void fillListFields(AfterSaleListVO vo, AfterSale afterSale, Map<Long, Store> storeMap,
+                                AfterSaleSlaConfigService.Thresholds sla) {
         vo.setAfterSaleNo(afterSale.getAfterSaleNo());
         vo.setOrderNo(afterSale.getOrderNo());
         vo.setSubOrderNo(afterSale.getSubOrderNo());
@@ -680,14 +682,15 @@ public class AfterSaleService {
         vo.setLatestStatusTime(latest);
         vo.setMerchantAuditTime(afterSale.getMerchantAuditTime());
         vo.setPlatformAuditTime(afterSale.getPlatformAuditTime());
-        applySla(vo, afterSale.getStatus(), latest);
+        applySla(vo, afterSale.getStatus(), latest, sla);
     }
 
     /**
      * SLA：待商家处理 / 待平台裁决 按最新状态时间计算等待小时数；
-     * 阈值取 after_sale_sla_config（默认 ≥24h WARN，≥48h OVERDUE）。
+     * 阈值取 after_sale_sla_config（默认 ≥24h WARN，≥48h OVERDUE），由调用方按请求读取一次后传入。
      */
-    private void applySla(AfterSaleListVO vo, String status, LocalDateTime latest) {
+    private void applySla(AfterSaleListVO vo, String status, LocalDateTime latest,
+                          AfterSaleSlaConfigService.Thresholds sla) {
         boolean pending = AfterSaleStatus.PENDING_MERCHANT.equals(status)
                 || AfterSaleStatus.PLATFORM_PENDING.equals(status);
         if (!pending || latest == null) {
@@ -699,8 +702,8 @@ public class AfterSaleService {
         double hours = Math.max(0, minutes) / 60.0;
         double rounded = Math.round(hours * 10.0) / 10.0;
         vo.setPendingHours(rounded);
-        int warnHours = afterSaleSlaConfigService.warnHours();
-        int overdueHours = afterSaleSlaConfigService.overdueHours();
+        int warnHours = sla.warnHours();
+        int overdueHours = sla.overdueHours();
         if (rounded >= overdueHours) {
             vo.setSlaLevel("OVERDUE");
         } else if (rounded >= warnHours) {
@@ -717,7 +720,7 @@ public class AfterSaleService {
             storeMap.put(store.getId(), store);
         }
         AfterSaleDetailVO vo = new AfterSaleDetailVO();
-        fillListFields(vo, afterSale, storeMap);
+        fillListFields(vo, afterSale, storeMap, afterSaleSlaConfigService.thresholds());
         vo.setDescription(afterSale.getDescription());
         vo.setImages(parseImages(afterSale.getImages()));
         vo.setReturnLogisticsCompany(afterSale.getReturnLogisticsCompany());

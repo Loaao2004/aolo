@@ -93,8 +93,9 @@ public class AfterSaleTimeoutTask {
      * 阈值取 after_sale_sla_config（默认 24h / 48h），与列表 applySla 同源。
      */
     private void scanSla() {
-        int warnHours = afterSaleSlaConfigService.warnHours();
-        int overdueHours = afterSaleSlaConfigService.overdueHours();
+        AfterSaleSlaConfigService.Thresholds sla = afterSaleSlaConfigService.thresholds();
+        int warnHours = sla.warnHours();
+        int overdueHours = sla.overdueHours();
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime warnLine = now.minusHours(warnHours);
         LocalDateTime overdueLine = now.minusHours(overdueHours);

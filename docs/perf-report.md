@@ -166,3 +166,12 @@ DELETE FROM order_main WHERE request_id LIKE 'load-%';
 - 测试辅助说明：`.tmp/pw/t1216-realtstack-smoke.mjs` 的辅助 API 基址由 `http://127.0.0.1:8082/api` 改为 `http://localhost:5173/api`（同源经 Nginx→gateway）；原因：通知 REST 已迁入 notify、单体 8082 不再提供，仅测试脚本调整，前端业务代码零改动。
 - 报告文件：`.tmp/load-public-planb2-{1,2}.json`、`.tmp/load-dashboard-planb2-{1,2}.json`、`.tmp/load-checkout-planb2-{cold,warm}.json`、`.tmp/load-seckill-planb2-{1,2}.json`；测试后 Docker 库已用备份还原（`.tmp/backup-docker-pre-planb2.sql`：notification 43 / platform_user 1 / withdrawal 2 / bill 62 / after_sale 74 / order_main 361）。
 - 可观测性配置：Prometheus 已追加 `aolo-notify`（`notify:8083`）与 `aolo-gateway`（`gateway:8081`）两个 scrape job；指标名 `aolo_gateway_requests_total{route,status}`、`aolo_gateway_proxy_duration_seconds{route}`、`aolo_ws_connections`、`aolo_ws_sessions`、`aolo_ws_push_frames_total`、`aolo_ws_push_offline_total`、`aolo_ws_handshake_rejected_total`。
+
+### 9.3 Docker 真栈双后端实例（方案 C：单体多实例化）功能验收
+
+> 环境：Docker 真栈 `backend` + `backend2`（`--profile scale`，同镜像/环境/`./uploads` 卷）+ `gateway`（`AOLO_GATEWAY_BACKEND_URI=http://backend:8082,http://backend2:8082`），经 5173 Nginx → gateway 访问；数据同 §9.2（测后还原 `.tmp/backup-docker-pre-scale.sql`）。
+
+- 功能：`run.mjs` 38/38、`funds.mjs` 14/14、`sla-ws.mjs` 10/10（含 SLA 配置跨实例即时生效）、`security.mjs` 9/9、UI 烟测 5/5（WS 推送 112ms、console 0）。
+- 负载分布（Prometheus 5m increase）：`backend@backend:8082≈81.8` / `backend@backend2:8082≈82.1` / `notify@notify:8083≈13.6`，双后端约 1:1。
+- 故障切换：`docker stop aolo-backend2-1` 后经 5173 连发 12 次 `/api/public/health` 12/12 成功，`aolo_gateway_failover_total{route="backend"}=6`。
+- 本机双实例（gateway 18080 → backend 18082+18084）同样通过 run 38/38、funds 14/14、sla-ws 10/10，轮询 18082=59 / 18084=62，停 18084 后 12/12 成功且 failover=6；两台后端均输出定时任务「已被其他实例执行，跳过本轮」锁日志。详见 `docs/plan-b-microservices.md §10`（本批未做双实例吞吐压测，后续可选）。
