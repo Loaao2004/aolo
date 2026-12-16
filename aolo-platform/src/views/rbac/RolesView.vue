@@ -2,7 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import AppIcon from '@/components/AppIcon.vue'
-import { createRole, listAccounts, listMenus, listRoles, updateRoleMenus, type PlatformRole } from '@/api/rbac'
+import { createRole, deleteRole, listAccounts, listMenus, listRoles, updateRoleMenus, type PlatformRole } from '@/api/rbac'
 import type { PlatformMenu } from '@/api/types'
 
 /** 与侧栏一致的 4 个分组；不在表内的按钮权限归「按钮权限」，其余归「其他」 */
@@ -21,6 +21,7 @@ const draft = ref<Set<number>>(new Set())
 const loading = ref(false)
 const saving = ref(false)
 const creating = ref(false)
+const deleting = ref(false)
 
 const selectedRole = computed(() => roles.value.find((role) => role.roleKey === selectedKey.value) ?? null)
 const builtInCount = computed(() => roles.value.filter((role) => role.builtIn).length)
@@ -105,6 +106,36 @@ async function save() {
     /* 拦截器已提示 */
   } finally {
     saving.value = false
+  }
+}
+
+async function removeRole() {
+  const role = selectedRole.value
+  if (!role) return
+  if (role.builtIn) {
+    ElMessage.warning('内置角色不可删除')
+    return
+  }
+  const count = role.menuIds?.length ?? 0
+  try {
+    await ElMessageBox.confirm(
+      `删除角色「${role.roleName}」后不可恢复，将同时移除其 ${count} 项菜单授权；若该角色下仍有账号，需先调整账号角色才能删除。`,
+      '删除角色',
+      { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
+    )
+  } catch {
+    return
+  }
+  deleting.value = true
+  try {
+    await deleteRole(role.id)
+    ElMessage.success(`角色「${role.roleName}」已删除`)
+    selectedKey.value = null
+    await load(false)
+  } catch {
+    /* 拦截器已提示（如该角色下仍有账号） */
+  } finally {
+    deleting.value = false
   }
 }
 
@@ -215,7 +246,7 @@ onMounted(async () => {
           </div>
         </div>
         <div class="card-foot">
-          <span>账号总数 {{ accountTotal }} · 内置角色不可修改</span>
+          <span>账号总数 {{ accountTotal }} · 内置角色不可修改/删除</span>
         </div>
       </section>
 
@@ -226,8 +257,21 @@ onMounted(async () => {
               权限矩阵 <span>{{ selectedRole?.roleName || '—' }}</span>
             </h2>
           </div>
-          <span v-if="selectedRole?.builtIn" class="tag" data-tip="内置角色整表只读">只读</span>
-          <span v-else class="tag primary">可编辑</span>
+          <div style="display: flex; align-items: center; gap: 8px">
+            <span v-if="selectedRole?.builtIn" class="tag" data-tip="内置角色整表只读">只读</span>
+            <template v-else-if="selectedRole">
+              <span class="tag primary">可编辑</span>
+              <button
+                class="btn btn-outline danger btn-sm"
+                type="button"
+                :disabled="deleting"
+                data-tip="非内置角色可删除；角色下仍有账号时需先调整账号角色"
+                @click="removeRole"
+              >
+                <AppIcon name="x" :size="12" />删除角色
+              </button>
+            </template>
+          </div>
         </div>
 
         <div class="table-wrap">
