@@ -5,6 +5,9 @@
 - 后端工程：`aolo-backend`
 - OpenAPI 管理：SpringDoc + Swagger UI
 - 说明：本文档按页面和端整理，作为后端 Controller、DTO、VO 以及前端 API 封装的实现依据。
+- **文档定位（2026-12-16 更新）**：本文档为 **V1 基线接口文档**，不再覆盖 V2.x 之后的全部接口。新增接口与契约以以下为准：
+  - 全量 OpenAPI：`docs/openapi-all.json`（权威，Swagger UI `http://127.0.0.1:8082/swagger-ui/index.html`）
+  - 专题设计：`docs/t1215-funds-design.md`（资金域：结算/提现/通知）、`docs/t1216-ux-design.md`（售后 SLA 阈值配置、通知 WebSocket 协议）、`docs/perf-report.md`（压测/安全基线）
 
 ---
 

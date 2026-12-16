@@ -3,9 +3,9 @@
 多商户电商系统：买家端、商家端、平台端三端分离；后端 Spring Boot 模块化单体，前端独立 Vue 3 工程。
 
 - 远程仓库：<https://github.com/Loaao2004/aolo>
-- 当前版本（2026-12-10）：V1、V2.0~V2.4、V2.1-E、V2.3、V3 演示数据、V3.1 商家售后可见性、V3.2/V3.2.1 买家端重构全部完成；Docker/CI 部署链路已收口，OpenAPI 142 路径。
-- 接口文档：[docs/api-v1.md](docs/api-v1.md)｜OpenAPI `docs/openapi-all.json`｜Swagger UI `http://127.0.0.1:8082/swagger-ui/index.html`
-- 数据库脚本：[db/aolo_v1_schema.sql](db/aolo_v1_schema.sql)（增量脚本见 `db/v2_*.sql`）
+- 当前版本（2026-12-16）：V1~V3.x 基础上，T-1214 商家/平台端 v3.3 与报表导出、T-1215 资金闭环（结算/提现/通知）与三端 H5 底部导航、方案 A 可观测性/限流/压测基线、T-1216 售后 SLA 阈值配置化与通知 WebSocket 实时推送（含买家通知中心）均已收口；Docker/CI 链路可用，OpenAPI 180 路径。
+- 接口文档：[docs/openapi-all.json](docs/openapi-all.json)（权威全量）｜[docs/api-v1.md](docs/api-v1.md)（V1 基线）｜专题 `docs/t1215-funds-design.md`、`docs/t1216-ux-design.md`｜Swagger UI `http://127.0.0.1:8082/swagger-ui/index.html`
+- 数据库脚本：[db/aolo_v1_schema.sql](db/aolo_v1_schema.sql)（增量脚本见 `db/v2_*.sql`、`db/v3_sla_config.sql`）
 
 ## 项目结构
 
@@ -103,5 +103,5 @@ node tests/api/load.mjs         # 轻量压测（默认 200 请求 / 并发 20�
 
 ## 文档与工具
 
-- 接口定义：`docs/api-v1.md`；OpenAPI：`docs/openapi-all.json`；Swagger UI：`http://127.0.0.1:8082/swagger-ui/index.html`
+- 接口定义：`docs/openapi-all.json`（权威全量）、`docs/api-v1.md`（V1 基线）；Swagger UI：`http://127.0.0.1:8082/swagger-ui/index.html`；专题：`docs/t1215-funds-design.md`、`docs/t1216-ux-design.md`、`docs/perf-report.md`
 - Apifox 同步：`python .tmp/apifox_sync.py`（脚本与 Token 不提交），详见 [docs/apifox-sync.md](docs/apifox-sync.md)

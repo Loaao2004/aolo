@@ -1,6 +1,6 @@
 # Aolo 单体性能与可观测性报告（方案 A）
 
-> 日期：2026-12-15｜环境：本机 dev 栈（非 Docker）：Windows，Java 17，Spring Boot 3.5.16，本机 MySQL 8 + Redis，数据基线 1290 商品 / 2691 SKU / 360 订单 / 73 售后。
+> 日期：2026-12-15（首版）；**2026-12-16 Docker 真栈复测见 §7**｜环境：本机 dev 栈（非 Docker）：Windows，Java 17，Spring Boot 3.5.16，本机 MySQL 8 + Redis，数据基线 1290 商品 / 2691 SKU / 360 订单 / 73 售后。
 > 压测工具：Node 原生 fetch 单进程（`tests/api/load.mjs`、`tests/api/load-seckill.mjs`）；数值为单机循环压测，仅用于同一环境前后对比，不代表生产容量。
 
 ## 1. 复跑方式
@@ -22,7 +22,7 @@ $env:AOLO_LOAD_SCENARIO='checkout'; node tests/api/load.mjs
 node tests/api/load-seckill.mjs
 ```
 
-CI（`.github/workflows/ci.yml` 的 `api` job）已包含：只读回归 → 安全回归 → public 冒烟压测（100 请求 / 5 并发 / P95 ≤ 2000ms）。
+CI（`.github/workflows/ci.yml` 的 `api` job）已包含：只读回归 → 资金回归（`funds.mjs`）→ **售后 SLA 配置与通知 WebSocket 回归（`sla-ws.mjs`）** → 安全回归 → public 冒烟压测（100 请求 / 5 并发 / P95 ≤ 2000ms）。
 
 ## 2. 吞吐基线
 
@@ -96,3 +96,18 @@ DELETE sr FROM stock_reservation sr JOIN order_main om ON sr.main_order_id = om.
 DELETE os FROM order_sub os JOIN order_main om ON os.main_order_id = om.id WHERE om.request_id LIKE 'load-%';
 DELETE FROM order_main WHERE request_id LIKE 'load-%';
 ```
+
+## 7. 2026-12-16 复测（Docker 真栈：T-1216 重建镜像后）
+
+> 环境：Docker Compose 真栈（12-16 12:49 重建的 backend/web/merchant/platform 镜像，commit `f810c61`），Windows + Docker Desktop，MySQL 8 / Redis 7 容器；数据 = 全量种子 + 12-15 `funds.mjs` 真栈留痕（36 商家 / 1290 商品 / 2691 SKU / 361 订单 / 74 售后）。客户端与服务同机，单进程 Node fetch，仅作同环境前后对比。
+
+| 场景 | 请求量 / 并发 | RPS | avg (ms) | P95 (ms) | P99 (ms) | 错误 |
+|---|---|---|---|---|---|---|
+| public（健康检查、首页、分类树、商品列表、商品详情） | 200 / 20 | 442.19 | 30.49 | 46.66 | 56.55 | 0 |
+| dashboard（平台看板、类目占比、商家看板、商家订单、买家订单） | 100 / 20 | 170.47 | 59.49 | 105.71 | 120.72 | 0 |
+| checkout（加购→下单→取消，冷启动轮） | 10 / 1 | 10.33 | 71.58 | 83.77 | 83.77 | 0 |
+| checkout 复跑（预热后） | 10 / 1 | 13.95 | 57.49 | 68.33 | 68.33 | 0 |
+
+- 与 12-15 本机 dev 基线同量级（public RPS 487.84→442.19、dashboard 155.37→170.47、checkout 复跑 avg 91.09→57.49ms）；T-1216 新增的 SLA 配置查询与通知 WebSocket 通道未对既有接口造成可见退化（仅 SLA 配置读取与列表 SLA 计算取内存缓存，WS 未连接时零开销）。
+- 秒杀并发一致性：9 买家 × 6 请求 = **54 并发**抢 5 件，成功 5 单 = 库存，平台已售 5 / 剩余 0 / 每人限购 1；49 个失败均为 409（限购 25 + 售罄 24），零超卖；RPS 359.48、P95 130.87ms（12-15 单轮样本 190.85 RPS / 205.88ms，同量级波动）。脚本自动取消成功订单并删除临时商品/活动。
+- 报告文件：`.tmp/load-public-1216.json`、`.tmp/load-dashboard-1216.json`、`.tmp/load-checkout-1216-cold.json`、`.tmp/load-checkout-1216-warm.json`、`.tmp/load-seckill-1216.json`。测试后 Docker 库已用备份恢复（`.tmp/backup-docker-pre-quality.sql`），压测产生的订单/秒杀记录随恢复清理。
