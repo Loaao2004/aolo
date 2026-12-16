@@ -1101,6 +1101,8 @@ onUnmounted(() => {
   .tabbar {
     display: grid;
     grid-template-columns: repeat(5, 1fr);
+    box-sizing: border-box;
+    height: 56px;
     position: fixed;
     left: 0;
     right: 0;
@@ -1117,7 +1119,7 @@ onUnmounted(() => {
     align-items: center;
     justify-content: center;
     gap: 2px;
-    height: 56px;
+    height: 55px;
     border: 0;
     background: none;
     color: var(--muted-c);
