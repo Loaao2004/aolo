@@ -111,3 +111,21 @@ DELETE FROM order_main WHERE request_id LIKE 'load-%';
 - 与 12-15 本机 dev 基线同量级（public RPS 487.84→442.19、dashboard 155.37→170.47、checkout 复跑 avg 91.09→57.49ms）；T-1216 新增的 SLA 配置查询与通知 WebSocket 通道未对既有接口造成可见退化（仅 SLA 配置读取与列表 SLA 计算取内存缓存，WS 未连接时零开销）。
 - 秒杀并发一致性：9 买家 × 6 请求 = **54 并发**抢 5 件，成功 5 单 = 库存，平台已售 5 / 剩余 0 / 每人限购 1；49 个失败均为 409（限购 25 + 售罄 24），零超卖；RPS 359.48、P95 130.87ms（12-15 单轮样本 190.85 RPS / 205.88ms，同量级波动）。脚本自动取消成功订单并删除临时商品/活动。
 - 报告文件：`.tmp/load-public-1216.json`、`.tmp/load-dashboard-1216.json`、`.tmp/load-checkout-1216-cold.json`、`.tmp/load-checkout-1216-warm.json`、`.tmp/load-seckill-1216.json`。测试后 Docker 库已用备份恢复（`.tmp/backup-docker-pre-quality.sql`），压测产生的订单/秒杀记录随恢复清理。
+
+## 8. 2026-12-16 方案 B 复测（通知推送独立服务，Docker 真栈）
+
+> 环境：同一 Docker 真栈，12-16 下午重建 5 镜像（commit `49d3b9c`）：`backend`（单体 8082，不再承载 WS）+ `notify`（通知推送微服务 8083，WebSocket + Redis Pub/Sub）+ 三端前端（Nginx `/api/ws/` → `notify:8083`）。数据同 §7（36 商家 / 1290 商品 / 2691 SKU / 361 订单 / 74 售后）。REST 处理路径未改（单体仅移除内置 WS、改为发布 Redis 事件），以下为拆分后同一环境复测（含两轮采样）。
+
+| 场景 | 请求量 / 并发 | 轮次 | RPS | avg (ms) | P95 (ms) | P99 (ms) | 错误 |
+|---|---|---|---|---|---|---|---|
+| public（健康检查、首页、分类树、商品列表、商品详情） | 200 / 20 | 第 1 轮 | 399.00 | 37.15 | 58.77 | 74.35 | 0 |
+| public | 200 / 20 | 第 2 轮 | 359.69 | 42.25 | 58.70 | 73.06 | 0 |
+| dashboard（平台看板、类目占比、商家看板、商家订单、买家订单） | 100 / 20 | 第 1 轮 | 121.56 | 69.09 | 102.27 | 132.89 | 0 |
+| dashboard | 100 / 20 | 第 2 轮 | 175.48 | 59.90 | 89.16 | 97.31 | 0 |
+| checkout（加购→下单→取消，冷启动轮） | 10 / 1 | — | 7.44 | 119.75 | 146.05 | 146.05 | 0 |
+| checkout 复跑（预热后） | 10 / 1 | — | 10.06 | 84.08 | 100.07 | 100.07 | 0 |
+
+- 秒杀并发（54 并发 / 9 买家 × 6 请求 / 库存 5 / 限购 1）：两次复跑均 **成功 5 = 库存、零超卖**，49 个失败均为 409（限购 25 + 售罄 24），7/7 断言通过；第 1 轮 RPS 213.69 / P95 221.43ms，第 2 轮 RPS 249.49 / P95 177.63ms（§7 单轮样本 359.48 / 130.87ms）。
+- 与 §7（拆分前）对比：REST 两轮存在 ±10%~30% 的单机单轮波动（dashboard 121.56~175.48 覆盖 §7 的 170.47；public P95 58.7ms vs §7 的 46.66ms；checkout 复跑 84~100ms vs §7 的 57~68ms），全部 **0 错误**、无功能差异；拆分不改 REST 路径，`notify` 无 WS 连接时无业务负载，差异判定为 Windows/Docker 单机波动，不做调参。
+- WS 链路真栈验证（拆分后）：`sla-ws.mjs` 经 5173 Nginx（`/api/ws/` → `notify:8083`）**10/10**（WS 4401、三端握手、提现申请→平台 / 驳回→商家双向推送，`unreadCount` 与 REST 一致）；真栈 UI 烟测 **5/5**（平台 1440 收到提现推送角标 **5ms** 即时 +1、下拉首条为新申请；平台 390 Tabbar 56/55；商家 SLA；买家铃铛 + 通知中心 1440/390 无溢出；三端 console 0）；本机双 notify 实例广播 A 40ms / B 0ms（`docs/plan-b-microservices.md §6`）。
+- 报告文件：`.tmp/load-{public,dashboard}-planb*.json`、`.tmp/load-checkout-planb-{cold,warm}.json`、`.tmp/load-seckill-planb*.json`；测试后 Docker 库已用备份 `.tmp/backup-docker-pre-planb.sql` 还原（withdrawal 2 / bill 62 / notification 43 / after_sale 74 / order 361 / platform_user 1 / SLA 24/48）。

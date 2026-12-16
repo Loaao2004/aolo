@@ -1,6 +1,6 @@
 # 方案 B：最小微服务化（通知推送服务独立化）
 
-> 2026-12-16｜实施人：Trae｜状态：**本机跨进程验证通过，Docker 镜像待统一重建后做真栈验收**。
+> 2026-12-16｜实施人：Trae｜状态：**已完成本机跨进程验证 + Docker 真栈重建验收（5 镜像：backend/notify/web/merchant/platform）**。
 > 相关：`docs/t1216-ux-design.md` §2（WebSocket 协议）、`docs/perf-report.md`（压测基线）。
 
 ## 1. 目标与边界
@@ -88,7 +88,7 @@
 | 多实例广播（notify 18083 + 18084，管理员 WS 各连一个） | **通过**：同一提现通知两实例均收到（A 40ms / B 0ms，自请求发出 ~80ms），`unreadCount` 与 `bizNo` 一致 |
 | REST 压测（18082，同机另跑 2 个 notify + Docker 栈） | 0 错误：public 402.19 RPS / P95 56.84ms；dashboard 127.7 / 117.82ms；checkout 9.98 / 112.95ms（仅本机冒烟，不作对比基线） |
 
-> 真栈对比：Docker 镜像重建后用同一环境复跑 `load.mjs` ×3 + `load-seckill.mjs` 与 `sla-ws.mjs`，结果补入 `docs/perf-report.md`（§8）。
+> **Docker 真栈验收（12-16 下午，重建 5 镜像 `49d3b9c`）**：`run.mjs` 38/38；`funds.mjs` 14/14；`sla-ws.mjs` 经 5173 Nginx（`/api/ws/` → `notify:8083`）**10/10**；真栈 UI 烟测 **5/5**（平台 1440 WS 推送角标 5ms +1、Tabbar 56/55、商家 SLA、买家通知中心 1440/390、console 0）；压测复测与 §7 对比见 `docs/perf-report.md §8`（REST 0 错误，秒杀 54 并发零超卖）；Docker 库已用 `.tmp/backup-docker-pre-planb.sql` 还原。
 
 ## 7. 风险与回滚
 
