@@ -228,6 +228,18 @@ public class AccountInternalService {
     }
 
     @Transactional
+    /**
+     * Phase 3.6：启用中的平台账号 ID 列表（供交易域发送平台通知，替代其直读 platform_user 表）。
+     */
+    public List<Long> activePlatformUserIds() {
+        return platformUserMapper.selectList(new LambdaQueryWrapper<PlatformUser>()
+                        .eq(PlatformUser::getStatus, "NORMAL")
+                        .orderByAsc(PlatformUser::getId))
+                .stream()
+                .map(PlatformUser::getId)
+                .collect(Collectors.toList());
+    }
+
     public void recordAuditHistory(AuditHistoryRecordRequest request) {
         auditHistoryService.record(request.getBizType(), request.getBizId(), request.getMerchantId(),
                 request.getBizNo(), request.getBizName(), request.getAction(), request.getRemark(),

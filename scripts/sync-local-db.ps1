@@ -26,6 +26,7 @@ $schemaFiles = @(
     'v2_freight.sql',
     'v2_dashboard_export.sql',
     'v2_fund.sql',
+    'v3_sla_config.sql',
     'v4_notify_domain.sql'
 )
 
@@ -85,32 +86,33 @@ try {
         Write-Host '[1/4] Skip backup (-NoBackup)'
     }
 
-    # 2. Recreate database
-    Write-Host "[2/4] Recreate database $Database (utf8mb4)"
-    & $mysql "--user=$DbUser" --default-character-set=utf8mb4 -e "DROP DATABASE IF EXISTS $Database; CREATE DATABASE $Database DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
+    # 2. Recreate database（含 Phase 3.2 通知域 schema 与 Phase 3.6 三域/BFF 视图 schema）
+    Write-Host "[2/4] Recreate database $Database (utf8mb4) + domain schemas"
+    & $mysql "--user=$DbUser" --default-character-set=utf8mb4 -e "DROP DATABASE IF EXISTS $Database; CREATE DATABASE $Database DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci; DROP DATABASE IF EXISTS aolo_notify; DROP DATABASE IF EXISTS aolo_account; DROP DATABASE IF EXISTS aolo_product; DROP DATABASE IF EXISTS aolo_trade; DROP DATABASE IF EXISTS aolo_bff;"
     if ($LASTEXITCODE -ne 0) { throw "DROP/CREATE failed (exit $LASTEXITCODE)" }
 
-    # 3. Schema + demo seed + after-sale backfill (same order as Docker init)
-    Write-Host '[3/4] Import schema + demo seed + after-sale backfill'
+    # 3. Schema + demo seed + after-sale backfill + Phase 3.6 分域 schema 迁移（same order as Docker init）
+    Write-Host '[3/4] Import schema + demo seed + after-sale backfill + domain schemas'
     foreach ($f in $schemaFiles) {
         Invoke-MySqlFile (Join-Path $project "db\$f")
     }
     Invoke-MySqlFile (Join-Path $project 'docker\mysql-init\02-demo-data.sql')
     Invoke-MySqlFile (Join-Path $project 'docker\mysql-init\03-after-sale-audit-backfill.sql')
     Invoke-MySqlFile (Join-Path $project 'docker\mysql-init\04-fund-init.sql')
+    Invoke-MySqlFile (Join-Path $project 'db\v5_domain_schemas.sql')
 
-    # 4. Verify against Docker baseline
+    # 4. Verify against Docker baseline（Phase 3.6 起从分域 schema 校验，与各服务数据源一致）
     Write-Host '[4/4] Verify counts'
     $sql = @"
 SELECT
-  (SELECT COUNT(*) FROM merchant) AS merchants,
-  (SELECT COUNT(*) FROM product) AS products,
-  (SELECT COUNT(*) FROM product WHERE sale_status = 'ON_SALE') AS on_sale,
-  (SELECT COUNT(*) FROM product_sku) AS skus,
-  (SELECT COUNT(*) FROM order_main) AS orders,
-  (SELECT COUNT(*) FROM after_sale) AS after_sales,
-  (SELECT COUNT(*) FROM member) AS members,
-  (SELECT COUNT(*) FROM category) AS categories;
+  (SELECT COUNT(*) FROM aolo_account.merchant) AS merchants,
+  (SELECT COUNT(*) FROM aolo_product.product) AS products,
+  (SELECT COUNT(*) FROM aolo_product.product WHERE sale_status = 'ON_SALE') AS on_sale,
+  (SELECT COUNT(*) FROM aolo_product.product_sku) AS skus,
+  (SELECT COUNT(*) FROM aolo_trade.order_main) AS orders,
+  (SELECT COUNT(*) FROM aolo_trade.after_sale) AS after_sales,
+  (SELECT COUNT(*) FROM aolo_account.member) AS members,
+  (SELECT COUNT(*) FROM aolo_product.category) AS categories;
 "@
     $line = (Invoke-MySqlText $sql) | Select-Object -First 1
     $values = $line -split "`t"

@@ -39,7 +39,4 @@ public interface FundQueryMapper {
     @Select("SELECT COALESCE(SUM(commission_amount), 0) FROM commission_record "
             + "WHERE status = 'SETTLED' AND settle_time >= #{start}")
     BigDecimal sumSettledCommissionSince(@Param("start") LocalDateTime start);
-
-    @Select("SELECT id FROM platform_user WHERE status = 'NORMAL'")
-    List<Long> selectActivePlatformUserIds();
 }

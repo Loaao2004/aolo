@@ -229,6 +229,7 @@ public class SeckillOrderService {
             sub.setSubOrderNo(TradeNoGenerator.generate("S"));
             sub.setMainOrderId(order.getId());
             sub.setStoreId(store.getId());
+            sub.setStoreName(store.getStoreName());
             sub.setMerchantId(store.getMerchantId());
             sub.setTotalAmount(totalAmount);
             sub.setShippingFee(BigDecimal.ZERO);

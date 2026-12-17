@@ -134,11 +134,15 @@ public class MerchantOrderService {
             return List.of();
         }
         Set<Long> mainIds = subs.stream().map(OrderSub::getMainOrderId).collect(Collectors.toSet());
-        Set<Long> storeIds = subs.stream().map(OrderSub::getStoreId).collect(Collectors.toSet());
+        // Phase 3.6：优先使用订单店铺名称快照，仅历史无快照数据回查账户服务
+        Set<Long> storeIds = subs.stream()
+                .filter(sub -> !StringUtils.hasText(sub.getStoreName()))
+                .map(OrderSub::getStoreId)
+                .collect(Collectors.toSet());
         Set<Long> subIds = subs.stream().map(OrderSub::getId).collect(Collectors.toSet());
         Map<Long, OrderMain> mainMap = orderMainMapper.selectBatchIds(mainIds).stream()
                 .collect(Collectors.toMap(OrderMain::getId, Function.identity()));
-        Map<Long, StoreInfo> storeMap = storeQueryPort.findStores(storeIds);
+        Map<Long, StoreInfo> storeMap = storeIds.isEmpty() ? Map.of() : storeQueryPort.findStores(storeIds);
         Map<Long, List<OrderItem>> itemsBySub = orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
                         .in(OrderItem::getOrderSubId, subIds)
                         .orderByAsc(OrderItem::getId)).stream()
@@ -153,7 +157,7 @@ public class MerchantOrderService {
     private MerchantOrderVO toVO(OrderSub sub) {
         return toVO(sub,
                 orderMainMapper.selectById(sub.getMainOrderId()),
-                storeQueryPort.findStore(sub.getStoreId()),
+                StringUtils.hasText(sub.getStoreName()) ? null : storeQueryPort.findStore(sub.getStoreId()),
                 orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
                         .eq(OrderItem::getOrderSubId, sub.getId())
                         .orderByAsc(OrderItem::getId)),
@@ -193,7 +197,8 @@ public class MerchantOrderService {
         vo.setSubOrderNo(sub.getSubOrderNo());
         vo.setMainOrderNo(main == null ? null : main.getOrderNo());
         vo.setStoreId(sub.getStoreId());
-        vo.setStoreName(store == null ? null : store.getStoreName());
+        vo.setStoreName(StringUtils.hasText(sub.getStoreName())
+                ? sub.getStoreName() : (store == null ? null : store.getStoreName()));
         vo.setStatus(sub.getStatus());
         vo.setTotalAmount(sub.getTotalAmount());
         vo.setShippingFee(sub.getShippingFee());

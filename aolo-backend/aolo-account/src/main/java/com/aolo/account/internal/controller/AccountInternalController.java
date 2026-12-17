@@ -115,6 +115,11 @@ public class AccountInternalController {
         return R.ok(accountInternalService.platformRoles(id));
     }
 
+    @GetMapping("/platform/users/active-ids")
+    public R<List<Long>> activePlatformUserIds() {
+        return R.ok(accountInternalService.activePlatformUserIds());
+    }
+
     @PostMapping("/audit-history")
     public R<Void> recordAuditHistory(@RequestBody AuditHistoryRecordRequest request) {
         accountInternalService.recordAuditHistory(request);

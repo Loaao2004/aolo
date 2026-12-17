@@ -242,6 +242,7 @@ public class AfterSaleService {
         afterSale.setMemberId(memberId);
         afterSale.setMerchantId(sub.getMerchantId());
         afterSale.setStoreId(sub.getStoreId());
+        afterSale.setStoreName(resolveStoreName(sub));
         afterSale.setType(type);
         afterSale.setStatus(AfterSaleStatus.PENDING_MERCHANT);
         afterSale.setReason(dto.getReason());
@@ -281,6 +282,7 @@ public class AfterSaleService {
         afterSale.setMemberId(main.getMemberId());
         afterSale.setMerchantId(sub.getMerchantId());
         afterSale.setStoreId(sub.getStoreId());
+        afterSale.setStoreName(resolveStoreName(sub));
         afterSale.setType(AfterSaleStatus.TYPE_REFUND_ONLY);
         afterSale.setStatus(AfterSaleStatus.REFUNDING);
         afterSale.setReason(AfterSaleStatus.REASON_PLATFORM_FORCE_CLOSE);
@@ -618,6 +620,20 @@ public class AfterSaleService {
         return afterSale;
     }
 
+    /**
+     * Phase 3.6：订单快照优先；历史订单无快照时回查账户服务店铺名称。
+     */
+    private String resolveStoreName(OrderSub sub) {
+        if (sub == null) {
+            return null;
+        }
+        if (StringUtils.hasText(sub.getStoreName())) {
+            return sub.getStoreName();
+        }
+        StoreInfo store = storeQueryPort.findStore(sub.getStoreId());
+        return store == null ? null : store.getStoreName();
+    }
+
     private AfterSale getByNo(String afterSaleNo) {
         AfterSale afterSale = afterSaleMapper.selectOne(new LambdaQueryWrapper<AfterSale>()
                 .eq(AfterSale::getAfterSaleNo, afterSaleNo));
@@ -629,8 +645,12 @@ public class AfterSaleService {
 
     private PageResult<AfterSaleListVO> toPage(Page<AfterSale> result) {
         List<AfterSale> records = result.getRecords();
-        Set<Long> storeIds = records.stream().map(AfterSale::getStoreId).collect(Collectors.toSet());
-        Map<Long, StoreInfo> storeMap = storeQueryPort.findStores(storeIds);
+        // Phase 3.6：优先使用售后店铺名称快照，仅历史无快照数据回查账户服务
+        Set<Long> storeIds = records.stream()
+                .filter(item -> !StringUtils.hasText(item.getStoreName()))
+                .map(AfterSale::getStoreId)
+                .collect(Collectors.toSet());
+        Map<Long, StoreInfo> storeMap = storeIds.isEmpty() ? Map.of() : storeQueryPort.findStores(storeIds);
         Set<Long> afterSaleIds = records.stream().map(AfterSale::getId).collect(Collectors.toSet());
         Map<Long, List<AfterSaleItem>> itemsBySale = afterSaleIds.isEmpty() ? Map.of()
                 : afterSaleItemMapper.selectList(new LambdaQueryWrapper<AfterSaleItem>()
@@ -672,7 +692,8 @@ public class AfterSaleService {
         vo.setMerchantId(afterSale.getMerchantId());
         vo.setStoreId(afterSale.getStoreId());
         StoreInfo store = storeMap.get(afterSale.getStoreId());
-        vo.setStoreName(store == null ? null : store.getStoreName());
+        vo.setStoreName(StringUtils.hasText(afterSale.getStoreName())
+                ? afterSale.getStoreName() : (store == null ? null : store.getStoreName()));
         vo.setCreateTime(afterSale.getCreateTime());
         vo.setUpdateTime(afterSale.getUpdateTime());
         LocalDateTime latest = afterSale.getUpdateTime() == null
@@ -713,9 +734,11 @@ public class AfterSaleService {
 
     private AfterSaleDetailVO toDetailVO(AfterSale afterSale) {
         Map<Long, StoreInfo> storeMap = new HashMap<>();
-        StoreInfo store = storeQueryPort.findStore(afterSale.getStoreId());
-        if (store != null) {
-            storeMap.put(store.getId(), store);
+        if (!StringUtils.hasText(afterSale.getStoreName())) {
+            StoreInfo store = storeQueryPort.findStore(afterSale.getStoreId());
+            if (store != null) {
+                storeMap.put(store.getId(), store);
+            }
         }
         AfterSaleDetailVO vo = new AfterSaleDetailVO();
         fillListFields(vo, afterSale, storeMap, afterSaleSlaConfigService.thresholds());

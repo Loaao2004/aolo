@@ -58,11 +58,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * 订单并发场景集成测试（Phase 3.5 随交易域迁入 aolo-trade-service）。
+ * 订单并发场景集成测试（Phase 3.5 随交易域迁入 aolo-trade-service；Phase 3.6 数据层收口后交易数据源为独立 schema aolo_trade）。
  *
- * 依赖本地 dev 数据库（application-dev.yml）与本地运行中的 account-service（8084，AOLO_ACCOUNT_SERVICE_BASE_URL）、
+ * 依赖本地 dev 数据库（application-dev.yml，指向 aolo_trade）与本地运行中的 account-service（8084，AOLO_ACCOUNT_SERVICE_BASE_URL）、
  * product-service（8085，AOLO_PRODUCT_SERVICE_BASE_URL）：Phase 3.3/3.4 起商家/地址/店铺/权限与商品/规格/库存原子操作
- * 均经内部 API 跨服务调用；每个用例都创建独立夹具并在结束后物理删除，不依赖、也不污染已有业务数据。
+ * 均经内部 API 跨服务调用；业务夹具跨 schema 写入 aolo_account / aolo_product，每个用例结束后物理删除，不依赖、也不污染已有业务数据。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("dev")
@@ -131,13 +131,13 @@ class OrderConcurrencyTest {
         List<Long> mainIds = selectIds("SELECT id FROM order_main WHERE member_id IN (%s)", memberIds);
         List<Long> subIds = selectIds("SELECT id FROM order_sub WHERE main_order_id IN (%s)", mainIds);
         List<Long> afterSaleIds = selectIds("SELECT id FROM after_sale WHERE sub_order_id IN (%s)", subIds);
-        List<Long> merchantUserIds = selectIds("SELECT id FROM merchant_user WHERE merchant_id IN (%s)", merchantIds);
+        List<Long> merchantUserIds = selectIds("SELECT id FROM aolo_account.merchant_user WHERE merchant_id IN (%s)", merchantIds);
 
         deleteIn("refund_record", "after_sale_id", afterSaleIds);
         deleteIn("after_sale_log", "after_sale_id", afterSaleIds);
         deleteIn("after_sale_item", "after_sale_id", afterSaleIds);
         deleteIn("after_sale", "id", afterSaleIds);
-        deleteIn("merchant_user", "id", merchantUserIds);
+        deleteIn("aolo_account.merchant_user", "id", merchantUserIds);
         deleteIn("commission_record", "order_sub_id", subIds);
         deleteIn("stock_reservation", "main_order_id", mainIds);
         deleteIn("order_item", "main_order_id", mainIds);
@@ -145,12 +145,12 @@ class OrderConcurrencyTest {
         deleteIn("order_sub", "main_order_id", mainIds);
         deleteIn("order_main", "id", mainIds);
         deleteIn("cart_item", "member_id", memberIds);
-        deleteIn("product_sku", "product_id", productIds);
-        deleteIn("product", "id", productIds);
-        deleteIn("store", "id", storeIds);
-        deleteIn("merchant", "id", merchantIds);
-        deleteIn("member_address", "member_id", memberIds);
-        deleteIn("member", "id", memberIds);
+        deleteIn("aolo_product.product_sku", "product_id", productIds);
+        deleteIn("aolo_product.product", "id", productIds);
+        deleteIn("aolo_account.store", "id", storeIds);
+        deleteIn("aolo_account.merchant", "id", merchantIds);
+        deleteIn("aolo_account.member_address", "member_id", memberIds);
+        deleteIn("aolo_account.member", "id", memberIds);
     }
 
     @Test
@@ -355,11 +355,12 @@ class OrderConcurrencyTest {
         return new Fixture(memberId, addressId, merchantId, storeId, productId, skuId);
     }
 
-    // Phase 3.3/3.4：aolo-admin 不再依赖 aolo-account/aolo-product，夹具数据用 JdbcTemplate 直接写入账户域/商品域表（测试后物理删除）
+    // Phase 3.6：交易域数据源为 aolo_trade，账户/商品域夹具用 JdbcTemplate 以跨 schema 限定名直接写入
+    // aolo_account / aolo_product（root 账号具备跨 schema 权限；测试后按依赖顺序物理删除，不污染已有业务数据）
 
     private Long createMember() {
         Long id = insertAndReturnId(
-                "INSERT INTO member (username, password, nickname, avatar, phone, status) VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO aolo_account.member (username, password, nickname, avatar, phone, status) VALUES (?, ?, ?, ?, ?, ?)",
                 "it_" + uid(), "test", "并发测试买家", "", "13800000000", "NORMAL");
         memberIds.add(id);
         return id;
@@ -367,14 +368,14 @@ class OrderConcurrencyTest {
 
     private Long createAddress(Long memberId) {
         return insertAndReturnId(
-                "INSERT INTO member_address (member_id, receiver, phone, province, city, district, detail, is_default) "
+                "INSERT INTO aolo_account.member_address (member_id, receiver, phone, province, city, district, detail, is_default) "
                         + "VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
                 memberId, "并发测试", "13800000000", "上海市", "上海市", "浦东新区", "测试路 1 号");
     }
 
     private Long createMerchant() {
         Long id = insertAndReturnId(
-                "INSERT INTO merchant (merchant_no, merchant_name, contact_name, contact_phone, license_no, "
+                "INSERT INTO aolo_account.merchant (merchant_no, merchant_name, contact_name, contact_phone, license_no, "
                         + "license_image, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 "IT" + uid(), "并发测试商家", "测试", "13800000000", "", "", "APPROVED");
         merchantIds.add(id);
@@ -383,7 +384,7 @@ class OrderConcurrencyTest {
 
     private Long createStore(Long merchantId) {
         Long id = insertAndReturnId(
-                "INSERT INTO store (merchant_id, store_name, logo, description, status) VALUES (?, ?, ?, ?, ?)",
+                "INSERT INTO aolo_account.store (merchant_id, store_name, logo, description, status) VALUES (?, ?, ?, ?, ?)",
                 merchantId, "并发测试店铺", "", "", "OPEN");
         storeIds.add(id);
         return id;
@@ -391,7 +392,7 @@ class OrderConcurrencyTest {
 
     private Long createMerchantUser(Long merchantId) {
         return insertAndReturnId(
-                "INSERT INTO merchant_user (merchant_id, username, password, role_key, status) "
+                "INSERT INTO aolo_account.merchant_user (merchant_id, username, password, role_key, status) "
                         + "VALUES (?, ?, ?, ?, ?)",
                 merchantId, "mu_" + uid(), "test", "MERCHANT_ADMIN", "NORMAL");
     }
@@ -414,7 +415,7 @@ class OrderConcurrencyTest {
 
     private Long createProduct(Long storeId, Long merchantId) {
         Long id = insertAndReturnId(
-                "INSERT INTO product (store_id, merchant_id, category_id, name, subtitle, main_image, detail_html, "
+                "INSERT INTO aolo_product.product (store_id, merchant_id, category_id, name, subtitle, main_image, detail_html, "
                         + "min_price, max_price, audit_status, sale_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 storeId, merchantId, 1L, "并发测试商品", "", "", "",
                 new BigDecimal("50.00"), new BigDecimal("50.00"), "APPROVED", "ON_SALE");
@@ -424,17 +425,17 @@ class OrderConcurrencyTest {
 
     private Long createSku(Long productId, int stock) {
         return insertAndReturnId(
-                "INSERT INTO product_sku (product_id, sku_code, spec_json, spec_text, price, stock, locked_stock, status) "
+                "INSERT INTO aolo_product.product_sku (product_id, sku_code, spec_json, spec_text, price, stock, locked_stock, status) "
                         + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 productId, "SKU" + uid(), "{}", "默认规格", new BigDecimal("50.00"), stock, 0, "NORMAL");
     }
 
     private Integer stockOf(Long skuId) {
-        return jdbcTemplate.queryForObject("SELECT stock FROM product_sku WHERE id = ?", Integer.class, skuId);
+        return jdbcTemplate.queryForObject("SELECT stock FROM aolo_product.product_sku WHERE id = ?", Integer.class, skuId);
     }
 
     private Integer lockedStockOf(Long skuId) {
-        return jdbcTemplate.queryForObject("SELECT locked_stock FROM product_sku WHERE id = ?", Integer.class, skuId);
+        return jdbcTemplate.queryForObject("SELECT locked_stock FROM aolo_product.product_sku WHERE id = ?", Integer.class, skuId);
     }
 
     private OrderCreateDTO checkoutRequest(Long addressId) {

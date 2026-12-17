@@ -224,6 +224,7 @@ public class OrderService {
             sub.setSubOrderNo(generateNo("S"));
             sub.setMainOrderId(order.getId());
             sub.setStoreId(entry.getKey());
+            sub.setStoreName(store.getStoreName());
             sub.setMerchantId(store.getMerchantId());
             sub.setTotalAmount(BigDecimal.ZERO);
             sub.setShippingFee(BigDecimal.ZERO);
@@ -700,8 +701,12 @@ public class OrderService {
                 .orderByAsc(OrderSub::getId));
         Map<Long, List<OrderSub>> subsByMain = allSubs.stream()
                 .collect(Collectors.groupingBy(OrderSub::getMainOrderId));
-        Set<Long> storeIds = allSubs.stream().map(OrderSub::getStoreId).collect(Collectors.toSet());
-        Map<Long, StoreInfo> storeMap = storeQueryPort.findStores(storeIds);
+        // Phase 3.6：优先使用订单店铺名称快照，仅历史无快照数据回查账户服务
+        Set<Long> storeIds = allSubs.stream()
+                .filter(sub -> !StringUtils.hasText(sub.getStoreName()))
+                .map(OrderSub::getStoreId)
+                .collect(Collectors.toSet());
+        Map<Long, StoreInfo> storeMap = storeIds.isEmpty() ? Map.of() : storeQueryPort.findStores(storeIds);
         Set<Long> subIds = allSubs.stream().map(OrderSub::getId).collect(Collectors.toSet());
         Map<Long, List<OrderItem>> itemsBySub = subIds.isEmpty() ? Map.of()
                 : orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
@@ -745,7 +750,8 @@ public class OrderService {
             subVO.setSubOrderNo(sub.getSubOrderNo());
             subVO.setStoreId(sub.getStoreId());
             StoreInfo store = storeMap.get(sub.getStoreId());
-            subVO.setStoreName(store == null ? null : store.getStoreName());
+            subVO.setStoreName(StringUtils.hasText(sub.getStoreName())
+                    ? sub.getStoreName() : (store == null ? null : store.getStoreName()));
             subVO.setStatus(sub.getStatus());
             subVO.setTotalAmount(sub.getTotalAmount());
             subVO.setShippingFee(sub.getShippingFee());

@@ -43,7 +43,8 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-aolo}
+      # Phase 3.6：账户域独立 schema（独占读写）
+      MYSQL_DATABASE: ${ACCOUNT_MYSQL_DATABASE:-aolo_account}
       MYSQL_USER: root
       MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-aolo123456}
       REDIS_HOST: redis
@@ -75,7 +76,8 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-aolo}
+      # Phase 3.6：商品域独立 schema（独占读写）
+      MYSQL_DATABASE: ${PRODUCT_MYSQL_DATABASE:-aolo_product}
       MYSQL_USER: root
       MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-aolo123456}
       REDIS_HOST: redis
@@ -122,7 +124,8 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-aolo}
+      # Phase 3.6：交易/资金域独立 schema（独占读写，含 notify_outbox）
+      MYSQL_DATABASE: ${TRADE_MYSQL_DATABASE:-aolo_trade}
       MYSQL_USER: root
       MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-aolo123456}
       REDIS_HOST: redis
@@ -159,6 +162,7 @@ services:
       start_period: 60s
 
   # Phase 3.5：admin-bff 聚合层（平台/商家看板与导出只读 SQL 聚合；商家身份校验/RBAC/审计经账户服务内部 API）
+  # Phase 3.6：数据源指向只读视图层 schema `aolo_bff`（不直连各域表 schema）
   backend:
     build:
       context: .
@@ -169,7 +173,7 @@ services:
       AOLO_ACCOUNT_SERVICE_BASE_URL: ${AOLO_ACCOUNT_SERVICE_BASE_URL:-http://account:8084}
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-aolo}
+      MYSQL_DATABASE: ${BFF_MYSQL_DATABASE:-aolo_bff}
       MYSQL_USER: root
       MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-aolo123456}
       REDIS_HOST: redis

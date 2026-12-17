@@ -282,6 +282,11 @@ public class AccountInternalClient {
         return convertStringList(get("/internal/account/merchant-users/" + merchantUserId + "/roles"));
     }
 
+    /** Phase 3.6：启用中的平台账号 ID 列表（交易域平台通知收件人，替代直读 platform_user 表）。 */
+    public List<Long> activePlatformUserIds() {
+        return convertLongList(get("/internal/account/platform/users/active-ids"));
+    }
+
     public void recordAuditHistory(AuditHistoryRecordCommand command) {
         post("/internal/account/audit-history", command);
     }
@@ -372,6 +377,17 @@ public class AccountInternalClient {
         List<String> list = new ArrayList<>();
         for (JsonNode node : data) {
             list.add(node.asText());
+        }
+        return list;
+    }
+
+    private List<Long> convertLongList(JsonNode data) {
+        if (data == null || data.isNull() || !data.isArray()) {
+            return List.of();
+        }
+        List<Long> list = new ArrayList<>();
+        for (JsonNode node : data) {
+            list.add(node.asLong());
         }
         return list;
     }

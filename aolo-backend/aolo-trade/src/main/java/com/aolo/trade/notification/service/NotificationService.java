@@ -1,9 +1,9 @@
 package com.aolo.trade.notification.service;
 
-import com.aolo.trade.fund.mapper.FundQueryMapper;
 import com.aolo.trade.notification.entity.NotifyOutbox;
 import com.aolo.trade.notification.event.NotificationRequestedPayload;
 import com.aolo.trade.notification.mapper.NotifyOutboxMapper;
+import com.aolo.trade.port.PlatformUserQueryPort;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DuplicateKeyException;
@@ -29,16 +29,16 @@ public class NotificationService {
     public static final String EVENT_TYPE_NOTIFICATION_REQUESTED = "NOTIFICATION_REQUESTED";
 
     private final NotifyOutboxMapper outboxMapper;
-    private final FundQueryMapper fundQueryMapper;
+    private final PlatformUserQueryPort platformUserQueryPort;
     private final ObjectMapper objectMapper;
     private final NotifyOutboxRelay outboxRelay;
 
     public NotificationService(NotifyOutboxMapper outboxMapper,
-                               FundQueryMapper fundQueryMapper,
+                               PlatformUserQueryPort platformUserQueryPort,
                                ObjectMapper objectMapper,
                                NotifyOutboxRelay outboxRelay) {
         this.outboxMapper = outboxMapper;
-        this.fundQueryMapper = fundQueryMapper;
+        this.platformUserQueryPort = platformUserQueryPort;
         this.objectMapper = objectMapper;
         this.outboxRelay = outboxRelay;
     }
@@ -55,7 +55,7 @@ public class NotificationService {
 
     public void notifyPlatform(String type, String title, String content,
                                String bizType, String bizNo, String dedupeSuffix) {
-        List<Long> userIds = fundQueryMapper.selectActivePlatformUserIds();
+        List<Long> userIds = platformUserQueryPort.activePlatformUserIds();
         for (Long userId : userIds) {
             create(RECEIVER_PLATFORM, userId, type, title, content, bizType, bizNo, dedupeSuffix);
         }

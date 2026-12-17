@@ -24,6 +24,9 @@ public class OrderSub {
 
     private Long storeId;
 
+    /** Phase 3.6：店铺名称快照（下单时固化，店铺改名不影响历史订单展示）。 */
+    private String storeName;
+
     private Long merchantId;
 
     private BigDecimal totalAmount;

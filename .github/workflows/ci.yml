@@ -97,6 +97,7 @@ jobs:
           run_sql docker/mysql-init/02-demo-data.sql
           run_sql docker/mysql-init/03-after-sale-audit-backfill.sql
           run_sql docker/mysql-init/04-fund-init.sql
+          run_sql db/v5_domain_schemas.sql
           echo "SQL imported"
 
       - uses: actions/setup-java@v4
@@ -115,7 +116,7 @@ jobs:
           SPRING_PROFILES_ACTIVE: docker
           MYSQL_HOST: 127.0.0.1
           MYSQL_PORT: '3306'
-          MYSQL_DATABASE: aolo
+          MYSQL_DATABASE: aolo_account
           MYSQL_USER: root
           MYSQL_PASSWORD: '123456'
           REDIS_HOST: 127.0.0.1
@@ -136,7 +137,7 @@ jobs:
           AOLO_ACCOUNT_SERVICE_BASE_URL: http://127.0.0.1:8084
           MYSQL_HOST: 127.0.0.1
           MYSQL_PORT: '3306'
-          MYSQL_DATABASE: aolo
+          MYSQL_DATABASE: aolo_product
           MYSQL_USER: root
           MYSQL_PASSWORD: '123456'
           REDIS_HOST: 127.0.0.1
@@ -158,7 +159,7 @@ jobs:
           AOLO_PRODUCT_SERVICE_BASE_URL: http://127.0.0.1:8085
           MYSQL_HOST: 127.0.0.1
           MYSQL_PORT: '3306'
-          MYSQL_DATABASE: aolo
+          MYSQL_DATABASE: aolo_trade
           MYSQL_USER: root
           MYSQL_PASSWORD: '123456'
           REDIS_HOST: 127.0.0.1
@@ -179,7 +180,7 @@ jobs:
           AOLO_ACCOUNT_SERVICE_BASE_URL: http://127.0.0.1:8084
           MYSQL_HOST: 127.0.0.1
           MYSQL_PORT: '3306'
-          MYSQL_DATABASE: aolo
+          MYSQL_DATABASE: aolo_bff
           MYSQL_USER: root
           MYSQL_PASSWORD: '123456'
           REDIS_HOST: 127.0.0.1

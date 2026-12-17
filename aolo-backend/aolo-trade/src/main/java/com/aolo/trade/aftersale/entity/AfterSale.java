@@ -34,6 +34,9 @@ public class AfterSale {
 
     private Long storeId;
 
+    /** Phase 3.6：店铺名称快照（售后申请时固化，店铺改名不影响历史售后展示）。 */
+    private String storeName;
+
     /** REFUND_ONLY / RETURN_REFUND */
     private String type;
 
