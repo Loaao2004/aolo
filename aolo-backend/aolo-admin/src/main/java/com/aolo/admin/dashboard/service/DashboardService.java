@@ -2,6 +2,7 @@ package com.aolo.admin.dashboard.service;
 
 import com.aolo.admin.dashboard.mapper.DashboardMapper;
 import com.aolo.admin.dashboard.mapper.row.CategoryAmountRow;
+import com.aolo.admin.dashboard.mapper.row.CategoryNode;
 import com.aolo.admin.dashboard.mapper.row.StatusCountRow;
 import com.aolo.admin.dashboard.vo.CategoryShareItemVO;
 import com.aolo.admin.dashboard.vo.CategoryShareVO;
@@ -10,10 +11,6 @@ import com.aolo.admin.dashboard.vo.DistributionItemVO;
 import com.aolo.admin.dashboard.vo.DistributionVO;
 import com.aolo.admin.dashboard.vo.MerchantDashboardVO;
 import com.aolo.admin.dashboard.vo.PlatformDashboardVO;
-import com.aolo.product.category.entity.Category;
-import com.aolo.product.category.mapper.CategoryMapper;
-import com.aolo.product.spu.entity.Product;
-import com.aolo.product.spu.mapper.ProductMapper;
 import com.aolo.trade.aftersale.entity.AfterSale;
 import com.aolo.trade.aftersale.mapper.AfterSaleMapper;
 import com.aolo.trade.port.MerchantAccessPort;
@@ -47,28 +44,22 @@ public class DashboardService {
     private static final Set<String> AFTER_SALE_FINAL_STATUS =
             Set.of("COMPLETED", "CANCELLED", "MERCHANT_REJECTED");
 
-    private final ProductMapper productMapper;
     private final OrderMainMapper orderMainMapper;
     private final OrderSubMapper orderSubMapper;
     private final AfterSaleMapper afterSaleMapper;
     private final DashboardMapper dashboardMapper;
     private final MerchantAccessPort merchantAccessPort;
-    private final CategoryMapper categoryMapper;
 
-    public DashboardService(ProductMapper productMapper,
-                            OrderMainMapper orderMainMapper,
+    public DashboardService(OrderMainMapper orderMainMapper,
                             OrderSubMapper orderSubMapper,
                             AfterSaleMapper afterSaleMapper,
                             DashboardMapper dashboardMapper,
-                            MerchantAccessPort merchantAccessPort,
-                            CategoryMapper categoryMapper) {
-        this.productMapper = productMapper;
+                            MerchantAccessPort merchantAccessPort) {
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
         this.afterSaleMapper = afterSaleMapper;
         this.dashboardMapper = dashboardMapper;
         this.merchantAccessPort = merchantAccessPort;
-        this.categoryMapper = categoryMapper;
     }
 
     public PlatformDashboardVO platformOverview() {
@@ -83,11 +74,9 @@ public class DashboardService {
         vo.setMerchantDisabled(dashboardMapper.countMerchantsByStatus("DISABLED"));
         vo.setMerchantPending(dashboardMapper.countMerchantAppliesByStatus("PENDING"));
 
-        vo.setProductTotal(count(productMapper.selectCount(null)));
-        vo.setProductOnSale(count(productMapper.selectCount(
-                new LambdaQueryWrapper<Product>().eq(Product::getSaleStatus, "ON_SALE"))));
-        vo.setProductPendingAudit(count(productMapper.selectCount(
-                new LambdaQueryWrapper<Product>().eq(Product::getAuditStatus, "PENDING"))));
+        vo.setProductTotal(dashboardMapper.countProducts());
+        vo.setProductOnSale(dashboardMapper.countProductsBySaleStatus("ON_SALE"));
+        vo.setProductPendingAudit(dashboardMapper.countProductsByAuditStatus("PENDING"));
 
         vo.setOrderTotal(count(orderMainMapper.selectCount(null)));
         vo.setOrderToday(count(orderMainMapper.selectCount(
@@ -110,16 +99,9 @@ public class DashboardService {
         LocalDateTime trendStart = today.minusDays(6).atStartOfDay();
 
         MerchantDashboardVO vo = new MerchantDashboardVO();
-        vo.setProductTotal(count(productMapper.selectCount(
-                new LambdaQueryWrapper<Product>().eq(Product::getMerchantId, merchantId))));
-        vo.setProductOnSale(count(productMapper.selectCount(
-                new LambdaQueryWrapper<Product>()
-                        .eq(Product::getMerchantId, merchantId)
-                        .eq(Product::getSaleStatus, "ON_SALE"))));
-        vo.setProductPendingAudit(count(productMapper.selectCount(
-                new LambdaQueryWrapper<Product>()
-                        .eq(Product::getMerchantId, merchantId)
-                        .eq(Product::getAuditStatus, "PENDING"))));
+        vo.setProductTotal(dashboardMapper.countMerchantProducts(merchantId));
+        vo.setProductOnSale(dashboardMapper.countMerchantProductsBySaleStatus(merchantId, "ON_SALE"));
+        vo.setProductPendingAudit(dashboardMapper.countMerchantProductsByAuditStatus(merchantId, "PENDING"));
 
         vo.setOrderToday(count(orderSubMapper.selectCount(
                 new LambdaQueryWrapper<OrderSub>()
@@ -179,7 +161,7 @@ public class DashboardService {
             return vo;
         }
 
-        Map<Long, Category> categories = loadCategories();
+        Map<Long, CategoryNode> categories = loadCategories();
         Map<Long, BigDecimal> sums = aggregateTopCategory(
                 dashboardMapper.merchantCategoryAmount(merchantId, start), categories);
         BigDecimal total = sums.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -204,7 +186,7 @@ public class DashboardService {
     public CategoryShareVO platformCategoryShare(String range) {
         String key = normalizeRange(range);
         LocalDateTime start = rangeStart(key);
-        Map<Long, Category> categories = loadCategories();
+        Map<Long, CategoryNode> categories = loadCategories();
         Map<Long, BigDecimal> sums = aggregateTopCategory(
                 dashboardMapper.platformCategoryAmount(start), categories);
         BigDecimal total = sums.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -286,19 +268,16 @@ public class DashboardService {
         return part.multiply(BigDecimal.valueOf(100)).divide(total, 2, RoundingMode.HALF_UP);
     }
 
-    private Map<Long, Category> loadCategories() {
-        Map<Long, Category> categories = new HashMap<>();
-        for (Category category : categoryMapper.selectList(null)) {
-            if (category.getDeleted() != null && category.getDeleted() != 0) {
-                continue;
-            }
+    private Map<Long, CategoryNode> loadCategories() {
+        Map<Long, CategoryNode> categories = new HashMap<>();
+        for (CategoryNode category : dashboardMapper.listCategories()) {
             categories.put(category.getId(), category);
         }
         return categories;
     }
 
     private Map<Long, BigDecimal> aggregateTopCategory(List<CategoryAmountRow> rows,
-                                                       Map<Long, Category> categories) {
+                                                       Map<Long, CategoryNode> categories) {
         Map<Long, BigDecimal> sums = new LinkedHashMap<>();
         for (CategoryAmountRow row : rows) {
             if (row.getCategoryId() == null) {
@@ -311,11 +290,11 @@ public class DashboardService {
         return sums;
     }
 
-    private Long topCategoryId(Long categoryId, Map<Long, Category> categories) {
-        Category current = categories.get(categoryId);
+    private Long topCategoryId(Long categoryId, Map<Long, CategoryNode> categories) {
+        CategoryNode current = categories.get(categoryId);
         int guard = 0;
         while (current != null && current.getParentId() != null && current.getParentId() != 0 && guard++ < 10) {
-            Category parent = categories.get(current.getParentId());
+            CategoryNode parent = categories.get(current.getParentId());
             if (parent == null) {
                 break;
             }
@@ -324,8 +303,8 @@ public class DashboardService {
         return current == null ? 0L : current.getId();
     }
 
-    private String categoryName(Long categoryId, Map<Long, Category> categories) {
-        Category category = categories.get(categoryId);
+    private String categoryName(Long categoryId, Map<Long, CategoryNode> categories) {
+        CategoryNode category = categories.get(categoryId);
         return category == null || category.getName() == null ? "未分类" : category.getName();
     }
 

@@ -66,6 +66,53 @@ services:
       retries: 12
       start_period: 60s
 
+  # Phase 3.4：商品域独立服务（类目/SPU/SKU/图片/公开目录/店铺/首页/文件上传与清理 + 库存原子接口/商品规格内部 API）
+  product:
+    build:
+      context: .
+      dockerfile: docker/product.Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-aolo}
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-aolo123456}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
+      AOLO_ACCOUNT_SERVICE_BASE_URL: ${AOLO_ACCOUNT_SERVICE_BASE_URL:-http://account:8084}
+      AOLO_FILE_UPLOAD_DIR: /app/uploads
+      AOLO_FILE_PUBLIC_BASE: ${AOLO_FILE_PUBLIC_BASE:-}
+      AOLO_FILE_STORAGE_TYPE: ${AOLO_FILE_STORAGE_TYPE:-local}
+      AOLO_FILE_DAILY_UPLOAD_LIMIT: ${AOLO_FILE_DAILY_UPLOAD_LIMIT:-100}
+      AOLO_FILE_CLEANUP_ENABLED: ${AOLO_FILE_CLEANUP_ENABLED:-true}
+      AOLO_FILE_CLEANUP_DAYS: ${AOLO_FILE_CLEANUP_DAYS:-30}
+      AOLO_OSS_ENDPOINT: ${AOLO_OSS_ENDPOINT:-}
+      AOLO_OSS_ACCESS_KEY_ID: ${AOLO_OSS_ACCESS_KEY_ID:-}
+      AOLO_OSS_ACCESS_KEY_SECRET: ${AOLO_OSS_ACCESS_KEY_SECRET:-}
+      AOLO_OSS_BUCKET_NAME: ${AOLO_OSS_BUCKET_NAME:-}
+      AOLO_OSS_PUBLIC_BASE: ${AOLO_OSS_PUBLIC_BASE:-}
+      APP_CORS_ALLOWED_ORIGIN_PATTERNS: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:[*],http://127.0.0.1:[*]}
+      TZ: Asia/Shanghai
+    volumes:
+      - ./uploads:/app/uploads
+    ports:
+      - "${PRODUCT_PORT:-8085}:8085"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      account:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8085/api/public/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
   backend:
     build:
       context: .
@@ -74,6 +121,8 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       # Phase 3.3：账户域（账号/RBAC/店铺/审计）经账户服务内部 API 访问
       AOLO_ACCOUNT_SERVICE_BASE_URL: ${AOLO_ACCOUNT_SERVICE_BASE_URL:-http://account:8084}
+      # Phase 3.4：商品域（商品/规格/库存原子操作/隐藏分类）经商品服务内部 API 访问
+      AOLO_PRODUCT_SERVICE_BASE_URL: ${AOLO_PRODUCT_SERVICE_BASE_URL:-http://product:8085}
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
       MYSQL_DATABASE: ${MYSQL_DATABASE:-aolo}
@@ -83,9 +132,6 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
       PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-admin123}
-      AOLO_FILE_UPLOAD_DIR: /app/uploads
-      AOLO_FILE_PUBLIC_BASE: ${AOLO_FILE_PUBLIC_BASE:-}
-      AOLO_FILE_STORAGE_TYPE: ${AOLO_FILE_STORAGE_TYPE:-local}
       APP_CORS_ALLOWED_ORIGIN_PATTERNS: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:[*],http://127.0.0.1:[*]}
       ALIPAY_ENABLED: ${ALIPAY_ENABLED:-false}
       ALIPAY_SANDBOX: ${ALIPAY_SANDBOX:-true}
@@ -95,14 +141,7 @@ services:
       ALIPAY_GATEWAY: ${ALIPAY_GATEWAY:-https://openapi-sandbox.dl.alipaydev.com/gateway.do}
       ALIPAY_NOTIFY_URL: ${ALIPAY_NOTIFY_URL:-}
       ALIPAY_RETURN_URL: ${ALIPAY_RETURN_URL:-http://localhost:5173/pay/{orderNo}}
-      AOLO_OSS_ENDPOINT: ${AOLO_OSS_ENDPOINT:-}
-      AOLO_OSS_ACCESS_KEY_ID: ${AOLO_OSS_ACCESS_KEY_ID:-}
-      AOLO_OSS_ACCESS_KEY_SECRET: ${AOLO_OSS_ACCESS_KEY_SECRET:-}
-      AOLO_OSS_BUCKET_NAME: ${AOLO_OSS_BUCKET_NAME:-}
-      AOLO_OSS_PUBLIC_BASE: ${AOLO_OSS_PUBLIC_BASE:-}
       TZ: Asia/Shanghai
-    volumes:
-      - ./uploads:/app/uploads
     ports:
       - "${BACKEND_PORT:-8082}:8082"
     depends_on:
@@ -112,6 +151,8 @@ services:
         condition: service_healthy
       account:
         condition: service_healthy
+      product:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8082/api/public/health >/dev/null || exit 1"]
       interval: 10s
@@ -119,20 +160,20 @@ services:
       retries: 12
       start_period: 60s
 
-  # 方案 C（单体多实例化）：可选第二后端实例，与 backend 共用镜像 / 环境 / 上传卷，不映射宿主端口。
+  # 方案 C（单体多实例化）：可选第二后端实例，与 backend 共用镜像 / 环境，不映射宿主端口。
   # 启用：docker compose --profile scale up -d backend2，并把网关后端上游设为 http://backend:8082,http://backend2:8082
   backend2:
     profiles: ["scale"]
     image: aolo-backend:latest
     environment: *backend-env
-    volumes:
-      - ./uploads:/app/uploads
     depends_on:
       mysql:
         condition: service_healthy
       redis:
         condition: service_healthy
       account:
+        condition: service_healthy
+      product:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8082/api/public/health >/dev/null || exit 1"]
@@ -188,10 +229,13 @@ services:
       AOLO_GATEWAY_BACKEND_URI: ${AOLO_GATEWAY_BACKEND_URI:-http://backend:8082}
       AOLO_GATEWAY_NOTIFY_URI: ${AOLO_GATEWAY_NOTIFY_URI:-http://notify:8083}
       AOLO_GATEWAY_ACCOUNT_URI: ${AOLO_GATEWAY_ACCOUNT_URI:-http://account:8084}
+      AOLO_GATEWAY_PRODUCT_URI: ${AOLO_GATEWAY_PRODUCT_URI:-http://product:8085}
     ports:
       - "${GATEWAY_PORT:-8081}:8081"
     depends_on:
       account:
+        condition: service_healthy
+      product:
         condition: service_healthy
       backend:
         condition: service_healthy
@@ -270,6 +314,7 @@ services:
       - "${PROMETHEUS_PORT:-9090}:9090"
     depends_on:
       - account
+      - product
       - backend
       - notify
       - gateway

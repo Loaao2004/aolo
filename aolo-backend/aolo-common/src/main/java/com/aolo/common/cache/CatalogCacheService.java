@@ -30,37 +30,41 @@ public class CatalogCacheService {
     }
 
     /**
-     * 分类增删改/启停：分类树、商品可见性、首页都可能变化。
+     * 分类增删改/启停：分类树、商品可见性、首页都可能变化；同时失效商品域客户端短缓存（商品/规格/隐藏分类）。
      */
     public void evictCategoryChanged() {
         cacheService.evict(CacheKeys.CATEGORY_TREE);
         evictProductCaches();
+        cacheService.evictByPrefix(CacheKeys.PRODUCT_CLIENT_PREFIX);
     }
 
     /**
-     * 商品新建/编辑/审核/上下架：详情、列表、店铺商品、首页失效。
+     * 商品新建/编辑/审核/上下架：详情、列表、店铺商品、首页失效；同时失效商品域客户端短缓存。
      */
     public void evictProductChanged(Long productId) {
         if (productId != null) {
             cacheService.evict(CacheKeys.productDetail(productId));
         }
         evictProductCaches();
+        cacheService.evictByPrefix(CacheKeys.PRODUCT_CLIENT_PREFIX);
     }
 
     /**
-     * 店铺信息/状态变化：商品卡片含店铺名，商品可见性也可能变化；同时失效账户域客户端短缓存（店铺展示信息）。
+     * 店铺信息/状态变化：商品卡片含店铺名，商品可见性也可能变化；同时失效账户域/商品域客户端短缓存。
      */
     public void evictStoreChanged() {
         evictProductCaches();
         cacheService.evictByPrefix(CacheKeys.ACCOUNT_CLIENT_PREFIX);
+        cacheService.evictByPrefix(CacheKeys.PRODUCT_CLIENT_PREFIX);
     }
 
     /**
-     * 商家状态/处罚变化：该商家全部商品可见性变化；同时失效账户域客户端短缓存（商家展示/可售状态缓存）。
+     * 商家状态/处罚变化：该商家全部商品可见性变化；同时失效账户域/商品域客户端短缓存。
      */
     public void evictMerchantChanged() {
         evictProductCaches();
         cacheService.evictByPrefix(CacheKeys.ACCOUNT_CLIENT_PREFIX);
+        cacheService.evictByPrefix(CacheKeys.PRODUCT_CLIENT_PREFIX);
     }
 
     private void evictProductCaches() {

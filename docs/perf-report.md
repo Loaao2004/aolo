@@ -175,3 +175,18 @@ DELETE FROM order_main WHERE request_id LIKE 'load-%';
 - 负载分布（Prometheus 5m increase）：`backend@backend:8082≈81.8` / `backend@backend2:8082≈82.1` / `notify@notify:8083≈13.6`，双后端约 1:1。
 - 故障切换：`docker stop aolo-backend2-1` 后经 5173 连发 12 次 `/api/public/health` 12/12 成功，`aolo_gateway_failover_total{route="backend"}=6`。
 - 本机双实例（gateway 18080 → backend 18082+18084）同样通过 run 38/38、funds 14/14、sla-ws 10/10，轮询 18082=59 / 18084=62，停 18084 后 12/12 成功且 failover=6；两台后端均输出定时任务「已被其他实例执行，跳过本轮」锁日志。详见 `docs/plan-b-microservices.md §10`（本批未做双实例吞吐压测，后续可选）。
+
+## 10. 2026-12-17 Phase 3.4 商品域独立后复测（Docker 真栈）
+
+> 环境：Docker Compose 真栈重建 `product`（新增 8085）+ `backend` + `gateway` 镜像（`account` 8084 / `notify` 8083 沿用 Phase 3.3 镜像），经 5173 Nginx → gateway 访问（`AOLO_BASE_URL=http://localhost:5173`）；数据基线 36 商家 / 1290 商品 / 2691 SKU / 167 分类 / 361 订单（测后还原 `.tmp/backup-docker-pre-p34-*.sql`）。交易域经 `ProductInternalClient` 调用商品内部 API（库存原子 lock/release + 商品/规格/隐藏分类，只读 5s Redis 短缓存 `aolo:cache:v1:product-client:*`）。
+
+| 场景 | 请求量 / 并发 | 轮次 | RPS | avg (ms) | P95 (ms) | P99 (ms) | 错误 |
+|---|---|---|---|---|---|---|---|
+| public（健康检查、首页、分类树、商品列表、商品详情） | 200 / 20 | 第 1 轮 | 369.32 | 38.51 | 58.14 | 72.84 | 0 |
+| dashboard（平台看板、类目占比、商家看板、商家订单、买家订单） | 100 / 20 | 第 1 轮 | 122.26 | 93.22 | 137.54 | 156.68 | 0 |
+| checkout（加购→下单→取消，冷启动轮） | 10 / 1 | — | 7.89 | 111.13 | 149.00 | 149.00 | 0 |
+| checkout 复跑（预热后） | 10 / 1 | — | 8.44 | 105.39 | 122.56 | 122.56 | 0 |
+
+- 秒杀并发（54 并发 / 9 买家 × 6 请求 / 库存 5 / 限购 1）：**成功 5 = 库存、零超卖**，49 个失败均为 409（限购 25 + 售罄 24），RPS 163.25 / P95 310.14ms（测试后取消订单并删除临时活动）。
+- 与 §9（方案 B 完成版）对比：public 369.32 RPS / P95 58.14ms（§9：320.05~385.20 RPS / 59.07~70.53ms）、dashboard 122.26 RPS / P95 137.54ms（§9：145.22~145.44 RPS / 105.41~116.17ms），同量级且 **0 错误**；checkout 复跑 P95 122.56ms（§9：85.16ms / §7：68.33ms），增加约 37~54ms，对应加购/下单/取消链路新增的商品域与账户域内部 HTTP 调用（库存 lock/release、商品/规格/隐藏分类查询等；只读商品/规格/隐藏分类已加 Redis 5s 短缓存），仍在单机单轮可解释波动范围，不做额外调参；后续可选优化：订单创建按 SKU 批量内部 API、减少每单重复查询。
+- 功能回归（同一栈，经 5173）：`run.mjs` 38/38、`funds.mjs` 14/14、`sla-ws.mjs` 10/10、`security.mjs` 9/9、UI 烟测 5/5、Phase 3.4 专项 32/32；报告文件 `.tmp/p34-local/load-{public,dashboard,checkout}-docker-final*.json`。

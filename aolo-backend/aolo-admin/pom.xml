@@ -16,11 +16,11 @@
     <dependencies>
         <dependency>
             <groupId>com.aolo</groupId>
-            <artifactId>aolo-product</artifactId>
+            <artifactId>aolo-trade</artifactId>
         </dependency>
         <dependency>
             <groupId>com.aolo</groupId>
-            <artifactId>aolo-trade</artifactId>
+            <artifactId>aolo-clients</artifactId>
         </dependency>
         <dependency>
             <groupId>com.aolo</groupId>

@@ -17,9 +17,15 @@ public final class CacheKeys {
     public static final String PRODUCT_PREFIX = PREFIX + "product:";
     /** 账户域内部 API 客户端短缓存前缀（Phase 3.3；店铺/商家变更时由 CatalogCacheService 按前缀失效）。 */
     public static final String ACCOUNT_CLIENT_PREFIX = PREFIX + "account-client:";
+    /** 商品域内部 API 客户端短缓存前缀（Phase 3.4；商品/分类/店铺/商家变更时由 CatalogCacheService 按前缀失效）。 */
+    public static final String PRODUCT_CLIENT_PREFIX = PREFIX + "product-client:";
 
     public static String accountClient(String name) {
         return ACCOUNT_CLIENT_PREFIX + name;
+    }
+
+    public static String productClient(String name) {
+        return PRODUCT_CLIENT_PREFIX + name;
     }
 
     public static String productDetail(Long productId) {

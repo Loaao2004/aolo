@@ -1,8 +1,8 @@
 package com.aolo.admin.security;
 
 import cn.dev33.satoken.stp.StpLogic;
-import com.aolo.integration.account.AccountInternalClient;
-import com.aolo.integration.account.dto.PlatformAuditCommand;
+import com.aolo.client.account.AccountInternalClient;
+import com.aolo.client.account.dto.PlatformAuditCommand;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.http.HttpServletRequest;

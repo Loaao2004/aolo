@@ -1,6 +1,8 @@
 aolo:
   account-service:
     base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://account:8084}
+  product-service:
+    base-url: ${AOLO_PRODUCT_SERVICE_BASE_URL:http://product:8085}
 
 spring:
   datasource:

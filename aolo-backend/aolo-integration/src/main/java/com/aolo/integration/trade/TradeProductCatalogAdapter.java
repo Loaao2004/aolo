@@ -1,41 +1,33 @@
 package com.aolo.integration.trade;
 
-import com.aolo.product.category.service.CategoryService;
-import com.aolo.product.spu.entity.Product;
-import com.aolo.product.spu.entity.ProductSku;
-import com.aolo.product.spu.mapper.ProductMapper;
-import com.aolo.product.spu.mapper.ProductSkuMapper;
+import com.aolo.client.product.ProductInternalClient;
+import com.aolo.client.product.dto.ProductDto;
+import com.aolo.client.product.dto.SkuDto;
 import com.aolo.trade.port.ProductCatalogPort;
 import com.aolo.trade.port.dto.ProductInfo;
 import com.aolo.trade.port.dto.SkuInfo;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
- * trade.ProductCatalogPort 的本地适配：委托 product 域 Mapper / CategoryService。
+ * trade.ProductCatalogPort 适配：经商品服务内部 API 查询商品/规格/隐藏分类（Phase 3.4）。
  */
 @Component
 public class TradeProductCatalogAdapter implements ProductCatalogPort {
 
-    private final ProductMapper productMapper;
-    private final ProductSkuMapper productSkuMapper;
-    private final CategoryService categoryService;
+    private final ProductInternalClient productInternalClient;
 
-    public TradeProductCatalogAdapter(ProductMapper productMapper,
-                                      ProductSkuMapper productSkuMapper,
-                                      CategoryService categoryService) {
-        this.productMapper = productMapper;
-        this.productSkuMapper = productSkuMapper;
-        this.categoryService = categoryService;
+    public TradeProductCatalogAdapter(ProductInternalClient productInternalClient) {
+        this.productInternalClient = productInternalClient;
     }
 
     @Override
     public ProductInfo findProduct(Long productId) {
-        return toProductInfo(productMapper.selectById(productId));
+        return toProductInfo(productInternalClient.findProduct(productId));
     }
 
     @Override
@@ -43,13 +35,16 @@ public class TradeProductCatalogAdapter implements ProductCatalogPort {
         if (productIds == null || productIds.isEmpty()) {
             return Map.of();
         }
-        return productMapper.selectBatchIds(productIds).stream()
-                .collect(Collectors.toMap(Product::getId, TradeProductCatalogAdapter::toProductInfo, (a, b) -> a));
+        Map<Long, ProductInfo> result = new LinkedHashMap<>();
+        for (Map.Entry<Long, ProductDto> entry : productInternalClient.findProducts(productIds).entrySet()) {
+            result.put(entry.getKey(), toProductInfo(entry.getValue()));
+        }
+        return result;
     }
 
     @Override
     public SkuInfo findSku(Long skuId) {
-        return toSkuInfo(productSkuMapper.selectById(skuId));
+        return toSkuInfo(productInternalClient.findSku(skuId));
     }
 
     @Override
@@ -57,16 +52,19 @@ public class TradeProductCatalogAdapter implements ProductCatalogPort {
         if (skuIds == null || skuIds.isEmpty()) {
             return Map.of();
         }
-        return productSkuMapper.selectBatchIds(skuIds).stream()
-                .collect(Collectors.toMap(ProductSku::getId, TradeProductCatalogAdapter::toSkuInfo, (a, b) -> a));
+        Map<Long, SkuInfo> result = new LinkedHashMap<>();
+        for (Map.Entry<Long, SkuDto> entry : productInternalClient.findSkus(skuIds).entrySet()) {
+            result.put(entry.getKey(), toSkuInfo(entry.getValue()));
+        }
+        return result;
     }
 
     @Override
     public Set<Long> hiddenCategoryIds() {
-        return categoryService.hiddenCategoryIds();
+        return productInternalClient.hiddenCategoryIds();
     }
 
-    private static ProductInfo toProductInfo(Product product) {
+    private static ProductInfo toProductInfo(ProductDto product) {
         if (product == null) {
             return null;
         }
@@ -86,7 +84,7 @@ public class TradeProductCatalogAdapter implements ProductCatalogPort {
         return info;
     }
 
-    private static SkuInfo toSkuInfo(ProductSku sku) {
+    private static SkuInfo toSkuInfo(SkuDto sku) {
         if (sku == null) {
             return null;
         }

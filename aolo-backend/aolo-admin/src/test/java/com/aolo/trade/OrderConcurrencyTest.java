@@ -3,10 +3,6 @@ package com.aolo.trade;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
-import com.aolo.product.spu.entity.Product;
-import com.aolo.product.spu.entity.ProductSku;
-import com.aolo.product.spu.mapper.ProductMapper;
-import com.aolo.product.spu.mapper.ProductSkuMapper;
 import com.aolo.trade.aftersale.constant.AfterSaleStatus;
 import com.aolo.trade.aftersale.entity.AfterSale;
 import com.aolo.trade.aftersale.entity.AfterSaleItem;
@@ -64,9 +60,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * 订单并发场景集成测试。
  *
- * 依赖本地 dev 数据库（application-dev.yml）与本地运行中的 account-service（Phase 3.3 起
- * 商家/地址/店铺经内部 API 访问，默认 http://127.0.0.1:8084，可用 AOLO_ACCOUNT_SERVICE_BASE_URL 覆盖）；
- * 每个用例都创建独立夹具并在结束后物理删除，不依赖、也不污染已有业务数据。
+ * 依赖本地 dev 数据库（application-dev.yml）与本地运行中的 account-service（8084，AOLO_ACCOUNT_SERVICE_BASE_URL）、
+ * product-service（8085，AOLO_PRODUCT_SERVICE_BASE_URL）：Phase 3.3/3.4 起商家/地址/店铺/权限与商品/规格/库存原子操作
+ * 均经内部 API 跨服务调用；每个用例都创建独立夹具并在结束后物理删除，不依赖、也不污染已有业务数据。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("dev")
@@ -94,12 +90,6 @@ class OrderConcurrencyTest {
 
     @Autowired
     private AfterSaleItemMapper afterSaleItemMapper;
-
-    @Autowired
-    private ProductMapper productMapper;
-
-    @Autowired
-    private ProductSkuMapper productSkuMapper;
 
     @Autowired
     private CartItemMapper cartItemMapper;
@@ -186,9 +176,8 @@ class OrderConcurrencyTest {
                 "SELECT COUNT(*) FROM order_main WHERE member_id = ?", Integer.class, fixture.memberId());
         assertThat(orderCount).isEqualTo(1);
 
-        ProductSku sku = productSkuMapper.selectById(fixture.skuId());
-        assertThat(sku.getStock()).isEqualTo(10);
-        assertThat(sku.getLockedStock()).isEqualTo(1);
+        assertThat(stockOf(fixture.skuId())).isEqualTo(10);
+        assertThat(lockedStockOf(fixture.skuId())).isEqualTo(1);
     }
 
     @Test
@@ -250,14 +239,13 @@ class OrderConcurrencyTest {
         OrderSub latestSub = orderSubMapper.selectById(sub.getId());
         CommissionRecord latestCommission = commissionRecordMapper.selectById(commission.getId());
         StockReservation latestReservation = stockReservationMapper.selectById(reservation.getId());
-        ProductSku sku = productSkuMapper.selectById(fixture.skuId());
 
         if ("CANCELLED".equals(latestSub.getStatus())) {
             // 强制关闭先成功：佣金记录删除、预占释放、库存回补
             assertThat(results).contains("closed");
             assertThat(latestCommission).isNull();
             assertThat(latestReservation.getStatus()).isEqualTo("RELEASED");
-            assertThat(sku.getStock()).isEqualTo(10);
+            assertThat(stockOf(fixture.skuId())).isEqualTo(10);
         } else {
             // 佣金先结算：强制关闭必须失败，订单和库存保持原状
             assertThat(latestSub.getStatus()).isEqualTo("TO_SHIP");
@@ -265,7 +253,7 @@ class OrderConcurrencyTest {
             assertThat(latestCommission).isNotNull();
             assertThat(latestCommission.getStatus()).isEqualTo("SETTLED");
             assertThat(latestReservation.getStatus()).isEqualTo("DEDUCTED");
-            assertThat(sku.getStock()).isEqualTo(8);
+            assertThat(stockOf(fixture.skuId())).isEqualTo(8);
         }
     }
 
@@ -352,22 +340,22 @@ class OrderConcurrencyTest {
         Long addressId = createAddress(memberId);
         Long merchantId = createMerchant();
         Long storeId = createStore(merchantId);
-        Product product = createProduct(storeId, merchantId);
-        ProductSku sku = createSku(product.getId(), stock);
+        Long productId = createProduct(storeId, merchantId);
+        Long skuId = createSku(productId, stock);
 
         CartItem cartItem = new CartItem();
         cartItem.setMemberId(memberId);
         cartItem.setStoreId(storeId);
-        cartItem.setProductId(product.getId());
-        cartItem.setSkuId(sku.getId());
+        cartItem.setProductId(productId);
+        cartItem.setSkuId(skuId);
         cartItem.setQuantity(quantity);
         cartItem.setChecked(true);
         cartItemMapper.insert(cartItem);
 
-        return new Fixture(memberId, addressId, merchantId, storeId, product.getId(), sku.getId());
+        return new Fixture(memberId, addressId, merchantId, storeId, productId, skuId);
     }
 
-    // Phase 3.3：aolo-admin 不再依赖 aolo-account，夹具数据用 JdbcTemplate 直接写入账户域表（测试后物理删除）
+    // Phase 3.3/3.4：aolo-admin 不再依赖 aolo-account/aolo-product，夹具数据用 JdbcTemplate 直接写入账户域/商品域表（测试后物理删除）
 
     private Long createMember() {
         Long id = insertAndReturnId(
@@ -424,36 +412,29 @@ class OrderConcurrencyTest {
         return key.longValue();
     }
 
-    private Product createProduct(Long storeId, Long merchantId) {
-        Product product = new Product();
-        product.setStoreId(storeId);
-        product.setMerchantId(merchantId);
-        product.setCategoryId(1L);
-        product.setName("并发测试商品");
-        product.setSubtitle("");
-        product.setMainImage("");
-        product.setDetailHtml("");
-        product.setMinPrice(new BigDecimal("50.00"));
-        product.setMaxPrice(new BigDecimal("50.00"));
-        product.setAuditStatus("APPROVED");
-        product.setSaleStatus("ON_SALE");
-        productMapper.insert(product);
-        productIds.add(product.getId());
-        return product;
+    private Long createProduct(Long storeId, Long merchantId) {
+        Long id = insertAndReturnId(
+                "INSERT INTO product (store_id, merchant_id, category_id, name, subtitle, main_image, detail_html, "
+                        + "min_price, max_price, audit_status, sale_status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                storeId, merchantId, 1L, "并发测试商品", "", "", "",
+                new BigDecimal("50.00"), new BigDecimal("50.00"), "APPROVED", "ON_SALE");
+        productIds.add(id);
+        return id;
     }
 
-    private ProductSku createSku(Long productId, int stock) {
-        ProductSku sku = new ProductSku();
-        sku.setProductId(productId);
-        sku.setSkuCode("SKU" + uid());
-        sku.setSpecJson("{}");
-        sku.setSpecText("默认规格");
-        sku.setPrice(new BigDecimal("50.00"));
-        sku.setStock(stock);
-        sku.setLockedStock(0);
-        sku.setStatus("NORMAL");
-        productSkuMapper.insert(sku);
-        return sku;
+    private Long createSku(Long productId, int stock) {
+        return insertAndReturnId(
+                "INSERT INTO product_sku (product_id, sku_code, spec_json, spec_text, price, stock, locked_stock, status) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                productId, "SKU" + uid(), "{}", "默认规格", new BigDecimal("50.00"), stock, 0, "NORMAL");
+    }
+
+    private Integer stockOf(Long skuId) {
+        return jdbcTemplate.queryForObject("SELECT stock FROM product_sku WHERE id = ?", Integer.class, skuId);
+    }
+
+    private Integer lockedStockOf(Long skuId) {
+        return jdbcTemplate.queryForObject("SELECT locked_stock FROM product_sku WHERE id = ?", Integer.class, skuId);
     }
 
     private OrderCreateDTO checkoutRequest(Long addressId) {

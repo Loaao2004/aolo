@@ -1,7 +1,7 @@
 package com.aolo.integration.trade;
 
-import com.aolo.integration.account.AccountInternalClient;
-import com.aolo.integration.account.dto.AccountAddress;
+import com.aolo.client.account.AccountInternalClient;
+import com.aolo.client.account.dto.AccountAddress;
 import com.aolo.trade.port.MemberAddressPort;
 import com.aolo.trade.port.dto.AddressInfo;
 import org.springframework.stereotype.Component;

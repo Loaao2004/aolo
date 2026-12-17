@@ -1,7 +1,7 @@
 package com.aolo.admin.security;
 
 import cn.dev33.satoken.stp.StpInterface;
-import com.aolo.integration.account.AccountInternalClient;
+import com.aolo.client.account.AccountInternalClient;
 import org.springframework.stereotype.Component;
 
 import java.util.List;

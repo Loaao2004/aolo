@@ -1,16 +1,14 @@
 package com.aolo.admin.export;
 
 import com.aolo.admin.dashboard.mapper.DashboardMapper;
+import com.aolo.admin.dashboard.mapper.row.CategoryNode;
 import com.aolo.admin.dashboard.service.DashboardService;
 import com.aolo.admin.dashboard.vo.DailyStatVO;
 import com.aolo.admin.export.mapper.ExportMapper;
+import com.aolo.admin.export.mapper.row.ProductExportRow;
 import com.aolo.admin.export.mapper.row.SkuSummaryRow;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
-import com.aolo.product.category.entity.Category;
-import com.aolo.product.category.mapper.CategoryMapper;
-import com.aolo.product.spu.entity.Product;
-import com.aolo.product.spu.mapper.ProductMapper;
 import com.aolo.trade.aftersale.constant.AfterSaleStatus;
 import com.aolo.trade.aftersale.entity.AfterSale;
 import com.aolo.trade.aftersale.mapper.AfterSaleMapper;
@@ -55,8 +53,6 @@ public class MerchantExportService {
     private final OrderMainMapper orderMainMapper;
     private final OrderItemMapper orderItemMapper;
     private final AfterSaleMapper afterSaleMapper;
-    private final ProductMapper productMapper;
-    private final CategoryMapper categoryMapper;
     private final ExportMapper exportMapper;
     private final DashboardMapper dashboardMapper;
     private final DashboardService dashboardService;
@@ -66,8 +62,6 @@ public class MerchantExportService {
                                  OrderMainMapper orderMainMapper,
                                  OrderItemMapper orderItemMapper,
                                  AfterSaleMapper afterSaleMapper,
-                                 ProductMapper productMapper,
-                                 CategoryMapper categoryMapper,
                                  ExportMapper exportMapper,
                                  DashboardMapper dashboardMapper,
                                  DashboardService dashboardService) {
@@ -76,8 +70,6 @@ public class MerchantExportService {
         this.orderMainMapper = orderMainMapper;
         this.orderItemMapper = orderItemMapper;
         this.afterSaleMapper = afterSaleMapper;
-        this.productMapper = productMapper;
-        this.categoryMapper = categoryMapper;
         this.exportMapper = exportMapper;
         this.dashboardMapper = dashboardMapper;
         this.dashboardService = dashboardService;
@@ -147,31 +139,22 @@ public class MerchantExportService {
     public void exportProducts(Long merchantUserId, String saleStatus, String auditStatus, String keyword,
                                HttpServletResponse response) throws IOException {
         Long merchantId = merchantId(merchantUserId);
-        LambdaQueryWrapper<Product> wrapper = new LambdaQueryWrapper<Product>()
-                .eq(Product::getMerchantId, merchantId);
-        if (StringUtils.hasText(saleStatus)) {
-            wrapper.eq(Product::getSaleStatus, saleStatus);
-        }
-        if (StringUtils.hasText(auditStatus)) {
-            wrapper.eq(Product::getAuditStatus, auditStatus);
-        }
-        if (StringUtils.hasText(keyword)) {
-            wrapper.like(Product::getName, keyword);
-        }
-        wrapper.orderByDesc(Product::getUpdateTime);
-
-        Page<Product> page = productMapper.selectPage(new Page<>(1, MAX_ROWS + 1L), wrapper);
-        List<Product> products = page.getRecords();
+        List<ProductExportRow> products = exportMapper.merchantProducts(merchantId,
+                StringUtils.hasText(saleStatus) ? saleStatus : null,
+                StringUtils.hasText(auditStatus) ? auditStatus : null,
+                StringUtils.hasText(keyword) ? keyword : null,
+                MAX_ROWS + 1);
         checkLimit(products.size());
 
-        Map<Long, Category> categories = loadCategories();
+        Map<Long, CategoryNode> categories = loadCategories();
         Map<Long, SkuSummaryRow> skuMap = exportMapper.merchantSkuSummary(merchantId).stream()
                 .collect(Collectors.toMap(SkuSummaryRow::getProductId, Function.identity(), (a, b) -> a));
 
         List<Object[]> rows = new ArrayList<>();
-        for (Product product : products) {
-            SkuSummaryRow sku = skuMap.get(product.getId());
-            rows.add(new Object[]{product.getId(), product.getName(), topCategoryName(product.getCategoryId(), categories),
+        for (ProductExportRow product : products) {
+            SkuSummaryRow sku = skuMap.get(product.getProductId());
+            rows.add(new Object[]{product.getProductId(), product.getName(),
+                    topCategoryName(product.getCategoryId(), categories),
                     product.getMinPrice(), sku == null ? 0L : sku.getSkuCount(), sku == null ? 0L : sku.getStock(),
                     saleStatusLabel(product.getSaleStatus()), auditStatusLabel(product.getAuditStatus()),
                     format(product.getUpdateTime())});
@@ -255,19 +238,19 @@ public class MerchantExportService {
         return latest;
     }
 
-    private Map<Long, Category> loadCategories() {
-        Map<Long, Category> categories = new LinkedHashMap<>();
-        for (Category category : categoryMapper.selectList(null)) {
+    private Map<Long, CategoryNode> loadCategories() {
+        Map<Long, CategoryNode> categories = new LinkedHashMap<>();
+        for (CategoryNode category : exportMapper.listCategories()) {
             categories.put(category.getId(), category);
         }
         return categories;
     }
 
-    private String topCategoryName(Long categoryId, Map<Long, Category> categories) {
-        Category current = categories.get(categoryId);
+    private String topCategoryName(Long categoryId, Map<Long, CategoryNode> categories) {
+        CategoryNode current = categories.get(categoryId);
         int guard = 0;
         while (current != null && current.getParentId() != null && current.getParentId() != 0 && guard++ < 10) {
-            Category parent = categories.get(current.getParentId());
+            CategoryNode parent = categories.get(current.getParentId());
             if (parent == null) {
                 break;
             }

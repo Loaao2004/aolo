@@ -9,15 +9,14 @@ spring:
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: Asia/Shanghai
-  servlet:
-    multipart:
-      max-file-size: 5MB
-      max-request-size: 10MB
 
 aolo:
   # Phase 3.3：账户域独立服务内部 API 地址（账号/RBAC/审计/店铺等经此访问；dev 本机默认 8084）
   account-service:
     base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://127.0.0.1:8084}
+  # Phase 3.4：商品域独立服务内部 API 地址（商品/规格/库存原子接口/隐藏分类；dev 本机默认 8085）
+  product-service:
+    base-url: ${AOLO_PRODUCT_SERVICE_BASE_URL:http://127.0.0.1:8085}
 
 app:
   cors:
@@ -26,19 +25,6 @@ app:
     auto-approve-days: ${AOLO_AFTER_SALE_AUTO_APPROVE_DAYS:7}
   slow-sql:
     threshold-ms: ${AOLO_SLOW_SQL_THRESHOLD_MS:500}
-  file:
-    storage-type: ${AOLO_FILE_STORAGE_TYPE:local}
-    upload-dir: ${AOLO_FILE_UPLOAD_DIR:./uploads}
-    public-base: ${AOLO_FILE_PUBLIC_BASE:http://127.0.0.1:8082}
-    daily-upload-limit: ${AOLO_FILE_DAILY_UPLOAD_LIMIT:100}
-    cleanup-enabled: ${AOLO_FILE_CLEANUP_ENABLED:true}
-    cleanup-days: ${AOLO_FILE_CLEANUP_DAYS:30}
-    oss:
-      endpoint: ${AOLO_OSS_ENDPOINT:}
-      access-key-id: ${AOLO_OSS_ACCESS_KEY_ID:}
-      access-key-secret: ${AOLO_OSS_ACCESS_KEY_SECRET:}
-      bucket-name: ${AOLO_OSS_BUCKET_NAME:}
-      public-base: ${AOLO_OSS_PUBLIC_BASE:}
 
 mybatis-plus:
   mapper-locations: classpath*:mapper/**/*.xml

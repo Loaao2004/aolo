@@ -64,7 +64,21 @@ if (Test-Port 8084) {
     }
 }
 
-# 3.1 Backend
+# 3.1 Product service（Phase 3.4：商品域独立服务，端口 8085；backend/trade 经内部 API 访问）
+$productJar = Join-Path $project 'aolo-backend\aolo-product-service\target\aolo-product-service-0.0.1-SNAPSHOT.jar'
+if (Test-Port 8085) {
+    Write-Host '[Product] already running on 8085'
+} else {
+    if (Test-Path $productJar) {
+        Write-Host '[Product] starting jar...'
+        Start-Process -FilePath $java -ArgumentList @('-jar', $productJar) -WorkingDirectory (Join-Path $project 'aolo-backend') -WindowStyle Minimized
+    } else {
+        Write-Host "[Product] jar not found: $productJar"
+        Write-Host '[Product] run "mvn -q -DskipTests package" in aolo-backend first.'
+    }
+}
+
+# 3.2 Backend
 if (Test-Port 8082) {
     Write-Host '[Backend] already running on 8082'
 } else {
@@ -139,6 +153,7 @@ do {
         @{ Name = 'MySQL';    Port = 3306 },
         @{ Name = 'Redis';    Port = 6379 },
         @{ Name = 'Account';  Port = 8084 },
+        @{ Name = 'Product';  Port = 8085 },
         @{ Name = 'Backend';  Port = 8082 },
         @{ Name = 'Notify';   Port = 8083 },
         @{ Name = 'Gateway';  Port = 8081 },
@@ -168,6 +183,7 @@ Write-Host 'Gateway  http://localhost:8081  (REST 统一入口)'
 Write-Host 'Backend  http://localhost:8082'
 Write-Host 'Notify   http://localhost:8083  (WS + 通知域 REST)'
 Write-Host 'Account  http://localhost:8084  (账户域：登录/RBAC/商家店铺/平台账号)'
+Write-Host 'Product  http://localhost:8085  (商品域：商品/类目/店铺/文件/库存)'
 Write-Host ''
 Write-Host 'Accounts: buyer01/123456, merchant01/123456, admin/admin123'
 Write-Host ''

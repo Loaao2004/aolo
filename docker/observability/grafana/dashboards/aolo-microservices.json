@@ -17,7 +17,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum by (application) (rate(http_server_requests_seconds_count{application=~\"aolo-backend|aolo-notify-service|aolo-account-service|aolo-gateway\"}[1m]))",
+          "expr": "sum by (application) (rate(http_server_requests_seconds_count{application=~\"aolo-backend|aolo-notify-service|aolo-account-service|aolo-product-service|aolo-gateway\"}[1m]))",
           "legendFormat": "{{application}}",
           "refId": "A"
         }
@@ -34,7 +34,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "histogram_quantile(0.95, sum by (le, application) (rate(http_server_requests_seconds_bucket{application=~\"aolo-backend|aolo-notify-service|aolo-account-service|aolo-gateway\"}[1m])))",
+          "expr": "histogram_quantile(0.95, sum by (le, application) (rate(http_server_requests_seconds_bucket{application=~\"aolo-backend|aolo-notify-service|aolo-account-service|aolo-product-service|aolo-gateway\"}[1m])))",
           "legendFormat": "{{application}}",
           "refId": "A"
         }
@@ -51,7 +51,7 @@
       "targets": [
         {
           "datasource": { "type": "prometheus", "uid": "prometheus" },
-          "expr": "sum by (application, status) (rate(http_server_requests_seconds_count{application=~\"aolo-backend|aolo-notify-service|aolo-account-service|aolo-gateway\"}[1m]))",
+          "expr": "sum by (application, status) (rate(http_server_requests_seconds_count{application=~\"aolo-backend|aolo-notify-service|aolo-account-service|aolo-product-service|aolo-gateway\"}[1m]))",
           "legendFormat": "{{application}} {{status}}",
           "refId": "A"
         }

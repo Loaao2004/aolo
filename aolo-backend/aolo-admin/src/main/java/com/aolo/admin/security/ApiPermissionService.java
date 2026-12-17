@@ -2,7 +2,7 @@ package com.aolo.admin.security;
 
 import cn.dev33.satoken.exception.NotPermissionException;
 import cn.dev33.satoken.stp.StpLogic;
-import com.aolo.integration.account.AccountInternalClient;
+import com.aolo.client.account.AccountInternalClient;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Service;

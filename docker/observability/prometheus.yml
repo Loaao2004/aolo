@@ -14,6 +14,12 @@ scrape_configs:
     static_configs:
       - targets: ['account:8084']
 
+  # Phase 3.4：商品域独立服务（商品/类目/文件/库存内部 API + HTTP 指标）
+  - job_name: aolo-product
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['product:8085']
+
   # 方案 B：通知微服务（WS 在线连接/会话、推送帧数、离线推送数、握手拒绝数 + HTTP 指标）
   - job_name: aolo-notify
     metrics_path: /actuator/prometheus

@@ -24,7 +24,9 @@
         <module>aolo-auth</module>
         <module>aolo-account-service</module>
         <module>aolo-product</module>
+        <module>aolo-product-service</module>
         <module>aolo-trade</module>
+        <module>aolo-clients</module>
         <module>aolo-integration</module>
         <module>aolo-notify-service</module>
         <module>aolo-gateway</module>
@@ -65,6 +67,11 @@
             <dependency>
                 <groupId>com.aolo</groupId>
                 <artifactId>aolo-trade</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aolo</groupId>
+                <artifactId>aolo-clients</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>

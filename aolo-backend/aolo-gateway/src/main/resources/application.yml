@@ -22,6 +22,7 @@ aolo:
     backend-uri: http://127.0.0.1:8082
     notify-uri: http://127.0.0.1:8083
     account-uri: http://127.0.0.1:8084
+    product-uri: http://127.0.0.1:8085
     connect-timeout: 3s
     request-timeout: 60s
 

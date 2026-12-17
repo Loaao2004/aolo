@@ -129,11 +129,33 @@ jobs:
           done
           echo "account service failed to start"; tail -n 80 /tmp/aolo-account.log; exit 1
 
+      - name: Start product service (docker profile)
+        working-directory: aolo-backend
+        env:
+          SPRING_PROFILES_ACTIVE: docker
+          AOLO_ACCOUNT_SERVICE_BASE_URL: http://127.0.0.1:8084
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: '3306'
+          MYSQL_DATABASE: aolo
+          MYSQL_USER: root
+          MYSQL_PASSWORD: '123456'
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: '6379'
+          REDIS_PASSWORD: ''
+        run: |
+          nohup java -jar aolo-product-service/target/aolo-product-service-0.0.1-SNAPSHOT.jar > /tmp/aolo-product.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8085/api/public/health; then echo; exit 0; fi
+            sleep 2
+          done
+          echo "product service failed to start"; tail -n 80 /tmp/aolo-product.log; exit 1
+
       - name: Start backend (docker profile)
         working-directory: aolo-backend
         env:
           SPRING_PROFILES_ACTIVE: docker
           AOLO_ACCOUNT_SERVICE_BASE_URL: http://127.0.0.1:8084
+          AOLO_PRODUCT_SERVICE_BASE_URL: http://127.0.0.1:8085
           MYSQL_HOST: 127.0.0.1
           MYSQL_PORT: '3306'
           MYSQL_DATABASE: aolo
@@ -178,6 +200,7 @@ jobs:
           AOLO_GATEWAY_BACKEND_URI: http://127.0.0.1:8082
           AOLO_GATEWAY_NOTIFY_URI: http://127.0.0.1:8083
           AOLO_GATEWAY_ACCOUNT_URI: http://127.0.0.1:8084
+          AOLO_GATEWAY_PRODUCT_URI: http://127.0.0.1:8085
         run: |
           nohup java -jar aolo-gateway/target/aolo-gateway-0.0.1-SNAPSHOT.jar > /tmp/aolo-gateway.log 2>&1 &
           for i in $(seq 1 30); do

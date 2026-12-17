@@ -1,0 +1,26 @@
+# 复制为 application-dev.yml 后填写本地配置。
+# application-dev.yml 已被 .gitignore 排除，不要提交真实密码。
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/aolo?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${AOLO_DB_USERNAME:root}
+    password: ${AOLO_DB_PASSWORD:change-me}
+    hikari:
+      maximum-pool-size: 15
+      minimum-idle: 3
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+  data:
+    redis:
+      host: ${AOLO_REDIS_HOST:localhost}
+      port: ${AOLO_REDIS_PORT:6379}
+      password: ${AOLO_REDIS_PASSWORD:change-me}
+      database: 0
+      timeout: 10s
+
+logging:
+  level:
+    com.aolo: debug

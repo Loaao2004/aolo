@@ -1,6 +1,7 @@
 package com.aolo.admin.dashboard.mapper;
 
 import com.aolo.admin.dashboard.mapper.row.CategoryAmountRow;
+import com.aolo.admin.dashboard.mapper.row.CategoryNode;
 import com.aolo.admin.dashboard.mapper.row.StatusCountRow;
 import com.aolo.admin.dashboard.vo.DailyStatVO;
 import org.apache.ibatis.annotations.Mapper;
@@ -90,4 +91,27 @@ public interface DashboardMapper {
 
     @Select("SELECT COUNT(*) FROM merchant_apply WHERE status = #{status}")
     long countMerchantAppliesByStatus(@Param("status") String status);
+
+    // Phase 3.4：admin-bff 看板对商品域表的只读统计/分类读取（商品域服务化后 BFF 只读聚合，设计 §3.3/3.4）
+
+    @Select("SELECT id, parent_id AS parentId, name FROM category WHERE deleted = 0")
+    List<CategoryNode> listCategories();
+
+    @Select("SELECT COUNT(*) FROM product WHERE deleted = 0")
+    long countProducts();
+
+    @Select("SELECT COUNT(*) FROM product WHERE deleted = 0 AND sale_status = #{status}")
+    long countProductsBySaleStatus(@Param("status") String status);
+
+    @Select("SELECT COUNT(*) FROM product WHERE deleted = 0 AND audit_status = #{status}")
+    long countProductsByAuditStatus(@Param("status") String status);
+
+    @Select("SELECT COUNT(*) FROM product WHERE deleted = 0 AND merchant_id = #{merchantId}")
+    long countMerchantProducts(@Param("merchantId") Long merchantId);
+
+    @Select("SELECT COUNT(*) FROM product WHERE deleted = 0 AND merchant_id = #{merchantId} AND sale_status = #{status}")
+    long countMerchantProductsBySaleStatus(@Param("merchantId") Long merchantId, @Param("status") String status);
+
+    @Select("SELECT COUNT(*) FROM product WHERE deleted = 0 AND merchant_id = #{merchantId} AND audit_status = #{status}")
+    long countMerchantProductsByAuditStatus(@Param("merchantId") Long merchantId, @Param("status") String status);
 }
