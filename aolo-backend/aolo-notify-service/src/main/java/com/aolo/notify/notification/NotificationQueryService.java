@@ -2,6 +2,7 @@ package com.aolo.notify.notification;
 
 import com.aolo.notify.web.PageQuery;
 import com.aolo.notify.web.PageResult;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -12,7 +13,7 @@ import java.util.List;
 
 /**
  * 通知查询与已读管理（方案 B 第二期：通知域 REST 由 notify 服务接管，与 WS 推送同属一个服务）。
- * 直接经 JdbcTemplate 读写共享库 notification 表；分页/排序/口径与单体 NotificationService 保持一致：
+ * Phase 3.2 起经独立数据源 notifyJdbcTemplate 读写通知域 schema aolo_notify 的 notification 表（不再读共享业务库）；分页/排序/口径与原单体 NotificationService 保持一致：
  * 列表按 create_time DESC, id DESC；unreadOnly 仅未读；已读/全部已读都以 receiver_type + receiver_id 限定，避免越权改他人通知。
  */
 @Service
@@ -27,7 +28,7 @@ public class NotificationQueryService {
 
     private final JdbcTemplate jdbcTemplate;
 
-    public NotificationQueryService(JdbcTemplate jdbcTemplate) {
+    public NotificationQueryService(@Qualifier("notifyJdbcTemplate") JdbcTemplate jdbcTemplate) {
         this.jdbcTemplate = jdbcTemplate;
     }
 

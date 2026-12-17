@@ -1,24 +1,23 @@
 package com.aolo.trade.notification.service;
 
-import com.aolo.common.request.PageQuery;
-import com.aolo.common.response.PageResult;
 import com.aolo.trade.fund.mapper.FundQueryMapper;
-import com.aolo.trade.notification.entity.Notification;
-import com.aolo.trade.notification.event.NotificationCreatedEvent;
-import com.aolo.trade.notification.mapper.NotificationMapper;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.aolo.trade.notification.entity.NotifyOutbox;
+import com.aolo.trade.notification.event.NotificationRequestedPayload;
+import com.aolo.trade.notification.mapper.NotifyOutboxMapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.UUID;
 
 /**
- * 站内通知：三端（买家/商家/平台）统一写入与已读管理；dedupe_key 幂等去重。
+ * 站内通知生产端（Phase 3.2）：
+ * trade 不再直接写 notification 表，而是与业务同事务写 notify_outbox（NotificationRequested），
+ * 由 NotifyOutboxRelay 投递到 Redis Stream，notify 消费后幂等写入独立 schema aolo_notify.notification 并推送 WS。
+ * dedupe_key 仍由 Outbox 唯一键与消费端唯一键双重保证幂等。
  */
 @Slf4j
 @Service
@@ -27,16 +26,21 @@ public class NotificationService {
     public static final String RECEIVER_MEMBER = "MEMBER";
     public static final String RECEIVER_MERCHANT = "MERCHANT";
     public static final String RECEIVER_PLATFORM = "PLATFORM";
+    public static final String EVENT_TYPE_NOTIFICATION_REQUESTED = "NOTIFICATION_REQUESTED";
 
-    private final NotificationMapper notificationMapper;
+    private final NotifyOutboxMapper outboxMapper;
     private final FundQueryMapper fundQueryMapper;
-    private final ApplicationEventPublisher eventPublisher;
+    private final ObjectMapper objectMapper;
+    private final NotifyOutboxRelay outboxRelay;
 
-    public NotificationService(NotificationMapper notificationMapper, FundQueryMapper fundQueryMapper,
-                               ApplicationEventPublisher eventPublisher) {
-        this.notificationMapper = notificationMapper;
+    public NotificationService(NotifyOutboxMapper outboxMapper,
+                               FundQueryMapper fundQueryMapper,
+                               ObjectMapper objectMapper,
+                               NotifyOutboxRelay outboxRelay) {
+        this.outboxMapper = outboxMapper;
         this.fundQueryMapper = fundQueryMapper;
-        this.eventPublisher = eventPublisher;
+        this.objectMapper = objectMapper;
+        this.outboxRelay = outboxRelay;
     }
 
     public void notifyMember(Long memberId, String type, String title, String content,
@@ -62,63 +66,35 @@ public class NotificationService {
         if (receiverId == null) {
             return;
         }
-        Notification notification = new Notification();
-        notification.setReceiverType(receiverType);
-        notification.setReceiverId(receiverId);
-        notification.setType(type);
-        notification.setTitle(title);
-        notification.setContent(content);
-        notification.setBizType(bizType);
-        notification.setBizNo(bizNo);
-        notification.setReadFlag(false);
+        String dedupeKey = null;
         if (dedupeSuffix != null && !dedupeSuffix.isBlank()) {
             String key = receiverType + ":" + receiverId + ":" + dedupeSuffix;
-            notification.setDedupeKey(key.length() > 120 ? key.substring(0, 120) : key);
+            dedupeKey = key.length() > 120 ? key.substring(0, 120) : key;
         }
-        notification.setCreateTime(LocalDateTime.now());
+        LocalDateTime now = LocalDateTime.now().withNano(0);
+        NotificationRequestedPayload payload = new NotificationRequestedPayload(
+                receiverType, receiverId, type, title, content, bizType, bizNo, dedupeKey, now.toString());
+        String payloadJson;
         try {
-            notificationMapper.insert(notification);
-            eventPublisher.publishEvent(new NotificationCreatedEvent(receiverType, receiverId, notification));
+            payloadJson = objectMapper.writeValueAsString(payload);
+        } catch (Exception e) {
+            log.warn("通知事件序列化失败: type={}, id={}, err={}", receiverType, receiverId, e.getMessage());
+            return;
+        }
+        NotifyOutbox outbox = new NotifyOutbox();
+        outbox.setEventId(UUID.randomUUID().toString().replace("-", ""));
+        outbox.setEventType(EVENT_TYPE_NOTIFICATION_REQUESTED);
+        outbox.setDedupeKey(dedupeKey);
+        outbox.setPayload(payloadJson);
+        outbox.setStatus("NEW");
+        outbox.setRetryCount(0);
+        outbox.setCreatedAt(now);
+        outbox.setUpdatedAt(now);
+        try {
+            outboxMapper.insert(outbox);
+            outboxRelay.triggerAfterCommit();
         } catch (DuplicateKeyException e) {
-            log.debug("通知去重跳过: {}", notification.getDedupeKey());
+            log.debug("通知去重跳过: {}", dedupeKey);
         }
-    }
-
-    public PageResult<Notification> page(String receiverType, Long receiverId, boolean unreadOnly,
-                                         PageQuery pageQuery) {
-        Page<Notification> page = new Page<>(pageQuery.getPageNum(), pageQuery.getPageSize());
-        LambdaQueryWrapper<Notification> wrapper = new LambdaQueryWrapper<Notification>()
-                .eq(Notification::getReceiverType, receiverType)
-                .eq(Notification::getReceiverId, receiverId);
-        if (unreadOnly) {
-            wrapper.eq(Notification::getReadFlag, false);
-        }
-        wrapper.orderByDesc(Notification::getCreateTime).orderByDesc(Notification::getId);
-        Page<Notification> result = notificationMapper.selectPage(page, wrapper);
-        return PageResult.of(result.getCurrent(), result.getSize(), result.getTotal(), result.getRecords());
-    }
-
-    public long unreadCount(String receiverType, Long receiverId) {
-        Long count = notificationMapper.selectCount(new LambdaQueryWrapper<Notification>()
-                .eq(Notification::getReceiverType, receiverType)
-                .eq(Notification::getReceiverId, receiverId)
-                .eq(Notification::getReadFlag, false));
-        return count == null ? 0L : count;
-    }
-
-    public void markRead(String receiverType, Long receiverId, Long id) {
-        notificationMapper.update(null, new LambdaUpdateWrapper<Notification>()
-                .eq(Notification::getId, id)
-                .eq(Notification::getReceiverType, receiverType)
-                .eq(Notification::getReceiverId, receiverId)
-                .set(Notification::getReadFlag, true));
-    }
-
-    public void readAll(String receiverType, Long receiverId) {
-        notificationMapper.update(null, new LambdaUpdateWrapper<Notification>()
-                .eq(Notification::getReceiverType, receiverType)
-                .eq(Notification::getReceiverId, receiverId)
-                .eq(Notification::getReadFlag, false)
-                .set(Notification::getReadFlag, true));
     }
 }

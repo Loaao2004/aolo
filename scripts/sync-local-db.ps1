@@ -25,7 +25,8 @@ $schemaFiles = @(
     'v2_governance.sql',
     'v2_freight.sql',
     'v2_dashboard_export.sql',
-    'v2_fund.sql'
+    'v2_fund.sql',
+    'v4_notify_domain.sql'
 )
 
 $expected = [ordered]@{

@@ -91,7 +91,7 @@ jobs:
           set -euo pipefail
           CID=$(docker ps --filter ancestor=mysql:8.0 --format '{{.ID}}' | head -n1)
           run_sql() { docker exec -i "$CID" mysql --default-character-set=utf8mb4 -uroot -p123456 aolo < "$1"; }
-          for f in aolo_v1_schema.sql v2_payment.sql v2_after_sale.sql v2_coupon.sql v2_review.sql v2_banner.sql v2_seckill.sql v2_rbac.sql v2_governance.sql v2_freight.sql v2_dashboard_export.sql v2_fund.sql v3_sla_config.sql; do
+          for f in aolo_v1_schema.sql v2_payment.sql v2_after_sale.sql v2_coupon.sql v2_review.sql v2_banner.sql v2_seckill.sql v2_rbac.sql v2_governance.sql v2_freight.sql v2_dashboard_export.sql v2_fund.sql v3_sla_config.sql v4_notify_domain.sql; do
             run_sql "db/$f"
           done
           run_sql docker/mysql-init/02-demo-data.sql
@@ -136,6 +136,7 @@ jobs:
           MYSQL_HOST: 127.0.0.1
           MYSQL_PORT: '3306'
           MYSQL_DATABASE: aolo
+          NOTIFY_MYSQL_DATABASE: aolo_notify
           MYSQL_USER: root
           MYSQL_PASSWORD: '123456'
           REDIS_HOST: 127.0.0.1

@@ -7,6 +7,19 @@ spring:
   profiles:
     active: dev
 
+# Phase 3.2：通知域独立数据源（独立 schema aolo_notify，notification 表归 notify 所有）；
+# 默认数据源 spring.datasource 仍用于账户/RBAC 只读校验（Phase 3.3 改内部 API 后移除）。
+aolo:
+  notify:
+    datasource:
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      jdbc-url: jdbc:mysql://${NOTIFY_MYSQL_HOST:localhost}:${NOTIFY_MYSQL_PORT:3306}/${NOTIFY_MYSQL_DATABASE:aolo_notify}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${NOTIFY_MYSQL_USER:root}
+      password: ${NOTIFY_MYSQL_PASSWORD:}
+      maximum-pool-size: 4
+      minimum-idle: 1
+      connection-timeout: 30000
+
 sa-token:
   token-name: Authorization
   # 与单体一致：REST 请求以 Authorization: Bearer <token> 携带登录态；WS 握手用 query 参数 token（不带前缀）

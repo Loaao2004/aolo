@@ -56,6 +56,25 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
+/**
+ * Phase 3.2 起通知经 Outbox → Redis Stream → notify 异步落库（最终一致，通常 <300ms），
+ * 通知断言需轮询等待收敛后再校验。
+ */
+async function waitFor(check, timeoutMs = 4000, label = '等待通知事件收敛超时') {
+  const deadline = Date.now() + timeoutMs;
+  let lastError;
+  while (Date.now() < deadline) {
+    try {
+      const value = await check();
+      if (value) return value;
+    } catch (e) {
+      lastError = e;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(lastError ? `${label}: ${lastError.message}` : label);
+}
+
 async function run(name, fn) {
   const start = Date.now();
   try {
@@ -159,14 +178,17 @@ await run('提现申请 → 平台驳回 → 余额/流水/通知回滚', async 
   const types = logs.list.map((item) => item.type);
   assert(types.includes('WITHDRAW_APPLY') && types.includes('WITHDRAW_REJECT'), `流水类型=${types.join(',')}`);
 
-  const notifications = ok(await call('GET', '/api/merchant/notifications?pageNum=1&pageSize=20', { token: merchantToken }), 'notifs');
-  assert(notifications.list.some((item) => item.type === 'WITHDRAW_REJECTED'), '缺少提现驳回通知');
+  const rejected = await waitFor(async () => {
+    const notifications = ok(await call('GET', '/api/merchant/notifications?pageNum=1&pageSize=20', { token: merchantToken }), 'notifs');
+    return notifications.list.find((item) => item.type === 'WITHDRAW_REJECTED' && !item.readFlag) ?? null;
+  }, 4000, '缺少提现驳回通知');
   const unreadBefore = ok(await call('GET', '/api/merchant/notifications/unread-count', { token: merchantToken }), 'unread');
   assert(unreadBefore > 0, `unread=${unreadBefore}`);
-  const notifyId = notifications.list.find((item) => item.type === 'WITHDRAW_REJECTED').id;
-  ok(await call('POST', `/api/merchant/notifications/${notifyId}/read`, { token: merchantToken }), 'mark read');
-  const unreadAfter = ok(await call('GET', '/api/merchant/notifications/unread-count', { token: merchantToken }), 'unread2');
-  assert(unreadAfter === unreadBefore - 1, `unread ${unreadBefore} -> ${unreadAfter}`);
+  ok(await call('POST', `/api/merchant/notifications/${rejected.id}/read`, { token: merchantToken }), 'mark read');
+  await waitFor(async () => {
+    const unreadAfter = ok(await call('GET', '/api/merchant/notifications/unread-count', { token: merchantToken }), 'unread2');
+    return unreadAfter === unreadBefore - 1;
+  }, 2000, `unread 未按预期从 ${unreadBefore} 减 1`);
   return `applyId=${applyId}`;
 });
 
@@ -343,6 +365,7 @@ await run('打款后售后退款：佣金 REVERSED + 余额冲减 REFUND_ADJUST'
     token: merchantToken,
     body: { remark: '同意退款' },
   }), 'approve after-sale');
+  ctx.refundAfterSaleNo = apply.afterSaleNo;
   const after = ok(await call('GET', '/api/merchant/finance/overview', { token: merchantToken }), 'overview after refund');
   const expectedDeduct = ctx.item2.settlementAmount;
   assert(Math.abs((before.availableAmount - after.availableAmount) - expectedDeduct) < 0.01,
@@ -357,13 +380,21 @@ await run('打款后售后退款：佣金 REVERSED + 余额冲减 REFUND_ADJUST'
 });
 
 await run('买家售后通知 + 全部已读', async () => {
+  await waitFor(async () => {
+    const page = ok(await call('GET', '/api/member/notifications?pageNum=1&pageSize=50', { token: buyerToken }), 'member notifs wait');
+    return page.list.some((item) => item.type === 'AFTER_SALE_AUDIT'
+      && (!ctx.refundAfterSaleNo || item.bizNo === ctx.refundAfterSaleNo)
+      && !item.readFlag);
+  }, 4000, '缺少售后审核通知');
   const unread = ok(await call('GET', '/api/member/notifications/unread-count', { token: buyerToken }), 'member unread');
   assert(unread > 0, `unread=${unread}`);
   const page = ok(await call('GET', '/api/member/notifications?unreadOnly=true&pageNum=1&pageSize=20', { token: buyerToken }), 'member notifs');
   assert(page.list.some((item) => item.type === 'AFTER_SALE_AUDIT'), '缺少售后审核通知');
   ok(await call('POST', '/api/member/notifications/read-all', { token: buyerToken }), 'read all');
-  const after = ok(await call('GET', '/api/member/notifications/unread-count', { token: buyerToken }), 'member unread2');
-  assert(after === 0, `read-all 后 unread=${after}`);
+  await waitFor(async () => {
+    const after = ok(await call('GET', '/api/member/notifications/unread-count', { token: buyerToken }), 'member unread2');
+    return after === 0;
+  }, 2000, 'read-all 后 unread 未归零');
 });
 
 await run('售后列表/详情返回 SLA 字段（slaLevel/pendingHours）', async () => {

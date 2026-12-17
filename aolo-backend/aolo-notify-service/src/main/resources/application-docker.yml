@@ -15,3 +15,13 @@ spring:
       password: ${REDIS_PASSWORD:aolo123456}
       database: ${REDIS_DATABASE:0}
       timeout: 10s
+
+aolo:
+  notify:
+    datasource:
+      jdbc-url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/${NOTIFY_MYSQL_DATABASE:aolo_notify}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${MYSQL_USER:root}
+      password: ${MYSQL_PASSWORD:aolo123456}
+      maximum-pool-size: 4
+      minimum-idle: 1
+      connection-timeout: 30000

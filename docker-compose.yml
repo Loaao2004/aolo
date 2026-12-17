@@ -118,6 +118,8 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
+      # Phase 3.2：通知域独立 schema（notification 表归 notify 所有；业务库仍用于账户/RBAC 只读校验）
+      NOTIFY_MYSQL_DATABASE: ${NOTIFY_MYSQL_DATABASE:-aolo_notify}
       TZ: Asia/Shanghai
     ports:
       - "${NOTIFY_PORT:-8083}:8083"
