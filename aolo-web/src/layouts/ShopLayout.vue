@@ -1162,4 +1162,55 @@ onUnmounted(() => {
 @media (min-width: 1024px) {
   .menu-btn { display: none; }
 }
+
+/* ===================== V4 视觉焕新层（design/buyer-v4） ===================== */
+.notice { background: var(--grad-ink); color: #efe8dd; }
+.notice-values span { color: #d8d0c4; }
+.notice-link { color: #efe8dd; }
+.notice-link:hover { color: var(--coral); }
+
+.site-header {
+  background: rgba(255, 253, 250, .82);
+  backdrop-filter: blur(16px) saturate(1.4);
+  border-bottom: 1px solid var(--border);
+}
+.site-header.is-scrolled { box-shadow: var(--shadow-sm); }
+.logo-mark { background: var(--grad-sunset); border-radius: 12px; box-shadow: var(--glow); }
+.logo-word { font-family: var(--font-display); font-weight: 900; font-size: 22px; }
+.main-nav .nav-link:hover { background: var(--surface-warm); color: var(--primary-deep); }
+.nav-link.is-active::after { height: 2.5px; background: var(--grad-sunset); }
+
+.cat-trigger { background: var(--grad-ink); border-color: var(--ink); }
+.cat-trigger:hover, .cat-menu.open .cat-trigger { background: var(--grad-sunset); border-color: transparent; }
+
+.icon-btn { border-radius: 12px; }
+.icon-btn:hover { background: var(--surface-warm); border-color: var(--border); color: var(--primary-deep); }
+.head-cart { border-radius: 12px; }
+.head-cart:hover { background: var(--surface-warm); border-color: var(--border); color: var(--primary-deep); }
+.badge, .notice-badge, .tab-badge, .drawer-notice-badge { background: var(--grad-sunset); box-shadow: 0 2px 6px rgba(227, 93, 47, .4); }
+.notice-badge { box-shadow: 0 0 0 2px var(--bg), 0 2px 6px rgba(227, 93, 47, .4); }
+.head-user .avatar { background: var(--grad-sunset); color: #fff; box-shadow: var(--glow); }
+.drawer-user .avatar { background: var(--grad-sunset); color: #fff; }
+.btn-login { background: var(--grad-sunset); box-shadow: var(--glow); }
+.btn-login:hover { background: linear-gradient(135deg, #ffab77, #e9683c 52%, #d1552b); }
+.search-submit { background: var(--grad-sunset); }
+
+.site-footer { margin-top: 64px; border-top: 0; background: var(--grad-ink); color: #c9c0b3; }
+.footer-brand b { color: #fff; }
+.footer-brand span { color: rgba(201, 192, 179, .8); }
+.footer-brand .logo-mark { background: var(--grad-sunset); }
+.footer-links a { color: rgba(201, 192, 179, .82); }
+.footer-links a:hover { color: var(--coral); }
+.footer-copy { color: rgba(201, 192, 179, .55); }
+
+.cart-head b { font-family: var(--font-display); }
+.cart-total b { font-family: var(--font-display); color: var(--primary-deep); }
+.cart-item-bottom .price { font-family: var(--font-display); color: var(--primary-deep); }
+.btn-primary { background: var(--grad-sunset); box-shadow: var(--glow); }
+.btn-primary:hover { background: linear-gradient(135deg, #ffab77, #e9683c 52%, #d1552b); }
+
+@media (max-width: 1023px) {
+  .tabbar { background: rgba(255, 253, 250, .92); backdrop-filter: blur(16px); }
+  .tab.is-active { color: var(--primary-deep); }
+}
 </style>

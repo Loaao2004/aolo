@@ -1515,4 +1515,55 @@ async function onLogout() {
     display: none;
   }
 }
+
+/* ===================== V4 视觉焕新层（design/platform-v4） ===================== */
+.side { background: var(--grad-ink); border-right: 1px solid rgba(0, 0, 0, .3); }
+.side-brand {
+  position: relative;
+  height: auto;
+  padding: 18px 16px;
+  overflow: hidden;
+}
+.side-brand::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(240px 150px at 88% -30%, rgba(227, 93, 47, .45), transparent 62%);
+}
+.side-brand > * { position: relative; }
+.brand-mark {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--grad-sunset);
+  font-size: 20px;
+  box-shadow: var(--glow);
+}
+.nav-item:hover :deep(.ic),
+.nav-item.is-active :deep(.ic) { color: var(--coral); }
+.nav-item.is-active::before { background: var(--grad-sunset); }
+.nav-count { background: var(--grad-sunset); border-radius: 9px; box-shadow: 0 2px 6px rgba(227, 93, 47, .4); }
+.side-tip {
+  border: 1px solid rgba(227, 93, 47, .28);
+  background: rgba(227, 93, 47, .1);
+  border-radius: 12px;
+}
+
+.topbar { background: rgba(255, 253, 250, .86); backdrop-filter: blur(14px) saturate(1.3); }
+.icon-btn { border-radius: 9px; }
+.avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--grad-ink);
+  color: #fff;
+  border: 2px solid var(--primary-soft);
+}
+
+@media (max-width: 1023px) {
+  .tabbar { background: rgba(255, 253, 250, .92) !important; backdrop-filter: blur(16px) !important; }
+  .tabbar-item.is-active { color: var(--primary-deep); }
+  .tabbar-badge { background: var(--grad-sunset); }
+}
 </style>

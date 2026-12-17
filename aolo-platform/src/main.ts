@@ -7,6 +7,7 @@ import './styles/tokens.css'
 import './styles/index.css'
 // design/platform-v33/styles.css 原样引入：06/07 六个页面直接复用样板类名（table.data / review-drawer / perm-table / as-card …）
 import './styles/v33.css'
+import './styles/v4.css'
 import { installErrorReporter } from './utils/errorReporter'
 
 

@@ -110,6 +110,7 @@ const chart = computed(() => {
     grid,
     ma,
     line: ma.map((item) => `${item.x.toFixed(1)},${item.y.toFixed(1)}`).join(' '),
+    area: ma.length > 1 ? `${ma[0].x.toFixed(1)},${(T + innerH).toFixed(1)} ${ma.map((item) => `${item.x.toFixed(1)},${item.y.toFixed(1)}`).join(' ')} ${ma[ma.length - 1].x.toFixed(1)},${(T + innerH).toFixed(1)}` : '',
     baseY: T + innerH,
     axisLabel: (value: number) =>
       value >= 10000
@@ -122,6 +123,14 @@ const chart = computed(() => {
 
 const peakPoint = computed(() => trend.value.reduce((max, point) => (point.salesAmount > max.salesAmount ? point : max), trend.value[0]))
 const lowPoint = computed(() => trend.value.reduce((min, point) => (point.salesAmount < min.salesAmount ? point : min), trend.value[0]))
+const spark = computed(() => {
+  const t = trend.value
+  if (t.length < 2) return ''
+  const max = Math.max(...t.map((p) => p.salesAmount), 1)
+  const min = Math.min(...t.map((p) => p.salesAmount))
+  const span = Math.max(max - min, 1)
+  return t.map((p, i) => `${((i / (t.length - 1)) * 100).toFixed(1)},${(26 - ((p.salesAmount - min) / span) * 22).toFixed(1)}`).join(' ')
+})
 
 /* ---------- 待办中心 ---------- */
 const todos = computed(() => [
@@ -316,6 +325,7 @@ async function exportXlsx() {
           <span class="kpi-ic"><AppIcon name="wallet" :size="14" /></span>
         </div>
         <div class="kpi-value num"><span class="cur">¥</span>{{ money0(rangeGmv) }}</div>
+        <svg v-if="spark" class="kpi-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline :points="spark" /></svg>
         <div class="kpi-foot">
           <span class="tag primary">今日 ¥{{ money0(lastPoint?.salesAmount) }}</span>
           日均 ¥{{ money0(rangeAvg) }}<span class="foot-optional"> · 区间 {{ rangeOrders }} 单</span>
@@ -435,6 +445,7 @@ async function exportXlsx() {
                   {{ bar.date }}
                 </text>
 
+                <polygon v-if="chart.ma.length > 1" class="chart-area" :points="chart.area" />
                 <polyline v-if="chart.ma.length > 1" class="chart-line" :points="chart.line" />
                 <circle v-for="(point, index) in chart.ma" :key="`m-${index}`" class="chart-dot" :cx="point.x" :cy="point.y" r="2.4" />
               </svg>
@@ -1162,4 +1173,61 @@ async function exportXlsx() {
     gap: 2px;
   }
 }
+
+/* ===================== V4 视觉焕新层（design/platform-v4） ===================== */
+.kpi { transition: transform .22s var(--ease), box-shadow .22s var(--ease); }
+.kpi:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+.kpi::after {
+  right: -28px; top: -28px; bottom: auto; width: 100px; height: 100px;
+  background: radial-gradient(circle, rgba(227, 93, 47, .08), transparent 70%);
+}
+.kpi.is-accent::before { background: var(--grad-sunset); }
+.kpi-ic {
+  width: 40px; height: 40px; border-radius: 12px; border: 0;
+  background: var(--grad-sunset); color: #fff; box-shadow: var(--shadow-sm);
+}
+.kpi-grid .kpi:nth-child(2) .kpi-ic { background: linear-gradient(135deg, #7fa8e0, #2f5d9e); }
+.kpi-grid .kpi:nth-child(3) .kpi-ic { background: linear-gradient(135deg, #7fb894, #3e7c59); }
+.kpi-grid .kpi:nth-child(4) .kpi-ic { background: linear-gradient(135deg, #e0b96a, #c8a24a); }
+.kpi-value { font-size: 28px; }
+
+.chart-bar { opacity: .9; }
+.chart-line { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: v4-draw 1.4s var(--ease) .2s forwards; }
+.chart-sum b { font-size: 25px; }
+
+.todo-item { border-radius: 12px; transition: border-color .18s, transform .18s, box-shadow .18s, background .18s; }
+.todo-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); border-color: rgba(227, 93, 47, .3); }
+.todo-ic { border-radius: 10px; }
+
+.donut-total { font-size: 16px; }
+
+/* 治理动态 → 时间线 */
+.feed-item { position: relative; }
+.feed-item::before {
+  content: '';
+  position: absolute;
+  left: 11px; top: 34px; bottom: -8px;
+  width: 1.5px;
+  background: var(--border);
+}
+.feed-item:last-child::before { display: none; }
+.feed-ic { border-radius: 50%; position: relative; z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kpi, .todo-item { transition: none; }
+  .chart-line { animation: none; stroke-dashoffset: 0; }
+}
+
+/* ---------- 强表现力：KPI 大衬线数字 + 迷你走势 + 趋势面积 + 时间线渐变 ---------- */
+.kpi-value { font-family: var(--font-display); font-size: 34px; letter-spacing: -.02em; }
+.kpi-spark { display: block; width: 100%; height: 28px; margin: 6px 0 2px; }
+.kpi-spark polyline { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.chart-area { fill: rgba(227, 93, 47, .14); stroke: none; }
+.feed-item::before { background: linear-gradient(180deg, rgba(227, 93, 47, .5), var(--border)); }
+/* KPI 暖色底 + 四色侧条（零数据下也有明显层次） */
+.kpi { background: linear-gradient(180deg, #fffdfb, #fdf6f1); border-color: #eccdbd; }
+.kpi::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--grad-sunset); }
+.kpi-grid .kpi:nth-child(2)::before { background: linear-gradient(180deg, #7fa8e0, #2f5d9e); }
+.kpi-grid .kpi:nth-child(3)::before { background: linear-gradient(180deg, #7fb894, #3e7c59); }
+.kpi-grid .kpi:nth-child(4)::before { background: linear-gradient(180deg, #e0b96a, #c8a24a); }
 </style>

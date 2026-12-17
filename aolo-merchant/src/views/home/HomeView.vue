@@ -42,6 +42,14 @@ const prevSales = computed(() => (trend.value.length > 1 ? trend.value[trend.val
 const deltaPct = computed(() => (prevSales.value > 0 ? ((todaySales.value - prevSales.value) / prevSales.value) * 100 : 0))
 const avgSales = computed(() => (trend.value.length ? trend.value.reduce((s, p) => s + p.salesAmount, 0) / trend.value.length : 0))
 const totalSales = computed(() => trend.value.reduce((s, p) => s + p.salesAmount, 0))
+const spark = computed(() => {
+  const t = trend.value
+  if (t.length < 2) return ''
+  const max = Math.max(...t.map((p) => p.salesAmount), 1)
+  const min = Math.min(...t.map((p) => p.salesAmount))
+  const span = Math.max(max - min, 1)
+  return t.map((p, i) => `${((i / (t.length - 1)) * 100).toFixed(1)},${(26 - ((p.salesAmount - min) / span) * 22).toFixed(1)}`).join(' ')
+})
 
 const W = 760
 const H = 208
@@ -78,6 +86,10 @@ const svg = computed(() => {
     pts.push([PAD_L + step.value * i + step.value / 2, y(ma)])
   })
   if (pts.length) {
+    if (pts.length > 1) {
+      const base = PAD_T + innerH
+      parts.push(`<polygon class="chart-area" points="${pts[0][0]},${base} ${pts.map((p) => p.join(',')).join(' ')} ${pts[pts.length - 1][0]},${base}"/>`)
+    }
     parts.push(`<polyline class="chart-line" points="${pts.map((p) => p.join(',')).join(' ')}"/>`)
     pts.forEach((p) => parts.push(`<circle class="chart-dot" cx="${p[0]}" cy="${p[1]}" r="2.6"/>`))
   }
@@ -158,6 +170,7 @@ onMounted(async () => {
         <span class="kpi-ic"><MIcon name="wallet" /></span>
       </div>
       <div class="kpi-value num"><span class="cur">¥</span>{{ todaySales.toFixed(2) }}</div>
+      <svg v-if="spark" class="kpi-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><polyline :points="spark" /></svg>
       <div class="kpi-foot">
         <span class="delta" :class="deltaPct >= 0 ? 'up' : 'down'">
           <MIcon :name="deltaPct >= 0 ? 'trending-up' : 'trending-down'" />{{ Math.abs(deltaPct).toFixed(1) }}%

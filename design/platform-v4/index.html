@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Aolo · 平台治理中枢 V4 视觉焕新样本</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@500;600;700;900&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" />
+<style>
+/* ============================================================
+   Aolo 平台治理中枢 V4 · Governance Console, Elevated
+   墨色侧栏 + 暖米内容区 + 柿子橙；增强：侧栏光晕 / 动态图表 /
+   治理队列 / 仲裁倒计时 / 审计时间线 / 玻璃顶栏
+   自包含静态样本 · 数据为示例 · 不接后端
+   ============================================================ */
+:root{
+  --primary:#e35d2f; --primary-hover:#c94e24; --primary-deep:#a93e1b; --primary-soft:#fbeae1;
+  --coral:#ff8a4c; --amber:#f5a623; --gold:#c8a24a; --gold-soft:#f6efdc;
+  --ink:#1c1917; --ink-2:#292524; --ink-soft:#44403c;
+  --sub:#6f6a62; --muted:#9c968c;
+  --bg:#f7f3ec; --surface:#fffdfa; --surface-warm:#fbf7f1;
+  --border:#e9e1d5; --border-strong:#d8cdbd;
+  --success:#3e7c59; --success-soft:#eaf3ee; --warning:#b7791f; --warning-soft:#fbf1de; --danger:#c0392b; --danger-soft:#fbeae8;
+  --blue:#2f5d9e; --blue-soft:#eaf1fb;
+  --grad-sunset:linear-gradient(135deg,#ff9a5c 0%,#e35d2f 52%,#c94e24 100%);
+  --grad-ink:linear-gradient(165deg,#2b2724 0%,#1c1917 100%);
+  --side-bg:#211d1a; --side-fg:#efe8dd; --side-fg-soft:#c9c0b3; --side-muted:rgba(239,232,221,.4); --side-line:rgba(255,255,255,.085);
+  --radius-sm:8px; --radius:12px; --radius-card:16px; --radius-lg:22px;
+  --shadow-sm:0 1px 2px rgba(28,25,23,.05);
+  --shadow-md:0 12px 34px rgba(28,25,23,.09);
+  --shadow-lg:0 28px 70px rgba(28,25,23,.16);
+  --glow:0 8px 22px rgba(227,93,47,.26);
+  --font-display:'Noto Serif SC',Georgia,'Times New Roman',serif;
+  --font-sans:'Noto Sans SC','PingFang SC','Microsoft YaHei','Helvetica Neue',sans-serif;
+  --side-w:248px; --top-h:60px; --maxw:1440px;
+  --ease:cubic-bezier(.22,.61,.36,1);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:var(--font-sans);color:var(--ink);background:var(--bg);font-size:13px;line-height:1.6;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1000px 520px at 100% -6%, rgba(227,93,47,.05), transparent 60%);background-attachment:fixed}
+::selection{background:var(--primary-soft);color:var(--primary-deep)}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer;border:none;background:none}
+svg{display:block}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.sm{width:15px;height:15px}.ic.lg{width:22px;height:22px}
+.num{font-variant-numeric:tabular-nums}
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .55s var(--ease),transform .55s var(--ease)}
+.reveal.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}*{animation:none!important}}
+
+/* ===== 骨架 ===== */
+.shell{display:flex;min-height:100vh}
+.side{width:var(--side-w);flex:none;position:sticky;top:0;height:100vh;background:var(--grad-ink);color:var(--side-fg);display:flex;flex-direction:column;z-index:50;border-right:1px solid rgba(0,0,0,.3)}
+.side .brand{padding:20px 18px 16px;position:relative;overflow:hidden;border-bottom:1px solid var(--side-line)}
+.side .brand::before{content:"";position:absolute;inset:0;background:radial-gradient(240px 150px at 88% -30%, rgba(227,93,47,.45), transparent 62%);pointer-events:none}
+.side .brand .row{position:relative;display:flex;align-items:center;gap:12px}
+.side .brand .mark{width:42px;height:42px;border-radius:13px;background:var(--grad-sunset);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:900;font-size:21px;color:#fff;box-shadow:var(--glow);flex:none}
+.side .brand .bt .a{font-family:var(--font-display);font-weight:700;font-size:18px;line-height:1.1;color:#fff}
+.side .brand .bt .b{font-size:10px;letter-spacing:.18em;color:var(--side-muted);text-transform:uppercase;margin-top:2px}
+.side-nav{flex:1;overflow-y:auto;padding:14px 12px}
+.nav-group{margin-bottom:14px}
+.nav-group .gt{font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--side-muted);padding:6px 12px}
+.nav-item{position:relative;display:flex;align-items:center;gap:11px;height:38px;padding:0 12px;border-radius:9px;color:var(--side-fg-soft);font-size:12.5px;font-weight:500;transition:.18s;margin-bottom:2px;border:1px solid transparent}
+.nav-item .ic{color:rgba(239,232,221,.5);transition:.18s}
+.nav-item:hover{background:rgba(255,255,255,.06);color:#fff}
+.nav-item:hover .ic{color:var(--coral)}
+.nav-item.on{background:rgba(227,93,47,.15);border-color:rgba(227,93,47,.4);color:#fff;font-weight:600}
+.nav-item.on .ic{color:var(--coral)}
+.nav-item.on::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:var(--grad-sunset)}
+.nav-item .nb{margin-left:auto;min-width:20px;height:19px;padding:0 6px;border-radius:10px;background:var(--grad-sunset);color:#fff;font-size:10.5px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(227,93,47,.4)}
+.nav-item .nb.gold{background:linear-gradient(135deg,#e0b96a,#c8a24a)}
+.side .queue{margin:12px;padding:15px;border-radius:14px;background:rgba(227,93,47,.1);border:1px solid rgba(227,93,47,.28);position:relative;overflow:hidden}
+.side .queue::before{content:"";position:absolute;right:-20px;top:-20px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,rgba(227,93,47,.3),transparent 70%)}
+.side .queue .qt{position:relative;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:#fff}
+.side .queue .qn{position:relative;font-family:var(--font-display);font-weight:700;font-size:26px;color:var(--coral);margin:6px 0 2px}
+.side .queue .qd{position:relative;font-size:10.5px;color:var(--side-fg-soft)}
+.side .ver{padding:0 18px 16px;font-size:10px;color:var(--side-muted);display:flex;align-items:center;gap:7px}
+.side .ver .env{padding:2px 7px;border-radius:6px;background:rgba(62,124,89,.2);color:#7fb894;font-weight:600;letter-spacing:.06em}
+
+.main{flex:1;min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:0;z-index:40;height:var(--top-h);background:rgba(255,253,250,.86);backdrop-filter:blur(14px) saturate(1.3);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;padding:0 22px}
+.crumb{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.crumb b{color:var(--ink);font-weight:600;font-size:13.5px}
+.crumb .sep{color:var(--border-strong)}
+.env-chip{display:inline-flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;letter-spacing:.06em;color:var(--success);background:var(--success-soft);border:1px solid rgba(62,124,89,.2);padding:4px 10px;border-radius:8px}
+.env-chip .dot{width:6px;height:6px;border-radius:50%;background:var(--success)}
+.topbar .search{margin-left:auto;display:flex;align-items:center;gap:8px;background:var(--surface-warm);border:1px solid var(--border);border-radius:9px;padding:7px 12px;color:var(--muted);width:260px;transition:.2s}
+.topbar .search:focus-within{border-color:var(--primary);box-shadow:0 0 0 3px rgba(227,93,47,.1);background:#fff}
+.topbar .search input{border:none;background:none;outline:none;flex:1;font-size:12px;color:var(--ink);min-width:0}
+.topbar .search .kbd{font-size:10px;border:1px solid var(--border);border-radius:5px;padding:1px 5px;color:var(--muted)}
+.icon-btn{position:relative;width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;color:var(--ink-soft);transition:.18s}
+.icon-btn:hover{background:var(--surface-warm);color:var(--primary-deep)}
+.icon-btn .dot{position:absolute;top:7px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--danger);border:1.5px solid var(--surface)}
+.admin{display:flex;align-items:center;gap:9px}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--grad-ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;border:2px solid var(--primary-soft);flex:none}
+.admin .an{font-size:12px;font-weight:600;line-height:1.2}
+.admin .ar{font-size:10px;color:var(--muted)}
+.burger{display:none}
+
+.content{padding:22px;max-width:var(--maxw);width:100%;margin:0 auto}
+
+/* ===== 页头 ===== */
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px;flex-wrap:wrap}
+.page-head .eyebrow{font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--primary-deep)}
+.page-head h1{font-family:var(--font-display);font-weight:700;font-size:25px;letter-spacing:-.01em;margin-top:6px}
+.page-head .acts{display:flex;gap:10px;align-items:center}
+.range{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--ink-soft);background:#fff;border:1px solid var(--border-strong);padding:9px 14px;border-radius:10px}
+.btn{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:12.5px;border-radius:10px;padding:10px 17px;transition:.2s var(--ease)}
+.btn-primary{background:var(--grad-sunset);color:#fff;box-shadow:var(--glow)}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 14px 32px rgba(227,93,47,.34)}
+.btn-outline{background:#fff;border:1px solid var(--border-strong);color:var(--ink-soft)}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary-deep)}
+.btn-sm{font-size:11.5px;font-weight:600;padding:6px 12px;border-radius:8px;border:1px solid var(--border-strong);background:#fff;color:var(--ink-soft);transition:.18s}
+.btn-sm:hover{border-color:var(--primary);color:var(--primary-deep)}
+.btn-sm.solid{background:var(--grad-sunset);color:#fff;border:none;box-shadow:var(--glow)}
+.btn-sm.danger{color:var(--danger);border-color:rgba(192,57,43,.3)}
+.btn-sm.danger:hover{background:var(--danger-soft)}
+
+/* ===== KPI ===== */
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);padding:18px;position:relative;overflow:hidden;transition:.22s var(--ease)}
+.kpi:hover{transform:translateY(-4px);box-shadow:var(--shadow-md)}
+.kpi::after{content:"";position:absolute;right:-28px;top:-28px;width:100px;height:100px;border-radius:50%;background:radial-gradient(circle,rgba(227,93,47,.07),transparent 70%);pointer-events:none}
+.kpi .top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.kpi .ki{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#fff;box-shadow:var(--shadow-sm)}
+.kpi .delta{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:3px 8px;border-radius:7px}
+.kpi .delta.up{color:var(--success);background:var(--success-soft)}
+.kpi .delta.flat{color:var(--sub);background:var(--surface-warm)}
+.kpi .kv{font-family:var(--font-display);font-weight:700;font-size:28px;line-height:1.1;letter-spacing:-.01em}
+.kpi .kv small{font-size:15px;font-weight:600}
+.kpi .kk{font-size:12px;color:var(--sub);margin-top:4px}
+.kpi .spark{margin-top:10px;height:30px}
+.kpi .spark svg{width:100%;height:30px}
+
+/* ===== 卡片 ===== */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-card);box-shadow:var(--shadow-sm);overflow:hidden}
+.card .ch{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border)}
+.card .ch .ct{font-family:var(--font-display);font-weight:700;font-size:16px}
+.card .ch .cs{font-size:11px;color:var(--muted);margin-top:2px}
+.card .cb{padding:18px}
+.link-btn{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--primary-deep)}
+.link-btn:hover{color:var(--primary-hover)}
+.seg{display:flex;gap:3px;background:var(--surface-warm);border:1px solid var(--border);border-radius:8px;padding:3px}
+.seg button{font-size:11.5px;font-weight:600;color:var(--sub);padding:4px 11px;border-radius:6px;transition:.18s}
+.seg button.on{background:#fff;color:var(--primary-deep);box-shadow:var(--shadow-sm)}
+
+.grid-main{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;margin-bottom:16px}
+.chart-wrap{position:relative}
+.chart-wrap svg{width:100%;height:auto}
+.legend{display:flex;gap:16px;font-size:11px;color:var(--sub);margin-top:6px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend .sw{width:11px;height:11px;border-radius:3px;flex:none}
+.chart-tip{position:absolute;pointer-events:none;background:var(--grad-ink);color:#fff;font-size:11px;padding:6px 10px;border-radius:8px;box-shadow:var(--shadow-md);opacity:0;transition:.15s;transform:translate(-50%,-115%);white-space:nowrap;z-index:5}
+.chart-tip b{color:var(--coral);font-family:var(--font-display)}
+.right-col{display:flex;flex-direction:column;gap:14px}
+
+/* 待办 */
+.todo-item{display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--border);transition:.18s;cursor:pointer}
+.todo-item:last-child{border-bottom:none}
+.todo-item:hover{background:var(--surface-warm)}
+.todo-item .pri{width:8px;height:8px;border-radius:50%;flex:none}
+.todo-item .ti{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex:none}
+.todo-item .tt{flex:1;min-width:0}
+.todo-item .tt .a{font-size:12.5px;font-weight:600}
+.todo-item .tt .b{font-size:10.5px;color:var(--muted)}
+.todo-item .tn{font-family:var(--font-display);font-weight:700;font-size:19px}
+
+/* 类目占比 */
+.cat-row{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+.cat-row:last-child{margin-bottom:0}
+.cat-row .cn{width:42px;font-size:12px;font-weight:600;flex:none}
+.cat-row .cbar{flex:1;height:9px;border-radius:5px;background:var(--surface-warm);overflow:hidden}
+.cat-row .cbar i{display:block;height:100%;border-radius:5px;width:0;transition:width 1s var(--ease)}
+.cat-row .cv{width:42px;text-align:right;font-size:12px;font-weight:700;flex:none}
+
+/* ===== 双栏 ===== */
+.grid-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.rank-item{display:flex;align-items:center;gap:13px;padding:12px 18px;border-bottom:1px solid var(--border)}
+.rank-item:last-child{border-bottom:none}
+.rank-item .rk{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:700;font-size:13px;flex:none;background:var(--surface-warm);color:var(--sub)}
+.rank-item .rk.g1{background:var(--grad-sunset);color:#fff;box-shadow:var(--glow)}
+.rank-item .rk.g2{background:linear-gradient(135deg,#e0b96a,#c8a24a);color:#fff}
+.rank-item .rk.g3{background:linear-gradient(135deg,#c9c0b3,#9c968c);color:#fff}
+.rank-item .ri{flex:1;min-width:0}
+.rank-item .rn{font-size:12.5px;font-weight:600}
+.rank-item .rb{height:6px;border-radius:3px;background:var(--surface-warm);overflow:hidden;margin-top:6px}
+.rank-item .rb i{display:block;height:100%;border-radius:3px;background:var(--grad-sunset);width:0;transition:width 1s var(--ease)}
+.rank-item .rv{font-family:var(--font-display);font-weight:700;font-size:15px;color:var(--primary-deep);flex:none}
+
+/* 时间线 */
+.feed{padding:6px 18px 14px}
+.feed-item{position:relative;display:flex;gap:13px;padding:11px 0}
+.feed-item::before{content:"";position:absolute;left:5px;top:26px;bottom:-11px;width:1.5px;background:var(--border)}
+.feed-item:last-child::before{display:none}
+.feed-item .fd{width:11px;height:11px;border-radius:50%;flex:none;margin-top:4px;border:2.5px solid var(--surface);box-shadow:0 0 0 1.5px currentColor;z-index:1}
+.feed-item .fc{flex:1;min-width:0}
+.feed-item .ft{font-size:12.5px;line-height:1.5}
+.feed-item .ft b{font-weight:600}
+.feed-item .fm{font-size:10.5px;color:var(--muted);margin-top:2px;display:flex;gap:8px;flex-wrap:wrap}
+.tag{font-size:10px;font-weight:600;padding:1px 6px;border-radius:5px;border:1px solid}
+.tag.ok{color:var(--success);background:var(--success-soft);border-color:rgba(62,124,89,.2)}
+.tag.rej{color:var(--danger);background:var(--danger-soft);border-color:rgba(192,57,43,.2)}
+.tag.warn{color:var(--warning);background:var(--warning-soft);border-color:rgba(183,121,31,.2)}
+
+/* ===== 仲裁 ===== */
+.as-card{border:1px solid var(--border);border-radius:14px;padding:18px;background:var(--surface-warm);position:relative;overflow:hidden}
+.as-card .ah{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.as-card .ano{font-size:12px;font-weight:700}
+.pill{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 10px;border-radius:7px;font-size:11px;font-weight:600;white-space:nowrap}
+.pill::before{content:"";width:5px;height:5px;border-radius:50%;background:currentColor}
+.pill.danger{color:var(--danger);background:var(--danger-soft)}
+.pill.warn{color:var(--warning);background:var(--warning-soft)}
+.as-card .cd{margin-left:auto;display:inline-flex;align-items:center;gap:7px;font-size:11.5px;color:var(--danger);font-weight:600}
+.as-card .cd .t{font-family:var(--font-display);font-weight:700;font-size:15px}
+.claims{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.claim{background:#fff;border:1px solid var(--border);border-radius:11px;padding:13px;border-left:3px solid}
+.claim.buyer{border-left-color:var(--primary)}
+.claim.merchant{border-left-color:var(--gold)}
+.claim .cl{font-size:10.5px;font-weight:700;letter-spacing:.04em;margin-bottom:6px}
+.claim.buyer .cl{color:var(--primary-deep)}
+.claim.merchant .cl{color:var(--gold)}
+.claim .cx{font-size:12px;color:var(--ink-soft);line-height:1.6}
+.as-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.as-foot .amt{font-size:12px;color:var(--sub)}
+.as-foot .amt b{font-family:var(--font-display);font-size:18px;color:var(--ink);font-weight:700}
+.as-foot .sp{flex:1}
+
+.mask{position:fixed;inset:0;background:rgba(28,25,23,.4);backdrop-filter:blur(2px);opacity:0;visibility:hidden;transition:.3s;z-index:60}
+.mask.open{opacity:1;visibility:visible}
+body.no-scroll{overflow:hidden}
+
+@media (max-width:1279px){.kpis{grid-template-columns:repeat(2,1fr)}.grid-main,.grid-two{grid-template-columns:1fr}}
+@media (max-width:1023px){
+  .side{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .3s var(--ease);box-shadow:var(--shadow-lg)}
+  .side.open{transform:none}
+  .burger{display:flex}
+  .topbar .search{width:180px}
+}
+@media (max-width:900px){.topbar .search{display:none}.env-chip{display:none}.admin .at{display:none}.col-hide-sm{display:none}.claims{grid-template-columns:1fr}}
+@media (max-width:680px){.content{padding:14px}.kpis{grid-template-columns:1fr}.page-head h1{font-size:21px}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e35d2f" stop-opacity=".26"/><stop offset="1" stop-color="#e35d2f" stop-opacity="0"/></linearGradient>
+    <linearGradient id="gBar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="#e35d2f"/></linearGradient>
+    <linearGradient id="gSun" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9a5c"/><stop offset="1" stop-color="#e35d2f"/></linearGradient>
+  </defs>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-store" viewBox="0 0 24 24"><path d="M3 9 4 4h16l1 5"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7Z"/><path d="m3 7 9 5 9-5M12 12v10"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8-3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-gavel" viewBox="0 0 24 24"><path d="m14 13-7 7a2 2 0 0 1-3-3l7-7"/><path d="m16 16 6-6M8 8l6-6M9 7l8 8M21 11l-8-8"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20Z"/><path d="M12 10v4M12 17h.01"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 3"/></symbol>
+  <symbol id="i-cart" viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.6"/><circle cx="18" cy="20" r="1.6"/><path d="M2 3h3l2.6 12.4a2 2 0 0 0 2 1.6h8.7a2 2 0 0 0 2-1.6L23 7H6"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6Z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-cash" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="3"/><path d="M6 12h.01M18 12h.01"/></symbol>
+  <symbol id="i-percent" viewBox="0 0 24 24"><path d="M19 5 5 19"/><circle cx="7" cy="7" r="2.5"/><circle cx="17" cy="17" r="2.5"/></symbol>
+  <symbol id="i-tree" viewBox="0 0 24 24"><path d="M12 3v6M6 21v-4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v4M12 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/><circle cx="6" cy="21" r="1.5"/><circle cx="18" cy="21" r="1.5"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4Z"/><path d="M13 6v2M13 11v2M13 16v2"/></symbol>
+  <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8Z"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 21c0-3.5 3-5.5 7-5.5s7 2 7 5.5"/><path d="M16 4a3.5 3.5 0 0 1 0 7M22 21c0-3-2-4.8-5-5.3"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7" cy="15" r="4"/><path d="m10 12 9-9M17 5l3 3M14 8l3 3"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M16 12h4M3 9h18"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></symbol>
+</svg>
+
+<div class="mask" id="mask"></div>
+<div class="shell">
+  <!-- ===== 墨色侧栏 ===== -->
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="row">
+        <div class="mark"><span>A</span></div>
+        <div class="bt"><div class="a"><span>Aolo 治理中枢</span></div><div class="b"><span>Platform Governance</span></div></div>
+      </div>
+    </div>
+    <nav class="side-nav">
+      <div class="nav-group">
+        <div class="gt"><span>治理</span></div>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-store"/></svg><span>商家审核</span><span class="nb num">3</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-box"/></svg><span>商品审核</span><span class="nb num">7</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-gavel"/></svg><span>售后监管</span><span class="nb num">1</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-alert"/></svg><span>违规处罚</span><span class="nb gold num">2</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-history"/></svg><span>审核历史</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="gt"><span>交易</span></div>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-cart"/></svg><span>订单监管</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-doc"/></svg><span>结算管理</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-cash"/></svg><span>提现审核</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-percent"/></svg><span>佣金管理</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="gt"><span>运营</span></div>
+        <a class="nav-item on" href="#"><svg class="ic"><use href="#i-grid"/></svg><span>数据看板</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-tree"/></svg><span>分类管理</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-ticket"/></svg><span>优惠券</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-image"/></svg><span>首页 Banner</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-bolt"/></svg><span>限时秒杀</span></a>
+      </div>
+      <div class="nav-group">
+        <div class="gt"><span>权限</span></div>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-users"/></svg><span>平台账号</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-key"/></svg><span>角色权限</span></a>
+        <a class="nav-item" href="#"><svg class="ic"><use href="#i-list"/></svg><span>审计日志</span></a>
+      </div>
+    </nav>
+    <div class="queue">
+      <div class="qt"><svg class="ic sm"><use href="#i-shield"/></svg><span>治理队列</span></div>
+      <div class="qn num"><span data-count="13">0</span><span style="font-size:13px;color:var(--side-fg-soft)"> 项待处理</span></div>
+      <div class="qd"><span>商家 3 · 商品 7 · 仲裁 1 · 违规 2</span></div>
+    </div>
+    <div class="ver"><span class="env"><span>PROD</span></span><span>v4.0 焕新样本</span></div>
+  </aside>
+
+  <!-- ===== 主区 ===== -->
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn burger" id="burger" aria-label="菜单"><svg class="ic"><use href="#i-menu"/></svg></button>
+      <div class="crumb"><span>运营</span><span class="sep">/</span><b><span>数据看板</span></b></div>
+      <span class="env-chip"><i class="dot"></i><span>生产环境</span></span>
+      <label class="search"><svg class="ic sm"><use href="#i-search"/></svg><input placeholder="全局搜索：订单号 / 商家 / 商品" /><span class="kbd">⌘K</span></label>
+      <button class="icon-btn" aria-label="通知"><svg class="ic"><use href="#i-bell"/></svg><i class="dot"></i></button>
+      <div class="admin">
+        <div class="avatar"><span>管</span></div>
+        <div class="at"><div class="an"><span>admin</span></div><div class="ar"><span>超级管理员</span></div></div>
+      </div>
+    </header>
+
+    <div class="content">
+      <div class="page-head reveal">
+        <div>
+          <div class="eyebrow"><span>Overview · 平台总览</span></div>
+          <h1><span>数据看板</span></h1>
+        </div>
+        <div class="acts">
+          <span class="range"><svg class="ic sm"><use href="#i-cal"/></svg><span>2026-12-01 ~ 12-17</span><svg class="ic sm"><use href="#i-down"/></svg></span>
+          <button class="btn btn-outline"><svg class="ic sm"><use href="#i-doc"/></svg><span>导出</span></button>
+          <button class="btn btn-primary"><svg class="ic sm"><use href="#i-shield"/></svg><span>处理治理队列</span></button>
+        </div>
+      </div>
+
+      <!-- KPI -->
+      <div class="kpis">
+        <div class="kpi reveal">
+          <div class="top"><div class="ki" style="background:var(--grad-sunset)"><svg class="ic"><use href="#i-wallet"/></svg></div><span class="delta up"><svg class="ic sm"><use href="#i-up"/></svg><span class="num">12.4%</span></span></div>
+          <div class="kv num"><small>¥</small><span data-count="1286400">0</span></div>
+          <div class="kk"><span>本月 GMV</span></div>
+          <div class="spark" data-spark="58,65,62,72,79,84,88,95,92,105,112,120,126,129"></div>
+        </div>
+        <div class="kpi reveal">
+          <div class="top"><div class="ki" style="background:linear-gradient(135deg,#7fa8e0,#2f5d9e)"><svg class="ic"><use href="#i-cart"/></svg></div><span class="delta up"><svg class="ic sm"><use href="#i-up"/></svg><span class="num">8.1%</span></span></div>
+          <div class="kv num"><span data-count="428">0</span><small> 笔</small></div>
+          <div class="kk"><span>今日订单</span></div>
+          <div class="spark" data-spark="280,310,295,340,360,380,390,410,400,420,415,425,420,428"></div>
+        </div>
+        <div class="kpi reveal">
+          <div class="top"><div class="ki" style="background:linear-gradient(135deg,#7fb894,#3e7c59)"><svg class="ic"><use href="#i-store"/></svg></div><span class="delta flat"><span class="num">3</span><span> 待审核</span></span></div>
+          <div class="kv num"><span data-count="36">0</span><small> 家</small></div>
+          <div class="kk"><span>在营商家</span></div>
+          <div class="spark" data-spark="20,22,24,25,27,28,30,31,32,33,34,35,36,36"></div>
+        </div>
+        <div class="kpi reveal">
+          <div class="top"><div class="ki" style="background:linear-gradient(135deg,#e0b96a,#c8a24a)"><svg class="ic"><use href="#i-users"/></svg></div><span class="delta up"><svg class="ic sm"><use href="#i-up"/></svg><span class="num">5.6%</span></span></div>
+          <div class="kv num"><span data-count="9214">0</span></div>
+          <div class="kk"><span>平台会员</span></div>
+          <div class="spark" data-spark="6,6.5,7,7.2,7.6,7.9,8.1,8.4,8.6,8.8,9,9.1,9.2,9.21"></div>
+        </div>
+      </div>
+
+      <!-- 主网格 -->
+      <div class="grid-main">
+        <div class="card reveal">
+          <div class="ch">
+            <div><div class="ct"><span>近 14 天交易趋势</span></div><div class="cs"><span>GMV 合计 ¥1,286,400 · 今日 428 笔</span></div></div>
+            <div class="seg"><button class="on"><span>14 天</span></button><button><span>30 天</span></button></div>
+          </div>
+          <div class="cb">
+            <div class="chart-wrap" id="chartWrap">
+              <div class="chart-tip" id="chartTip"></div>
+              <svg id="trend" viewBox="0 0 760 300" preserveAspectRatio="xMidYMid meet"></svg>
+            </div>
+            <div class="legend">
+              <span><i class="sw" style="background:var(--grad-sunset)"></i><span>日 GMV</span></span>
+              <span><i class="sw" style="background:var(--gold)"></i><span>7 日均线</span></span>
+              <span><i class="sw" style="background:var(--primary-deep)"></i><span>今日</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="right-col">
+          <div class="card reveal">
+            <div class="ch"><div class="ct"><span>待办中心</span></div><a class="link-btn" href="#"><span>治理队列</span><svg class="ic sm"><use href="#i-arrow"/></svg></a></div>
+            <div>
+              <div class="todo-item"><i class="pri" style="background:var(--danger)"></i><div class="ti" style="background:var(--warning-soft);color:var(--warning)"><svg class="ic"><use href="#i-store"/></svg></div><div class="tt"><div class="a"><span>商家入驻待审</span></div><div class="b"><span>最早提交于 12-15</span></div></div><span class="tn num">3</span></div>
+              <div class="todo-item"><i class="pri" style="background:var(--warning)"></i><div class="ti" style="background:var(--primary-soft);color:var(--primary-deep)"><svg class="ic"><use href="#i-box"/></svg></div><div class="tt"><div class="a"><span>商品待审核</span></div><div class="b"><span>2 件含风险说明</span></div></div><span class="tn num">7</span></div>
+              <div class="todo-item"><i class="pri" style="background:var(--danger)"></i><div class="ti" style="background:var(--danger-soft);color:var(--danger)"><svg class="ic"><use href="#i-gavel"/></svg></div><div class="tt"><div class="a"><span>待平台仲裁</span></div><div class="b"><span>1 件剩余 12 小时</span></div></div><span class="tn num">1</span></div>
+              <div class="todo-item"><i class="pri" style="background:var(--gold)"></i><div class="ti" style="background:var(--gold-soft);color:var(--gold)"><svg class="ic"><use href="#i-alert"/></svg></div><div class="tt"><div class="a"><span>违规待处理</span></div><div class="b"><span>含 1 起重复违规</span></div></div><span class="tn num">2</span></div>
+            </div>
+          </div>
+
+          <div class="card reveal">
+            <div class="ch"><div class="ct"><span>类目销售占比</span></div><span class="cs" style="font-size:11px;color:var(--muted)"><span>本月</span></span></div>
+            <div class="cb" id="catBars"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 双栏 -->
+      <div class="grid-two">
+        <div class="card reveal">
+          <div class="ch"><div><div class="ct"><span>商家 GMV Top 5</span></div><div class="cs"><span>本月累计</span></div></div><a class="link-btn" href="#"><span>全部商家</span><svg class="ic sm"><use href="#i-arrow"/></svg></a></div>
+          <div id="rankList"></div>
+        </div>
+        <div class="card reveal">
+          <div class="ch"><div><div class="ct"><span>治理动态</span></div><div class="cs"><span>最近审核与裁决</span></div></div><a class="link-btn" href="#"><span>审计日志</span><svg class="ic sm"><use href="#i-arrow"/></svg></a></div>
+          <div class="feed" id="feed"></div>
+        </div>
+      </div>
+
+      <!-- 仲裁队列 -->
+      <div class="card reveal">
+        <div class="ch"><div><div class="ct"><span>仲裁队列</span></div><div class="cs"><span>需平台裁决的售后争议</span></div></div><a class="link-btn" href="#"><span>售后监管</span><svg class="ic sm"><use href="#i-arrow"/></svg></a></div>
+        <div class="cb">
+          <div class="as-card">
+            <div class="ah">
+              <span class="ano num"><span>AS20261216007</span></span>
+              <span class="pill danger"><span>待平台裁决</span></span>
+              <span class="pill warn"><span>退货退款</span></span>
+              <span class="cd"><svg class="ic sm"><use href="#i-clock"/></svg><span>裁决剩余</span><span class="t num" id="arbCd">12:48:33</span></span>
+            </div>
+            <div class="claims">
+              <div class="claim buyer"><div class="cl"><span>买家诉求</span></div><div class="cx"><span>耳机左耳无声，要求退货退款 ¥399，已上传开箱视频与故障截图。</span></div></div>
+              <div class="claim merchant"><div class="cl"><span>商家陈述</span></div><div class="cx"><span>发货前质检合格，怀疑人为损坏，同意换货但拒绝退款，已提供质检记录。</span></div></div>
+            </div>
+            <div class="as-foot">
+              <span class="amt"><span>争议金额 </span><b class="num"><span>¥399</span></b></span>
+              <span class="amt" style="margin-left:18px"><span>订单 </span><b class="num" style="font-size:13px"><span>AO20261216021</span></b></span>
+              <span class="sp"></span>
+              <button class="btn-sm"><span>查看证据</span></button>
+              <button class="btn-sm danger"><span>驳回买家</span></button>
+              <button class="btn-sm solid"><span>支持买家</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===== 示例数据（自洽：14 天合计 1,286,400，末位 128,640）===== */
+var TREND=[58200,64800,61500,72400,78900,83600,88200,95400,91800,104600,112300,119800,126260,128640];
+var DAYS=['12-04','12-05','12-06','12-07','12-08','12-09','12-10','12-11','12-12','12-13','12-14','12-15','12-16','12-17'];
+var CATS=[{n:'数码',v:28,c:'var(--primary)'},{n:'家居',v:22,c:'var(--gold)'},{n:'美妆',v:18,c:'#b04a63'},{n:'食品',v:16,c:'var(--success)'},{n:'服饰',v:10,c:'var(--blue)'},{n:'其他',v:6,c:'var(--muted)'}];
+var RANK=[{n:'山雾咖啡器具',v:186400},{n:'声学实验室',v:162800},{n:'木语家居',v:141200},{n:'花间美妆',v:128600},{n:'远行户外',v:112300}];
+var FEED=[
+  {c:'var(--success)',t:'<b>admin</b> 通过了商家入驻 <b>「拾光手作」</b>',m:'12-17 09:20',tag:'ok',tl:'通过'},
+  {c:'var(--danger)',t:'<b>audit02</b> 驳回了商品 <b>「便携榨汁杯」</b>',m:'12-17 08:55 · 原因：缺少 3C 认证',tag:'rej',tl:'驳回'},
+  {c:'var(--primary)',t:'<b>admin</b> 裁决售后 <b>AS20261215031</b> 支持买家',m:'12-16 17:40 · 退款 ¥129',tag:'warn',tl:'裁决'},
+  {c:'var(--gold)',t:'<b>ops01</b> 对商家 <b>「极速数码」</b> 记违规一次',m:'12-16 15:10 · 虚假发货',tag:'warn',tl:'违规'},
+  {c:'var(--success)',t:'<b>audit01</b> 批量通过 <b>5</b> 件商品审核',m:'12-16 11:02',tag:'ok',tl:'通过'}
+];
+
+/* ===== 迷你走势 ===== */
+function spark(el){
+  var d=el.dataset.spark.split(',').map(Number),w=120,h=30,max=Math.max.apply(null,d),min=Math.min.apply(null,d);
+  var pts=d.map(function(v,i){var x=i/(d.length-1)*w;var y=h-3-((v-min)/(max-min||1))*(h-7);return [x,y];});
+  var line=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1);}).join(' ');
+  el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><path d="'+line+' L'+w+' '+h+' L0 '+h+' Z" fill="url(#gArea)"/><path d="'+line+'" fill="none" stroke="var(--primary)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+pts[pts.length-1][0]+'" cy="'+pts[pts.length-1][1]+'" r="2.4" fill="var(--primary-deep)"/></svg>';
+}
+document.querySelectorAll('.spark').forEach(spark);
+
+/* ===== 趋势图 ===== */
+(function(){
+  var svg=document.getElementById('trend'),W=760,H=300,pl=50,pr=16,pt=18,pb=34;
+  var iw=W-pl-pr,ih=H-pt-pb,max=140000,n=TREND.length,step=iw/n;
+  var ma=TREND.map(function(_,i){var s=TREND.slice(Math.max(0,i-6),i+1);return s.reduce(function(a,b){return a+b;},0)/s.length;});
+  var y=function(v){return pt+ih-(v/max)*ih;},x=function(i){return pl+step*i+step/2;};
+  var s='';
+  [0,35000,70000,105000,140000].forEach(function(v){
+    s+='<line x1="'+pl+'" y1="'+y(v)+'" x2="'+(W-pr)+'" y2="'+y(v)+'" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 4"/>';
+    s+='<text x="'+(pl-9)+'" y="'+(y(v)+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+(v/1000)+'k</text>';
+  });
+  var area='M'+x(0)+' '+y(TREND[0]);TREND.forEach(function(v,i){area+=' L'+x(i)+' '+y(v);});
+  area+=' L'+x(n-1)+' '+(pt+ih)+' L'+x(0)+' '+(pt+ih)+' Z';
+  s+='<path d="'+area+'" fill="url(#gArea)" class="t-area"/>';
+  TREND.forEach(function(v,i){var bw=Math.min(26,step*0.5),bx=x(i)-bw/2,by=y(v),bh=pt+ih-by,today=i===n-1;
+    s+='<rect class="t-bar" data-i="'+i+'" x="'+bx+'" y="'+(pt+ih)+'" width="'+bw+'" height="0" rx="4" fill="'+(today?'var(--primary-deep)':'url(#gBar)')+'" data-y="'+by+'" data-h="'+bh+'"/>';});
+  var ml=ma.map(function(v,i){return (i?'L':'M')+x(i)+' '+y(v);}).join(' ');
+  s+='<path class="t-line" d="'+ml+'" fill="none" stroke="var(--gold)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+  DAYS.forEach(function(d,i){if(i%2===0||i===n-1)s+='<text x="'+x(i)+'" y="'+(H-10)+'" text-anchor="middle" font-size="10" fill="var(--muted)">'+d+'</text>';});
+  TREND.forEach(function(v,i){s+='<circle class="t-dot" data-i="'+i+'" cx="'+x(i)+'" cy="'+y(v)+'" r="4" fill="#fff" stroke="var(--primary-deep)" stroke-width="2" opacity="0"/>';});
+  svg.innerHTML=s;
+  setTimeout(function(){
+    svg.querySelectorAll('.t-bar').forEach(function(b,i){setTimeout(function(){b.style.transition='y .7s var(--ease),height .7s var(--ease)';b.setAttribute('y',b.dataset.y);b.setAttribute('height',b.dataset.h);},i*45);});
+    var line=svg.querySelector('.t-line'),len=line.getTotalLength();line.style.strokeDasharray=len;line.style.strokeDashoffset=len;
+    requestAnimationFrame(function(){line.style.transition='stroke-dashoffset 1.3s var(--ease)';line.style.strokeDashoffset='0';});
+    var ar=svg.querySelector('.t-area');ar.style.opacity='0';requestAnimationFrame(function(){ar.style.transition='opacity 1s ease .3s';ar.style.opacity='1';});
+  },250);
+  var tip=document.getElementById('chartTip');
+  svg.addEventListener('mousemove',function(e){
+    var r=svg.getBoundingClientRect(),sx=(e.clientX-r.left)/r.width*W;
+    var i=Math.max(0,Math.min(n-1,Math.round((sx-pl-step/2)/step)));
+    svg.querySelectorAll('.t-dot').forEach(function(d){d.setAttribute('opacity','0');});
+    svg.querySelector('.t-dot[data-i="'+i+'"]').setAttribute('opacity','1');
+    tip.style.left=x(i)/W*r.width+'px';tip.style.top=y(TREND[i])/H*r.height+'px';tip.style.opacity='1';
+    tip.innerHTML='<span>'+DAYS[i]+'</span> · <b class="num">¥'+TREND[i].toLocaleString()+'</b>';
+  });
+  svg.addEventListener('mouseleave',function(){tip.style.opacity='0';svg.querySelectorAll('.t-dot').forEach(function(d){d.setAttribute('opacity','0');});});
+})();
+
+/* ===== 类目占比 ===== */
+document.getElementById('catBars').innerHTML=CATS.map(function(c){
+  return '<div class="cat-row"><span class="cn"><span>'+c.n+'</span></span><div class="cbar"><i data-w="'+c.v+'" style="background:'+c.c+'"></i></div><span class="cv num"><span>'+c.v+'%</span></span></div>';
+}).join('');
+
+/* ===== 商家排行 ===== */
+(function(){var max=RANK[0].v;
+  document.getElementById('rankList').innerHTML=RANK.map(function(r,i){
+    var g=i===0?'g1':i===1?'g2':i===2?'g3':'';
+    return '<div class="rank-item"><div class="rk '+g+'"><span>'+(i+1)+'</span></div><div class="ri"><div class="rn"><span>'+r.n+'</span></div><div class="rb"><i data-w="'+(r.v/max*100)+'"></i></div></div><span class="rv num"><span>¥'+r.v.toLocaleString()+'</span></span></div>';
+  }).join('');
+})();
+
+/* ===== 治理动态 ===== */
+document.getElementById('feed').innerHTML=FEED.map(function(f){
+  return '<div class="feed-item"><i class="fd" style="color:'+f.c+';background:'+f.c+'"></i><div class="fc"><div class="ft">'+f.t+'</div><div class="fm"><span>'+f.m+'</span><span class="tag '+f.tag+'"><span>'+f.tl+'</span></span></div></div></div>';
+}).join('');
+
+/* ===== 仲裁倒计时 ===== */
+(function(){var end=Date.now()+(12*3600+48*60+33)*1000;
+  function pad(n){return String(n).padStart(2,'0');}
+  function tick(){var s=Math.max(0,Math.floor((end-Date.now())/1000));
+    document.getElementById('arbCd').textContent=pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);}
+  tick();setInterval(tick,1000);
+})();
+
+/* ===== 数字滚动 ===== */
+function countUp(el){
+  if(el.dataset.done)return;el.dataset.done='1';
+  var target=parseFloat(el.dataset.count),dur=1000,t0=null;
+  function step(t){if(!t0)t0=t;var p=Math.min(1,(t-t0)/dur),e=1-Math.pow(1-p,3);
+    el.textContent=Math.round(target*e).toLocaleString();if(p<1)requestAnimationFrame(step);else el.textContent=target.toLocaleString();}
+  requestAnimationFrame(step);
+}
+
+/* ===== 显现 ===== */
+(function(){
+  function activate(el){
+    el.classList.add('in');
+    el.querySelectorAll('[data-count]').forEach(countUp);
+    el.querySelectorAll('.cbar i[data-w],.rb i[data-w]').forEach(function(b){b.style.width=b.dataset.w+'%';});
+  }
+  var io=new IntersectionObserver(function(es){es.forEach(function(en){if(en.isIntersecting){activate(en.target);io.unobserve(en.target);}});},{threshold:.14});
+  document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+  document.querySelectorAll('.side [data-count]').forEach(countUp);
+  setTimeout(function(){document.querySelectorAll('.reveal:not(.in)').forEach(activate);},200);
+})();
+
+/* ===== 侧栏抽屉 ===== */
+(function(){
+  var side=document.getElementById('side'),mask=document.getElementById('mask');
+  function open(){side.classList.add('open');mask.classList.add('open');document.body.classList.add('no-scroll');}
+  function close(){side.classList.remove('open');mask.classList.remove('open');document.body.classList.remove('no-scroll');}
+  document.getElementById('burger').addEventListener('click',open);
+  mask.addEventListener('click',close);
+})();
+document.querySelectorAll('.seg').forEach(function(seg){seg.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;seg.querySelectorAll('button').forEach(function(x){x.classList.remove('on');});b.classList.add('on');});});
+</script>
+</body>
+</html>

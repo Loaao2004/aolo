@@ -1,0 +1,150 @@
+/* ------------------------------------------------------------------
+ * Aolo 商家中心 V4 · Warm Backoffice, Elevated（视觉焕新层）
+ * 暖米 + 柿子橙 + 衬线标题；增强：渐变品牌区 / 玻璃顶栏 / KPI 悬浮 /
+ * 动态趋势图 / 店铺健康环 / 入场动效。
+ * 引入顺序：index.css → v33.css → v4.css（main.ts），本文件最后生效。
+ * 只覆盖视觉表现层，不改业务逻辑 / 路由 / 接口 / 权限。
+ * 设计基准：design/merchant-v4/index.html
+ * ------------------------------------------------------------------ */
+:root {
+  --coral: #ff8a4c;
+  --amber: #f5a623;
+  --ink: #1c1917;
+  --ink-2: #292524;
+  --ink-soft: #44403c;
+  --bg: #f7f3ec;
+  --surface: #fffdfa;
+  --surface-warm: #fbf7f1;
+  --border: #e9e1d5;
+  --border-strong: #d8cdbd;
+  --grad-sunset: linear-gradient(135deg, #ff9a5c 0%, #e35d2f 52%, #c94e24 100%);
+  --grad-ink: linear-gradient(160deg, #292524 0%, #1c1917 100%);
+  --glow: 0 8px 22px rgba(227, 93, 47, .26);
+  --radius: 14px;
+  --radius-card: 18px;
+  --radius-lg: 24px;
+  --shadow-sm: 0 1px 2px rgba(28, 25, 23, .05);
+  --shadow-md: 0 12px 34px rgba(28, 25, 23, .09);
+  --shadow-lg: 0 28px 70px rgba(28, 25, 23, .16);
+}
+
+body {
+  background-color: var(--bg);
+  background-image: radial-gradient(1000px 520px at 100% -6%, rgba(227, 93, 47, .06), transparent 60%);
+  background-attachment: fixed;
+}
+
+@keyframes v4-rise { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+@keyframes v4-draw { to { stroke-dashoffset: 0; } }
+
+/* ---------- 侧栏品牌区：墨色渐变 + 光晕 ---------- */
+.side-brand {
+  position: relative;
+  height: auto;
+  padding: 18px 16px;
+  background: var(--grad-ink);
+  border-bottom: 0;
+  overflow: hidden;
+}
+.side-brand::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(220px 140px at 90% -20%, rgba(227, 93, 47, .5), transparent 60%);
+}
+.side-brand > * { position: relative; }
+.brand-mark { background: var(--grad-sunset); border-radius: 12px; box-shadow: var(--glow); }
+.brand-word { color: #fff; }
+.brand-sub { color: rgba(239, 232, 221, .6); }
+.side-close { color: rgba(239, 232, 221, .7); }
+.nav-item.is-active::before { background: var(--grad-sunset); }
+.nav-count { background: var(--grad-sunset); border-radius: 10px; }
+.side-tip { background: #fff; border-style: solid; box-shadow: var(--shadow-sm); }
+
+/* ---------- 顶栏玻璃拟态 ---------- */
+.topbar { background: rgba(255, 253, 250, .85); backdrop-filter: blur(14px) saturate(1.3); }
+.icon-btn { border-radius: 10px; }
+.store-switch { border-radius: 10px; }
+.avatar { background: var(--grad-sunset); color: #fff; box-shadow: var(--glow); }
+.page-name { font-family: var(--font-display); }
+
+/* ---------- 页头 / 卡片 ---------- */
+.page-title { font-size: 27px; }
+.card { border-radius: var(--radius-card); }
+.card-title { font-family: var(--font-display); font-size: 16px; }
+.card-link { color: var(--primary-deep); font-weight: 600; }
+
+/* ---------- KPI ---------- */
+.kpi { transition: transform .22s var(--ease), box-shadow .22s var(--ease); }
+.kpi:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
+.kpi::after {
+  right: -30px; top: -30px; bottom: auto; width: 110px; height: 110px;
+  background: radial-gradient(circle, rgba(227, 93, 47, .1), transparent 70%);
+}
+.kpi-ic {
+  width: 40px; height: 40px; border-radius: 13px;
+  background: var(--grad-sunset); color: #fff; box-shadow: var(--shadow-sm);
+}
+.kpi-ic .ic { width: 18px; height: 18px; }
+.kpi-value { font-size: 31px; }
+
+/* ---------- 趋势图：描边动画 ---------- */
+.chart-bar { opacity: .9; }
+.chart-bar.is-today { fill: var(--primary-deep); }
+.chart-line { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: v4-draw 1.4s var(--ease) .2s forwards; }
+.chart-sum b { font-size: 26px; }
+
+/* ---------- 待办 / 健康环 ---------- */
+.todo-item { border-radius: 13px; transition: border-color .18s, transform .18s, box-shadow .18s; }
+.todo-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); border-color: rgba(227, 93, 47, .3); }
+.todo-ic { border-radius: 11px; }
+.score-ring .ring-fg { stroke: var(--primary); filter: drop-shadow(0 2px 6px rgba(227, 93, 47, .35)); }
+.metric { border-radius: 12px; }
+
+/* ---------- 按钮 ---------- */
+.btn-primary { background: var(--grad-sunset); border-color: transparent; box-shadow: var(--glow); }
+.btn-primary:hover { background: linear-gradient(135deg, #ffab77, #e9683c 52%, #d1552b); transform: translateY(-2px); box-shadow: 0 14px 32px rgba(227, 93, 47, .34); }
+.btn-primary.is-disabled, .btn-primary:disabled { background: var(--grad-sunset); opacity: .5; }
+.btn-dark { background: var(--grad-ink); }
+.seg button.is-active { color: var(--primary-deep); }
+.donut-center b { font-size: 22px; }
+
+/* ---------- 入场动效 ---------- */
+.page-head { animation: v4-rise .55s var(--ease) both; }
+.kpi-grid { animation: v4-rise .55s var(--ease) .06s both; }
+.dash-grid { animation: v4-rise .55s var(--ease) .12s both; }
+
+/* ---------- Element Plus 桥接 ---------- */
+.el-button--primary:not(.is-disabled):not(.is-text):not(.is-link) {
+  background-image: var(--grad-sunset); border-color: transparent;
+  box-shadow: 0 6px 16px rgba(227, 93, 47, .26);
+}
+.el-dialog, .el-message-box { border-radius: 18px; }
+
+/* ---------- 移动端 Tabbar 玻璃（覆盖 scoped 背景）---------- */
+@media (max-width: 1023px) {
+  .tabbar { background: rgba(255, 253, 250, .92) !important; backdrop-filter: blur(16px) !important; }
+  .tabbar .tab.is-active { color: var(--primary-deep); }
+  .tabbar .tab-badge { background: var(--grad-sunset); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-head, .kpi-grid, .dash-grid { animation: none; }
+  .chart-line { animation: none; stroke-dashoffset: 0; }
+  .kpi, .todo-item, .btn-primary { transition: none; }
+}
+
+/* ---------- 强表现力：KPI 大衬线数字 + 迷你走势 + 趋势面积 ---------- */
+.kpi-value { font-family: var(--font-display); font-size: 34px; letter-spacing: -.02em; }
+.kpi-spark { display: block; width: 100%; height: 28px; margin: 6px 0 2px; }
+.kpi-spark polyline { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
+.chart-area { fill: rgba(227, 93, 47, .14); stroke: none; }
+.chart-bar { fill: #f0a377; }
+.chart-bar.is-today { fill: var(--primary-deep); }
+/* KPI 四色图标 + 暖色底 + 侧色条（零数据下也有明显层次） */
+.kpi { background: linear-gradient(180deg, #fffdfb, #fdf6f1); border-color: #eccdbd; }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--grad-sunset); }
+.kpi-grid .kpi:nth-child(2) .kpi-ic { background: linear-gradient(135deg, #7fa8e0, #2f5d9e); }
+.kpi-grid .kpi:nth-child(2)::before { background: linear-gradient(180deg, #7fa8e0, #2f5d9e); }
+.kpi-grid .kpi:nth-child(3) .kpi-ic { background: linear-gradient(135deg, #7fb894, #3e7c59); }
+.kpi-grid .kpi:nth-child(3)::before { background: linear-gradient(180deg, #7fb894, #3e7c59); }
+.kpi-grid .kpi:nth-child(4) .kpi-ic { background: linear-gradient(135deg, #e0b96a, #c8a24a); }
+.kpi-grid .kpi:nth-child(4)::before { background: linear-gradient(180deg, #e0b96a, #c8a24a); }

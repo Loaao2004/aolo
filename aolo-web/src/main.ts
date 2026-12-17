@@ -6,6 +6,7 @@ import { useAuthStore } from './stores/auth'
 import './styles/index.css'
 import './styles/tokens.css'
 import './styles/v33.css'
+import './styles/v4.css'
 import { installErrorReporter } from './utils/errorReporter'
 
 const app = createApp(App)
