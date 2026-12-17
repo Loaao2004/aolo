@@ -14,6 +14,11 @@ spring:
       max-file-size: 5MB
       max-request-size: 10MB
 
+aolo:
+  # Phase 3.3：账户域独立服务内部 API 地址（账号/RBAC/审计/店铺等经此访问；dev 本机默认 8084）
+  account-service:
+    base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://127.0.0.1:8084}
+
 app:
   cors:
     allowed-origin-patterns: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:[*],http://127.0.0.1:[*]}

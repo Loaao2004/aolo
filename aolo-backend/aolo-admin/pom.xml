@@ -16,14 +16,6 @@
     <dependencies>
         <dependency>
             <groupId>com.aolo</groupId>
-            <artifactId>aolo-account</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.aolo</groupId>
-            <artifactId>aolo-auth</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.aolo</groupId>
             <artifactId>aolo-product</artifactId>
         </dependency>
         <dependency>

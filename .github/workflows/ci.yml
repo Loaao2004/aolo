@@ -109,10 +109,31 @@ jobs:
         working-directory: aolo-backend
         run: mvn -q -DskipTests package
 
+      - name: Start account service (docker profile)
+        working-directory: aolo-backend
+        env:
+          SPRING_PROFILES_ACTIVE: docker
+          MYSQL_HOST: 127.0.0.1
+          MYSQL_PORT: '3306'
+          MYSQL_DATABASE: aolo
+          MYSQL_USER: root
+          MYSQL_PASSWORD: '123456'
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: '6379'
+          REDIS_PASSWORD: ''
+        run: |
+          nohup java -jar aolo-account-service/target/aolo-account-service-0.0.1-SNAPSHOT.jar > /tmp/aolo-account.log 2>&1 &
+          for i in $(seq 1 60); do
+            if curl -sf http://127.0.0.1:8084/api/public/health; then echo; exit 0; fi
+            sleep 2
+          done
+          echo "account service failed to start"; tail -n 80 /tmp/aolo-account.log; exit 1
+
       - name: Start backend (docker profile)
         working-directory: aolo-backend
         env:
           SPRING_PROFILES_ACTIVE: docker
+          AOLO_ACCOUNT_SERVICE_BASE_URL: http://127.0.0.1:8084
           MYSQL_HOST: 127.0.0.1
           MYSQL_PORT: '3306'
           MYSQL_DATABASE: aolo
@@ -133,9 +154,9 @@ jobs:
         working-directory: aolo-backend
         env:
           SPRING_PROFILES_ACTIVE: docker
+          AOLO_ACCOUNT_SERVICE_BASE_URL: http://127.0.0.1:8084
           MYSQL_HOST: 127.0.0.1
           MYSQL_PORT: '3306'
-          MYSQL_DATABASE: aolo
           NOTIFY_MYSQL_DATABASE: aolo_notify
           MYSQL_USER: root
           MYSQL_PASSWORD: '123456'
@@ -156,6 +177,7 @@ jobs:
           SPRING_PROFILES_ACTIVE: docker
           AOLO_GATEWAY_BACKEND_URI: http://127.0.0.1:8082
           AOLO_GATEWAY_NOTIFY_URI: http://127.0.0.1:8083
+          AOLO_GATEWAY_ACCOUNT_URI: http://127.0.0.1:8084
         run: |
           nohup java -jar aolo-gateway/target/aolo-gateway-0.0.1-SNAPSHOT.jar > /tmp/aolo-gateway.log 2>&1 &
           for i in $(seq 1 30); do

@@ -69,10 +69,15 @@ public class GatewayProxyController {
         this.router = router;
         this.meterRegistry = meterRegistry;
         this.pools = Map.of(
+                GatewayRouter.Route.ACCOUNT, new UpstreamPool(properties.getAccountUri(), "http://127.0.0.1:8084"),
                 GatewayRouter.Route.BACKEND, new UpstreamPool(properties.getBackendUri(), "http://127.0.0.1:8082"),
                 GatewayRouter.Route.NOTIFY, new UpstreamPool(properties.getNotifyUri(), "http://127.0.0.1:8083"));
         // 转发耗时按路由建 Timer 并开启直方图（publishPercentileHistogram），Prometheus 侧可算 P95/P99（aolo_gateway_proxy_duration_seconds_bucket）
         this.proxyTimers = Map.of(
+                GatewayRouter.Route.ACCOUNT, Timer.builder("aolo.gateway.proxy.duration")
+                        .tag("route", GatewayRouter.Route.ACCOUNT.tag())
+                        .publishPercentileHistogram()
+                        .register(meterRegistry),
                 GatewayRouter.Route.BACKEND, Timer.builder("aolo.gateway.proxy.duration")
                         .tag("route", GatewayRouter.Route.BACKEND.tag())
                         .publishPercentileHistogram()

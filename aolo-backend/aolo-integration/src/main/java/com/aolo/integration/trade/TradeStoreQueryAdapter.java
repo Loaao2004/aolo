@@ -1,30 +1,30 @@
 package com.aolo.integration.trade;
 
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.StoreMapper;
+import com.aolo.integration.account.AccountInternalClient;
+import com.aolo.integration.account.dto.AccountStore;
 import com.aolo.trade.port.StoreQueryPort;
 import com.aolo.trade.port.dto.StoreInfo;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.stream.Collectors;
 
 /**
- * trade.StoreQueryPort 的本地适配：委托 account 域 StoreMapper。
+ * trade.StoreQueryPort 适配：经账户服务内部 API 查询店铺（Phase 3.3，Redis 短缓存见 AccountInternalClient）。
  */
 @Component
 public class TradeStoreQueryAdapter implements StoreQueryPort {
 
-    private final StoreMapper storeMapper;
+    private final AccountInternalClient accountInternalClient;
 
-    public TradeStoreQueryAdapter(StoreMapper storeMapper) {
-        this.storeMapper = storeMapper;
+    public TradeStoreQueryAdapter(AccountInternalClient accountInternalClient) {
+        this.accountInternalClient = accountInternalClient;
     }
 
     @Override
     public StoreInfo findStore(Long storeId) {
-        return toInfo(storeMapper.selectById(storeId));
+        return toInfo(accountInternalClient.findStore(storeId));
     }
 
     @Override
@@ -32,11 +32,15 @@ public class TradeStoreQueryAdapter implements StoreQueryPort {
         if (storeIds == null || storeIds.isEmpty()) {
             return Map.of();
         }
-        return storeMapper.selectBatchIds(storeIds).stream()
-                .collect(Collectors.toMap(Store::getId, TradeStoreQueryAdapter::toInfo, (a, b) -> a));
+        Map<Long, AccountStore> stores = accountInternalClient.findStores(storeIds);
+        Map<Long, StoreInfo> result = new LinkedHashMap<>();
+        for (Map.Entry<Long, AccountStore> entry : stores.entrySet()) {
+            result.put(entry.getKey(), toInfo(entry.getValue()));
+        }
+        return result;
     }
 
-    private static StoreInfo toInfo(Store store) {
+    private static StoreInfo toInfo(AccountStore store) {
         if (store == null) {
             return null;
         }

@@ -22,6 +22,7 @@
         <module>aolo-common</module>
         <module>aolo-account</module>
         <module>aolo-auth</module>
+        <module>aolo-account-service</module>
         <module>aolo-product</module>
         <module>aolo-trade</module>
         <module>aolo-integration</module>

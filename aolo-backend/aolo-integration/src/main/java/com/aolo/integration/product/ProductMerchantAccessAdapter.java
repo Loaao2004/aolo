@@ -1,32 +1,28 @@
 package com.aolo.integration.product;
 
-import com.aolo.account.merchant.entity.Merchant;
-import com.aolo.account.merchant.entity.MerchantUser;
-import com.aolo.account.merchant.mapper.MerchantMapper;
-import com.aolo.account.merchant.service.MerchantAccessService;
+import com.aolo.integration.account.AccountInternalClient;
+import com.aolo.integration.account.dto.AccountMerchant;
+import com.aolo.integration.account.dto.AccountMerchantUser;
 import com.aolo.product.port.MerchantAccessPort;
 import com.aolo.product.port.dto.MerchantInfo;
 import com.aolo.product.port.dto.MerchantUserInfo;
 import org.springframework.stereotype.Component;
 
 /**
- * product.MerchantAccessPort 的本地适配：委托 account 域 MerchantAccessService / MerchantMapper。
+ * product.MerchantAccessPort 适配：经账户服务内部 API 访问商家账号/主体（Phase 3.3）。
  */
 @Component
 public class ProductMerchantAccessAdapter implements MerchantAccessPort {
 
-    private final MerchantAccessService merchantAccessService;
-    private final MerchantMapper merchantMapper;
+    private final AccountInternalClient accountInternalClient;
 
-    public ProductMerchantAccessAdapter(MerchantAccessService merchantAccessService,
-                                        MerchantMapper merchantMapper) {
-        this.merchantAccessService = merchantAccessService;
-        this.merchantMapper = merchantMapper;
+    public ProductMerchantAccessAdapter(AccountInternalClient accountInternalClient) {
+        this.accountInternalClient = accountInternalClient;
     }
 
     @Override
     public MerchantUserInfo requireActiveUser(Long merchantUserId) {
-        MerchantUser user = merchantAccessService.requireActiveUser(merchantUserId);
+        AccountMerchantUser user = accountInternalClient.requireActiveMerchantUser(merchantUserId);
         MerchantUserInfo info = new MerchantUserInfo();
         info.setId(user.getId());
         info.setMerchantId(user.getMerchantId());
@@ -38,12 +34,12 @@ public class ProductMerchantAccessAdapter implements MerchantAccessPort {
 
     @Override
     public boolean isApprovedMerchant(Long merchantId) {
-        return merchantAccessService.isApprovedMerchant(merchantId);
+        return accountInternalClient.isApprovedMerchant(merchantId);
     }
 
     @Override
     public MerchantInfo findMerchant(Long merchantId) {
-        Merchant merchant = merchantMapper.selectById(merchantId);
+        AccountMerchant merchant = accountInternalClient.findMerchant(merchantId);
         if (merchant == null) {
             return null;
         }

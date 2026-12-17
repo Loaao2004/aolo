@@ -1,8 +1,5 @@
 package com.aolo.admin.export;
 
-import com.aolo.account.merchant.entity.MerchantApply;
-import com.aolo.account.merchant.mapper.MerchantApplyMapper;
-import com.aolo.account.merchant.mapper.MerchantMapper;
 import com.aolo.admin.dashboard.mapper.DashboardMapper;
 import com.aolo.admin.dashboard.service.DashboardService;
 import com.aolo.admin.dashboard.vo.CategoryShareItemVO;
@@ -35,21 +32,15 @@ public class PlatformExportService {
     private static final Set<String> AFTER_SALE_FINAL_STATUS =
             Set.of("COMPLETED", "CANCELLED", "MERCHANT_REJECTED");
 
-    private final MerchantMapper merchantMapper;
-    private final MerchantApplyMapper merchantApplyMapper;
     private final OrderMainMapper orderMainMapper;
     private final AfterSaleMapper afterSaleMapper;
     private final DashboardMapper dashboardMapper;
     private final DashboardService dashboardService;
 
-    public PlatformExportService(MerchantMapper merchantMapper,
-                                 MerchantApplyMapper merchantApplyMapper,
-                                 OrderMainMapper orderMainMapper,
+    public PlatformExportService(OrderMainMapper orderMainMapper,
                                  AfterSaleMapper afterSaleMapper,
                                  DashboardMapper dashboardMapper,
                                  DashboardService dashboardService) {
-        this.merchantMapper = merchantMapper;
-        this.merchantApplyMapper = merchantApplyMapper;
         this.orderMainMapper = orderMainMapper;
         this.afterSaleMapper = afterSaleMapper;
         this.dashboardMapper = dashboardMapper;
@@ -96,11 +87,8 @@ public class PlatformExportService {
         BigDecimal gmv = dashboardMapper.sumPlatformSalesBetween(start, tomorrowStart);
         long orderCount = count(orderMainMapper.selectCount(
                 new LambdaQueryWrapper<OrderMain>().ge(OrderMain::getCreateTime, start)));
-        long merchantApproved = count(merchantMapper.selectCount(
-                new LambdaQueryWrapper<com.aolo.account.merchant.entity.Merchant>()
-                        .eq(com.aolo.account.merchant.entity.Merchant::getStatus, "APPROVED")));
-        long merchantPending = count(merchantApplyMapper.selectCount(
-                new LambdaQueryWrapper<MerchantApply>().eq(MerchantApply::getStatus, "PENDING")));
+        long merchantApproved = dashboardMapper.countMerchantsByStatus("APPROVED");
+        long merchantPending = dashboardMapper.countMerchantAppliesByStatus("PENDING");
         long afterSalePending = count(afterSaleMapper.selectCount(
                 new LambdaQueryWrapper<AfterSale>().notIn(AfterSale::getStatus, AFTER_SALE_FINAL_STATUS)));
 

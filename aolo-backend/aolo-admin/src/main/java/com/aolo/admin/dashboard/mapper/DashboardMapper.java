@@ -79,4 +79,15 @@ public interface DashboardMapper {
             + "GROUP BY status")
     List<StatusCountRow> merchantStatusCount(@Param("merchantId") Long merchantId,
                                              @Param("start") LocalDateTime start);
+
+    // Phase 3.3：admin-bff 看板/导出对账户域表的只读统计（设计 §3.3：BFF 短期保留只读聚合查询，不经账户服务写入）
+
+    @Select("SELECT COUNT(*) FROM merchant")
+    long countMerchants();
+
+    @Select("SELECT COUNT(*) FROM merchant WHERE status = #{status}")
+    long countMerchantsByStatus(@Param("status") String status);
+
+    @Select("SELECT COUNT(*) FROM merchant_apply WHERE status = #{status}")
+    long countMerchantAppliesByStatus(@Param("status") String status);
 }

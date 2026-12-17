@@ -1,10 +1,10 @@
 package com.aolo.admin.export;
 
-import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.trade.fund.entity.SettlementBill;
 import com.aolo.trade.fund.entity.SettlementItem;
 import com.aolo.trade.fund.mapper.SettlementBillMapper;
 import com.aolo.trade.fund.mapper.SettlementItemMapper;
+import com.aolo.trade.port.MerchantAccessPort;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -27,19 +27,19 @@ public class SettlementExportService {
 
     private final SettlementBillMapper billMapper;
     private final SettlementItemMapper itemMapper;
-    private final MerchantAccessService merchantAccessService;
+    private final MerchantAccessPort merchantAccessPort;
 
     public SettlementExportService(SettlementBillMapper billMapper,
                                    SettlementItemMapper itemMapper,
-                                   MerchantAccessService merchantAccessService) {
+                                   MerchantAccessPort merchantAccessPort) {
         this.billMapper = billMapper;
         this.itemMapper = itemMapper;
-        this.merchantAccessService = merchantAccessService;
+        this.merchantAccessPort = merchantAccessPort;
     }
 
     public void exportStatement(Long merchantUserId, LocalDate periodStart, LocalDate periodEnd,
                                 HttpServletResponse response) throws IOException {
-        Long merchantId = merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
+        Long merchantId = merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
         LambdaQueryWrapper<SettlementBill> wrapper = new LambdaQueryWrapper<SettlementBill>()
                 .eq(SettlementBill::getMerchantId, merchantId);
         if (periodStart != null) {

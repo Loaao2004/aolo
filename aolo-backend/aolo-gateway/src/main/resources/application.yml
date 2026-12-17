@@ -15,11 +15,13 @@ spring:
 
 aolo:
   gateway:
-    # dev 默认指向本机核心单体 / 通知服务；docker profile 覆盖为 backend:8082 / notify:8083。
+    # dev 默认指向本机核心单体 / 通知服务 / 账户服务；docker profile 覆盖为 backend:8082 / notify:8083 / account:8084。
     # 支持多实例（逗号分隔列表，网关按请求轮询、连接失败时切换下一实例）：
-    # 环境变量 AOLO_GATEWAY_BACKEND_URI / AOLO_GATEWAY_NOTIFY_URI 覆盖，如 http://backend:8082,http://backend2:8082
+    # 环境变量 AOLO_GATEWAY_BACKEND_URI / AOLO_GATEWAY_NOTIFY_URI / AOLO_GATEWAY_ACCOUNT_URI 覆盖，
+    # 如 http://backend:8082,http://backend2:8082
     backend-uri: http://127.0.0.1:8082
     notify-uri: http://127.0.0.1:8083
+    account-uri: http://127.0.0.1:8084
     connect-timeout: 3s
     request-timeout: 60s
 

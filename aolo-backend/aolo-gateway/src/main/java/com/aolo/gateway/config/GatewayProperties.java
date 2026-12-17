@@ -10,7 +10,7 @@ import java.util.List;
 /**
  * 网关下游地址与超时配置。
  * 每个下游支持多实例（逗号分隔列表，如 http://backend:8082,http://backend2:8082），网关按请求轮询并在连接失败时切换下一实例。
- * 支持环境变量覆盖：AOLO_GATEWAY_BACKEND_URI / AOLO_GATEWAY_NOTIFY_URI（Spring Boot 宽松绑定，逗号分隔多值）。
+ * 支持环境变量覆盖：AOLO_GATEWAY_BACKEND_URI / AOLO_GATEWAY_NOTIFY_URI / AOLO_GATEWAY_ACCOUNT_URI（Spring Boot 宽松绑定，逗号分隔多值）。
  */
 @Data
 @ConfigurationProperties(prefix = "aolo.gateway")
@@ -21,6 +21,9 @@ public class GatewayProperties {
 
     /** 通知微服务地址列表（dev 默认本机 8083；docker profile 默认 http://notify:8083）。 */
     private List<String> notifyUri = new ArrayList<>(List.of("http://127.0.0.1:8083"));
+
+    /** 账户域服务地址列表（Phase 3.3；dev 默认本机 8084；docker profile 默认 http://account:8084）。 */
+    private List<String> accountUri = new ArrayList<>(List.of("http://127.0.0.1:8084"));
 
     /** 与下游建立连接的超时时间。 */
     private Duration connectTimeout = Duration.ofSeconds(3);

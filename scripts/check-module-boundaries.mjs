@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 /**
- * Phase 3.1 模块边界检查（零依赖，Node 22）：
+ * Phase 3.1 / 3.3 模块边界检查（零依赖，Node 22）：
  * 1) 按模块依赖白名单扫描 aolo-backend/aolo-*\/src/main/java 下的 import com.aolo.*；
  * 2) 禁止跨模块 import 其他模块的 *.mapper.* / *.entity.*（aolo-admin、aolo-integration 及同域 auth→account 例外）。
+ * Phase 3.3 起：账户域（aolo-account + aolo-auth）仅由 aolo-account-service 打包部署；
+ * aolo-admin / aolo-integration / aolo-product / aolo-trade / aolo-notify-service 不得再依赖或直引账户域实现，
+ * 只能经账户服务内部 API（HTTP）访问。
  * 违规时打印明细并 exit 1；通过时打印各模块统计并 exit 0。
  */
 import fs from 'node:fs';
@@ -17,6 +20,7 @@ const ROOT_TO_MODULE = {
   common: 'aolo-common',
   account: 'aolo-account',
   auth: 'aolo-auth',
+  accountservice: 'aolo-account-service',
   product: 'aolo-product',
   trade: 'aolo-trade',
   integration: 'aolo-integration',
@@ -30,13 +34,16 @@ const ALLOWED_ROOTS = {
   'aolo-common': ['common'],
   'aolo-account': ['common', 'account'],
   'aolo-auth': ['common', 'account', 'auth'],
+  // 账户域独立部署模块：唯一允许打包 account + auth 的模块（Phase 3.3）
+  'aolo-account-service': ['account', 'auth', 'common', 'accountservice'],
   'aolo-product': ['common', 'product'],
   'aolo-trade': ['common', 'trade'],
-  'aolo-integration': ['common', 'account', 'product', 'trade', 'integration'],
+  // 适配器：product/trade 域内直连；账户域改走账户服务内部 API（不再依赖 aolo-account）
+  'aolo-integration': ['common', 'product', 'trade', 'integration'],
   'aolo-notify-service': ['notify', 'common'],
   'aolo-gateway': ['gateway', 'common'],
-  // admin 为 BFF 聚合层：允许跨域依赖
-  'aolo-admin': ['common', 'account', 'auth', 'product', 'trade', 'integration', 'admin'],
+  // admin 为 BFF 聚合层：允许跨 product/trade 域依赖；账户域仅经 integration HTTP 客户端（Phase 3.3 起禁止直依赖 account/auth）
+  'aolo-admin': ['common', 'product', 'trade', 'integration', 'admin'],
 };
 
 // 允许跨模块 import mapper/entity 的例外（sourceModule -> targetModule）

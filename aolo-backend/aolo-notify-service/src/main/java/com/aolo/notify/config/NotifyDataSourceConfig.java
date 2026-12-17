@@ -2,36 +2,20 @@ package com.aolo.notify.config;
 
 import com.zaxxer.hikari.HikariDataSource;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.boot.autoconfigure.jdbc.DataSourceProperties;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.jdbc.DataSourceBuilder;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import javax.sql.DataSource;
 
 /**
- * 通知域数据源（Phase 3.2）：
- * - 默认数据源 spring.datasource 仍指向业务主库（账户/RBAC 只读校验，Phase 3.3 改内部 API 后移除）；
- * - 通知域独立数据源 aolo.notify.datasource 指向独立 schema aolo_notify（notification 表归 notify 所有）。
+ * 通知域数据源（Phase 3.2 起通知域独立 schema aolo_notify；Phase 3.3 起账户/RBAC 校验改调账户服务内部 API，
+ * 通知服务不再直连业务主库，仅保留 aolo_notify 单数据源）。
  */
 @Configuration
 public class NotifyDataSourceConfig {
-
-    @Bean
-    @Primary
-    @ConfigurationProperties("spring.datasource.hikari")
-    public DataSource dataSource(DataSourceProperties properties) {
-        return properties.initializeDataSourceBuilder().type(HikariDataSource.class).build();
-    }
-
-    @Bean
-    @Primary
-    public JdbcTemplate jdbcTemplate(@Qualifier("dataSource") DataSource dataSource) {
-        return new JdbcTemplate(dataSource);
-    }
 
     @Bean("notifyDataSource")
     @ConfigurationProperties("aolo.notify.datasource")

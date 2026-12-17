@@ -34,12 +34,46 @@ services:
       timeout: 5s
       retries: 10
 
+  # Phase 3.3：账户域独立服务（account + auth 合并：三端登录/注册/改密、买家地址、商家/子账号/店铺/入驻/处罚、平台 RBAC/账号/审计）；对外路径由网关按前缀路由
+  account:
+    build:
+      context: .
+      dockerfile: docker/account.Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-aolo}
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-aolo123456}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
+      PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-admin123}
+      APP_CORS_ALLOWED_ORIGIN_PATTERNS: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:[*],http://127.0.0.1:[*]}
+      TZ: Asia/Shanghai
+    ports:
+      - "${ACCOUNT_PORT:-8084}:8084"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8084/api/public/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
   backend:
     build:
       context: .
       dockerfile: docker/backend.Dockerfile
     environment: &backend-env
       SPRING_PROFILES_ACTIVE: docker
+      # Phase 3.3：账户域（账号/RBAC/店铺/审计）经账户服务内部 API 访问
+      AOLO_ACCOUNT_SERVICE_BASE_URL: ${AOLO_ACCOUNT_SERVICE_BASE_URL:-http://account:8084}
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
       MYSQL_DATABASE: ${MYSQL_DATABASE:-aolo}
@@ -76,6 +110,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      account:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8082/api/public/health >/dev/null || exit 1"]
       interval: 10s
@@ -96,6 +132,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      account:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8082/api/public/health >/dev/null || exit 1"]
       interval: 10s
@@ -103,7 +141,7 @@ services:
       retries: 12
       start_period: 60s
 
-  # 方案 B：通知推送微服务（WebSocket + Redis 订阅）；对外 WS 路径仍为 /api/ws/notify，由前端 Nginx 路由到本服务
+  # 方案 B：通知推送微服务（WebSocket + Redis 订阅 + 通知域 REST）；对外 WS 路径仍为 /api/ws/notify，由前端 Nginx 路由到本服务
   notify:
     build:
       context: .
@@ -112,14 +150,15 @@ services:
       SPRING_PROFILES_ACTIVE: docker
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-aolo}
       MYSQL_USER: root
       MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-aolo123456}
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
-      # Phase 3.2：通知域独立 schema（notification 表归 notify 所有；业务库仍用于账户/RBAC 只读校验）
+      # Phase 3.2：通知域独立 schema（notification 表归 notify 所有）；Phase 3.3 起不再连接业务主库
       NOTIFY_MYSQL_DATABASE: ${NOTIFY_MYSQL_DATABASE:-aolo_notify}
+      # Phase 3.3：商家/RBAC 校验经账户服务内部 API
+      AOLO_ACCOUNT_SERVICE_BASE_URL: ${AOLO_ACCOUNT_SERVICE_BASE_URL:-http://account:8084}
       TZ: Asia/Shanghai
     ports:
       - "${NOTIFY_PORT:-8083}:8083"
@@ -127,6 +166,8 @@ services:
       mysql:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      account:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8083/actuator/health >/dev/null || exit 1"]
@@ -146,9 +187,12 @@ services:
       # 下游上游列表（逗号分隔支持多实例，按请求轮询、连接失败切换下一实例）；默认单实例
       AOLO_GATEWAY_BACKEND_URI: ${AOLO_GATEWAY_BACKEND_URI:-http://backend:8082}
       AOLO_GATEWAY_NOTIFY_URI: ${AOLO_GATEWAY_NOTIFY_URI:-http://notify:8083}
+      AOLO_GATEWAY_ACCOUNT_URI: ${AOLO_GATEWAY_ACCOUNT_URI:-http://account:8084}
     ports:
       - "${GATEWAY_PORT:-8081}:8081"
     depends_on:
+      account:
+        condition: service_healthy
       backend:
         condition: service_healthy
       notify:
@@ -225,6 +269,7 @@ services:
     ports:
       - "${PROMETHEUS_PORT:-9090}:9090"
     depends_on:
+      - account
       - backend
       - notify
       - gateway

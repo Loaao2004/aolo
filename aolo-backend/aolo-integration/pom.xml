@@ -12,7 +12,7 @@
 
     <artifactId>aolo-integration</artifactId>
     <name>aolo-integration</name>
-    <description>模块边界适配层：以端口接口连接 trade / product / account 领域（Phase 3.1 边界收口）</description>
+    <description>模块边界适配层：以端口接口连接 trade / product 领域，账户域经内部 API 访问 account-service（Phase 3.1 边界收口 / Phase 3.3 账户域拆分）</description>
 
     <dependencies>
         <dependency>
@@ -21,15 +21,16 @@
         </dependency>
         <dependency>
             <groupId>com.aolo</groupId>
-            <artifactId>aolo-account</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>com.aolo</groupId>
             <artifactId>aolo-product</artifactId>
         </dependency>
         <dependency>
             <groupId>com.aolo</groupId>
             <artifactId>aolo-trade</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.projectlombok</groupId>
+            <artifactId>lombok</artifactId>
+            <optional>true</optional>
         </dependency>
     </dependencies>
 </project>

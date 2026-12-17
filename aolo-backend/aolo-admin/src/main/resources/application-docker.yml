@@ -1,3 +1,7 @@
+aolo:
+  account-service:
+    base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://account:8084}
+
 spring:
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver

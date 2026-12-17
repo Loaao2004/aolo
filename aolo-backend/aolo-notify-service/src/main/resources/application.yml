@@ -8,7 +8,7 @@ spring:
     active: dev
 
 # Phase 3.2：通知域独立数据源（独立 schema aolo_notify，notification 表归 notify 所有）；
-# 默认数据源 spring.datasource 仍用于账户/RBAC 只读校验（Phase 3.3 改内部 API 后移除）。
+# Phase 3.3：账户/RBAC 只读校验已改调账户服务内部 API，本服务不再连接业务主库（仅保留 aolo_notify 单数据源）。
 aolo:
   notify:
     datasource:
@@ -19,6 +19,9 @@ aolo:
       maximum-pool-size: 4
       minimum-idle: 1
       connection-timeout: 30000
+  # 账户服务内部 API 地址（dev 本机默认 8084；docker profile 覆盖为 http://account:8084）
+  account-service:
+    base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://127.0.0.1:8084}
 
 sa-token:
   token-name: Authorization

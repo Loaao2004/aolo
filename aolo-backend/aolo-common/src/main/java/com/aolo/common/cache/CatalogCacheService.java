@@ -48,17 +48,19 @@ public class CatalogCacheService {
     }
 
     /**
-     * 店铺信息/状态变化：商品卡片含店铺名，商品可见性也可能变化。
+     * 店铺信息/状态变化：商品卡片含店铺名，商品可见性也可能变化；同时失效账户域客户端短缓存（店铺展示信息）。
      */
     public void evictStoreChanged() {
         evictProductCaches();
+        cacheService.evictByPrefix(CacheKeys.ACCOUNT_CLIENT_PREFIX);
     }
 
     /**
-     * 商家状态/处罚变化：该商家全部商品可见性变化。
+     * 商家状态/处罚变化：该商家全部商品可见性变化；同时失效账户域客户端短缓存（商家展示/可售状态缓存）。
      */
     public void evictMerchantChanged() {
         evictProductCaches();
+        cacheService.evictByPrefix(CacheKeys.ACCOUNT_CLIENT_PREFIX);
     }
 
     private void evictProductCaches() {

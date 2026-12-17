@@ -15,6 +15,12 @@ public final class CacheKeys {
     public static final String CATEGORY_TREE = PREFIX + "category:tree:public";
     public static final String HOME = PREFIX + "home";
     public static final String PRODUCT_PREFIX = PREFIX + "product:";
+    /** 账户域内部 API 客户端短缓存前缀（Phase 3.3；店铺/商家变更时由 CatalogCacheService 按前缀失效）。 */
+    public static final String ACCOUNT_CLIENT_PREFIX = PREFIX + "account-client:";
+
+    public static String accountClient(String name) {
+        return ACCOUNT_CLIENT_PREFIX + name;
+    }
 
     public static String productDetail(Long productId) {
         return PRODUCT_PREFIX + "detail:" + productId;

@@ -1,15 +1,5 @@
 package com.aolo.trade;
 
-import com.aolo.account.member.entity.Member;
-import com.aolo.account.member.entity.MemberAddress;
-import com.aolo.account.member.mapper.MemberAddressMapper;
-import com.aolo.account.member.mapper.MemberMapper;
-import com.aolo.account.merchant.entity.Merchant;
-import com.aolo.account.merchant.entity.MerchantUser;
-import com.aolo.account.merchant.entity.Store;
-import com.aolo.account.merchant.mapper.MerchantMapper;
-import com.aolo.account.merchant.mapper.MerchantUserMapper;
-import com.aolo.account.merchant.mapper.StoreMapper;
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
 import com.aolo.common.response.PageResult;
@@ -50,9 +40,13 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.support.GeneratedKeyHolder;
+import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.math.BigDecimal;
+import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -70,8 +64,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 /**
  * 订单并发场景集成测试。
  *
- * 依赖本地 dev 数据库（application-dev.yml），每个用例都创建独立夹具并在结束后物理删除，
- * 不依赖、也不污染已有业务数据。
+ * 依赖本地 dev 数据库（application-dev.yml）与本地运行中的 account-service（Phase 3.3 起
+ * 商家/地址/店铺经内部 API 访问，默认 http://127.0.0.1:8084，可用 AOLO_ACCOUNT_SERVICE_BASE_URL 覆盖）；
+ * 每个用例都创建独立夹具并在结束后物理删除，不依赖、也不污染已有业务数据。
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
 @ActiveProfiles("dev")
@@ -95,25 +90,10 @@ class OrderConcurrencyTest {
     private AfterSaleService afterSaleService;
 
     @Autowired
-    private MerchantUserMapper merchantUserMapper;
-
-    @Autowired
     private AfterSaleMapper afterSaleMapper;
 
     @Autowired
     private AfterSaleItemMapper afterSaleItemMapper;
-
-    @Autowired
-    private MemberMapper memberMapper;
-
-    @Autowired
-    private MemberAddressMapper memberAddressMapper;
-
-    @Autowired
-    private MerchantMapper merchantMapper;
-
-    @Autowired
-    private StoreMapper storeMapper;
 
     @Autowired
     private ProductMapper productMapper;
@@ -213,18 +193,18 @@ class OrderConcurrencyTest {
 
     @Test
     void concurrentConfirmReceiptCompletesMainOrder() throws Exception {
-        Member member = createMember();
-        OrderMain main = createPaidOrder(member.getId());
+        Long memberId = createMember();
+        OrderMain main = createPaidOrder(memberId);
         OrderSub first = createSubOrder(main.getId(), "SHIPPED");
         OrderSub second = createSubOrder(main.getId(), "SHIPPED");
 
         List<Object> results = runConcurrently(
                 () -> {
-                    orderService.confirmReceipt(member.getId(), main.getOrderNo(), first.getSubOrderNo());
+                    orderService.confirmReceipt(memberId, main.getOrderNo(), first.getSubOrderNo());
                     return "ok";
                 },
                 () -> {
-                    orderService.confirmReceipt(member.getId(), main.getOrderNo(), second.getSubOrderNo());
+                    orderService.confirmReceipt(memberId, main.getOrderNo(), second.getSubOrderNo());
                     return "ok";
                 });
 
@@ -291,29 +271,29 @@ class OrderConcurrencyTest {
 
     @Test
     void merchantShipBlockedByActiveAfterSale() {
-        Merchant merchant = createMerchant();
-        Store store = createStore(merchant.getId());
-        MerchantUser merchantUser = createMerchantUser(merchant.getId());
-        Member member = createMember();
-        OrderMain main = createPaidOrder(member.getId());
+        Long merchantId = createMerchant();
+        Long storeId = createStore(merchantId);
+        Long merchantUserId = createMerchantUser(merchantId);
+        Long memberId = createMember();
+        OrderMain main = createPaidOrder(memberId);
 
-        OrderSub blockedSub = createSubOrder(main.getId(), "TO_SHIP", merchant.getId(), store.getId());
+        OrderSub blockedSub = createSubOrder(main.getId(), "TO_SHIP", merchantId, storeId);
         OrderItem blockedItem = createOrderItem(main.getId(), blockedSub.getId(), 1L, 2, new BigDecimal("50.00"));
-        AfterSale afterSale = createActiveAfterSale(main, blockedSub, blockedItem, member.getId(),
-                merchant.getId(), store.getId());
+        AfterSale afterSale = createActiveAfterSale(main, blockedSub, blockedItem, memberId,
+                merchantId, storeId);
 
-        MerchantOrderVO detail = merchantOrderService.detail(merchantUser.getId(), blockedSub.getSubOrderNo());
+        MerchantOrderVO detail = merchantOrderService.detail(merchantUserId, blockedSub.getSubOrderNo());
         assertThat(detail.getShippingBlocked()).isTrue();
         assertThat(detail.getAfterSaleNo()).isEqualTo(afterSale.getAfterSaleNo());
         assertThat(detail.getAfterSaleStatus()).isEqualTo(AfterSaleStatus.PENDING_MERCHANT);
 
-        PageResult<MerchantOrderVO> orderPage = merchantOrderService.page(merchantUser.getId(), null,
+        PageResult<MerchantOrderVO> orderPage = merchantOrderService.page(merchantUserId, null,
                 blockedSub.getSubOrderNo(), new PageQuery());
         assertThat(orderPage.getList()).hasSize(1);
         assertThat(orderPage.getList().get(0).getShippingBlocked()).isTrue();
         assertThat(orderPage.getList().get(0).getAfterSaleNo()).isEqualTo(afterSale.getAfterSaleNo());
 
-        PageResult<AfterSaleListVO> afterSalePage = afterSaleService.pageForMerchant(merchantUser.getId(),
+        PageResult<AfterSaleListVO> afterSalePage = afterSaleService.pageForMerchant(merchantUserId,
                 null, null, new PageQuery());
         AfterSaleListVO row = afterSalePage.getList().stream()
                 .filter(item -> afterSale.getAfterSaleNo().equals(item.getAfterSaleNo()))
@@ -322,14 +302,14 @@ class OrderConcurrencyTest {
         assertThat(row.getItems().get(0).getProductName()).isEqualTo("并发测试商品");
         assertThat(row.getItemCount()).isEqualTo(2);
 
-        assertThatThrownBy(() -> merchantOrderService.ship(merchantUser.getId(),
+        assertThatThrownBy(() -> merchantOrderService.ship(merchantUserId,
                 blockedSub.getSubOrderNo(), shipRequest()))
                 .isInstanceOf(BizException.class)
                 .hasMessage("该子订单存在进行中的售后，不能发货");
         assertThat(orderSubMapper.selectById(blockedSub.getId()).getStatus()).isEqualTo("TO_SHIP");
 
-        OrderSub normalSub = createSubOrder(main.getId(), "TO_SHIP", merchant.getId(), store.getId());
-        merchantOrderService.ship(merchantUser.getId(), normalSub.getSubOrderNo(), shipRequest());
+        OrderSub normalSub = createSubOrder(main.getId(), "TO_SHIP", merchantId, storeId);
+        merchantOrderService.ship(merchantUserId, normalSub.getSubOrderNo(), shipRequest());
         OrderSub shipped = orderSubMapper.selectById(normalSub.getId());
         assertThat(shipped.getStatus()).isEqualTo("SHIPPED");
         assertThat(shipped.getLogisticsNo()).isEqualTo("SF1234567890");
@@ -368,93 +348,86 @@ class OrderConcurrencyTest {
     }
 
     private Fixture createCheckoutFixture(int stock, int quantity) {
-        Member member = createMember();
-        MemberAddress address = createAddress(member.getId());
-        Merchant merchant = createMerchant();
-        Store store = createStore(merchant.getId());
-        Product product = createProduct(store, merchant);
+        Long memberId = createMember();
+        Long addressId = createAddress(memberId);
+        Long merchantId = createMerchant();
+        Long storeId = createStore(merchantId);
+        Product product = createProduct(storeId, merchantId);
         ProductSku sku = createSku(product.getId(), stock);
 
         CartItem cartItem = new CartItem();
-        cartItem.setMemberId(member.getId());
-        cartItem.setStoreId(store.getId());
+        cartItem.setMemberId(memberId);
+        cartItem.setStoreId(storeId);
         cartItem.setProductId(product.getId());
         cartItem.setSkuId(sku.getId());
         cartItem.setQuantity(quantity);
         cartItem.setChecked(true);
         cartItemMapper.insert(cartItem);
 
-        return new Fixture(member.getId(), address.getId(), merchant.getId(), store.getId(), product.getId(), sku.getId());
+        return new Fixture(memberId, addressId, merchantId, storeId, product.getId(), sku.getId());
     }
 
-    private Member createMember() {
-        Member member = new Member();
-        member.setUsername("it_" + uid());
-        member.setPassword("test");
-        member.setNickname("并发测试买家");
-        member.setAvatar("");
-        member.setPhone("13800000000");
-        member.setStatus("NORMAL");
-        memberMapper.insert(member);
-        memberIds.add(member.getId());
-        return member;
+    // Phase 3.3：aolo-admin 不再依赖 aolo-account，夹具数据用 JdbcTemplate 直接写入账户域表（测试后物理删除）
+
+    private Long createMember() {
+        Long id = insertAndReturnId(
+                "INSERT INTO member (username, password, nickname, avatar, phone, status) VALUES (?, ?, ?, ?, ?, ?)",
+                "it_" + uid(), "test", "并发测试买家", "", "13800000000", "NORMAL");
+        memberIds.add(id);
+        return id;
     }
 
-    private MemberAddress createAddress(Long memberId) {
-        MemberAddress address = new MemberAddress();
-        address.setMemberId(memberId);
-        address.setReceiverName("并发测试");
-        address.setReceiverPhone("13800000000");
-        address.setProvince("上海市");
-        address.setCity("上海市");
-        address.setDistrict("浦东新区");
-        address.setDetailAddress("测试路 1 号");
-        address.setIsDefault(true);
-        memberAddressMapper.insert(address);
-        return address;
+    private Long createAddress(Long memberId) {
+        return insertAndReturnId(
+                "INSERT INTO member_address (member_id, receiver, phone, province, city, district, detail, is_default) "
+                        + "VALUES (?, ?, ?, ?, ?, ?, ?, 1)",
+                memberId, "并发测试", "13800000000", "上海市", "上海市", "浦东新区", "测试路 1 号");
     }
 
-    private Merchant createMerchant() {
-        Merchant merchant = new Merchant();
-        merchant.setMerchantNo("IT" + uid());
-        merchant.setMerchantName("并发测试商家");
-        merchant.setContactName("测试");
-        merchant.setContactPhone("13800000000");
-        merchant.setLicenseNo("");
-        merchant.setLicenseImage("");
-        merchant.setStatus("APPROVED");
-        merchantMapper.insert(merchant);
-        merchantIds.add(merchant.getId());
-        return merchant;
+    private Long createMerchant() {
+        Long id = insertAndReturnId(
+                "INSERT INTO merchant (merchant_no, merchant_name, contact_name, contact_phone, license_no, "
+                        + "license_image, status) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "IT" + uid(), "并发测试商家", "测试", "13800000000", "", "", "APPROVED");
+        merchantIds.add(id);
+        return id;
     }
 
-    private Store createStore(Long merchantId) {
-        Store store = new Store();
-        store.setMerchantId(merchantId);
-        store.setStoreName("并发测试店铺");
-        store.setLogo("");
-        store.setDescription("");
-        store.setStatus("OPEN");
-        storeMapper.insert(store);
-        storeIds.add(store.getId());
-        return store;
+    private Long createStore(Long merchantId) {
+        Long id = insertAndReturnId(
+                "INSERT INTO store (merchant_id, store_name, logo, description, status) VALUES (?, ?, ?, ?, ?)",
+                merchantId, "并发测试店铺", "", "", "OPEN");
+        storeIds.add(id);
+        return id;
     }
 
-    private MerchantUser createMerchantUser(Long merchantId) {
-        MerchantUser user = new MerchantUser();
-        user.setMerchantId(merchantId);
-        user.setUsername("mu_" + uid());
-        user.setPassword("test");
-        user.setRoleKey("OWNER");
-        user.setStatus("NORMAL");
-        merchantUserMapper.insert(user);
-        return user;
+    private Long createMerchantUser(Long merchantId) {
+        return insertAndReturnId(
+                "INSERT INTO merchant_user (merchant_id, username, password, role_key, status) "
+                        + "VALUES (?, ?, ?, ?, ?)",
+                merchantId, "mu_" + uid(), "test", "MERCHANT_ADMIN", "NORMAL");
     }
 
-    private Product createProduct(Store store, Merchant merchant) {
+    private Long insertAndReturnId(String sql, Object... args) {
+        KeyHolder keyHolder = new GeneratedKeyHolder();
+        jdbcTemplate.update(connection -> {
+            PreparedStatement ps = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+            for (int i = 0; i < args.length; i++) {
+                ps.setObject(i + 1, args[i]);
+            }
+            return ps;
+        }, keyHolder);
+        Number key = keyHolder.getKey();
+        if (key == null) {
+            throw new IllegalStateException("夹具写入未返回主键");
+        }
+        return key.longValue();
+    }
+
+    private Product createProduct(Long storeId, Long merchantId) {
         Product product = new Product();
-        product.setStoreId(store.getId());
-        product.setMerchantId(merchant.getId());
+        product.setStoreId(storeId);
+        product.setMerchantId(merchantId);
         product.setCategoryId(1L);
         product.setName("并发测试商品");
         product.setSubtitle("");

@@ -1,10 +1,5 @@
 package com.aolo.admin.dashboard.service;
 
-import com.aolo.account.merchant.entity.MerchantApply;
-import com.aolo.account.merchant.entity.MerchantUser;
-import com.aolo.account.merchant.mapper.MerchantApplyMapper;
-import com.aolo.account.merchant.mapper.MerchantMapper;
-import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.admin.dashboard.mapper.DashboardMapper;
 import com.aolo.admin.dashboard.mapper.row.CategoryAmountRow;
 import com.aolo.admin.dashboard.mapper.row.StatusCountRow;
@@ -21,6 +16,7 @@ import com.aolo.product.spu.entity.Product;
 import com.aolo.product.spu.mapper.ProductMapper;
 import com.aolo.trade.aftersale.entity.AfterSale;
 import com.aolo.trade.aftersale.mapper.AfterSaleMapper;
+import com.aolo.trade.port.MerchantAccessPort;
 import com.aolo.trade.order.entity.OrderMain;
 import com.aolo.trade.order.entity.OrderSub;
 import com.aolo.trade.order.mapper.OrderMainMapper;
@@ -51,33 +47,27 @@ public class DashboardService {
     private static final Set<String> AFTER_SALE_FINAL_STATUS =
             Set.of("COMPLETED", "CANCELLED", "MERCHANT_REJECTED");
 
-    private final MerchantMapper merchantMapper;
-    private final MerchantApplyMapper merchantApplyMapper;
     private final ProductMapper productMapper;
     private final OrderMainMapper orderMainMapper;
     private final OrderSubMapper orderSubMapper;
     private final AfterSaleMapper afterSaleMapper;
     private final DashboardMapper dashboardMapper;
-    private final MerchantAccessService merchantAccessService;
+    private final MerchantAccessPort merchantAccessPort;
     private final CategoryMapper categoryMapper;
 
-    public DashboardService(MerchantMapper merchantMapper,
-                            MerchantApplyMapper merchantApplyMapper,
-                            ProductMapper productMapper,
+    public DashboardService(ProductMapper productMapper,
                             OrderMainMapper orderMainMapper,
                             OrderSubMapper orderSubMapper,
                             AfterSaleMapper afterSaleMapper,
                             DashboardMapper dashboardMapper,
-                            MerchantAccessService merchantAccessService,
+                            MerchantAccessPort merchantAccessPort,
                             CategoryMapper categoryMapper) {
-        this.merchantMapper = merchantMapper;
-        this.merchantApplyMapper = merchantApplyMapper;
         this.productMapper = productMapper;
         this.orderMainMapper = orderMainMapper;
         this.orderSubMapper = orderSubMapper;
         this.afterSaleMapper = afterSaleMapper;
         this.dashboardMapper = dashboardMapper;
-        this.merchantAccessService = merchantAccessService;
+        this.merchantAccessPort = merchantAccessPort;
         this.categoryMapper = categoryMapper;
     }
 
@@ -88,15 +78,10 @@ public class DashboardService {
         LocalDateTime trendStart = today.minusDays(6).atStartOfDay();
 
         PlatformDashboardVO vo = new PlatformDashboardVO();
-        vo.setMerchantTotal(count(merchantMapper.selectCount(null)));
-        vo.setMerchantApproved(count(merchantMapper.selectCount(
-                new LambdaQueryWrapper<com.aolo.account.merchant.entity.Merchant>()
-                        .eq(com.aolo.account.merchant.entity.Merchant::getStatus, "APPROVED"))));
-        vo.setMerchantDisabled(count(merchantMapper.selectCount(
-                new LambdaQueryWrapper<com.aolo.account.merchant.entity.Merchant>()
-                        .eq(com.aolo.account.merchant.entity.Merchant::getStatus, "DISABLED"))));
-        vo.setMerchantPending(count(merchantApplyMapper.selectCount(
-                new LambdaQueryWrapper<MerchantApply>().eq(MerchantApply::getStatus, "PENDING"))));
+        vo.setMerchantTotal(dashboardMapper.countMerchants());
+        vo.setMerchantApproved(dashboardMapper.countMerchantsByStatus("APPROVED"));
+        vo.setMerchantDisabled(dashboardMapper.countMerchantsByStatus("DISABLED"));
+        vo.setMerchantPending(dashboardMapper.countMerchantAppliesByStatus("PENDING"));
 
         vo.setProductTotal(count(productMapper.selectCount(null)));
         vo.setProductOnSale(count(productMapper.selectCount(
@@ -117,8 +102,7 @@ public class DashboardService {
     }
 
     public MerchantDashboardVO merchantOverview(Long merchantUserId) {
-        MerchantUser user = merchantAccessService.requireActiveUser(merchantUserId);
-        Long merchantId = user.getMerchantId();
+        Long merchantId = merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
 
         LocalDate today = LocalDate.now();
         LocalDateTime todayStart = today.atStartOfDay();
@@ -162,7 +146,7 @@ public class DashboardService {
      * 商家看板构成：一级分类销售占比 / 订单状态分布。
      */
     public DistributionVO merchantDistribution(Long merchantUserId, Integer days, String dimension) {
-        Long merchantId = merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
+        Long merchantId = merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
         int range = normalizeDays(days);
         String dim = StringUtils.hasText(dimension) ? dimension.trim().toUpperCase() : "CATEGORY";
         if (!"CATEGORY".equals(dim) && !"ORDER_STATUS".equals(dim)) {

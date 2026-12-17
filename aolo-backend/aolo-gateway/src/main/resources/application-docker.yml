@@ -2,3 +2,4 @@ aolo:
   gateway:
     backend-uri: ${AOLO_GATEWAY_BACKEND_URI:http://backend:8082}
     notify-uri: ${AOLO_GATEWAY_NOTIFY_URI:http://notify:8083}
+    account-uri: ${AOLO_GATEWAY_ACCOUNT_URI:http://account:8084}

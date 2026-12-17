@@ -8,6 +8,12 @@ scrape_configs:
     static_configs:
       - targets: ['backend:8082']
 
+  # Phase 3.3：账户域独立服务（三端认证/RBAC/商家店铺等 + HTTP 指标）
+  - job_name: aolo-account
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['account:8084']
+
   # 方案 B：通知微服务（WS 在线连接/会话、推送帧数、离线推送数、握手拒绝数 + HTTP 指标）
   - job_name: aolo-notify
     metrics_path: /actuator/prometheus

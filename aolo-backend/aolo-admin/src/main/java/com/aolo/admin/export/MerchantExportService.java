@@ -1,6 +1,5 @@
 package com.aolo.admin.export;
 
-import com.aolo.account.merchant.service.MerchantAccessService;
 import com.aolo.admin.dashboard.mapper.DashboardMapper;
 import com.aolo.admin.dashboard.service.DashboardService;
 import com.aolo.admin.dashboard.vo.DailyStatVO;
@@ -21,6 +20,7 @@ import com.aolo.trade.order.entity.OrderSub;
 import com.aolo.trade.order.mapper.OrderItemMapper;
 import com.aolo.trade.order.mapper.OrderMainMapper;
 import com.aolo.trade.order.mapper.OrderSubMapper;
+import com.aolo.trade.port.MerchantAccessPort;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletResponse;
@@ -50,7 +50,7 @@ public class MerchantExportService {
     private static final int MAX_ROWS = 10000;
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    private final MerchantAccessService merchantAccessService;
+    private final MerchantAccessPort merchantAccessPort;
     private final OrderSubMapper orderSubMapper;
     private final OrderMainMapper orderMainMapper;
     private final OrderItemMapper orderItemMapper;
@@ -61,7 +61,7 @@ public class MerchantExportService {
     private final DashboardMapper dashboardMapper;
     private final DashboardService dashboardService;
 
-    public MerchantExportService(MerchantAccessService merchantAccessService,
+    public MerchantExportService(MerchantAccessPort merchantAccessPort,
                                  OrderSubMapper orderSubMapper,
                                  OrderMainMapper orderMainMapper,
                                  OrderItemMapper orderItemMapper,
@@ -71,7 +71,7 @@ public class MerchantExportService {
                                  ExportMapper exportMapper,
                                  DashboardMapper dashboardMapper,
                                  DashboardService dashboardService) {
-        this.merchantAccessService = merchantAccessService;
+        this.merchantAccessPort = merchantAccessPort;
         this.orderSubMapper = orderSubMapper;
         this.orderMainMapper = orderMainMapper;
         this.orderItemMapper = orderItemMapper;
@@ -291,7 +291,7 @@ public class MerchantExportService {
     }
 
     private Long merchantId(Long merchantUserId) {
-        return merchantAccessService.requireActiveUser(merchantUserId).getMerchantId();
+        return merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
     }
 
     private String format(LocalDateTime time) {

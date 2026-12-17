@@ -1,12 +1,12 @@
 package com.aolo.notify.ws;
 
 import cn.dev33.satoken.stp.StpLogic;
+import com.aolo.notify.account.AccountInternalClient;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.TextMessage;
@@ -16,7 +16,6 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -41,7 +40,7 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
     private final StpLogic memberStpLogic;
     private final StpLogic merchantStpLogic;
     private final StpLogic platformStpLogic;
-    private final JdbcTemplate jdbcTemplate;
+    private final AccountInternalClient accountInternalClient;
     private final Counter pushFramesCounter;
     private final Counter pushOfflineCounter;
     private final Counter handshakeRejectedCounter;
@@ -49,12 +48,12 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
     public NotificationWebSocketHandler(@Qualifier("memberStpLogic") StpLogic memberStpLogic,
                                         @Qualifier("merchantStpLogic") StpLogic merchantStpLogic,
                                         @Qualifier("platformStpLogic") StpLogic platformStpLogic,
-                                        JdbcTemplate jdbcTemplate,
+                                        AccountInternalClient accountInternalClient,
                                         MeterRegistry meterRegistry) {
         this.memberStpLogic = memberStpLogic;
         this.merchantStpLogic = merchantStpLogic;
         this.platformStpLogic = platformStpLogic;
-        this.jdbcTemplate = jdbcTemplate;
+        this.accountInternalClient = accountInternalClient;
         // Prometheus 指标（/actuator/prometheus）：在线收件箱数、在线会话数、成功下发帧数、本实例无会话的推送事件数、鉴权失败拒绝数
         Gauge.builder("aolo.ws.connections", this, NotificationWebSocketHandler::onlineKeyCount)
                 .description("当前实例在线收件箱数（按 member/merchant/platform + id 去重）")
@@ -204,15 +203,16 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
     }
 
     /**
-     * 商家账号须为 NORMAL 且商家主体 APPROVED（与单体 MerchantAccessService.requireActive 口径一致），
-     * 按 merchantId 归到商家共享收件箱。
+     * 商家账号须为 NORMAL 且商家主体 APPROVED（Phase 3.3 起调账户域内部 API，口径与单体一致），
+     * 按 merchantId 归到商家共享收件箱；校验不通过时握手拒绝（返回 null → 4401）。
      */
     private Long activeMerchantId(Long merchantUserId) {
-        List<Long> ids = jdbcTemplate.query(
-                "SELECT u.merchant_id FROM merchant_user u JOIN merchant m ON m.id = u.merchant_id "
-                        + "WHERE u.id = ? AND u.status = 'NORMAL' AND m.status = 'APPROVED' AND m.deleted = 0",
-                (rs, rowNum) -> rs.getLong(1), merchantUserId);
-        return ids.isEmpty() ? null : ids.get(0);
+        try {
+            return accountInternalClient.requireActiveMerchantId(merchantUserId);
+        } catch (Exception e) {
+            log.debug("WS 商家账号校验不通过: {}", e.getMessage());
+            return null;
+        }
     }
 
     private static String key(String receiverType, Long receiverId) {

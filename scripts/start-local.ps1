@@ -50,7 +50,21 @@ if (Test-Port 6379) {
     }
 }
 
-# 3. Backend
+# 3. Account service（Phase 3.3：账户域独立服务，端口 8084；backend/notify 经内部 API 访问）
+$accountJar = Join-Path $project 'aolo-backend\aolo-account-service\target\aolo-account-service-0.0.1-SNAPSHOT.jar'
+if (Test-Port 8084) {
+    Write-Host '[Account] already running on 8084'
+} else {
+    if (Test-Path $accountJar) {
+        Write-Host '[Account] starting jar...'
+        Start-Process -FilePath $java -ArgumentList @('-jar', $accountJar) -WorkingDirectory (Join-Path $project 'aolo-backend') -WindowStyle Minimized
+    } else {
+        Write-Host "[Account] jar not found: $accountJar"
+        Write-Host '[Account] run "mvn -q -DskipTests package" in aolo-backend first.'
+    }
+}
+
+# 3.1 Backend
 if (Test-Port 8082) {
     Write-Host '[Backend] already running on 8082'
 } else {
@@ -63,7 +77,7 @@ if (Test-Port 8082) {
     }
 }
 
-# 3.1 Notify service（方案 B：通知微服务，WS 推送 + 通知域 REST，端口 8083）
+# 3.2 Notify service（方案 B：通知微服务，WS 推送 + 通知域 REST，端口 8083）
 $notifyJar = Join-Path $project 'aolo-backend\aolo-notify-service\target\aolo-notify-service-0.0.1-SNAPSHOT.jar'
 if (Test-Port 8083) {
     Write-Host '[Notify] already running on 8083'
@@ -77,7 +91,7 @@ if (Test-Port 8083) {
     }
 }
 
-# 3.2 Gateway（方案 B：独立 API 网关，端口 8081；dev 默认转发 127.0.0.1:8082 / 127.0.0.1:8083）
+# 3.3 Gateway（方案 B：独立 API 网关，端口 8081；dev 默认转发 127.0.0.1:8082 / 127.0.0.1:8083 / 127.0.0.1:8084）
 $gatewayJar = Join-Path $project 'aolo-backend\aolo-gateway\target\aolo-gateway-0.0.1-SNAPSHOT.jar'
 if (Test-Port 8081) {
     Write-Host '[Gateway] already running on 8081'
@@ -124,6 +138,7 @@ do {
     foreach ($item in @(
         @{ Name = 'MySQL';    Port = 3306 },
         @{ Name = 'Redis';    Port = 6379 },
+        @{ Name = 'Account';  Port = 8084 },
         @{ Name = 'Backend';  Port = 8082 },
         @{ Name = 'Notify';   Port = 8083 },
         @{ Name = 'Gateway';  Port = 8081 },
@@ -152,6 +167,7 @@ Write-Host 'Platform http://localhost:5175'
 Write-Host 'Gateway  http://localhost:8081  (REST 统一入口)'
 Write-Host 'Backend  http://localhost:8082'
 Write-Host 'Notify   http://localhost:8083  (WS + 通知域 REST)'
+Write-Host 'Account  http://localhost:8084  (账户域：登录/RBAC/商家店铺/平台账号)'
 Write-Host ''
 Write-Host 'Accounts: buyer01/123456, merchant01/123456, admin/admin123'
 Write-Host ''

@@ -1,13 +1,4 @@
 spring:
-  datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/${MYSQL_DATABASE:aolo}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
-    username: ${MYSQL_USER:root}
-    password: ${MYSQL_PASSWORD:aolo123456}
-    hikari:
-      maximum-pool-size: 4
-      minimum-idle: 1
-      connection-timeout: 30000
   data:
     redis:
       host: ${REDIS_HOST:redis}
@@ -17,11 +8,15 @@ spring:
       timeout: 10s
 
 aolo:
+  # Phase 3.3：通知域仅保留 aolo_notify 单数据源（账户/RBAC 校验改调账户服务内部 API）
   notify:
     datasource:
+      driver-class-name: com.mysql.cj.jdbc.Driver
       jdbc-url: jdbc:mysql://${MYSQL_HOST:mysql}:${MYSQL_PORT:3306}/${NOTIFY_MYSQL_DATABASE:aolo_notify}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
       username: ${MYSQL_USER:root}
       password: ${MYSQL_PASSWORD:aolo123456}
       maximum-pool-size: 4
       minimum-idle: 1
       connection-timeout: 30000
+  account-service:
+    base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://account:8084}
