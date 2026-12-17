@@ -113,16 +113,13 @@ services:
       retries: 12
       start_period: 60s
 
-  backend:
+  # Phase 3.5：交易/资金域独立服务（购物车/订单/支付/售后/资金/营销/评价收藏 + 通知 Outbox 与定时任务）
+  trade:
     build:
       context: .
-      dockerfile: docker/backend.Dockerfile
-    environment: &backend-env
+      dockerfile: docker/trade.Dockerfile
+    environment:
       SPRING_PROFILES_ACTIVE: docker
-      # Phase 3.3：账户域（账号/RBAC/店铺/审计）经账户服务内部 API 访问
-      AOLO_ACCOUNT_SERVICE_BASE_URL: ${AOLO_ACCOUNT_SERVICE_BASE_URL:-http://account:8084}
-      # Phase 3.4：商品域（商品/规格/库存原子操作/隐藏分类）经商品服务内部 API 访问
-      AOLO_PRODUCT_SERVICE_BASE_URL: ${AOLO_PRODUCT_SERVICE_BASE_URL:-http://product:8085}
       MYSQL_HOST: mysql
       MYSQL_PORT: 3306
       MYSQL_DATABASE: ${MYSQL_DATABASE:-aolo}
@@ -131,7 +128,8 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
-      PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-admin123}
+      AOLO_ACCOUNT_SERVICE_BASE_URL: ${AOLO_ACCOUNT_SERVICE_BASE_URL:-http://account:8084}
+      AOLO_PRODUCT_SERVICE_BASE_URL: ${AOLO_PRODUCT_SERVICE_BASE_URL:-http://product:8085}
       APP_CORS_ALLOWED_ORIGIN_PATTERNS: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:[*],http://127.0.0.1:[*]}
       ALIPAY_ENABLED: ${ALIPAY_ENABLED:-false}
       ALIPAY_SANDBOX: ${ALIPAY_SANDBOX:-true}
@@ -143,7 +141,7 @@ services:
       ALIPAY_RETURN_URL: ${ALIPAY_RETURN_URL:-http://localhost:5173/pay/{orderNo}}
       TZ: Asia/Shanghai
     ports:
-      - "${BACKEND_PORT:-8082}:8082"
+      - "${TRADE_PORT:-8086}:8086"
     depends_on:
       mysql:
         condition: service_healthy
@@ -152,6 +150,41 @@ services:
       account:
         condition: service_healthy
       product:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8086/api/public/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+
+  # Phase 3.5：admin-bff 聚合层（平台/商家看板与导出只读 SQL 聚合；商家身份校验/RBAC/审计经账户服务内部 API）
+  backend:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    environment: &backend-env
+      SPRING_PROFILES_ACTIVE: docker
+      # Phase 3.3：账户域（商家身份校验/RBAC/审计）经账户服务内部 API 访问
+      AOLO_ACCOUNT_SERVICE_BASE_URL: ${AOLO_ACCOUNT_SERVICE_BASE_URL:-http://account:8084}
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-aolo}
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-aolo123456}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
+      APP_CORS_ALLOWED_ORIGIN_PATTERNS: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:[*],http://127.0.0.1:[*]}
+      TZ: Asia/Shanghai
+    ports:
+      - "${BACKEND_PORT:-8082}:8082"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      account:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8082/api/public/health >/dev/null || exit 1"]
@@ -172,8 +205,6 @@ services:
       redis:
         condition: service_healthy
       account:
-        condition: service_healthy
-      product:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8082/api/public/health >/dev/null || exit 1"]
@@ -230,12 +261,15 @@ services:
       AOLO_GATEWAY_NOTIFY_URI: ${AOLO_GATEWAY_NOTIFY_URI:-http://notify:8083}
       AOLO_GATEWAY_ACCOUNT_URI: ${AOLO_GATEWAY_ACCOUNT_URI:-http://account:8084}
       AOLO_GATEWAY_PRODUCT_URI: ${AOLO_GATEWAY_PRODUCT_URI:-http://product:8085}
+      AOLO_GATEWAY_TRADE_URI: ${AOLO_GATEWAY_TRADE_URI:-http://trade:8086}
     ports:
       - "${GATEWAY_PORT:-8081}:8081"
     depends_on:
       account:
         condition: service_healthy
       product:
+        condition: service_healthy
+      trade:
         condition: service_healthy
       backend:
         condition: service_healthy
@@ -315,6 +349,7 @@ services:
     depends_on:
       - account
       - product
+      - trade
       - backend
       - notify
       - gateway

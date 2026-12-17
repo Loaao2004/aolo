@@ -1,8 +1,6 @@
 aolo:
   account-service:
     base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://account:8084}
-  product-service:
-    base-url: ${AOLO_PRODUCT_SERVICE_BASE_URL:http://product:8085}
 
 spring:
   datasource:
@@ -27,19 +25,3 @@ spring:
 logging:
   level:
     com.aolo: info
-
-app:
-  platform:
-    admin-password: ${PLATFORM_ADMIN_PASSWORD:admin123}
-  payment:
-    mock:
-      refund-failure: false
-    alipay:
-      enabled: ${ALIPAY_ENABLED:false}
-      sandbox: ${ALIPAY_SANDBOX:true}
-      app-id: ${ALIPAY_APP_ID:}
-      private-key: ${ALIPAY_PRIVATE_KEY:}
-      alipay-public-key: ${ALIPAY_PUBLIC_KEY:}
-      gateway: ${ALIPAY_GATEWAY:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
-      notify-url: ${ALIPAY_NOTIFY_URL:}
-      return-url: ${ALIPAY_RETURN_URL:http://localhost:5173/pay/{orderNo}}

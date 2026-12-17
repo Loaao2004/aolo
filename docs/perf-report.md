@@ -190,3 +190,18 @@ DELETE FROM order_main WHERE request_id LIKE 'load-%';
 - 秒杀并发（54 并发 / 9 买家 × 6 请求 / 库存 5 / 限购 1）：**成功 5 = 库存、零超卖**，49 个失败均为 409（限购 25 + 售罄 24），RPS 163.25 / P95 310.14ms（测试后取消订单并删除临时活动）。
 - 与 §9（方案 B 完成版）对比：public 369.32 RPS / P95 58.14ms（§9：320.05~385.20 RPS / 59.07~70.53ms）、dashboard 122.26 RPS / P95 137.54ms（§9：145.22~145.44 RPS / 105.41~116.17ms），同量级且 **0 错误**；checkout 复跑 P95 122.56ms（§9：85.16ms / §7：68.33ms），增加约 37~54ms，对应加购/下单/取消链路新增的商品域与账户域内部 HTTP 调用（库存 lock/release、商品/规格/隐藏分类查询等；只读商品/规格/隐藏分类已加 Redis 5s 短缓存），仍在单机单轮可解释波动范围，不做额外调参；后续可选优化：订单创建按 SKU 批量内部 API、减少每单重复查询。
 - 功能回归（同一栈，经 5173）：`run.mjs` 38/38、`funds.mjs` 14/14、`sla-ws.mjs` 10/10、`security.mjs` 9/9、UI 烟测 5/5、Phase 3.4 专项 32/32；报告文件 `.tmp/p34-local/load-{public,dashboard,checkout}-docker-final*.json`。
+
+## 11. 2026-12-17 Phase 3.5 交易/资金域独立后复测（Docker 真栈）
+
+> 环境：Docker Compose 真栈重建 `trade`（新增 8086：购物车/订单/支付/售后/资金/营销/评价收藏 + 通知 Outbox/定时任务）+ `backend`（admin-bff 只读聚合层）+ `gateway` 镜像（account 8084 / product 8085 / notify 8083 沿用 Phase 3.3/3.4 镜像），经 5173 Nginx → gateway 访问；数据基线 36 商家 / 1290 商品 / 2691 SKU / 167 分类 / 361 订单（测后还原 `.tmp/backup-docker-pre-p35-*.sql`）。交易/资金/营销路径路由到 trade-service，看板/导出由 backend 只读 SQL 聚合，下单/加购链路不变（trade-service → account/product 内部 API）。
+
+| 场景 | 请求量 / 并发 | 轮次 | RPS | avg (ms) | P95 (ms) | P99 (ms) | 错误 |
+|---|---|---|---|---|---|---|---|
+| public（健康检查、首页、分类树、商品列表、商品详情） | 200 / 20 | 第 1 轮 | 414.37 | 33.83 | 58.26 | 79.63 | 0 |
+| dashboard（平台看板、类目占比、商家看板、商家订单、买家订单） | 100 / 20 | 第 1 轮 | 145.92 | 70.71 | 105.10 | 119.53 | 0 |
+| checkout（加购→下单→取消，冷启动轮） | 10 / 1 | — | 7.58 | 116.41 | 208.42 | 208.42 | 0 |
+| checkout 复跑（预热后） | 10 / 1 | — | 8.99 | 98.30 | 109.67 | 109.67 | 0 |
+
+- 秒杀并发（54 并发 / 9 买家 × 6 请求 / 库存 5 / 限购 1）：**成功 5 = 库存、零超卖**，49 个失败均为 409（限购 25 + 售罄 24），RPS 193.28 / P95 269.57ms（测试后取消订单并删除临时活动）。
+- 与 §10（Phase 3.4）对比：public 414.37 RPS / P95 58.26ms（§10：369.32 / 58.14ms）、dashboard 145.92 RPS / P95 105.10ms（§10：122.26 / 137.54ms）、checkout 复跑 8.99 RPS / avg 98.30ms / P95 109.67ms（§10：8.44 / 105.39ms / 122.56ms），同量级且 **0 错误**；交易域独立部署后 dashboard（看板 SQL 聚合 + 账户内部 API 校验）与 checkout（经 trade-service 串账户/商品内部 API）均未出现额外延迟回退。
+- 功能回归（同一栈，经 5173）：`run.mjs` 38/38、`funds.mjs` 14/14、`sla-ws.mjs` 10/10、`security.mjs` 9/9、UI 烟测 5/5、Phase 3.5 专项 31/31；报告文件 `.tmp/p35-local/load-*docker*.json`。

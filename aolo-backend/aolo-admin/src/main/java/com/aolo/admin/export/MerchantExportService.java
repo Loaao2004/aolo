@@ -5,22 +5,15 @@ import com.aolo.admin.dashboard.mapper.row.CategoryNode;
 import com.aolo.admin.dashboard.service.DashboardService;
 import com.aolo.admin.dashboard.vo.DailyStatVO;
 import com.aolo.admin.export.mapper.ExportMapper;
+import com.aolo.admin.export.mapper.row.AfterSaleBriefRow;
+import com.aolo.admin.export.mapper.row.AfterSaleExportRow;
+import com.aolo.admin.export.mapper.row.OrderItemBriefRow;
+import com.aolo.admin.export.mapper.row.OrderSubExportRow;
 import com.aolo.admin.export.mapper.row.ProductExportRow;
 import com.aolo.admin.export.mapper.row.SkuSummaryRow;
+import com.aolo.client.account.AccountInternalClient;
 import com.aolo.common.enums.ErrorCode;
 import com.aolo.common.exception.BizException;
-import com.aolo.trade.aftersale.constant.AfterSaleStatus;
-import com.aolo.trade.aftersale.entity.AfterSale;
-import com.aolo.trade.aftersale.mapper.AfterSaleMapper;
-import com.aolo.trade.order.entity.OrderItem;
-import com.aolo.trade.order.entity.OrderMain;
-import com.aolo.trade.order.entity.OrderSub;
-import com.aolo.trade.order.mapper.OrderItemMapper;
-import com.aolo.trade.order.mapper.OrderMainMapper;
-import com.aolo.trade.order.mapper.OrderSubMapper;
-import com.aolo.trade.port.MerchantAccessPort;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
@@ -41,6 +34,8 @@ import java.util.stream.Collectors;
 
 /**
  * 商家端 Excel 导出（订单 / 商品 / 售后 / 看板）。
+ * Phase 3.5：交易域/商品域迁出后，订单、售后、商品等导出数据均由 BFF 只读 SQL 聚合（ExportMapper），
+ * 商家身份校验经账户服务内部 API，导出字段与口径与拆分前保持一致。
  */
 @Service
 public class MerchantExportService {
@@ -48,28 +43,16 @@ public class MerchantExportService {
     private static final int MAX_ROWS = 10000;
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
-    private final MerchantAccessPort merchantAccessPort;
-    private final OrderSubMapper orderSubMapper;
-    private final OrderMainMapper orderMainMapper;
-    private final OrderItemMapper orderItemMapper;
-    private final AfterSaleMapper afterSaleMapper;
+    private final AccountInternalClient accountInternalClient;
     private final ExportMapper exportMapper;
     private final DashboardMapper dashboardMapper;
     private final DashboardService dashboardService;
 
-    public MerchantExportService(MerchantAccessPort merchantAccessPort,
-                                 OrderSubMapper orderSubMapper,
-                                 OrderMainMapper orderMainMapper,
-                                 OrderItemMapper orderItemMapper,
-                                 AfterSaleMapper afterSaleMapper,
+    public MerchantExportService(AccountInternalClient accountInternalClient,
                                  ExportMapper exportMapper,
                                  DashboardMapper dashboardMapper,
                                  DashboardService dashboardService) {
-        this.merchantAccessPort = merchantAccessPort;
-        this.orderSubMapper = orderSubMapper;
-        this.orderMainMapper = orderMainMapper;
-        this.orderItemMapper = orderItemMapper;
-        this.afterSaleMapper = afterSaleMapper;
+        this.accountInternalClient = accountInternalClient;
         this.exportMapper = exportMapper;
         this.dashboardMapper = dashboardMapper;
         this.dashboardService = dashboardService;
@@ -78,52 +61,32 @@ public class MerchantExportService {
     public void exportOrders(Long merchantUserId, String status, String keyword,
                              String startTime, String endTime, HttpServletResponse response) throws IOException {
         Long merchantId = merchantId(merchantUserId);
-        LambdaQueryWrapper<OrderSub> wrapper = new LambdaQueryWrapper<OrderSub>()
-                .eq(OrderSub::getMerchantId, merchantId);
-        if (StringUtils.hasText(status)) {
-            wrapper.eq(OrderSub::getStatus, status);
-        }
-        if (StringUtils.hasText(keyword)) {
-            wrapper.like(OrderSub::getSubOrderNo, keyword);
-        }
         LocalDateTime start = TimeParams.parse(startTime, false);
         LocalDateTime end = TimeParams.parse(endTime, true);
-        if (start != null) {
-            wrapper.ge(OrderSub::getCreateTime, start);
-        }
-        if (end != null) {
-            wrapper.lt(OrderSub::getCreateTime, end);
-        }
-        wrapper.orderByDesc(OrderSub::getCreateTime);
 
-        Page<OrderSub> page = orderSubMapper.selectPage(new Page<>(1, MAX_ROWS + 1L), wrapper);
-        List<OrderSub> subs = page.getRecords();
+        List<OrderSubExportRow> subs = exportMapper.merchantOrderSubs(merchantId,
+                StringUtils.hasText(status) ? status : null,
+                StringUtils.hasText(keyword) ? keyword : null,
+                start, end, MAX_ROWS + 1);
         checkLimit(subs.size());
 
-        Map<Long, OrderMain> mains = subs.isEmpty() ? Map.of()
-                : orderMainMapper.selectBatchIds(subs.stream().map(OrderSub::getMainOrderId).collect(Collectors.toSet()))
-                .stream().collect(Collectors.toMap(OrderMain::getId, Function.identity()));
-        Set<Long> subIds = subs.stream().map(OrderSub::getId).collect(Collectors.toSet());
-        Map<Long, List<OrderItem>> itemsBySub = subIds.isEmpty() ? Map.of()
-                : orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
-                .in(OrderItem::getOrderSubId, subIds).orderByAsc(OrderItem::getId))
-                .stream().collect(Collectors.groupingBy(OrderItem::getOrderSubId));
-        Map<Long, AfterSale> afterSales = latestAfterSales(subIds);
+        Set<Long> subIds = subs.stream().map(OrderSubExportRow::getId).collect(Collectors.toSet());
+        Map<Long, List<OrderItemBriefRow>> itemsBySub = loadOrderItems(subIds);
+        Map<Long, AfterSaleBriefRow> afterSales = latestAfterSales(subIds);
 
         List<Object[]> rows = new ArrayList<>();
-        for (OrderSub sub : subs) {
-            OrderMain main = mains.get(sub.getMainOrderId());
-            AfterSale afterSale = afterSales.get(sub.getId());
-            String buyer = main == null ? "" : nullToEmpty(main.getReceiverName());
-            List<OrderItem> items = itemsBySub.getOrDefault(sub.getId(), List.of());
+        for (OrderSubExportRow sub : subs) {
+            String buyer = nullToEmpty(sub.getReceiverName());
+            AfterSaleBriefRow afterSale = afterSales.get(sub.getId());
+            List<OrderItemBriefRow> items = itemsBySub.getOrDefault(sub.getId(), List.of());
             if (items.isEmpty()) {
-                rows.add(new Object[]{sub.getSubOrderNo(), main == null ? "" : main.getOrderNo(),
+                rows.add(new Object[]{sub.getSubOrderNo(), nullToEmpty(sub.getOrderNo()),
                         "", "", 0, buyer, sub.getPayAmount(), orderStatusLabel(sub.getStatus()),
                         format(sub.getCreateTime()), afterSale == null ? "无" : afterSaleStatusLabel(afterSale.getStatus())});
                 continue;
             }
-            for (OrderItem item : items) {
-                rows.add(new Object[]{sub.getSubOrderNo(), main == null ? "" : main.getOrderNo(),
+            for (OrderItemBriefRow item : items) {
+                rows.add(new Object[]{sub.getSubOrderNo(), nullToEmpty(sub.getOrderNo()),
                         item.getProductName(), nullToEmpty(item.getSkuSpec()), item.getQuantity(), buyer,
                         sub.getPayAmount(), orderStatusLabel(sub.getStatus()), format(sub.getCreateTime()),
                         afterSale == null ? "无" : afterSaleStatusLabel(afterSale.getStatus())});
@@ -169,31 +132,18 @@ public class MerchantExportService {
     public void exportAfterSales(Long merchantUserId, String status, String keyword,
                                  HttpServletResponse response) throws IOException {
         Long merchantId = merchantId(merchantUserId);
-        LambdaQueryWrapper<AfterSale> wrapper = new LambdaQueryWrapper<AfterSale>()
-                .eq(AfterSale::getMerchantId, merchantId);
-        if (StringUtils.hasText(status)) {
-            wrapper.eq(AfterSale::getStatus, status);
-        }
-        if (StringUtils.hasText(keyword)) {
-            wrapper.and(w -> w.like(AfterSale::getAfterSaleNo, keyword)
-                    .or().like(AfterSale::getSubOrderNo, keyword)
-                    .or().like(AfterSale::getOrderNo, keyword));
-        }
-        wrapper.orderByDesc(AfterSale::getCreateTime);
-
-        Page<AfterSale> page = afterSaleMapper.selectPage(new Page<>(1, MAX_ROWS + 1L), wrapper);
-        List<AfterSale> afterSales = page.getRecords();
+        List<AfterSaleExportRow> afterSales = exportMapper.merchantAfterSales(merchantId,
+                StringUtils.hasText(status) ? status : null,
+                StringUtils.hasText(keyword) ? keyword : null,
+                MAX_ROWS + 1);
         checkLimit(afterSales.size());
 
-        Set<Long> subIds = afterSales.stream().map(AfterSale::getSubOrderId)
+        Set<Long> subIds = afterSales.stream().map(AfterSaleExportRow::getSubOrderId)
                 .filter(java.util.Objects::nonNull).collect(Collectors.toSet());
-        Map<Long, List<OrderItem>> itemsBySub = subIds.isEmpty() ? Map.of()
-                : orderItemMapper.selectList(new LambdaQueryWrapper<OrderItem>()
-                .in(OrderItem::getOrderSubId, subIds).orderByAsc(OrderItem::getId))
-                .stream().collect(Collectors.groupingBy(OrderItem::getOrderSubId));
+        Map<Long, List<OrderItemBriefRow>> itemsBySub = loadOrderItems(subIds);
 
         List<Object[]> rows = new ArrayList<>();
-        for (AfterSale afterSale : afterSales) {
+        for (AfterSaleExportRow afterSale : afterSales) {
             rows.add(new Object[]{afterSale.getAfterSaleNo(), afterSaleTypeLabel(afterSale.getType()),
                     afterSaleStatusLabel(afterSale.getStatus()), afterSale.getOrderNo(), afterSale.getSubOrderNo(),
                     productSummary(itemsBySub.get(afterSale.getSubOrderId())), afterSale.getRefundAmount(),
@@ -224,16 +174,21 @@ public class MerchantExportService {
         ExcelSupport.write(response, workbook, "商家经营日报");
     }
 
-    private Map<Long, AfterSale> latestAfterSales(Set<Long> subIds) {
+    private Map<Long, List<OrderItemBriefRow>> loadOrderItems(Set<Long> subIds) {
         if (subIds.isEmpty()) {
             return Map.of();
         }
-        List<AfterSale> list = afterSaleMapper.selectList(new LambdaQueryWrapper<AfterSale>()
-                .in(AfterSale::getSubOrderId, subIds)
-                .orderByDesc(AfterSale::getId));
-        Map<Long, AfterSale> latest = new HashMap<>();
-        for (AfterSale afterSale : list) {
-            latest.putIfAbsent(afterSale.getSubOrderId(), afterSale);
+        return exportMapper.orderItemsBySubIds(subIds).stream()
+                .collect(Collectors.groupingBy(OrderItemBriefRow::getOrderSubId));
+    }
+
+    private Map<Long, AfterSaleBriefRow> latestAfterSales(Set<Long> subIds) {
+        if (subIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<Long, AfterSaleBriefRow> latest = new HashMap<>();
+        for (AfterSaleBriefRow row : exportMapper.afterSalesBySubIds(subIds)) {
+            latest.putIfAbsent(row.getOrderSubId(), row);
         }
         return latest;
     }
@@ -259,7 +214,7 @@ public class MerchantExportService {
         return current == null || current.getName() == null ? "未分类" : current.getName();
     }
 
-    private String productSummary(List<OrderItem> items) {
+    private String productSummary(List<OrderItemBriefRow> items) {
         if (items == null || items.isEmpty()) {
             return "";
         }
@@ -274,7 +229,7 @@ public class MerchantExportService {
     }
 
     private Long merchantId(Long merchantUserId) {
-        return merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
+        return accountInternalClient.requireActiveMerchantUser(merchantUserId).getMerchantId();
     }
 
     private String format(LocalDateTime time) {
@@ -305,17 +260,17 @@ public class MerchantExportService {
             return "";
         }
         return switch (status) {
-            case AfterSaleStatus.PENDING_MERCHANT -> "待商家处理";
-            case AfterSaleStatus.WAIT_BUYER_RETURN -> "待买家退货";
-            case AfterSaleStatus.BUYER_RETURNED -> "买家已退货";
-            case AfterSaleStatus.MERCHANT_RECEIVED -> "商家已收货";
-            case AfterSaleStatus.REFUNDING -> "退款中";
-            case AfterSaleStatus.REFUND_FAILED -> "退款失败";
-            case AfterSaleStatus.COMPLETED -> "已完成";
-            case AfterSaleStatus.MERCHANT_REJECTED -> "商家已拒绝";
-            case AfterSaleStatus.PLATFORM_PENDING -> "平台介入中";
-            case AfterSaleStatus.PLATFORM_REJECTED -> "平台已驳回";
-            case AfterSaleStatus.CANCELLED -> "已取消";
+            case "PENDING_MERCHANT" -> "待商家处理";
+            case "WAIT_BUYER_RETURN" -> "待买家退货";
+            case "BUYER_RETURNED" -> "买家已退货";
+            case "MERCHANT_RECEIVED" -> "商家已收货";
+            case "REFUNDING" -> "退款中";
+            case "REFUND_FAILED" -> "退款失败";
+            case "COMPLETED" -> "已完成";
+            case "MERCHANT_REJECTED" -> "商家已拒绝";
+            case "PLATFORM_PENDING" -> "平台介入中";
+            case "PLATFORM_REJECTED" -> "平台已驳回";
+            case "CANCELLED" -> "已取消";
             default -> status;
         };
     }
@@ -325,8 +280,8 @@ public class MerchantExportService {
             return "";
         }
         return switch (type) {
-            case AfterSaleStatus.TYPE_REFUND_ONLY -> "仅退款";
-            case AfterSaleStatus.TYPE_RETURN_REFUND -> "退货退款";
+            case "REFUND_ONLY" -> "仅退款";
+            case "RETURN_REFUND" -> "退货退款";
             default -> type;
         };
     }

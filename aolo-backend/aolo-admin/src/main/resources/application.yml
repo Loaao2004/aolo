@@ -11,18 +11,15 @@ spring:
     time-zone: Asia/Shanghai
 
 aolo:
-  # Phase 3.3：账户域独立服务内部 API 地址（账号/RBAC/审计/店铺等经此访问；dev 本机默认 8084）
+  # Phase 3.3：账户域独立服务内部 API 地址（商家身份校验/RBAC/审计经此访问；dev 本机默认 8084）
+  # Phase 3.5：交易/资金域已独立为 aolo-trade-service（8086），商品域为 aolo-product-service（8085）；
+  # admin-bff 仅保留看板/导出只读 SQL 聚合，不再打包 aolo-trade / aolo-integration
   account-service:
     base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://127.0.0.1:8084}
-  # Phase 3.4：商品域独立服务内部 API 地址（商品/规格/库存原子接口/隐藏分类；dev 本机默认 8085）
-  product-service:
-    base-url: ${AOLO_PRODUCT_SERVICE_BASE_URL:http://127.0.0.1:8085}
 
 app:
   cors:
     allowed-origin-patterns: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:[*],http://127.0.0.1:[*]}
-  after-sale:
-    auto-approve-days: ${AOLO_AFTER_SALE_AUTO_APPROVE_DAYS:7}
   slow-sql:
     threshold-ms: ${AOLO_SLOW_SQL_THRESHOLD_MS:500}
 

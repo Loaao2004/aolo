@@ -70,6 +70,7 @@ public class GatewayProxyController {
         this.meterRegistry = meterRegistry;
         this.pools = Map.of(
                 GatewayRouter.Route.ACCOUNT, new UpstreamPool(properties.getAccountUri(), "http://127.0.0.1:8084"),
+                GatewayRouter.Route.TRADE, new UpstreamPool(properties.getTradeUri(), "http://127.0.0.1:8086"),
                 GatewayRouter.Route.PRODUCT, new UpstreamPool(properties.getProductUri(), "http://127.0.0.1:8085"),
                 GatewayRouter.Route.BACKEND, new UpstreamPool(properties.getBackendUri(), "http://127.0.0.1:8082"),
                 GatewayRouter.Route.NOTIFY, new UpstreamPool(properties.getNotifyUri(), "http://127.0.0.1:8083"));
@@ -77,6 +78,10 @@ public class GatewayProxyController {
         this.proxyTimers = Map.of(
                 GatewayRouter.Route.ACCOUNT, Timer.builder("aolo.gateway.proxy.duration")
                         .tag("route", GatewayRouter.Route.ACCOUNT.tag())
+                        .publishPercentileHistogram()
+                        .register(meterRegistry),
+                GatewayRouter.Route.TRADE, Timer.builder("aolo.gateway.proxy.duration")
+                        .tag("route", GatewayRouter.Route.TRADE.tag())
                         .publishPercentileHistogram()
                         .register(meterRegistry),
                 GatewayRouter.Route.PRODUCT, Timer.builder("aolo.gateway.proxy.duration")

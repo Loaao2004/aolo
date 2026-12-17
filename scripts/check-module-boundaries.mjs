@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
- * Phase 3.1 / 3.3 / 3.4 模块边界检查（零依赖，Node 22）：
+ * Phase 3.1 / 3.3 / 3.4 / 3.5 模块边界检查（零依赖，Node 22）：
  * 1) 按模块依赖白名单扫描 aolo-backend/aolo-*\/src/main/java 下的 import com.aolo.*；
- * 2) 禁止跨模块 import 其他模块的 *.mapper.* / *.entity.*（aolo-admin、aolo-integration 及同域 auth→account 例外）。
+ * 2) 禁止跨模块 import 其他模块的 *.mapper.* / *.entity.*（aolo-integration 及同域 auth→account 例外）。
  * Phase 3.3：账户域（aolo-account + aolo-auth）仅由 aolo-account-service 打包部署，其余服务经 aolo-clients 的
  * AccountInternalClient HTTP 内部 API 访问；
- * Phase 3.4：商品域（aolo-product）仅由 aolo-product-service 打包部署，aolo-admin / aolo-integration 不得再依赖
- * 或直引 aolo-product，交易域经 aolo-clients 的 ProductInternalClient HTTP 内部 API 访问（库存/商品/规格/隐藏分类）。
+ * Phase 3.4：商品域（aolo-product）仅由 aolo-product-service 打包部署，交易域经 aolo-clients 的 ProductInternalClient
+ * HTTP 内部 API 访问（库存/商品/规格/隐藏分类）；
+ * Phase 3.5：交易/资金域（aolo-trade + aolo-integration）仅由 aolo-trade-service 打包部署，aolo-admin 收敛为
+ * BFF 聚合层（仅依赖 common + clients + 只读 SQL 聚合，不再依赖/直引 aolo-trade、aolo-integration）。
  * 违规时打印明细并 exit 1；通过时打印各模块统计并 exit 0。
  */
 import fs from 'node:fs';
@@ -25,6 +27,7 @@ const ROOT_TO_MODULE = {
   product: 'aolo-product',
   productservice: 'aolo-product-service',
   trade: 'aolo-trade',
+  tradeservice: 'aolo-trade-service',
   client: 'aolo-clients',
   integration: 'aolo-integration',
   notify: 'aolo-notify-service',
@@ -43,20 +46,23 @@ const ALLOWED_ROOTS = {
   'aolo-product-service': ['product', 'common', 'client', 'productservice'],
   'aolo-product': ['common', 'product'],
   'aolo-trade': ['common', 'trade'],
+  // 交易/资金域独立部署模块：唯一允许打包 aolo-trade + aolo-integration 的模块（Phase 3.5）；
+  // 账户域/商品域仅经 aolo-clients HTTP 客户端（由 aolo-integration 端口适配器调用）
+  'aolo-trade-service': ['trade', 'integration', 'common', 'client', 'tradeservice'],
   // 服务间内部 API HTTP 客户端（账户域/商品域），仅依赖 common
   'aolo-clients': ['common', 'client'],
   // 适配器：交易域端口适配（账户/商品域均经 aolo-clients HTTP 内部 API，不再依赖 aolo-account/aolo-product）
   'aolo-integration': ['common', 'trade', 'integration', 'client'],
   'aolo-notify-service': ['notify', 'common'],
   'aolo-gateway': ['gateway', 'common'],
-  // admin 为 BFF 聚合层：仅保留 trade + integration + clients；账户域/商品域实现模块均禁止直依赖（Phase 3.3/3.4）
-  'aolo-admin': ['common', 'trade', 'integration', 'client', 'admin'],
+  // admin 为 BFF 聚合层（Phase 3.5 收敛后）：仅保留 common + clients + admin（看板/导出只读 SQL 聚合）；
+  // 账户域/商品域/交易域实现模块均禁止依赖与直引
+  'aolo-admin': ['common', 'client', 'admin'],
 };
 
 // 允许跨模块 import mapper/entity 的例外（sourceModule -> targetModule）
 const MAPPER_ENTITY_EXEMPTIONS = new Set([
-  'aolo-admin->*', // BFF 聚合（看板/导出只读）
-  'aolo-integration->*', // 端口适配器
+  'aolo-integration->*', // 端口适配器（trade 端口实现）
   'aolo-auth->aolo-account', // 同属未来账户域（Phase 3.3 合并）
 ]);
 

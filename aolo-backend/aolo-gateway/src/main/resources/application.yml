@@ -23,6 +23,7 @@ aolo:
     notify-uri: http://127.0.0.1:8083
     account-uri: http://127.0.0.1:8084
     product-uri: http://127.0.0.1:8085
+    trade-uri: http://127.0.0.1:8086
     connect-timeout: 3s
     request-timeout: 60s
 

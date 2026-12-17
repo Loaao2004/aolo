@@ -78,6 +78,20 @@ if (Test-Port 8085) {
     }
 }
 
+# 3.1.1 Trade service（Phase 3.5：交易/资金域独立服务，端口 8086；购物车/订单/支付/售后/资金/营销）
+$tradeJar = Join-Path $project 'aolo-backend\aolo-trade-service\target\aolo-trade-service-0.0.1-SNAPSHOT.jar'
+if (Test-Port 8086) {
+    Write-Host '[Trade] already running on 8086'
+} else {
+    if (Test-Path $tradeJar) {
+        Write-Host '[Trade] starting jar...'
+        Start-Process -FilePath $java -ArgumentList @('-jar', $tradeJar) -WorkingDirectory (Join-Path $project 'aolo-backend') -WindowStyle Minimized
+    } else {
+        Write-Host "[Trade] jar not found: $tradeJar"
+        Write-Host '[Trade] run "mvn -q -DskipTests package" in aolo-backend first.'
+    }
+}
+
 # 3.2 Backend
 if (Test-Port 8082) {
     Write-Host '[Backend] already running on 8082'
@@ -154,6 +168,7 @@ do {
         @{ Name = 'Redis';    Port = 6379 },
         @{ Name = 'Account';  Port = 8084 },
         @{ Name = 'Product';  Port = 8085 },
+        @{ Name = 'Trade';    Port = 8086 },
         @{ Name = 'Backend';  Port = 8082 },
         @{ Name = 'Notify';   Port = 8083 },
         @{ Name = 'Gateway';  Port = 8081 },
@@ -184,6 +199,7 @@ Write-Host 'Backend  http://localhost:8082'
 Write-Host 'Notify   http://localhost:8083  (WS + 通知域 REST)'
 Write-Host 'Account  http://localhost:8084  (账户域：登录/RBAC/商家店铺/平台账号)'
 Write-Host 'Product  http://localhost:8085  (商品域：商品/类目/店铺/文件/库存)'
+Write-Host 'Trade    http://localhost:8086  (交易/资金域：购物车/订单/支付/售后/资金/营销)'
 Write-Host ''
 Write-Host 'Accounts: buyer01/123456, merchant01/123456, admin/admin123'
 Write-Host ''

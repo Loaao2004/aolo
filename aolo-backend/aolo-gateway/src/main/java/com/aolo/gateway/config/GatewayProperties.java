@@ -28,6 +28,9 @@ public class GatewayProperties {
     /** 商品域服务地址列表（Phase 3.4；dev 默认本机 8085；docker profile 默认 http://product:8085）。 */
     private List<String> productUri = new ArrayList<>(List.of("http://127.0.0.1:8085"));
 
+    /** 交易/资金域服务地址列表（Phase 3.5；dev 默认本机 8086；docker profile 默认 http://trade:8086）。 */
+    private List<String> tradeUri = new ArrayList<>(List.of("http://127.0.0.1:8086"));
+
     /** 与下游建立连接的超时时间。 */
     private Duration connectTimeout = Duration.ofSeconds(3);
 

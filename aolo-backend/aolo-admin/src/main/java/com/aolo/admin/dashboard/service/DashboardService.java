@@ -11,14 +11,7 @@ import com.aolo.admin.dashboard.vo.DistributionItemVO;
 import com.aolo.admin.dashboard.vo.DistributionVO;
 import com.aolo.admin.dashboard.vo.MerchantDashboardVO;
 import com.aolo.admin.dashboard.vo.PlatformDashboardVO;
-import com.aolo.trade.aftersale.entity.AfterSale;
-import com.aolo.trade.aftersale.mapper.AfterSaleMapper;
-import com.aolo.trade.port.MerchantAccessPort;
-import com.aolo.trade.order.entity.OrderMain;
-import com.aolo.trade.order.entity.OrderSub;
-import com.aolo.trade.order.mapper.OrderMainMapper;
-import com.aolo.trade.order.mapper.OrderSubMapper;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.aolo.client.account.AccountInternalClient;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
@@ -32,34 +25,21 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.function.Function;
 
 /**
- * 平台/商家数据看板。
+ * 平台/商家数据看板（Phase 3.5：交易域/商品域/账户域均迁出后，BFF 以只读 SQL 聚合各域数据；
+ * 商家身份校验经账户服务内部 API，口径与拆分前一致）。
  */
 @Service
 public class DashboardService {
 
-    private static final Set<String> AFTER_SALE_FINAL_STATUS =
-            Set.of("COMPLETED", "CANCELLED", "MERCHANT_REJECTED");
-
-    private final OrderMainMapper orderMainMapper;
-    private final OrderSubMapper orderSubMapper;
-    private final AfterSaleMapper afterSaleMapper;
     private final DashboardMapper dashboardMapper;
-    private final MerchantAccessPort merchantAccessPort;
+    private final AccountInternalClient accountInternalClient;
 
-    public DashboardService(OrderMainMapper orderMainMapper,
-                            OrderSubMapper orderSubMapper,
-                            AfterSaleMapper afterSaleMapper,
-                            DashboardMapper dashboardMapper,
-                            MerchantAccessPort merchantAccessPort) {
-        this.orderMainMapper = orderMainMapper;
-        this.orderSubMapper = orderSubMapper;
-        this.afterSaleMapper = afterSaleMapper;
+    public DashboardService(DashboardMapper dashboardMapper,
+                            AccountInternalClient accountInternalClient) {
         this.dashboardMapper = dashboardMapper;
-        this.merchantAccessPort = merchantAccessPort;
+        this.accountInternalClient = accountInternalClient;
     }
 
     public PlatformDashboardVO platformOverview() {
@@ -78,20 +58,18 @@ public class DashboardService {
         vo.setProductOnSale(dashboardMapper.countProductsBySaleStatus("ON_SALE"));
         vo.setProductPendingAudit(dashboardMapper.countProductsByAuditStatus("PENDING"));
 
-        vo.setOrderTotal(count(orderMainMapper.selectCount(null)));
-        vo.setOrderToday(count(orderMainMapper.selectCount(
-                new LambdaQueryWrapper<OrderMain>().ge(OrderMain::getCreateTime, todayStart))));
+        vo.setOrderTotal(dashboardMapper.countOrders());
+        vo.setOrderToday(dashboardMapper.countOrdersSince(todayStart));
         vo.setSalesTotal(dashboardMapper.sumPlatformSales());
         vo.setSalesToday(dashboardMapper.sumPlatformSalesBetween(todayStart, tomorrowStart));
 
-        vo.setAfterSalePending(count(afterSaleMapper.selectCount(
-                new LambdaQueryWrapper<AfterSale>().notIn(AfterSale::getStatus, AFTER_SALE_FINAL_STATUS))));
+        vo.setAfterSalePending(dashboardMapper.countPendingAfterSales());
         vo.setTrend(fillTrend(dashboardMapper.platformTrend(trendStart), today));
         return vo;
     }
 
     public MerchantDashboardVO merchantOverview(Long merchantUserId) {
-        Long merchantId = merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
+        Long merchantId = accountInternalClient.requireActiveMerchantUser(merchantUserId).getMerchantId();
 
         LocalDate today = LocalDate.now();
         LocalDateTime todayStart = today.atStartOfDay();
@@ -103,20 +81,14 @@ public class DashboardService {
         vo.setProductOnSale(dashboardMapper.countMerchantProductsBySaleStatus(merchantId, "ON_SALE"));
         vo.setProductPendingAudit(dashboardMapper.countMerchantProductsByAuditStatus(merchantId, "PENDING"));
 
-        vo.setOrderToday(count(orderSubMapper.selectCount(
-                new LambdaQueryWrapper<OrderSub>()
-                        .eq(OrderSub::getMerchantId, merchantId)
-                        .ge(OrderSub::getCreateTime, todayStart))));
+        vo.setOrderToday(dashboardMapper.countMerchantOrdersSince(merchantId, todayStart));
         vo.setOrderToShip(countBySubStatus(merchantId, "TO_SHIP"));
         vo.setOrderShipped(countBySubStatus(merchantId, "SHIPPED"));
         vo.setOrderCompleted(countBySubStatus(merchantId, "COMPLETED"));
         vo.setSalesTotal(dashboardMapper.sumMerchantSales(merchantId));
         vo.setSalesToday(dashboardMapper.sumMerchantSalesBetween(merchantId, todayStart, tomorrowStart));
 
-        vo.setAfterSalePending(count(afterSaleMapper.selectCount(
-                new LambdaQueryWrapper<AfterSale>()
-                        .eq(AfterSale::getMerchantId, merchantId)
-                        .notIn(AfterSale::getStatus, AFTER_SALE_FINAL_STATUS))));
+        vo.setAfterSalePending(dashboardMapper.countMerchantPendingAfterSales(merchantId));
 
         vo.setCommissionTotal(dashboardMapper.sumMerchantCommission(merchantId));
         vo.setCommissionSettled(dashboardMapper.sumMerchantSettledCommission(merchantId));
@@ -128,7 +100,7 @@ public class DashboardService {
      * 商家看板构成：一级分类销售占比 / 订单状态分布。
      */
     public DistributionVO merchantDistribution(Long merchantUserId, Integer days, String dimension) {
-        Long merchantId = merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
+        Long merchantId = accountInternalClient.requireActiveMerchantUser(merchantUserId).getMerchantId();
         int range = normalizeDays(days);
         String dim = StringUtils.hasText(dimension) ? dimension.trim().toUpperCase() : "CATEGORY";
         if (!"CATEGORY".equals(dim) && !"ORDER_STATUS".equals(dim)) {
@@ -323,13 +295,7 @@ public class DashboardService {
     }
 
     private long countBySubStatus(Long merchantId, String status) {
-        return count(orderSubMapper.selectCount(new LambdaQueryWrapper<OrderSub>()
-                .eq(OrderSub::getMerchantId, merchantId)
-                .eq(OrderSub::getStatus, status)));
-    }
-
-    private long count(Long value) {
-        return value == null ? 0 : value;
+        return dashboardMapper.countMerchantSubOrdersByStatus(merchantId, status);
     }
 
     private List<DailyStatVO> fillTrend(List<DailyStatVO> raw, LocalDate today) {

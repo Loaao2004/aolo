@@ -1,0 +1,88 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: aolo-trade-service
+  profiles:
+    active: dev
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: Asia/Shanghai
+
+aolo:
+  # Phase 3.3：账户域（商家/店铺/RBAC/审计）经内部 API 访问
+  account-service:
+    base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://127.0.0.1:8084}
+  # Phase 3.4：商品域（商品/规格/库存原子接口/隐藏分类）经内部 API 访问
+  product-service:
+    base-url: ${AOLO_PRODUCT_SERVICE_BASE_URL:http://127.0.0.1:8085}
+
+app:
+  cors:
+    allowed-origin-patterns: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:http://localhost:[*],http://127.0.0.1:[*]}
+  after-sale:
+    auto-approve-days: ${AOLO_AFTER_SALE_AUTO_APPROVE_DAYS:7}
+  order:
+    auto-confirm-days: ${AOLO_ORDER_AUTO_CONFIRM_DAYS:7}
+  notify:
+    outbox:
+      relay-interval-ms: ${AOLO_NOTIFY_OUTBOX_RELAY_INTERVAL_MS:500}
+  payment:
+    mock:
+      refund-failure: ${AOLO_PAYMENT_MOCK_REFUND_FAILURE:false}
+    alipay:
+      enabled: ${ALIPAY_ENABLED:false}
+      sandbox: ${ALIPAY_SANDBOX:true}
+      app-id: ${ALIPAY_APP_ID:}
+      private-key: ${ALIPAY_PRIVATE_KEY:}
+      alipay-public-key: ${ALIPAY_PUBLIC_KEY:}
+      gateway: ${ALIPAY_GATEWAY:https://openapi-sandbox.dl.alipaydev.com/gateway.do}
+      notify-url: ${ALIPAY_NOTIFY_URL:}
+      return-url: ${ALIPAY_RETURN_URL:http://localhost:5173/pay/{orderNo}}
+  slow-sql:
+    threshold-ms: ${AOLO_SLOW_SQL_THRESHOLD_MS:500}
+
+mybatis-plus:
+  mapper-locations: classpath*:mapper/**/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+  global-config:
+    db-config:
+      id-type: auto
+      logic-delete-field: deleted
+      logic-delete-value: 1
+      logic-not-delete-value: 0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    tags:
+      application: aolo-trade-service
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      minimum-expected-value:
+        http.server.requests: 1ms
+      maximum-expected-value:
+        http.server.requests: 10s
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{traceId:-}] %logger{40} - %msg%n"
+
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  timeout: 2592000
+  active-timeout: -1
+  is-concurrent: true
+  is-share: false
+  token-style: uuid
+  is-log: false

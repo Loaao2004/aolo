@@ -1,74 +1,49 @@
 package com.aolo.admin.export;
 
-import com.aolo.trade.fund.entity.SettlementBill;
-import com.aolo.trade.fund.entity.SettlementItem;
-import com.aolo.trade.fund.mapper.SettlementBillMapper;
-import com.aolo.trade.fund.mapper.SettlementItemMapper;
-import com.aolo.trade.port.MerchantAccessPort;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.aolo.admin.export.mapper.ExportMapper;
+import com.aolo.admin.export.mapper.row.SettlementExportRow;
+import com.aolo.client.account.AccountInternalClient;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.function.Function;
-import java.util.stream.Collectors;
 
 /**
  * 商家对账单导出（按结算单明细）。
+ * Phase 3.5：交易/资金域迁出后，结算单与明细由 BFF 只读 SQL（ExportMapper）聚合，口径与拆分前一致。
  */
 @Service
 public class SettlementExportService {
 
-    private final SettlementBillMapper billMapper;
-    private final SettlementItemMapper itemMapper;
-    private final MerchantAccessPort merchantAccessPort;
+    private final ExportMapper exportMapper;
+    private final AccountInternalClient accountInternalClient;
 
-    public SettlementExportService(SettlementBillMapper billMapper,
-                                   SettlementItemMapper itemMapper,
-                                   MerchantAccessPort merchantAccessPort) {
-        this.billMapper = billMapper;
-        this.itemMapper = itemMapper;
-        this.merchantAccessPort = merchantAccessPort;
+    public SettlementExportService(ExportMapper exportMapper,
+                                   AccountInternalClient accountInternalClient) {
+        this.exportMapper = exportMapper;
+        this.accountInternalClient = accountInternalClient;
     }
 
     public void exportStatement(Long merchantUserId, LocalDate periodStart, LocalDate periodEnd,
                                 HttpServletResponse response) throws IOException {
-        Long merchantId = merchantAccessPort.requireActiveUser(merchantUserId).getMerchantId();
-        LambdaQueryWrapper<SettlementBill> wrapper = new LambdaQueryWrapper<SettlementBill>()
-                .eq(SettlementBill::getMerchantId, merchantId);
-        if (periodStart != null) {
-            wrapper.ge(SettlementBill::getPeriodStart, periodStart);
-        }
-        if (periodEnd != null) {
-            wrapper.le(SettlementBill::getPeriodEnd, periodEnd);
-        }
-        wrapper.orderByAsc(SettlementBill::getId);
-        List<SettlementBill> bills = billMapper.selectList(wrapper);
+        Long merchantId = accountInternalClient.requireActiveMerchantUser(merchantUserId).getMerchantId();
+        List<SettlementExportRow> items = exportMapper.merchantSettlementRows(merchantId, periodStart, periodEnd);
         List<Object[]> rows = new ArrayList<>();
-        if (!bills.isEmpty()) {
-            Map<Long, SettlementBill> billMap = bills.stream()
-                    .collect(Collectors.toMap(SettlementBill::getId, Function.identity()));
-            List<SettlementItem> items = itemMapper.selectList(new LambdaQueryWrapper<SettlementItem>()
-                    .in(SettlementItem::getBillId, billMap.keySet())
-                    .orderByAsc(SettlementItem::getBillId).orderByAsc(SettlementItem::getId));
-            for (SettlementItem item : items) {
-                SettlementBill bill = billMap.get(item.getBillId());
-                rows.add(new Object[]{
-                        bill == null ? "" : bill.getBillNo(),
-                        bill == null ? "" : bill.getPeriodStart() + " ~ " + bill.getPeriodEnd(),
-                        bill == null ? "" : statusLabel(bill.getStatus()),
-                        item.getOrderSubNo(),
-                        item.getOrderAmount(),
-                        item.getCommissionAmount(),
-                        item.getSettlementAmount()
-                });
-            }
+        for (SettlementExportRow item : items) {
+            rows.add(new Object[]{
+                    item.getBillNo() == null ? "" : item.getBillNo(),
+                    item.getPeriodStart() == null || item.getPeriodEnd() == null
+                            ? "" : item.getPeriodStart() + " ~ " + item.getPeriodEnd(),
+                    statusLabel(item.getBillStatus()),
+                    item.getOrderSubNo(),
+                    item.getOrderAmount(),
+                    item.getCommissionAmount(),
+                    item.getSettlementAmount()
+            });
         }
         if (rows.isEmpty()) {
             rows.add(new Object[]{"（该账期暂无结算明细）", "", "", "", null, null, null});

@@ -1,4 +1,4 @@
-package com.aolo.trade;
+package com.aolo.tradeservice;
 
 import com.aolo.common.exception.BizException;
 import com.aolo.common.request.PageQuery;
@@ -58,7 +58,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
- * 订单并发场景集成测试。
+ * 订单并发场景集成测试（Phase 3.5 随交易域迁入 aolo-trade-service）。
  *
  * 依赖本地 dev 数据库（application-dev.yml）与本地运行中的 account-service（8084，AOLO_ACCOUNT_SERVICE_BASE_URL）、
  * product-service（8085，AOLO_PRODUCT_SERVICE_BASE_URL）：Phase 3.3/3.4 起商家/地址/店铺/权限与商品/规格/库存原子操作

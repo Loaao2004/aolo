@@ -114,4 +114,25 @@ public interface DashboardMapper {
 
     @Select("SELECT COUNT(*) FROM product WHERE deleted = 0 AND merchant_id = #{merchantId} AND audit_status = #{status}")
     long countMerchantProductsByAuditStatus(@Param("merchantId") Long merchantId, @Param("status") String status);
+
+    // Phase 3.5：admin-bff 看板对交易域表的只读统计（交易域已独立为 aolo-trade-service，BFF 只读聚合，设计 §3.3/3.5）
+
+    @Select("SELECT COUNT(*) FROM order_main")
+    long countOrders();
+
+    @Select("SELECT COUNT(*) FROM order_main WHERE create_time >= #{start}")
+    long countOrdersSince(@Param("start") LocalDateTime start);
+
+    @Select("SELECT COUNT(*) FROM after_sale WHERE status NOT IN ('COMPLETED', 'CANCELLED', 'MERCHANT_REJECTED')")
+    long countPendingAfterSales();
+
+    @Select("SELECT COUNT(*) FROM after_sale WHERE merchant_id = #{merchantId} "
+            + "AND status NOT IN ('COMPLETED', 'CANCELLED', 'MERCHANT_REJECTED')")
+    long countMerchantPendingAfterSales(@Param("merchantId") Long merchantId);
+
+    @Select("SELECT COUNT(*) FROM order_sub WHERE merchant_id = #{merchantId} AND create_time >= #{start}")
+    long countMerchantOrdersSince(@Param("merchantId") Long merchantId, @Param("start") LocalDateTime start);
+
+    @Select("SELECT COUNT(*) FROM order_sub WHERE merchant_id = #{merchantId} AND status = #{status}")
+    long countMerchantSubOrdersByStatus(@Param("merchantId") Long merchantId, @Param("status") String status);
 }

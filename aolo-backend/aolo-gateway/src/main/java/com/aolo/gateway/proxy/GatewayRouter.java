@@ -13,7 +13,11 @@ import java.util.regex.Pattern;
  *       /penalties/**、/audit-logs、/audit-history，公开 /api/public/merchant/apply → account-service</li>
  *   <li>商品域（Phase 3.4）：/api/public/{home,products,categories,stores}/**、/api/merchant/{products,files}/**、
  *       /api/member/files/**、/api/platform/{product-audits,categories}/**、/uploads/** → product-service</li>
- *   <li>其余 /api/**、/demo/** → backend（核心单体：交易/资金/看板 BFF）</li>
+ *   <li>交易/资金域（Phase 3.5）：/api/member/{cart,checkout,orders,payments,after-sales,reviews,favorites,coupons,seckill}/**、
+ *       /api/merchant/{orders,after-sales,reviews,finance,settlements,withdrawals,commissions}/**、
+ *       /api/platform/{orders,after-sales,coupons,banners,seckill,commission-rule,commission-records,settlements,
+ *       withdrawals,finance}/**、/api/public/{banners,seckill,payments}/**、/api/public/products/{id}/reviews → trade-service</li>
+ *   <li>其余 /api/**、/demo/** → backend（admin-bff 聚合层：看板/导出/健康检查）</li>
  * </ul>
  */
 @Component
@@ -21,6 +25,7 @@ public class GatewayRouter {
 
     public enum Route {
         ACCOUNT("account"),
+        TRADE("trade"),
         PRODUCT("product"),
         BACKEND("backend"),
         NOTIFY("notify");
@@ -55,8 +60,20 @@ public class GatewayRouter {
     private static final Pattern PRODUCT_PLATFORM = Pattern.compile("^/api/platform/(product-audits|categories)(/.*)?$");
     private static final Pattern PRODUCT_UPLOADS = Pattern.compile("^/uploads(/.*)?$");
 
-    /** 后端 BFF 导出接口（路径落在 /api/merchant/products/** 下，但由 backend 的导出控制器提供，不走商品域）。 */
-    private static final String BACKEND_MERCHANT_PRODUCT_EXPORT = "/api/merchant/products/export";
+    private static final Pattern TRADE_MEMBER = Pattern.compile(
+            "^/api/member/(cart|checkout|orders|payments|after-sales|reviews|favorites|coupons|seckill)(/.*)?$");
+    private static final Pattern TRADE_MERCHANT = Pattern.compile(
+            "^/api/merchant/(orders|after-sales|reviews|finance|settlements|withdrawals|commissions)(/.*)?$");
+    private static final Pattern TRADE_PLATFORM = Pattern.compile(
+            "^/api/platform/(orders|after-sales|coupons|banners|seckill|commission-rule|commission-records"
+                    + "|settlements|withdrawals|finance)(/.*)?$");
+    private static final Pattern TRADE_PUBLIC = Pattern.compile("^/api/public/(banners|seckill|payments)(/.*)?$");
+    /** 公开商品评价接口路径落在 /api/public/products/** 下，但控制器在交易域（trade-service）。 */
+    private static final Pattern TRADE_PUBLIC_PRODUCT_REVIEWS = Pattern.compile("^/api/public/products/[^/]+/reviews$");
+
+    /** 后端 BFF 导出接口（路径落在交易/商品域前缀下，但由 backend 的导出控制器提供，不走 trade/product 域）。 */
+    private static final Pattern BACKEND_MERCHANT_EXPORT = Pattern.compile(
+            "^/api/merchant/(products|orders|after-sales|settlements)/export$");
 
     public Route route(String path) {
         if (NOTIFY_REST.matcher(path).matches() || NOTIFY_WS.matcher(path).matches()) {
@@ -65,8 +82,11 @@ public class GatewayRouter {
         if (isAccountPath(path)) {
             return Route.ACCOUNT;
         }
-        if (BACKEND_MERCHANT_PRODUCT_EXPORT.equals(path)) {
+        if (BACKEND_MERCHANT_EXPORT.matcher(path).matches()) {
             return Route.BACKEND;
+        }
+        if (isTradePath(path)) {
+            return Route.TRADE;
         }
         if (isProductPath(path)) {
             return Route.PRODUCT;
@@ -89,5 +109,13 @@ public class GatewayRouter {
                 || PRODUCT_MEMBER_FILES.matcher(path).matches()
                 || PRODUCT_PLATFORM.matcher(path).matches()
                 || PRODUCT_UPLOADS.matcher(path).matches();
+    }
+
+    private static boolean isTradePath(String path) {
+        return TRADE_MEMBER.matcher(path).matches()
+                || TRADE_MERCHANT.matcher(path).matches()
+                || TRADE_PLATFORM.matcher(path).matches()
+                || TRADE_PUBLIC.matcher(path).matches()
+                || TRADE_PUBLIC_PRODUCT_REVIEWS.matcher(path).matches();
     }
 }

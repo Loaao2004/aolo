@@ -5,11 +5,6 @@ import com.aolo.admin.dashboard.service.DashboardService;
 import com.aolo.admin.dashboard.vo.CategoryShareItemVO;
 import com.aolo.admin.dashboard.vo.CategoryShareVO;
 import com.aolo.admin.dashboard.vo.DailyStatVO;
-import com.aolo.trade.aftersale.entity.AfterSale;
-import com.aolo.trade.aftersale.mapper.AfterSaleMapper;
-import com.aolo.trade.order.entity.OrderMain;
-import com.aolo.trade.order.mapper.OrderMainMapper;
-import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import jakarta.servlet.http.HttpServletResponse;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
@@ -25,24 +20,16 @@ import java.util.Set;
 
 /**
  * 平台端看板导出（KPI / 趋势 / 类目占比三 Sheet）。
+ * Phase 3.5：交易域迁出后，订单/售后统计由 BFF 只读 SQL（DashboardMapper）聚合，口径不变。
  */
 @Service
 public class PlatformExportService {
 
-    private static final Set<String> AFTER_SALE_FINAL_STATUS =
-            Set.of("COMPLETED", "CANCELLED", "MERCHANT_REJECTED");
-
-    private final OrderMainMapper orderMainMapper;
-    private final AfterSaleMapper afterSaleMapper;
     private final DashboardMapper dashboardMapper;
     private final DashboardService dashboardService;
 
-    public PlatformExportService(OrderMainMapper orderMainMapper,
-                                 AfterSaleMapper afterSaleMapper,
-                                 DashboardMapper dashboardMapper,
+    public PlatformExportService(DashboardMapper dashboardMapper,
                                  DashboardService dashboardService) {
-        this.orderMainMapper = orderMainMapper;
-        this.afterSaleMapper = afterSaleMapper;
         this.dashboardMapper = dashboardMapper;
         this.dashboardService = dashboardService;
     }
@@ -85,12 +72,10 @@ public class PlatformExportService {
     private void writeKpiSheet(XSSFWorkbook workbook, String rangeKey, LocalDateTime start, LocalDate today) {
         LocalDateTime tomorrowStart = today.plusDays(1).atStartOfDay();
         BigDecimal gmv = dashboardMapper.sumPlatformSalesBetween(start, tomorrowStart);
-        long orderCount = count(orderMainMapper.selectCount(
-                new LambdaQueryWrapper<OrderMain>().ge(OrderMain::getCreateTime, start)));
+        long orderCount = dashboardMapper.countOrdersSince(start);
         long merchantApproved = dashboardMapper.countMerchantsByStatus("APPROVED");
         long merchantPending = dashboardMapper.countMerchantAppliesByStatus("PENDING");
-        long afterSalePending = count(afterSaleMapper.selectCount(
-                new LambdaQueryWrapper<AfterSale>().notIn(AfterSale::getStatus, AFTER_SALE_FINAL_STATUS)));
+        long afterSalePending = dashboardMapper.countPendingAfterSales();
 
         String label = switch (rangeKey) {
             case "7d" -> "近 7 天";
@@ -128,9 +113,5 @@ public class PlatformExportService {
             wanted.add("category");
         }
         return wanted;
-    }
-
-    private long count(Long value) {
-        return value == null ? 0 : value;
     }
 }
