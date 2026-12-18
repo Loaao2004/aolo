@@ -34,6 +34,25 @@ services:
       timeout: 5s
       retries: 10
 
+  # Phase 4.3：RabbitMQ 单机消息队列（通知 Outbox Relay → MQ；管理台 15672；持久化卷 rabbitmq-data）
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USERNAME:-aolo}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-aolo123456}
+      TZ: Asia/Shanghai
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    ports:
+      - "${RABBITMQ_PORT:-5672}:5672"
+      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 10s
+      retries: 12
+      start_period: 20s
+
   # Phase 4.2：Nacos 单机注册中心（standalone + 内嵌存储；服务启动后自注册，网关按健康实例转发，不可用时回退 AOLO_GATEWAY_*_URI）
   nacos:
     image: nacos/nacos-server:v2.4.3
@@ -165,6 +184,12 @@ services:
       # Phase 4.2：Nacos 单机自注册（异步重试，不阻塞启动；Nacos 不可用不影响接口）
       AOLO_REGISTRY_NACOS_ENABLED: ${AOLO_REGISTRY_NACOS_ENABLED:-true}
       AOLO_REGISTRY_NACOS_SERVER_ADDR: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:-nacos:8848}
+      # Phase 4.3：通知 Outbox → RabbitMQ（Docker 默认；AOLO_NOTIFY_TRANSPORT=redis-stream 可应急回退 Redis Stream）
+      AOLO_NOTIFY_TRANSPORT: ${AOLO_NOTIFY_TRANSPORT:-rabbitmq}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-aolo}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-aolo123456}
       APP_CORS_ALLOWED_ORIGIN_PATTERNS: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:[*],http://127.0.0.1:[*]}
       ALIPAY_ENABLED: ${ALIPAY_ENABLED:-false}
       ALIPAY_SANDBOX: ${ALIPAY_SANDBOX:-true}
@@ -273,6 +298,12 @@ services:
       # Phase 4.2：Nacos 单机自注册（异步重试，不阻塞启动；Nacos 不可用不影响接口）
       AOLO_REGISTRY_NACOS_ENABLED: ${AOLO_REGISTRY_NACOS_ENABLED:-true}
       AOLO_REGISTRY_NACOS_SERVER_ADDR: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:-nacos:8848}
+      # Phase 4.3：通知事件从 RabbitMQ 消费（Docker 默认；AOLO_NOTIFY_TRANSPORT=redis-stream 可应急回退 Redis Stream）
+      AOLO_NOTIFY_TRANSPORT: ${AOLO_NOTIFY_TRANSPORT:-rabbitmq}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USERNAME: ${RABBITMQ_USERNAME:-aolo}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-aolo123456}
       TZ: Asia/Shanghai
     ports:
       - "${NOTIFY_PORT:-8083}:8083"
@@ -424,3 +455,4 @@ volumes:
   mysql-data:
   redis-data:
   nacos-data:
+  rabbitmq-data:

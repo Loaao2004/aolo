@@ -1,6 +1,6 @@
 # Aolo 单体性能与可观测性报告（方案 A）
 
-> 日期：2026-12-15（首版）；**2026-12-16 Docker 真栈复测见 §7 / §8，方案 B 完成版本机网关链路见 §9；Phase 3.4~3.6 见 §10~§12；2026-12-18 Phase 4.1 网关统一鉴权后 Docker 真栈复测见 §13、Phase 4.2 Nacos 单机注册发现后 Docker 真栈复测见 §14**｜环境：本机 dev 栈（非 Docker）：Windows，Java 17，Spring Boot 3.5.16，本机 MySQL 8 + Redis，数据基线 1290 商品 / 2691 SKU / 360 订单 / 73 售后。
+> 日期：2026-12-15（首版）；**2026-12-16 Docker 真栈复测见 §7 / §8，方案 B 完成版本机网关链路见 §9；Phase 3.4~3.6 见 §10~§12；2026-12-18 Phase 4.1 网关统一鉴权后 Docker 真栈复测见 §13、Phase 4.2 Nacos 单机注册发现后 Docker 真栈复测见 §14、Phase 4.3 RabbitMQ 通知通道迁移后 Docker 真栈复测见 §15**｜环境：本机 dev 栈（非 Docker）：Windows，Java 17，Spring Boot 3.5.16，本机 MySQL 8 + Redis，数据基线 1290 商品 / 2691 SKU / 360 订单 / 73 售后。
 > 压测工具：Node 原生 fetch 单进程（`tests/api/load.mjs`、`tests/api/load-seckill.mjs`）；数值为单机循环压测，仅用于同一环境前后对比，不代表生产容量。
 
 ## 1. 复跑方式
@@ -22,7 +22,7 @@ $env:AOLO_LOAD_SCENARIO='checkout'; node tests/api/load.mjs
 node tests/api/load-seckill.mjs
 ```
 
-CI（`.github/workflows/ci.yml` 的 `api` job）已包含：只读回归 → 资金回归（`funds.mjs`）→ **售后 SLA 配置与通知 WebSocket 回归（`sla-ws.mjs`）** → 安全回归 → **网关统一鉴权回归（`gateway-auth.mjs`）** → **Nacos 注册发现回归（`nacos-discovery.mjs`）** → public 冒烟压测（100 请求 / 5 并发 / P95 ≤ 2000ms）。
+CI（`.github/workflows/ci.yml` 的 `api` job）已包含：只读回归 → 资金回归（`funds.mjs`）→ **售后 SLA 配置与通知 WebSocket 回归（`sla-ws.mjs`）** → 安全回归 → **网关统一鉴权回归（`gateway-auth.mjs`）** → **Nacos 注册发现回归（`nacos-discovery.mjs`）** → **RabbitMQ 通知通道回归（`rabbitmq-notify.mjs`）** → public 冒烟压测（100 请求 / 5 并发 / P95 ≤ 2000ms）。
 
 ## 2. 吞吐基线
 
@@ -255,3 +255,20 @@ DELETE FROM order_main WHERE request_id LIKE 'load-%';
 - 秒杀并发（54 并发 / 9 买家 × 6 请求 / 库存 5 / 限购 1）：两轮均 **成功 5 = 库存、零超卖**，49 个失败均为 409（限购 25 + 售罄 24），7/7 断言通过；第 1 轮 RPS 115.52 / P95 445.80ms，第 2 轮 RPS 149.07 / P95 304.67ms。
 - 与 §13（Phase 4.1）对比：public 318.55~404.56 RPS / P95 63.03~65.67ms（§13：373.56~433.72 / 46.39~54.31ms）；dashboard 109.85~141.67 RPS / P95 116.13~187.70ms（§13：103.13~110.98 / 150.29~201.48ms）；checkout 复跑 7.30 RPS / avg 123.49ms / P95 159.91ms（§13：6.91 / 128.55ms / 144.42ms），全部 **0 错误**、同量级单机波动，未观察到发现/回退机制带来的额外转发延迟，不做调参。
 - 功能回归（同一栈）：`nacos-discovery.mjs` 5/5（含 Bogus 静态地址临时网关 5/5、`backend2` 多实例发现分流、停 Nacos 静态回退、重启 Nacos 自动恢复）、`gateway-auth.mjs` 13/13、经 5173 `run` 38/38、`funds` 14/14、`sla-ws` 10/10、`security` 9/9、UI 烟测 5/5；报告文件 `.tmp/nacos-discovery-report.json`、`.tmp/p42/*.json`；测后 Docker 分域基线已还原 36/1290/361/74/43、`notify_outbox` NEW=0，Redis FLUSHALL+SAVE。
+
+## 15. 2026-12-18 Phase 4.3 RabbitMQ 通知通道迁移后复测（Docker 真栈）
+
+> 环境：Docker Compose 真栈新增 `rabbitmq` 单机（`rabbitmq:3.13-management-alpine`，AMQP 5672 / 管理台 15672，`rabbitmq-data` 卷），重建 `trade`/`notify` 镜像（Outbox Relay → RabbitMQ + 手动 ACK/重试/DLQ）、`restart web merchant platform prometheus`，经 5173 Nginx → gateway 访问；数据基线 36 商家 / 1290 商品 / 361 订单 / 74 售后 / 43 通知（测后还原 `.tmp/backup-docker-pre-p43-domains.sql`）。通知通道迁移仅影响异步通知投递（业务事务内写 `notify_outbox`，Relay 轮询发布），网关转发请求路径与业务读写链路不变。
+
+| 场景 | 请求量 / 并发 | 轮次 | RPS | avg (ms) | P95 (ms) | P99 (ms) | 错误 |
+|---|---|---|---|---|---|---|---|
+| public（健康检查、首页、分类树、商品列表、商品详情） | 200 / 20 | 第 1 轮 | 351.67 | 42.18 | 91.08 | 116.44 | 0 |
+| public 复跑 | 200 / 20 | 第 2 轮 | 472.47 | 28.81 | 53.78 | 65.81 | 0 |
+| dashboard（平台看板、类目占比、商家看板、商家订单、买家订单） | 100 / 20 | 第 1 轮 | 140.72 | 79.33 | 130.76 | 142.44 | 0 |
+| dashboard 复跑 | 100 / 20 | 第 2 轮 | 159.92 | 67.61 | 99.56 | 149.07 | 0 |
+| checkout（加购→下单→取消，冷启动轮） | 10 / 1 | — | 8.19 | 107.45 | 134.40 | 134.40 | 0 |
+| checkout 复跑（预热后） | 10 / 1 | — | 8.86 | 97.93 | 110.79 | 110.79 | 0 |
+
+- 秒杀并发（54 并发 / 9 买家 × 6 请求 / 库存 5 / 限购 1）：两轮均 **成功 5 = 库存、零超卖**，49 个失败均为 409（限购 25 + 售罄 24），7/7 断言通过；第 1 轮 RPS 140.36 / P95 370.74ms，第 2 轮 RPS 146.25 / P95 342.65ms。
+- 与 §14（Phase 4.2）对比：public 351.67~472.47 RPS / P95 53.78~91.08ms（§14：318.55~404.56 / 63.03~65.67ms）；dashboard 140.72~159.92 RPS / P95 99.56~130.76ms（§14：109.85~141.67 / 116.13~187.70ms）；checkout 复跑 8.86 RPS / avg 97.93ms / P95 110.79ms（§14：7.30 / 123.49ms / 159.91ms），全部 **0 错误**、同量级（本轮整体略优，属单机波动），通知通道从 Redis Stream 迁至 RabbitMQ 未对请求路径造成可见影响。
+- 功能回归（同一栈）：`rabbitmq-notify.mjs` 5/5（拓扑、Outbox→MQ、幂等、重试→DLQ、队列健康）、`gateway-auth.mjs` 13/13、`nacos-discovery.mjs` 5/5、经 5173 `run` 38/38、`funds` 14/14、`sla-ws` 10/10、`security` 9/9、UI 烟测 5/5；专项：停 notify 队列暂存与重启追赶、RabbitMQ 重启队列持久化与 trade 自动重连、`AOLO_NOTIFY_TRANSPORT=redis-stream` 回退与恢复；报告文件 `.tmp/rabbitmq-notify-report.json`、`.tmp/p43/*.json`；测后 Docker 分域基线已还原 36/1290/361/74/43、`notify_outbox` NEW=0，Redis FLUSHALL+SAVE，RabbitMQ 队列清空。

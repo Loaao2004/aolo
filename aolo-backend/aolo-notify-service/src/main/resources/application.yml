@@ -6,6 +6,17 @@ spring:
     name: aolo-notify-service
   profiles:
     active: dev
+  # Phase 4.3：通知事件 RabbitMQ 通道（默认 dev 走 Redis Stream，docker/CI 默认 RabbitMQ；两端配置需一致）
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:aolo}
+    password: ${RABBITMQ_PASSWORD:aolo123456}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
 
 # Phase 3.2：通知域独立数据源（独立 schema aolo_notify，notification 表归 notify 所有）；
 # Phase 3.3：账户/RBAC 只读校验已改调账户服务内部 API，本服务不再连接业务主库（仅保留 aolo_notify 单数据源）。
@@ -28,6 +39,16 @@ aolo:
       enabled: ${AOLO_REGISTRY_NACOS_ENABLED:false}
       server-addr: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:127.0.0.1:8848}
 
+app:
+  notify:
+    # Phase 4.3：rabbitmq（Docker/CI 默认）| redis-stream（dev 默认/应急回退）；trade 与 notify 必须一致
+    transport: ${AOLO_NOTIFY_TRANSPORT:redis-stream}
+    mq:
+      # 消费失败进入重试队列（aolo.notify.retry）的 TTL 延迟、最大重试次数（耗尽进 DLQ）、预取数
+      retry-delay-ms: ${AOLO_NOTIFY_MQ_RETRY_DELAY_MS:2000}
+      max-retries: ${AOLO_NOTIFY_MQ_MAX_RETRIES:3}
+      prefetch: ${AOLO_NOTIFY_MQ_PREFETCH:20}
+
 sa-token:
   token-name: Authorization
   # 与单体一致：REST 请求以 Authorization: Bearer <token> 携带登录态；WS 握手用 query 参数 token（不带前缀）
@@ -47,6 +68,10 @@ management:
   endpoint:
     health:
       show-details: never
+  health:
+    rabbit:
+      # Phase 4.3：RabbitMQ 不作为服务健康依赖（broker 由容器健康检查/管理台/指标观测）
+      enabled: false
   metrics:
     tags:
       application: aolo-notify-service

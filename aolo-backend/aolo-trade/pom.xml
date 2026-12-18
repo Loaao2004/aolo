@@ -45,5 +45,10 @@
             <groupId>com.alipay.sdk</groupId>
             <artifactId>alipay-sdk-java</artifactId>
         </dependency>
+        <!-- Phase 4.3：通知 Outbox → RabbitMQ 投递（生产端 RabbitTemplate/消息属性；版本由 Spring Boot BOM 管理） -->
+        <dependency>
+            <groupId>org.springframework.amqp</groupId>
+            <artifactId>spring-rabbit</artifactId>
+        </dependency>
     </dependencies>
 </project>

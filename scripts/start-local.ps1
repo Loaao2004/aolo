@@ -130,6 +130,10 @@ if (-not (Test-Path $gatewayDevYml)) {
 if (($env:AOLO_REGISTRY_NACOS_ENABLED -eq 'true' -or $env:AOLO_GATEWAY_DISCOVERY_ENABLED -eq 'true') -and -not (Test-Port 8848)) {
     Write-Host '[Nacos] WARN: Nacos registry/discovery enabled but 127.0.0.1:8848 not reachable (docker compose up -d nacos); gateway falls back to static AOLO_GATEWAY_*_URI'
 }
+# Phase 4.3：通知事件 RabbitMQ（dev 默认 redis-stream；若设 AOLO_NOTIFY_TRANSPORT=rabbitmq 需本机 5672 可达）
+if ($env:AOLO_NOTIFY_TRANSPORT -eq 'rabbitmq' -and -not (Test-Port 5672)) {
+    Write-Host '[RabbitMQ] WARN: AOLO_NOTIFY_TRANSPORT=rabbitmq but 127.0.0.1:5672 not reachable (docker compose up -d rabbitmq); trade outbox will retry until broker is up'
+}
 if (Test-Port 8081) {
     Write-Host '[Gateway] already running on 8081'
 } else {

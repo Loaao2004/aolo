@@ -14,9 +14,10 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * 站内通知生产端（Phase 3.2）：
+ * 站内通知生产端（Phase 3.2 / Phase 4.3）：
  * trade 不再直接写 notification 表，而是与业务同事务写 notify_outbox（NotificationRequested），
- * 由 NotifyOutboxRelay 投递到 Redis Stream，notify 消费后幂等写入独立 schema aolo_notify.notification 并推送 WS。
+ * 由 NotifyOutboxRelay 投递到消息队列（RabbitMQ 默认 / Redis Stream 回退），
+ * notify 消费后幂等写入独立 schema aolo_notify.notification 并推送 WS。
  * dedupe_key 仍由 Outbox 唯一键与消费端唯一键双重保证幂等。
  */
 @Slf4j

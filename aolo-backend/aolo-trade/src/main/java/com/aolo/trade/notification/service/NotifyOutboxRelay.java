@@ -1,14 +1,21 @@
 package com.aolo.trade.notification.service;
 
+import com.aolo.trade.notification.NotifyMqConstants;
 import com.aolo.trade.notification.entity.NotifyOutbox;
 import com.aolo.trade.notification.mapper.NotifyOutboxMapper;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.annotation.PreDestroy;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.MessageDeliveryMode;
+import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.redis.connection.stream.StreamRecords;
 import org.springframework.data.redis.core.StreamOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
@@ -18,6 +25,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
@@ -29,9 +37,14 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.ThreadFactory;
 
 /**
- * 通知事件 Outbox 投递器（Phase 3.2）：
- * 轮询 notify_outbox（NEW 且到期）→ XADD 到 Redis Stream aolo:notify:requested → 成功标记 SENT；
- * 失败按指数退避重试（最多 10 次后 FAILED，留待人工重放）；多实例用 Redis 锁防止并发扫描；
+ * 通知事件 Outbox 投递器（Phase 3.2 / Phase 4.3）：
+ * 轮询 notify_outbox（NEW 且到期）→ 按 app.notify.transport 投递：
+ * <ul>
+ *   <li>rabbitmq（Docker/CI 默认）：发布到 RabbitMQ aolo.notify.exchange / notify.requested（持久化 + 发布确认），
+ *       broker nack/超时/未路由视为失败；</li>
+ *   <li>redis-stream（dev 默认 / 应急回退）：XADD 到 Redis Stream aolo:notify:requested。</li>
+ * </ul>
+ * 成功标记 SENT；失败按指数退避重试（最多 10 次后 FAILED，留待人工重放）；多实例用 Redis 锁防止并发扫描；
  * 事务提交后立即异步触发一次（毫秒级延迟），定时任务兜底（500ms）。
  */
 @Slf4j
@@ -39,9 +52,12 @@ import java.util.concurrent.ThreadFactory;
 public class NotifyOutboxRelay {
 
     public static final String STREAM_KEY = "aolo:notify:requested";
+    public static final String TRANSPORT_RABBITMQ = "rabbitmq";
+    public static final String TRANSPORT_REDIS_STREAM = "redis-stream";
 
     private static final String LOCK_KEY = "aolo:task:notify-outbox-relay";
     private static final Duration LOCK_TTL = Duration.ofSeconds(15);
+    private static final long CONFIRM_TIMEOUT_MS = 5000L;
     private static final int BATCH_SIZE = 50;
     private static final int MAX_ROUNDS = 5;
     private static final int MAX_ATTEMPTS = 10;
@@ -51,15 +67,24 @@ public class NotifyOutboxRelay {
 
     private final NotifyOutboxMapper outboxMapper;
     private final StringRedisTemplate redisTemplate;
+    private final RabbitTemplate rabbitTemplate;
+    private final ObjectMapper objectMapper;
+    private final String transport;
     private final Counter publishedCounter;
     private final Counter failedCounter;
     private final ExecutorService immediateExecutor;
 
     public NotifyOutboxRelay(NotifyOutboxMapper outboxMapper,
                              StringRedisTemplate redisTemplate,
+                             RabbitTemplate rabbitTemplate,
+                             ObjectMapper objectMapper,
+                             @Value("${app.notify.transport:redis-stream}") String transport,
                              MeterRegistry meterRegistry) {
         this.outboxMapper = outboxMapper;
         this.redisTemplate = redisTemplate;
+        this.rabbitTemplate = rabbitTemplate;
+        this.objectMapper = objectMapper;
+        this.transport = transport == null ? TRANSPORT_REDIS_STREAM : transport.trim().toLowerCase();
         Gauge.builder("aolo.notify.outbox.pending", outboxMapper, mapper -> {
                     try {
                         return mapper.countPending();
@@ -70,7 +95,7 @@ public class NotifyOutboxRelay {
                 .description("交易域通知 Outbox 待投递事件数（status=NEW）")
                 .register(meterRegistry);
         this.publishedCounter = Counter.builder("aolo.notify.outbox.published")
-                .description("通知 Outbox 事件成功投递到 Redis Stream 的次数")
+                .description("通知 Outbox 事件成功投递到消息队列（RabbitMQ / Redis Stream）的次数")
                 .register(meterRegistry);
         this.failedCounter = Counter.builder("aolo.notify.outbox.failed")
                 .description("通知 Outbox 事件投递失败次数")
@@ -81,6 +106,7 @@ public class NotifyOutboxRelay {
             return thread;
         };
         this.immediateExecutor = Executors.newSingleThreadExecutor(factory);
+        log.info("通知 Outbox 投递传输方式: transport={}", this.transport);
     }
 
     @Scheduled(fixedDelayString = "${app.notify.outbox.relay-interval-ms:500}")
@@ -182,7 +208,16 @@ public class NotifyOutboxRelay {
         }
     }
 
-    private void publish(NotifyOutbox row) {
+    private void publish(NotifyOutbox row) throws Exception {
+        if (TRANSPORT_RABBITMQ.equals(transport)) {
+            publishRabbit(row);
+        } else {
+            publishStream(row);
+        }
+    }
+
+    /** Redis Stream 投递（Phase 3.2 原逻辑；dev 默认 / 应急回退）。 */
+    private void publishStream(NotifyOutbox row) {
         Map<String, String> fields = new LinkedHashMap<>();
         fields.put("eventId", row.getEventId());
         fields.put("eventType", row.getEventType());
@@ -190,6 +225,33 @@ public class NotifyOutboxRelay {
         fields.put("createdAt", row.getCreatedAt() == null ? "" : row.getCreatedAt().toString());
         StreamOperations<String, String, String> ops = redisTemplate.opsForStream();
         ops.add(StreamRecords.newRecord().in(STREAM_KEY).ofStrings(fields));
+    }
+
+    /**
+     * RabbitMQ 投递（Phase 4.3）：消息体为 JSON 信封，持久化消息经主交换机路由到主队列；
+     * 同步等待发布确认（publisher confirm correlated），broker nack/超时/不可路由时抛异常走 Outbox 退避重试。
+     */
+    private void publishRabbit(NotifyOutbox row) throws Exception {
+        Map<String, Object> envelope = new LinkedHashMap<>();
+        envelope.put("eventId", row.getEventId());
+        envelope.put("eventType", row.getEventType());
+        envelope.put("payload", row.getPayload());
+        envelope.put("createdAt", row.getCreatedAt() == null ? "" : row.getCreatedAt().toString());
+        byte[] body = objectMapper.writeValueAsBytes(envelope);
+
+        MessageProperties props = new MessageProperties();
+        props.setContentType(MessageProperties.CONTENT_TYPE_JSON);
+        props.setContentEncoding(StandardCharsets.UTF_8.name());
+        props.setDeliveryMode(MessageDeliveryMode.PERSISTENT);
+        props.setMessageId(row.getEventId());
+        props.setHeader(NotifyMqConstants.HEADER_EVENT_ID, row.getEventId());
+        Message message = new Message(body, props);
+
+        rabbitTemplate.invoke(operations -> {
+            operations.send(NotifyMqConstants.EXCHANGE, NotifyMqConstants.ROUTING_KEY, message);
+            operations.waitForConfirmsOrDie(CONFIRM_TIMEOUT_MS);
+            return null;
+        });
     }
 
     private void markFailed(NotifyOutbox row, Exception error) {

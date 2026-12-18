@@ -9,6 +9,17 @@ spring:
   jackson:
     date-format: yyyy-MM-dd HH:mm:ss
     time-zone: Asia/Shanghai
+  # Phase 4.3：通知 Outbox → RabbitMQ（默认 dev 走 Redis Stream，docker/CI 默认 RabbitMQ；两端需配置一致）
+  rabbitmq:
+    host: ${RABBITMQ_HOST:127.0.0.1}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USERNAME:aolo}
+    password: ${RABBITMQ_PASSWORD:aolo123456}
+    virtual-host: ${RABBITMQ_VHOST:/}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
 
 aolo:
   # Phase 3.3：账户域（商家/店铺/RBAC/审计）经内部 API 访问
@@ -31,6 +42,8 @@ app:
   order:
     auto-confirm-days: ${AOLO_ORDER_AUTO_CONFIRM_DAYS:7}
   notify:
+    # Phase 4.3：rabbitmq（Docker/CI 默认）| redis-stream（dev 默认/应急回退）；trade 与 notify 必须一致
+    transport: ${AOLO_NOTIFY_TRANSPORT:redis-stream}
     outbox:
       relay-interval-ms: ${AOLO_NOTIFY_OUTBOX_RELAY_INTERVAL_MS:500}
   payment:
@@ -67,6 +80,10 @@ management:
   endpoint:
     health:
       show-details: never
+  health:
+    rabbit:
+      # Phase 4.3：RabbitMQ 不作为服务健康依赖（Outbox 自带重试 + broker 容器健康检查/管理台观测）
+      enabled: false
   metrics:
     tags:
       application: aolo-trade-service

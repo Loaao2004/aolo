@@ -1,3 +1,8 @@
+app:
+  notify:
+    # Phase 4.3：Docker/CI 默认从 RabbitMQ 消费通知事件（AOLO_NOTIFY_TRANSPORT=redis-stream 可应急回退）
+    transport: ${AOLO_NOTIFY_TRANSPORT:rabbitmq}
+
 spring:
   data:
     redis:

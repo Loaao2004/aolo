@@ -8,7 +8,8 @@ import lombok.Data;
 import java.time.LocalDateTime;
 
 /**
- * 通知事件发件箱（Phase 3.2）：与业务表同库同事务写入，由投递器中继到 Redis Stream aolo:notify:requested。
+ * 通知事件发件箱（Phase 3.2 / Phase 4.3）：与业务表同库同事务写入，由投递器中继到消息队列
+ * （RabbitMQ 默认 / Redis Stream 回退；表结构与状态语义不变）。
  */
 @Data
 @TableName("notify_outbox")

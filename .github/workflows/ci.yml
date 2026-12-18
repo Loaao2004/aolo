@@ -101,6 +101,20 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=40
+      # Phase 4.3：RabbitMQ 单机消息队列（通知 Outbox → MQ；幂等/重试/DLQ）
+      rabbitmq:
+        image: rabbitmq:3.13-management-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: aolo
+          RABBITMQ_DEFAULT_PASS: '123456'
+        ports:
+          - 5672:5672
+          - 15672:15672
+        options: >-
+          --health-cmd="rabbitmq-diagnostics -q ping"
+          --health-interval=5s
+          --health-timeout=10s
+          --health-retries=20
     steps:
       - uses: actions/checkout@v4
 
@@ -183,6 +197,12 @@ jobs:
           SPRING_PROFILES_ACTIVE: docker
           AOLO_ACCOUNT_SERVICE_BASE_URL: http://127.0.0.1:8084
           AOLO_PRODUCT_SERVICE_BASE_URL: http://127.0.0.1:8085
+          # Phase 4.3：通知 Outbox → RabbitMQ
+          AOLO_NOTIFY_TRANSPORT: rabbitmq
+          RABBITMQ_HOST: 127.0.0.1
+          RABBITMQ_PORT: '5672'
+          RABBITMQ_USERNAME: aolo
+          RABBITMQ_PASSWORD: '123456'
           MYSQL_HOST: 127.0.0.1
           MYSQL_PORT: '3306'
           MYSQL_DATABASE: aolo_trade
@@ -236,6 +256,12 @@ jobs:
           MYSQL_HOST: 127.0.0.1
           MYSQL_PORT: '3306'
           NOTIFY_MYSQL_DATABASE: aolo_notify
+          # Phase 4.3：通知事件从 RabbitMQ 消费
+          AOLO_NOTIFY_TRANSPORT: rabbitmq
+          RABBITMQ_HOST: 127.0.0.1
+          RABBITMQ_PORT: '5672'
+          RABBITMQ_USERNAME: aolo
+          RABBITMQ_PASSWORD: '123456'
           MYSQL_USER: root
           MYSQL_PASSWORD: '123456'
           REDIS_HOST: 127.0.0.1
@@ -316,6 +342,16 @@ jobs:
           AOLO_GATEWAY_ORIGIN: http://127.0.0.1:8081
           AOLO_NACOS_URL: http://127.0.0.1:8848
         run: node tests/api/nacos-discovery.mjs
+
+      - name: Run RabbitMQ notify suite
+        env:
+          AOLO_BASE_URL: http://127.0.0.1:8081
+          AOLO_NOTIFY_ORIGIN: http://127.0.0.1:8083
+          AOLO_TRADE_ORIGIN: http://127.0.0.1:8086
+          AOLO_RABBITMQ_MGMT_URL: http://127.0.0.1:15672
+          AOLO_RABBITMQ_USER: aolo
+          AOLO_RABBITMQ_PASS: '123456'
+        run: node tests/api/rabbitmq-notify.mjs
 
       - name: Run load smoke
         env:
