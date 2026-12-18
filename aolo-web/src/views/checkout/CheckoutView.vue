@@ -234,4 +234,19 @@ onMounted(() => {
   .addr-top { flex-wrap: wrap; row-gap: 2px; }
   .addr-top strong { word-break: break-all; }
 }
+
+/* ===== T-1218 批次4 · 买家结算 V4（仅视觉） ===== */
+.block-head { font-family: var(--font-display); letter-spacing: -.01em; }
+.address-card { border-radius: 14px; background: linear-gradient(165deg, #fffdfa, #fbf6ee); transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
+.address-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-1); }
+.address-card.active { background: linear-gradient(165deg, #fff6ef, #fdeadd); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 6px 16px rgba(227, 93, 47, .14); }
+.line-img { border-radius: 12px; }
+.summary { background: var(--grad-ink); border: 1px solid #3b3531; color: #f5efe6; position: sticky; top: 92px; }
+.summary .sum-line { color: #b8aea2; }
+.summary .sum-line b, .summary .sum-line strong { color: #f5efe6; }
+.summary .sum-total { border-top-color: #453e38; }
+.summary .sum-total span { color: #b8aea2; }
+.summary .sum-total .price { color: #ffb08a; font-family: var(--font-display); }
+.summary :deep(.el-button--primary) { background: var(--grad-sunset); border: none; box-shadow: var(--glow); }
+@media (prefers-reduced-motion: reduce) { .address-card, .address-card:hover { transition: none; transform: none; } }
 </style>

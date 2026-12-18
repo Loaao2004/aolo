@@ -220,4 +220,13 @@ onMounted(load)
   .order-actions { width: 100%; justify-content: flex-end; }
   .pager { justify-content: center; }
 }
+
+/* ===== T-1218 批次4 · 买家订单列表 V4（仅视觉） ===== */
+.chip.on { background: var(--grad-ink); border-color: transparent; box-shadow: 0 4px 12px rgba(28, 25, 23, .25); }
+.order-card { background: linear-gradient(165deg, #fffdfa, #fbf6ee); transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease; }
+.order-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: #e0d5c4; }
+.order-item img { border-radius: 14px; }
+.order-sum .price { font-family: var(--font-display); }
+.order-actions :deep(.el-button--primary) { background: var(--grad-sunset); border: none; box-shadow: var(--glow); }
+@media (prefers-reduced-motion: reduce) { .order-card, .order-card:hover { transition: none; transform: none; } }
 </style>

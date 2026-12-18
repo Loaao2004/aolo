@@ -148,3 +148,42 @@ body {
 .kpi-grid .kpi:nth-child(3)::before { background: linear-gradient(180deg, #7fb894, #3e7c59); }
 .kpi-grid .kpi:nth-child(4) .kpi-ic { background: linear-gradient(135deg, #e0b96a, #c8a24a); }
 .kpi-grid .kpi:nth-child(4)::before { background: linear-gradient(180deg, #e0b96a, #c8a24a); }
+
+/* ==================================================================
+ * T-1218-02 全站一致性：共享面 V4 覆盖（铺到除工作台外全部商家页）
+ * 共享类来自 v33.css（全局），仅视觉。
+ * ================================================================== */
+.page-title { font-family: var(--font-display); color: var(--ink); letter-spacing: -.012em; }
+.card {
+  background: linear-gradient(180deg, #fffdfb, #fdf8f2);
+  border-color: var(--border);
+  transition: box-shadow .22s var(--ease), border-color .22s var(--ease);
+}
+.card:hover { box-shadow: var(--shadow-md); border-color: rgba(227, 93, 47, .22); }
+/* 表格：暖表头 + 行悬浮 */
+.table-wrap th { background: #faf5ee; color: var(--ink-soft); font-weight: 600; }
+.table-wrap th, .table-wrap td { border-bottom: 1px solid var(--border); }
+.table-wrap tbody tr { transition: background .15s var(--ease); }
+.table-wrap tbody tr:hover { background: #fbf3ea; }
+.el-table { --el-table-header-bg-color: #faf5ee; --el-table-row-hover-bg-color: #fbf3ea; --el-table-border-color: var(--border); }
+/* 标签 / 分段 / 按钮 */
+.tag { border-radius: 8px; }
+.seg button.is-active { background: var(--grad-ink); color: #fff; }
+.btn-outline:hover { border-color: var(--primary); color: var(--primary-deep); background: #fff7f0; }
+/* 筛选 / 搜索 / 表单 */
+.toolbar, .filterbar { background: linear-gradient(180deg, #fffdfb, #fbf5ee); border-bottom: 1px solid var(--border); }
+.search-field { background: #fffdfb; }
+.el-input__wrapper, .el-textarea__inner, .el-select__wrapper { background-color: #fffdfb; }
+.form-section-title { font-family: var(--font-display); color: var(--ink); }
+/* 详情面板 / 空态 / 金额 */
+.panel-head { background: linear-gradient(180deg, #fffdfb, #fbf5ee); }
+.panel-quote { background: #fbf5ee; }
+.empty { background: linear-gradient(180deg, #fffdfb, #fbf5ee); border: 1px dashed var(--border-strong); border-radius: var(--radius-card); }
+.empty .ic { color: var(--primary); opacity: .7; }
+.amount { font-family: var(--font-display); color: var(--ink); }
+/* 分页 / 抽屉 */
+.el-pagination.is-background .el-pager li.is-active { background-image: var(--grad-sunset); color: #fff; border-radius: 8px; }
+.el-drawer { border-radius: 18px 0 0 18px; }
+@media (prefers-reduced-motion: reduce) {
+  .card, .table-wrap tbody tr { transition: none; }
+}

@@ -289,4 +289,14 @@ onMounted(async () => {
   .sort-tab { border: 1px solid var(--border); border-radius: 999px; padding: 6px 12px; font-size: 12px; }
   .pager { justify-content: center; }
 }
+
+/* ===== T-1218 批次4 · 买家列表筛选 V4（仅视觉） ===== */
+.filter-panel { background: linear-gradient(170deg, #fffdfa, #fbf6ee); border-radius: 20px; }
+.filter-label { color: var(--accent-dark); }
+.cat-item.active { background: var(--grad-sunset); box-shadow: 0 4px 12px rgba(227, 93, 47, .28); }
+.sort-tab.active { background: var(--grad-ink); color: #fff; }
+.sort-tab.active:hover { color: #fff; }
+.toggle-item.active .toggle-box { background: var(--grad-sunset); border-color: transparent; }
+.btn-primary { background: var(--grad-sunset); box-shadow: var(--glow); }
+.btn-primary:hover { background: var(--grad-sunset); filter: brightness(1.05); }
 </style>
