@@ -224,6 +224,11 @@ jobs:
           AOLO_GATEWAY_ACCOUNT_URI: http://127.0.0.1:8084
           AOLO_GATEWAY_PRODUCT_URI: http://127.0.0.1:8085
           AOLO_GATEWAY_TRADE_URI: http://127.0.0.1:8086
+          # Phase 4.1：网关统一鉴权读取共享 Redis 会话
+          REDIS_HOST: 127.0.0.1
+          REDIS_PORT: '6379'
+          REDIS_PASSWORD: ''
+          AOLO_GATEWAY_AUTH_ENABLED: 'true'
         run: |
           nohup java -jar aolo-gateway/target/aolo-gateway-0.0.1-SNAPSHOT.jar > /tmp/aolo-gateway.log 2>&1 &
           for i in $(seq 1 30); do
@@ -257,6 +262,12 @@ jobs:
         env:
           AOLO_BASE_URL: http://127.0.0.1:8081
         run: node tests/api/security.mjs
+
+      - name: Run gateway auth suite
+        env:
+          AOLO_BASE_URL: http://127.0.0.1:8081
+          AOLO_GATEWAY_ORIGIN: http://127.0.0.1:8081
+        run: node tests/api/gateway-auth.mjs
 
       - name: Run load smoke
         env:

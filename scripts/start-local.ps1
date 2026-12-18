@@ -121,6 +121,11 @@ if (Test-Port 8083) {
 
 # 3.3 Gateway（方案 B：独立 API 网关，端口 8081；dev 默认转发 127.0.0.1:8082 / 127.0.0.1:8083 / 127.0.0.1:8084）
 $gatewayJar = Join-Path $project 'aolo-backend\aolo-gateway\target\aolo-gateway-0.0.1-SNAPSHOT.jar'
+# Phase 4.1：网关统一鉴权需要本机 Redis 配置（application-dev.yml，gitignored）
+$gatewayDevYml = Join-Path $project 'aolo-backend\aolo-gateway\src\main\resources\application-dev.yml'
+if (-not (Test-Path $gatewayDevYml)) {
+    Write-Host '[Gateway] WARN: aolo-gateway/src/main/resources/application-dev.yml missing; copy application-dev.yml.example (needs local Redis for unified auth)'
+}
 if (Test-Port 8081) {
     Write-Host '[Gateway] already running on 8081'
 } else {

@@ -1,6 +1,6 @@
 # Aolo 单体性能与可观测性报告（方案 A）
 
-> 日期：2026-12-15（首版）；**2026-12-16 Docker 真栈复测见 §7 / §8，方案 B 完成版本机网关链路见 §9**｜环境：本机 dev 栈（非 Docker）：Windows，Java 17，Spring Boot 3.5.16，本机 MySQL 8 + Redis，数据基线 1290 商品 / 2691 SKU / 360 订单 / 73 售后。
+> 日期：2026-12-15（首版）；**2026-12-16 Docker 真栈复测见 §7 / §8，方案 B 完成版本机网关链路见 §9；Phase 3.4~3.6 见 §10~§12；2026-12-18 Phase 4.1 网关统一鉴权后 Docker 真栈复测见 §13**｜环境：本机 dev 栈（非 Docker）：Windows，Java 17，Spring Boot 3.5.16，本机 MySQL 8 + Redis，数据基线 1290 商品 / 2691 SKU / 360 订单 / 73 售后。
 > 压测工具：Node 原生 fetch 单进程（`tests/api/load.mjs`、`tests/api/load-seckill.mjs`）；数值为单机循环压测，仅用于同一环境前后对比，不代表生产容量。
 
 ## 1. 复跑方式
@@ -22,7 +22,7 @@ $env:AOLO_LOAD_SCENARIO='checkout'; node tests/api/load.mjs
 node tests/api/load-seckill.mjs
 ```
 
-CI（`.github/workflows/ci.yml` 的 `api` job）已包含：只读回归 → 资金回归（`funds.mjs`）→ **售后 SLA 配置与通知 WebSocket 回归（`sla-ws.mjs`）** → 安全回归 → public 冒烟压测（100 请求 / 5 并发 / P95 ≤ 2000ms）。
+CI（`.github/workflows/ci.yml` 的 `api` job）已包含：只读回归 → 资金回归（`funds.mjs`）→ **售后 SLA 配置与通知 WebSocket 回归（`sla-ws.mjs`）** → 安全回归 → **网关统一鉴权回归（`gateway-auth.mjs`）** → public 冒烟压测（100 请求 / 5 并发 / P95 ≤ 2000ms）。
 
 ## 2. 吞吐基线
 
@@ -221,3 +221,20 @@ DELETE FROM order_main WHERE request_id LIKE 'load-%';
 - 秒杀并发（54 并发 / 9 买家 × 6 请求 / 库存 5 / 限购 1）：**成功 5 = 库存、零超卖**，49 个失败均为 409（限购 25 + 售罄 24）。
 - 与 §11（Phase 3.5）对比：public 374.38~379.07 RPS / P95 57.99~62.64ms（§11：414.37 / 58.26ms）同量级；dashboard 多次复跑 87.33~119.72 RPS / P95 154.16~222.40ms（§11：145.92 / 105.10ms）、checkout 复跑 7.50~7.73 RPS / avg 115~116ms / P95 149.80~152.28ms（§11：8.99 / 98.30ms / 109.67ms），存在单机单轮抖动；已用 `EXPLAIN` 确认 `aolo_bff` 视图与基表执行计划完全一致（视图合并），无额外索引/扫描回归，且全部 **0 错误**；如需更稳定的压测口径建议后续在专用压测机多次取中位数。
 - 功能回归（同一栈，经 5173）：`run.mjs` 38/38、`funds.mjs` 14/14、`sla-ws.mjs` 10/10、`security.mjs` 9/9、UI 烟测 5/5、Phase 3.6 专项 19/19；报告文件 `.tmp/p36-local/load-*docker*.json`。
+
+## 13. 2026-12-18 Phase 4.1 网关统一鉴权后复测（Docker 真栈）
+
+> 环境：Docker Compose 真栈重建 `gateway`（8081，新增 Sa-Token 前置统一鉴权：共享 Redis 会话校验 + 统一 401/503 + 鉴权拒绝指标），`docker compose restart gateway web merchant platform prometheus` 刷新 DNS，经 5173 Nginx → gateway 访问；数据基线 36 商家 / 1290 商品 / 361 订单 / 74 售后 / 43 通知（测后还原 `.tmp/backup-docker-pre-p41-domains.sql`）。公开接口走白名单零 Redis 开销；受保护接口每请求增加 1 次网关侧 Redis 登录态读取（不缓存，登出即时生效）。
+
+| 场景 | 请求量 / 并发 | 轮次 | RPS | avg (ms) | P95 (ms) | P99 (ms) | 错误 |
+|---|---|---|---|---|---|---|---|
+| public（健康检查、首页、分类树、商品列表、商品详情） | 200 / 20 | 第 1 轮 | 373.56 | 35.23 | 54.31 | 76.49 | 0 |
+| public 复跑 | 200 / 20 | 第 2 轮 | 433.72 | 32.76 | 46.39 | 58.98 | 0 |
+| dashboard（平台看板、类目占比、商家看板、商家订单、买家订单） | 100 / 20 | 第 1 轮 | 103.13 | 101.71 | 150.29 | 178.16 | 0 |
+| dashboard 复跑 | 100 / 20 | 第 2 轮 | 110.98 | 110.25 | 201.48 | 228.76 | 0 |
+| checkout（加购→下单→取消，冷启动轮） | 10 / 1 | — | 6.57 | 136.61 | 170.64 | 170.64 | 0 |
+| checkout 复跑（预热后） | 10 / 1 | — | 6.91 | 128.55 | 144.42 | 144.42 | 0 |
+
+- 秒杀并发（54 并发 / 9 买家 × 6 请求 / 库存 5 / 限购 1）：两轮均 **成功 5 = 库存、零超卖**，49 个失败均为 409（限购 25 + 售罄 24），7/7 断言通过；第 1 轮 RPS 122.30 / P95 405.41ms，第 2 轮 RPS 135.03 / P95 350.72ms（较 §12 历史区间 130~310ms 略高，对应 54 并发受保护请求每笔新增一次网关 Redis 校验与单机抖动，仍全部 0 错误）。
+- 与 §12（Phase 3.6）对比：public 373.56~433.72 RPS / P95 46.39~54.31ms（§12：374.38~379.07 / 57.99~62.64ms）；dashboard 103.13~110.98 RPS / P95 150.29~201.48ms（§12：87.33~119.72 / 154.16~222.40ms）；checkout 复跑 6.91 RPS / avg 128.55ms / P95 144.42ms（§12：7.50~7.73 / 115.31~115.89ms / 149.80~152.28ms），avg 约 +13ms 与网关新增一次 Redis GET 一致，全部 **0 错误**，未观察到明显劣化，不做额外调参。
+- 功能回归（同一栈）：`gateway-auth.mjs` 13/13（经网关 8081）、经 5173 `run` 38/38、`funds` 14/14、`sla-ws` 10/10、`security` 9/9、UI 烟测 5/5；报告文件 `.tmp/gateway-auth-report.json`、`.tmp/p41/load-{public,dashboard,checkout,seckill}*.json`；测后 Docker 分域基线已还原 36/1290/361/74/43、`notify_outbox` NEW=0，Redis FLUSHALL+SAVE。

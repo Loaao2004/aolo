@@ -26,6 +26,23 @@ aolo:
     trade-uri: http://127.0.0.1:8086
     connect-timeout: 3s
     request-timeout: 60s
+    # Phase 4.1：网关统一鉴权（Sa-Token 共享 Redis 会话，前置粗粒度登录态校验；各服务仍保留自校验/RBAC）
+    # 应急开关 AOLO_GATEWAY_AUTH_ENABLED=false 可关闭网关前置校验（直接透传，由下游自校验）
+    auth:
+      enabled: ${AOLO_GATEWAY_AUTH_ENABLED:true}
+      token-name: Authorization
+      token-prefix: Bearer
+
+sa-token:
+  # 与 account-service / admin / product-service / trade-service 完全一致：三端会话共享同一 Redis
+  token-name: Authorization
+  token-prefix: Bearer
+  timeout: 2592000
+  active-timeout: -1
+  is-concurrent: true
+  is-share: false
+  token-style: uuid
+  is-log: false
 
 management:
   endpoints:

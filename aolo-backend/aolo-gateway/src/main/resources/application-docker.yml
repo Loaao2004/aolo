@@ -5,3 +5,14 @@ aolo:
     account-uri: ${AOLO_GATEWAY_ACCOUNT_URI:http://account:8084}
     product-uri: ${AOLO_GATEWAY_PRODUCT_URI:http://product:8085}
     trade-uri: ${AOLO_GATEWAY_TRADE_URI:http://trade:8086}
+
+spring:
+  data:
+    redis:
+      # Phase 4.1：网关前置鉴权读取三端共享 Sa-Token 会话（与各服务同一 Redis / 同一 database）
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:aolo123456}
+      database: ${REDIS_DATABASE:0}
+      timeout: 2s
+      connect-timeout: 2s

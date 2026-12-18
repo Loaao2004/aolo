@@ -266,6 +266,12 @@ services:
       AOLO_GATEWAY_ACCOUNT_URI: ${AOLO_GATEWAY_ACCOUNT_URI:-http://account:8084}
       AOLO_GATEWAY_PRODUCT_URI: ${AOLO_GATEWAY_PRODUCT_URI:-http://product:8085}
       AOLO_GATEWAY_TRADE_URI: ${AOLO_GATEWAY_TRADE_URI:-http://trade:8086}
+      # Phase 4.1：网关统一鉴权读取三端共享 Sa-Token 会话（与各服务同一 Redis）；应急可设 AOLO_GATEWAY_AUTH_ENABLED=false
+      REDIS_HOST: redis
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
+      REDIS_DATABASE: ${REDIS_DATABASE:-0}
+      AOLO_GATEWAY_AUTH_ENABLED: ${AOLO_GATEWAY_AUTH_ENABLED:-true}
     ports:
       - "${GATEWAY_PORT:-8081}:8081"
     depends_on:

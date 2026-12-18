@@ -1,0 +1,16 @@
+# 复制为 application-dev.yml 后填写本地配置（application-dev.yml 已被 .gitignore 排除，不要提交真实密码）。
+# Phase 4.1：网关统一鉴权需要连接与各服务相同的 Redis（读取三端 Sa-Token 会话）。
+
+spring:
+  data:
+    redis:
+      host: ${AOLO_REDIS_HOST:localhost}
+      port: ${AOLO_REDIS_PORT:6379}
+      password: ${AOLO_REDIS_PASSWORD:change-me}
+      database: 0
+      timeout: 2s
+      connect-timeout: 2s
+
+logging:
+  level:
+    com.aolo: debug
