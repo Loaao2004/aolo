@@ -113,3 +113,58 @@ body {
   .home > section { animation: none; }
   .product-card .thumb img, .product-card { transition: none; }
 }
+
+/* ==================================================================
+ * T-1218-01 全站一致性：共享面 V4 覆盖（铺到除首页外全部页面）
+ * 仅视觉；共享类来自 index.css / v33.css（全局），scoped 页未重定义者生效。
+ * ================================================================== */
+/* 页面/区块标题：衬线 + 暖墨 */
+.page-title { color: var(--ink); }
+.section-title { font-family: var(--font-display); font-weight: 700; color: var(--ink); letter-spacing: -.01em; }
+.section-more { color: var(--primary-deep); font-weight: 600; }
+
+/* 卡片：暖白渐变 + 暖描边 + 悬浮 */
+.card {
+  background: linear-gradient(180deg, #fffdfb, #fdf8f2);
+  border-color: var(--border);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow .22s var(--ease), transform .22s var(--ease), border-color .22s var(--ease);
+}
+.card:hover { box-shadow: var(--shadow-md); border-color: rgba(227, 93, 47, .22); }
+
+/* 价格：衬线大数字 */
+.price { font-family: var(--font-display); color: var(--primary-deep); letter-spacing: -.01em; }
+
+/* 状态 pill：暖底 + 圆角上调 */
+.pill { border-radius: 8px; }
+
+/* 空态：暖底 + 主色图标晕 */
+.empty-box {
+  background: linear-gradient(180deg, #fffdfb, #fbf5ee);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius-card);
+}
+.empty-box .big { color: var(--primary); opacity: .8; }
+
+/* 表格（EP）：暖表头 + 行悬浮 */
+.el-table { --el-table-border-color: var(--border); --el-table-header-bg-color: #faf5ee; --el-table-row-hover-bg-color: #fbf3ea; }
+.el-table th.el-table__cell { background: #faf5ee; color: var(--ink-soft); font-weight: 600; }
+
+/* 分页：主色渐变 active */
+.el-pagination.is-background .el-pager li.is-active { background-image: var(--grad-sunset); color: #fff; border-radius: 8px; }
+
+/* 输入/选择：暖底 + 主色焦点 */
+.el-input__wrapper, .el-textarea__inner, .el-select__wrapper { background-color: #fffdfb; }
+
+/* 标签：暖圆角 */
+.el-tag { border-radius: 8px; }
+
+/* 通用入场：页面主容器 */
+.page > * { animation: v4-rise .5s var(--ease) both; }
+.page > *:nth-child(2) { animation-delay: .05s; }
+.page > *:nth-child(3) { animation-delay: .1s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .page > * { animation: none; }
+  .card { transition: none; }
+}

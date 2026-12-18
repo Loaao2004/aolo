@@ -218,4 +218,17 @@ onMounted(loadCenter)
   .c-main { padding: 12px; }
   .c-action { width: 88px; }
 }
+
+/* ---------- T-1218 V4：日落票券 + 墨色选中 ---------- */
+.coupon { border-radius: 16px; background: linear-gradient(180deg, #fffdfb, #fdf8f2); box-shadow: var(--shadow-sm); transition: transform .2s var(--ease), box-shadow .2s var(--ease); }
+.coupon:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.c-left { background: var(--grad-sunset); border-right: 1px dashed rgba(255, 255, 255, .5); }
+.c-amount { color: #fff; font-family: var(--font-display); }
+.c-threshold { color: rgba(255, 255, 255, .85); }
+.coupon.used .c-left { background: #e7e2da; }
+.coupon.used .c-amount, .coupon.used .c-threshold { color: #9a9a94; }
+.btn-claim { background: var(--grad-sunset); border-color: transparent; box-shadow: 0 6px 14px rgba(227, 93, 47, .26); }
+.f-chip.is-active { background: var(--grad-ink); border-color: transparent; }
+.tab.is-active::after { background: var(--grad-sunset); height: 3px; }
+@media (prefers-reduced-motion: reduce) { .coupon { transition: none; } }
 </style>

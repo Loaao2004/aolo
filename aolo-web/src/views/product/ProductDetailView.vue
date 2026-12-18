@@ -483,4 +483,20 @@ onMounted(load)
   .dt-tab { flex: 1; padding: 12px 6px; font-size: 13px; white-space: nowrap; }
   .dt-tab em { font-size: 11px; }
 }
+
+/* ---------- T-1218 V4：画廊/价格/规格/购买按钮 ---------- */
+.gallery-main { border-radius: var(--radius-feature); box-shadow: var(--shadow-md); background: linear-gradient(180deg, #fffdfb, #fbf5ee); }
+.tag-badge { background: var(--grad-sunset); box-shadow: 0 6px 14px rgba(227, 93, 47, .3); }
+.thumb { border-radius: 14px; }
+.thumb.active { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(227, 93, 47, .15); }
+.price-box { background: linear-gradient(120deg, #fff1e6, #fbf7f1); border-color: #f0d3c4; box-shadow: var(--shadow-sm); }
+.price.big { font-family: var(--font-display); color: var(--primary-deep); }
+.spec-btn.active { background: var(--grad-ink); color: #fff; border-color: transparent; }
+.btn-primary { background: var(--grad-sunset); box-shadow: 0 8px 18px rgba(227, 93, 47, .28); }
+.btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #ffab77, #e9683c 52%, #d1552b); }
+.btn-ink { background: var(--grad-ink); }
+.store-logo { background: var(--grad-ink); }
+.dt-tab.active { border-bottom-color: var(--primary); }
+.detail-panel { background: linear-gradient(180deg, #fffdfb, #fdf8f2); }
+.avatar { background: var(--grad-sunset); color: #fff; }
 </style>

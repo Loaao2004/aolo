@@ -244,4 +244,18 @@ onMounted(load)
   .cart-row :deep(.el-input-number) { grid-area: act; justify-self: start; width: 112px; }
   .cart-row :deep(.el-button) { grid-area: act; justify-self: end; }
 }
+
+/* ---------- T-1218 V4：墨色结算侧栏 + 暖行 ---------- */
+.cart-side { background: var(--grad-ink); border-color: transparent; color: #f5efe6; box-shadow: var(--shadow-md); }
+.side-title { color: #fff; font-family: var(--font-display); }
+.side-line { color: #cfc6ba; }
+.side-line strong { color: #fff; }
+.side-line strong.price { color: var(--coral); }
+.side-total { color: #cfc6ba; border-top-color: rgba(255, 255, 255, .18); }
+.side-total .price { color: #fff; font-family: var(--font-display); }
+.cart-side :deep(.el-checkbox__label) { color: #cfc6ba; }
+.thumb { border-radius: 14px; }
+.cart-row { transition: background .15s var(--ease); }
+.cart-row:hover { background: rgba(227, 93, 47, .04); }
+@media (prefers-reduced-motion: reduce) { .cart-row { transition: none; } }
 </style>

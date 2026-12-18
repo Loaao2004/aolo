@@ -86,4 +86,18 @@ async function submit() {
 .submit { width: 100%; margin-top: 6px; }
 .hint { margin-top: 18px; font-size: 12px; color: var(--meta); text-align: center; }
 @media (max-width: 900px) { .auth-page { grid-template-columns: 1fr; } .auth-panel { display: none; } }
+
+/* ---------- T-1218 V4：墨色品牌面板 + 暖表单 ---------- */
+.auth-panel { background: var(--grad-ink); position: relative; overflow: hidden; color: #f5efe6; }
+.auth-panel::before {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(600px 300px at 85% 10%, rgba(227, 93, 47, .35), transparent 60%),
+    radial-gradient(500px 260px at 10% 90%, rgba(200, 162, 74, .22), transparent 60%);
+}
+.auth-brand, .auth-copy h1 { color: #fff; }
+.auth-copy p { color: #cfc6ba; }
+.auth-foot { color: #9c968c; }
+.auth-panel .eyebrow { color: var(--coral); }
+.auth-form h2 { font-family: var(--font-display); }
+.auth-form-wrap { background: linear-gradient(180deg, #fffdfb, #fbf5ee); }
 </style>
