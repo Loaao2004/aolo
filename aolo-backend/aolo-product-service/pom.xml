@@ -15,6 +15,11 @@
     <description>Phase 3.4：商品域独立服务（商品/类目/店铺/首页/文件/库存原子接口，端口 8085）</description>
 
     <dependencies>
+        <!-- Phase 4.2：Nacos 单机自注册（自动配置，aolo.registry.nacos.enabled=true 时生效） -->
+        <dependency>
+            <groupId>com.aolo</groupId>
+            <artifactId>aolo-registry</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.aolo</groupId>
             <artifactId>aolo-product</artifactId>

@@ -14,6 +14,11 @@
     <name>aolo-admin</name>
 
     <dependencies>
+        <!-- Phase 4.2：Nacos 单机自注册（自动配置，aolo.registry.nacos.enabled=true 时生效） -->
+        <dependency>
+            <groupId>com.aolo</groupId>
+            <artifactId>aolo-registry</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.aolo</groupId>
             <artifactId>aolo-clients</artifactId>

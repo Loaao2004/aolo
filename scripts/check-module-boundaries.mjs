@@ -30,6 +30,7 @@ const ROOT_TO_MODULE = {
   tradeservice: 'aolo-trade-service',
   client: 'aolo-clients',
   integration: 'aolo-integration',
+  registry: 'aolo-registry',
   notify: 'aolo-notify-service',
   gateway: 'aolo-gateway',
   admin: 'aolo-admin',
@@ -53,6 +54,8 @@ const ALLOWED_ROOTS = {
   'aolo-clients': ['common', 'client'],
   // 适配器：交易域端口适配（账户/商品域均经 aolo-clients HTTP 内部 API，不再依赖 aolo-account/aolo-product）
   'aolo-integration': ['common', 'trade', 'integration', 'client'],
+  // Phase 4.2：Nacos 单机自注册共享模块（仅 nacos-client + Spring Boot 自动配置，不依赖任何 aolo-* 业务模块）
+  'aolo-registry': ['registry'],
   'aolo-notify-service': ['notify', 'common'],
   'aolo-gateway': ['gateway', 'common'],
   // admin 为 BFF 聚合层（Phase 3.5 收敛后）：仅保留 common + clients + admin（看板/导出只读 SQL 聚合）；

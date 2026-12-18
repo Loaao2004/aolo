@@ -15,6 +15,11 @@
     <description>Phase 3.5：交易/资金域独立服务（购物车/订单/支付/售后/资金/营销/评价收藏/通知 Outbox + 定时任务，端口 8086）</description>
 
     <dependencies>
+        <!-- Phase 4.2：Nacos 单机自注册（自动配置，aolo.registry.nacos.enabled=true 时生效） -->
+        <dependency>
+            <groupId>com.aolo</groupId>
+            <artifactId>aolo-registry</artifactId>
+        </dependency>
         <dependency>
             <groupId>com.aolo</groupId>
             <artifactId>aolo-trade</artifactId>

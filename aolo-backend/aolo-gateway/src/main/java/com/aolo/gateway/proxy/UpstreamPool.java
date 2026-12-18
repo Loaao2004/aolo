@@ -52,6 +52,11 @@ public class UpstreamPool {
         return upstreams.size();
     }
 
+    /** 当前上游列表（规范化后只读；供 Phase 4.2 动态发现比较/测试使用）。 */
+    public List<String> upstreams() {
+        return upstreams;
+    }
+
     public String uri(int index) {
         return upstreams.get(index);
     }

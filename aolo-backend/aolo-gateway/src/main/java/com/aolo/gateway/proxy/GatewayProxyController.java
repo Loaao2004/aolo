@@ -54,20 +54,16 @@ public class GatewayProxyController {
     private final GatewayProperties properties;
     private final GatewayRouter router;
     private final MeterRegistry meterRegistry;
-    private final Map<GatewayRouter.Route, UpstreamPool> pools;
+    private final UpstreamRegistry upstreamRegistry;
     private final Map<GatewayRouter.Route, Timer> proxyTimers;
     private final HttpClient httpClient;
 
-    public GatewayProxyController(GatewayProperties properties, GatewayRouter router, MeterRegistry meterRegistry) {
+    public GatewayProxyController(GatewayProperties properties, GatewayRouter router, MeterRegistry meterRegistry,
+                                  UpstreamRegistry upstreamRegistry) {
         this.properties = properties;
         this.router = router;
         this.meterRegistry = meterRegistry;
-        this.pools = Map.of(
-                GatewayRouter.Route.ACCOUNT, new UpstreamPool(properties.getAccountUri(), "http://127.0.0.1:8084"),
-                GatewayRouter.Route.TRADE, new UpstreamPool(properties.getTradeUri(), "http://127.0.0.1:8086"),
-                GatewayRouter.Route.PRODUCT, new UpstreamPool(properties.getProductUri(), "http://127.0.0.1:8085"),
-                GatewayRouter.Route.BACKEND, new UpstreamPool(properties.getBackendUri(), "http://127.0.0.1:8082"),
-                GatewayRouter.Route.NOTIFY, new UpstreamPool(properties.getNotifyUri(), "http://127.0.0.1:8083"));
+        this.upstreamRegistry = upstreamRegistry;
         // 转发耗时按路由建 Timer 并开启直方图（publishPercentileHistogram），Prometheus 侧可算 P95/P99（aolo_gateway_proxy_duration_seconds_bucket）
         this.proxyTimers = Map.of(
                 GatewayRouter.Route.ACCOUNT, Timer.builder("aolo.gateway.proxy.duration")
@@ -104,7 +100,8 @@ public class GatewayProxyController {
         String traceId = GatewayTraceFilter.traceId(request);
         response.setHeader(GatewayTraceFilter.TRACE_HEADER, traceId);
         GatewayRouter.Route route = router.route(path);
-        UpstreamPool pool = pools.get(route);
+        // Phase 4.2：优先使用 Nacos 发现实例快照池，发现为空/异常时由 RouteUpstreams 自动回退静态上游池
+        UpstreamPool pool = upstreamRegistry.current(route);
         String query = request.getQueryString();
         String querySuffix = query == null || query.isEmpty() ? "" : "?" + query;
 

@@ -20,6 +20,7 @@
 
     <modules>
         <module>aolo-common</module>
+        <module>aolo-registry</module>
         <module>aolo-account</module>
         <module>aolo-auth</module>
         <module>aolo-account-service</module>
@@ -41,6 +42,8 @@
         <springdoc.version>2.8.17</springdoc.version>
         <lombok.version>1.18.44</lombok.version>
         <alipay-sdk.version>4.40.1107.ALL</alipay-sdk.version>
+        <!-- Phase 4.2：Nacos 单机注册发现（仅用 nacos-client，不引 Spring Cloud Alibaba） -->
+        <nacos-client.version>2.4.3</nacos-client.version>
     </properties>
 
     <dependencyManagement>
@@ -48,6 +51,11 @@
             <dependency>
                 <groupId>com.aolo</groupId>
                 <artifactId>aolo-common</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.aolo</groupId>
+                <artifactId>aolo-registry</artifactId>
                 <version>${project.version}</version>
             </dependency>
             <dependency>
@@ -115,6 +123,11 @@
                 <groupId>com.alipay.sdk</groupId>
                 <artifactId>alipay-sdk-java</artifactId>
                 <version>${alipay-sdk.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.alibaba.nacos</groupId>
+                <artifactId>nacos-client</artifactId>
+                <version>${nacos-client.version}</version>
             </dependency>
         </dependencies>
     </dependencyManagement>

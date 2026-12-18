@@ -34,6 +34,29 @@ services:
       timeout: 5s
       retries: 10
 
+  # Phase 4.2：Nacos 单机注册中心（standalone + 内嵌存储；服务启动后自注册，网关按健康实例转发，不可用时回退 AOLO_GATEWAY_*_URI）
+  nacos:
+    image: nacos/nacos-server:v2.4.3
+    environment:
+      MODE: standalone
+      PREFER_HOST_MODE: hostname
+      NACOS_AUTH_ENABLE: "false"
+      JVM_XMS: 256m
+      JVM_XMX: 512m
+      JVM_XMN: 128m
+      TZ: Asia/Shanghai
+    volumes:
+      - nacos-data:/home/nacos/data
+    ports:
+      - "${NACOS_PORT:-8848}:8848"
+      - "${NACOS_GRPC_PORT:-9848}:9848"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8848/nacos/v1/console/health/readiness | grep -q OK"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
   # Phase 3.3：账户域独立服务（account + auth 合并：三端登录/注册/改密、买家地址、商家/子账号/店铺/入驻/处罚、平台 RBAC/账号/审计）；对外路径由网关按前缀路由
   account:
     build:
@@ -52,6 +75,9 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
       PLATFORM_ADMIN_PASSWORD: ${PLATFORM_ADMIN_PASSWORD:-admin123}
       APP_CORS_ALLOWED_ORIGIN_PATTERNS: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:[*],http://127.0.0.1:[*]}
+      # Phase 4.2：Nacos 单机自注册（异步重试，不阻塞启动；Nacos 不可用不影响接口）
+      AOLO_REGISTRY_NACOS_ENABLED: ${AOLO_REGISTRY_NACOS_ENABLED:-true}
+      AOLO_REGISTRY_NACOS_SERVER_ADDR: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:-nacos:8848}
       TZ: Asia/Shanghai
     ports:
       - "${ACCOUNT_PORT:-8084}:8084"
@@ -84,6 +110,9 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
       AOLO_ACCOUNT_SERVICE_BASE_URL: ${AOLO_ACCOUNT_SERVICE_BASE_URL:-http://account:8084}
+      # Phase 4.2：Nacos 单机自注册（异步重试，不阻塞启动；Nacos 不可用不影响接口）
+      AOLO_REGISTRY_NACOS_ENABLED: ${AOLO_REGISTRY_NACOS_ENABLED:-true}
+      AOLO_REGISTRY_NACOS_SERVER_ADDR: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:-nacos:8848}
       AOLO_FILE_UPLOAD_DIR: /app/uploads
       AOLO_FILE_PUBLIC_BASE: ${AOLO_FILE_PUBLIC_BASE:-}
       AOLO_FILE_STORAGE_TYPE: ${AOLO_FILE_STORAGE_TYPE:-local}
@@ -133,6 +162,9 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
       AOLO_ACCOUNT_SERVICE_BASE_URL: ${AOLO_ACCOUNT_SERVICE_BASE_URL:-http://account:8084}
       AOLO_PRODUCT_SERVICE_BASE_URL: ${AOLO_PRODUCT_SERVICE_BASE_URL:-http://product:8085}
+      # Phase 4.2：Nacos 单机自注册（异步重试，不阻塞启动；Nacos 不可用不影响接口）
+      AOLO_REGISTRY_NACOS_ENABLED: ${AOLO_REGISTRY_NACOS_ENABLED:-true}
+      AOLO_REGISTRY_NACOS_SERVER_ADDR: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:-nacos:8848}
       APP_CORS_ALLOWED_ORIGIN_PATTERNS: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:[*],http://127.0.0.1:[*]}
       ALIPAY_ENABLED: ${ALIPAY_ENABLED:-false}
       ALIPAY_SANDBOX: ${ALIPAY_SANDBOX:-true}
@@ -180,6 +212,9 @@ services:
       REDIS_PORT: 6379
       REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
       APP_CORS_ALLOWED_ORIGIN_PATTERNS: ${APP_CORS_ALLOWED_ORIGIN_PATTERNS:-http://localhost:[*],http://127.0.0.1:[*]}
+      # Phase 4.2：Nacos 单机自注册（backend2 复用本 anchor 同步生效，发现天然支持多实例）
+      AOLO_REGISTRY_NACOS_ENABLED: ${AOLO_REGISTRY_NACOS_ENABLED:-true}
+      AOLO_REGISTRY_NACOS_SERVER_ADDR: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:-nacos:8848}
       TZ: Asia/Shanghai
     ports:
       - "${BACKEND_PORT:-8082}:8082"
@@ -235,6 +270,9 @@ services:
       NOTIFY_MYSQL_DATABASE: ${NOTIFY_MYSQL_DATABASE:-aolo_notify}
       # Phase 3.3：商家/RBAC 校验经账户服务内部 API
       AOLO_ACCOUNT_SERVICE_BASE_URL: ${AOLO_ACCOUNT_SERVICE_BASE_URL:-http://account:8084}
+      # Phase 4.2：Nacos 单机自注册（异步重试，不阻塞启动；Nacos 不可用不影响接口）
+      AOLO_REGISTRY_NACOS_ENABLED: ${AOLO_REGISTRY_NACOS_ENABLED:-true}
+      AOLO_REGISTRY_NACOS_SERVER_ADDR: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:-nacos:8848}
       TZ: Asia/Shanghai
     ports:
       - "${NOTIFY_PORT:-8083}:8083"
@@ -272,6 +310,9 @@ services:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
       REDIS_DATABASE: ${REDIS_DATABASE:-0}
       AOLO_GATEWAY_AUTH_ENABLED: ${AOLO_GATEWAY_AUTH_ENABLED:-true}
+      # Phase 4.2：Nacos 单机服务发现（发现健康实例优先；不可用/无实例时回退上述静态 AOLO_GATEWAY_*_URI）
+      AOLO_GATEWAY_DISCOVERY_ENABLED: ${AOLO_GATEWAY_DISCOVERY_ENABLED:-true}
+      AOLO_GATEWAY_DISCOVERY_SERVER_ADDR: ${AOLO_GATEWAY_DISCOVERY_SERVER_ADDR:-nacos:8848}
     ports:
       - "${GATEWAY_PORT:-8081}:8081"
     depends_on:
@@ -382,3 +423,4 @@ services:
 volumes:
   mysql-data:
   redis-data:
+  nacos-data:

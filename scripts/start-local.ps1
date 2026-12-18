@@ -126,6 +126,10 @@ $gatewayDevYml = Join-Path $project 'aolo-backend\aolo-gateway\src\main\resource
 if (-not (Test-Path $gatewayDevYml)) {
     Write-Host '[Gateway] WARN: aolo-gateway/src/main/resources/application-dev.yml missing; copy application-dev.yml.example (needs local Redis for unified auth)'
 }
+# Phase 4.2：可选 Nacos 单机注册发现（默认关闭；本地启用前先 docker compose up -d nacos 暴露 127.0.0.1:8848）
+if (($env:AOLO_REGISTRY_NACOS_ENABLED -eq 'true' -or $env:AOLO_GATEWAY_DISCOVERY_ENABLED -eq 'true') -and -not (Test-Port 8848)) {
+    Write-Host '[Nacos] WARN: Nacos registry/discovery enabled but 127.0.0.1:8848 not reachable (docker compose up -d nacos); gateway falls back to static AOLO_GATEWAY_*_URI'
+}
 if (Test-Port 8081) {
     Write-Host '[Gateway] already running on 8081'
 } else {

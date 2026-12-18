@@ -20,3 +20,8 @@ aolo:
       connection-timeout: 30000
   account-service:
     base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://account:8084}
+  # Phase 4.2：Nacos 单机自注册（docker 默认开启；后台异步注册，Nacos 不可用不阻塞启动）
+  registry:
+    nacos:
+      enabled: ${AOLO_REGISTRY_NACOS_ENABLED:true}
+      server-addr: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:nacos:8848}

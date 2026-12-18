@@ -83,6 +83,24 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=10
+      # Phase 4.2：Nacos 单机注册中心（服务自注册 + 网关动态发现/静态回退）
+      nacos:
+        image: nacos/nacos-server:v2.4.3
+        env:
+          MODE: standalone
+          PREFER_HOST_MODE: hostname
+          NACOS_AUTH_ENABLE: 'false'
+          JVM_XMS: 256m
+          JVM_XMX: 512m
+          JVM_XMN: 128m
+        ports:
+          - 8848:8848
+          - 9848:9848
+        options: >-
+          --health-cmd="curl -fsS http://127.0.0.1:8848/nacos/v1/console/health/readiness | grep -q OK"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=40
     steps:
       - uses: actions/checkout@v4
 
@@ -122,6 +140,10 @@ jobs:
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: '6379'
           REDIS_PASSWORD: ''
+          # Phase 4.2：Nacos 单机自注册（CI 用 loopback 注册 IP）
+          AOLO_REGISTRY_NACOS_ENABLED: 'true'
+          AOLO_REGISTRY_NACOS_SERVER_ADDR: 127.0.0.1:8848
+          AOLO_REGISTRY_NACOS_IP: 127.0.0.1
         run: |
           nohup java -jar aolo-account-service/target/aolo-account-service-0.0.1-SNAPSHOT.jar > /tmp/aolo-account.log 2>&1 &
           for i in $(seq 1 60); do
@@ -143,6 +165,10 @@ jobs:
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: '6379'
           REDIS_PASSWORD: ''
+          # Phase 4.2：Nacos 单机自注册（CI 用 loopback 注册 IP）
+          AOLO_REGISTRY_NACOS_ENABLED: 'true'
+          AOLO_REGISTRY_NACOS_SERVER_ADDR: 127.0.0.1:8848
+          AOLO_REGISTRY_NACOS_IP: 127.0.0.1
         run: |
           nohup java -jar aolo-product-service/target/aolo-product-service-0.0.1-SNAPSHOT.jar > /tmp/aolo-product.log 2>&1 &
           for i in $(seq 1 60); do
@@ -165,6 +191,10 @@ jobs:
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: '6379'
           REDIS_PASSWORD: ''
+          # Phase 4.2：Nacos 单机自注册（CI 用 loopback 注册 IP）
+          AOLO_REGISTRY_NACOS_ENABLED: 'true'
+          AOLO_REGISTRY_NACOS_SERVER_ADDR: 127.0.0.1:8848
+          AOLO_REGISTRY_NACOS_IP: 127.0.0.1
         run: |
           nohup java -jar aolo-trade-service/target/aolo-trade-service-0.0.1-SNAPSHOT.jar > /tmp/aolo-trade.log 2>&1 &
           for i in $(seq 1 60); do
@@ -186,6 +216,10 @@ jobs:
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: '6379'
           REDIS_PASSWORD: ''
+          # Phase 4.2：Nacos 单机自注册（CI 用 loopback 注册 IP）
+          AOLO_REGISTRY_NACOS_ENABLED: 'true'
+          AOLO_REGISTRY_NACOS_SERVER_ADDR: 127.0.0.1:8848
+          AOLO_REGISTRY_NACOS_IP: 127.0.0.1
         run: |
           nohup java -jar aolo-admin/target/aolo-admin-0.0.1-SNAPSHOT.jar > /tmp/aolo-backend.log 2>&1 &
           for i in $(seq 1 60); do
@@ -207,6 +241,10 @@ jobs:
           REDIS_HOST: 127.0.0.1
           REDIS_PORT: '6379'
           REDIS_PASSWORD: ''
+          # Phase 4.2：Nacos 单机自注册（CI 用 loopback 注册 IP）
+          AOLO_REGISTRY_NACOS_ENABLED: 'true'
+          AOLO_REGISTRY_NACOS_SERVER_ADDR: 127.0.0.1:8848
+          AOLO_REGISTRY_NACOS_IP: 127.0.0.1
         run: |
           nohup java -jar aolo-notify-service/target/aolo-notify-service-0.0.1-SNAPSHOT.jar > /tmp/aolo-notify.log 2>&1 &
           for i in $(seq 1 30); do
@@ -229,6 +267,9 @@ jobs:
           REDIS_PORT: '6379'
           REDIS_PASSWORD: ''
           AOLO_GATEWAY_AUTH_ENABLED: 'true'
+          # Phase 4.2：网关 Nacos 发现（发现健康实例优先，异常/无实例回退静态 URI）
+          AOLO_GATEWAY_DISCOVERY_ENABLED: 'true'
+          AOLO_GATEWAY_DISCOVERY_SERVER_ADDR: 127.0.0.1:8848
         run: |
           nohup java -jar aolo-gateway/target/aolo-gateway-0.0.1-SNAPSHOT.jar > /tmp/aolo-gateway.log 2>&1 &
           for i in $(seq 1 30); do
@@ -268,6 +309,13 @@ jobs:
           AOLO_BASE_URL: http://127.0.0.1:8081
           AOLO_GATEWAY_ORIGIN: http://127.0.0.1:8081
         run: node tests/api/gateway-auth.mjs
+
+      - name: Run Nacos discovery suite
+        env:
+          AOLO_BASE_URL: http://127.0.0.1:8081
+          AOLO_GATEWAY_ORIGIN: http://127.0.0.1:8081
+          AOLO_NACOS_URL: http://127.0.0.1:8848
+        run: node tests/api/nacos-discovery.mjs
 
       - name: Run load smoke
         env:

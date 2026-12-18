@@ -22,6 +22,11 @@ aolo:
   # 账户服务内部 API 地址（dev 本机默认 8084；docker profile 覆盖为 http://account:8084）
   account-service:
     base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://127.0.0.1:8084}
+  # Phase 4.2：Nacos 单机自注册（默认关闭；Docker/CI 通过环境变量 AOLO_REGISTRY_NACOS_* 开启）
+  registry:
+    nacos:
+      enabled: ${AOLO_REGISTRY_NACOS_ENABLED:false}
+      server-addr: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:127.0.0.1:8848}
 
 sa-token:
   token-name: Authorization

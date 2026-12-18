@@ -16,6 +16,11 @@ aolo:
   # admin-bff 仅保留看板/导出只读 SQL 聚合，不再打包 aolo-trade / aolo-integration
   account-service:
     base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://127.0.0.1:8084}
+  # Phase 4.2：Nacos 单机自注册（默认关闭；Docker/CI 通过环境变量 AOLO_REGISTRY_NACOS_* 开启）
+  registry:
+    nacos:
+      enabled: ${AOLO_REGISTRY_NACOS_ENABLED:false}
+      server-addr: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:127.0.0.1:8848}
 
 app:
   cors:

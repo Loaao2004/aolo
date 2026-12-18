@@ -32,6 +32,13 @@ aolo:
       enabled: ${AOLO_GATEWAY_AUTH_ENABLED:true}
       token-name: Authorization
       token-prefix: Bearer
+    # Phase 4.2：Nacos 单机服务发现（健康实例优先；关闭/不可用/无实例时回退上面静态 AOLO_GATEWAY_*_URI）
+    discovery:
+      enabled: ${AOLO_GATEWAY_DISCOVERY_ENABLED:false}
+      server-addr: ${AOLO_GATEWAY_DISCOVERY_SERVER_ADDR:127.0.0.1:8848}
+      namespace: ${AOLO_GATEWAY_DISCOVERY_NAMESPACE:public}
+      group: ${AOLO_GATEWAY_DISCOVERY_GROUP:DEFAULT_GROUP}
+      refresh-interval: ${AOLO_GATEWAY_DISCOVERY_REFRESH_INTERVAL:5s}
 
 sa-token:
   # 与 account-service / admin / product-service / trade-service 完全一致：三端会话共享同一 Redis

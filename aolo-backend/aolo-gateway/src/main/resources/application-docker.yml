@@ -5,6 +5,10 @@ aolo:
     account-uri: ${AOLO_GATEWAY_ACCOUNT_URI:http://account:8084}
     product-uri: ${AOLO_GATEWAY_PRODUCT_URI:http://product:8085}
     trade-uri: ${AOLO_GATEWAY_TRADE_URI:http://trade:8086}
+    # Phase 4.2：Nacos 单机服务发现（docker 默认开启；发现失败/无实例回退上面静态 AOLO_GATEWAY_*_URI）
+    discovery:
+      enabled: ${AOLO_GATEWAY_DISCOVERY_ENABLED:true}
+      server-addr: ${AOLO_GATEWAY_DISCOVERY_SERVER_ADDR:nacos:8848}
 
 spring:
   data:
