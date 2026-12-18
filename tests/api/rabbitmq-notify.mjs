@@ -220,6 +220,25 @@ async function purgeQueue(name) {
   }
 }
 
+/**
+ * 等待队列真正空闲：RabbitMQ 管理台 /api/queues 的 messages/messages_ready 来自统计聚合快照
+ * （默认 collect_statistics_interval≈5s，存在数秒滞后，不能用于即时断言），因此轮询等待统计收敛。
+ */
+async function waitQueueIdle(name, timeoutMs = 20000, intervalMs = 500) {
+  let last;
+  await waitFor(async () => {
+    const queue = await getQueue(name);
+    last = queue;
+    const ready = queue.messages_ready ?? 0;
+    const unacked = queue.messages_unacknowledged ?? 0;
+    if (ready !== 0 || unacked !== 0) {
+      throw new Error(`队列 ${name} 仍有消息: ready=${ready}, unacked=${unacked}`);
+    }
+    return queue;
+  }, timeoutMs, intervalMs);
+  return last;
+}
+
 const adminToken = await login('platform', 'admin', 'admin123');
 const merchantToken = await login('merchant', 'merchant01', '123456');
 const buyerToken = await login('member', 'buyer01', '123456');
@@ -413,11 +432,9 @@ try {
     assert(typeof headers['x-failed-at'] === 'string' && headers['x-failed-at'].length > 0,
       'DLQ 消息缺少 x-failed-at');
 
-    const retryQueue = await getQueue(QUEUE_RETRY);
-    assert((retryQueue.messages ?? 0) === 0, `重试队列应清空，实际 ${retryQueue.messages}`);
-    const requestedQueue = await getQueue(QUEUE_REQUESTED);
-    assert((requestedQueue.messages_ready ?? 0) === 0 && (requestedQueue.messages_unacknowledged ?? 0) === 0,
-      `主队列未清空: ready=${requestedQueue.messages_ready}, unacked=${requestedQueue.messages_unacknowledged}`);
+    // 管理台队列统计有数秒聚合滞后，用轮询等待统计收敛到空闲（毒消息进 DLQ 时其重试链实际已结束）
+    await waitQueueIdle(QUEUE_RETRY);
+    await waitQueueIdle(QUEUE_REQUESTED);
     return `eventId=${poisonEventId}; error +${snapshot.errorDelta}; retry +${snapshot.retryDelta}; dlq +${snapshot.dlqDelta}; DLQ x-retry-count=${headers['x-retry-count']} x-last-error=${String(headers['x-last-error']).slice(0, 48)}`;
   });
 
@@ -425,13 +442,14 @@ try {
     await purgeQueue(QUEUE_DLQ);
     await purgeQueue(QUEUE_RETRY);
     created.dlqPurged = true;
-    const [requested, retry, dlq] = await Promise.all([
-      getQueue(QUEUE_REQUESTED), getQueue(QUEUE_RETRY), getQueue(QUEUE_DLQ),
-    ]);
-    assert((requested.messages_ready ?? 0) === 0 && (requested.messages_unacknowledged ?? 0) === 0,
-      `主队列仍有消息: ready=${requested.messages_ready}, unacked=${requested.messages_unacknowledged}`);
-    assert((retry.messages ?? 0) === 0, `重试队列仍有消息: ${retry.messages}`);
-    assert((dlq.messages ?? 0) === 0, `DLQ 未清空: ${dlq.messages}`);
+    await waitQueueIdle(QUEUE_REQUESTED);
+    await waitQueueIdle(QUEUE_RETRY);
+    await waitQueueIdle(QUEUE_DLQ);
+    // 再等待一个完整统计刷新周期后复核，避免「陈旧快照恰好为 0」或循环重试再次堆积
+    await new Promise((resolve) => setTimeout(resolve, 6000));
+    await waitQueueIdle(QUEUE_REQUESTED);
+    await waitQueueIdle(QUEUE_RETRY);
+    await waitQueueIdle(QUEUE_DLQ);
     return `主队列/重试队列/DLQ 均空闲（DLQ 测试消息已清理）`;
   });
 } finally {
