@@ -1,6 +1,6 @@
 # Phase 4.1 设计：网关统一鉴权（Sa-Token 统一校验）
 
-> 2026-12-18｜作者：Trae｜状态：**已实施并验收通过（2026-12-18，见 §8 实施与验证记录）**｜前序：Phase 3.1~3.6 域拆分与数据层收口、T-1217/T-1218 三端 V4 全站适配（`f471323`）
+> 2026-12-18｜作者：Trae｜状态：**已实施并验收通过（2026-12-18，见 §8 实施与验证记录）；Phase 4.4 收尾最终回归通过（见 `docs/plan-b-microservices.md §20`）**｜前序：Phase 3.1~3.6 域拆分与数据层收口、T-1217/T-1218 三端 V4 全站适配（`f471323`）
 > 关联：`docs/plan-b-microservices.md`（方案 B / 方案 C / Phase 3 / Phase 4 路线）、`docs/phase3-domain-split-design.md`（域边界与安全层）、`docs/openapi-all.json`（180 路径契约，保持不变）
 
 ## 1. 目标与非目标

@@ -1,6 +1,6 @@
 # Aolo 单体性能与可观测性报告（方案 A）
 
-> 日期：2026-12-15（首版）；**2026-12-16 Docker 真栈复测见 §7 / §8，方案 B 完成版本机网关链路见 §9；Phase 3.4~3.6 见 §10~§12；2026-12-18 Phase 4.1 网关统一鉴权后 Docker 真栈复测见 §13、Phase 4.2 Nacos 单机注册发现后 Docker 真栈复测见 §14、Phase 4.3 RabbitMQ 通知通道迁移后 Docker 真栈复测见 §15**｜环境：本机 dev 栈（非 Docker）：Windows，Java 17，Spring Boot 3.5.16，本机 MySQL 8 + Redis，数据基线 1290 商品 / 2691 SKU / 360 订单 / 73 售后。
+> 日期：2026-12-15（首版）；**2026-12-16 Docker 真栈复测见 §7 / §8，方案 B 完成版本机网关链路见 §9；Phase 3.4~3.6 见 §10~§12；2026-12-18 Phase 4.1 网关统一鉴权后 Docker 真栈复测见 §13、Phase 4.2 Nacos 单机注册发现后 Docker 真栈复测见 §14、Phase 4.3 RabbitMQ 通知通道迁移后 Docker 真栈复测见 §15、Phase 4.4 收尾最终复测见 §16**｜环境：本机 dev 栈（非 Docker）：Windows，Java 17，Spring Boot 3.5.16，本机 MySQL 8 + Redis，数据基线 1290 商品 / 2691 SKU / 360 订单 / 73 售后。
 > 压测工具：Node 原生 fetch 单进程（`tests/api/load.mjs`、`tests/api/load-seckill.mjs`）；数值为单机循环压测，仅用于同一环境前后对比，不代表生产容量。
 
 ## 1. 复跑方式
@@ -272,3 +272,22 @@ DELETE FROM order_main WHERE request_id LIKE 'load-%';
 - 秒杀并发（54 并发 / 9 买家 × 6 请求 / 库存 5 / 限购 1）：两轮均 **成功 5 = 库存、零超卖**，49 个失败均为 409（限购 25 + 售罄 24），7/7 断言通过；第 1 轮 RPS 140.36 / P95 370.74ms，第 2 轮 RPS 146.25 / P95 342.65ms。
 - 与 §14（Phase 4.2）对比：public 351.67~472.47 RPS / P95 53.78~91.08ms（§14：318.55~404.56 / 63.03~65.67ms）；dashboard 140.72~159.92 RPS / P95 99.56~130.76ms（§14：109.85~141.67 / 116.13~187.70ms）；checkout 复跑 8.86 RPS / avg 97.93ms / P95 110.79ms（§14：7.30 / 123.49ms / 159.91ms），全部 **0 错误**、同量级（本轮整体略优，属单机波动），通知通道从 Redis Stream 迁至 RabbitMQ 未对请求路径造成可见影响。
 - 功能回归（同一栈）：`rabbitmq-notify.mjs` 5/5（拓扑、Outbox→MQ、幂等、重试→DLQ、队列健康）、`gateway-auth.mjs` 13/13、`nacos-discovery.mjs` 5/5、经 5173 `run` 38/38、`funds` 14/14、`sla-ws` 10/10、`security` 9/9、UI 烟测 5/5；专项：停 notify 队列暂存与重启追赶、RabbitMQ 重启队列持久化与 trade 自动重连、`AOLO_NOTIFY_TRANSPORT=redis-stream` 回退与恢复；报告文件 `.tmp/rabbitmq-notify-report.json`、`.tmp/p43/*.json`；测后 Docker 分域基线已还原 36/1290/361/74/43、`notify_outbox` NEW=0，Redis FLUSHALL+SAVE，RabbitMQ 队列清空。
+
+## 16. 2026-12-18 Phase 4.4 收尾最终复测（Docker 真栈）
+
+> 环境：Docker Compose 真栈 15 容器 + observability（gateway 8081 / backend 8082 / notify 8083 / account 8084 / product 8085 / trade 8086 / web 5173~5175 / mysql / redis / nacos 8848 / rabbitmq 5672+15672 / prometheus 9090 / grafana 3000），网关统一鉴权 + Nacos 发现（5 路由各 1 实例）+ RabbitMQ 通知通道全开；Grafana 看板补齐 Phase 4 面板（18 面板）；经 5173 Nginx → gateway 访问；数据基线 36 商家 / 1290 商品 / 361 订单 / 74 售后 / 43 通知（测后还原 `.tmp/backup-docker-pre-p44-domains.sql`）。本阶段无运行时改动（仅 Grafana 看板 JSON + `rabbitmq-notify.mjs` 队列统计探测加固），与 §15 同一运行栈。
+
+| 场景 | 请求量 / 并发 | 轮次 | RPS | avg (ms) | P95 (ms) | P99 (ms) | 错误 |
+|---|---|---|---|---|---|---|---|
+| public（健康检查、首页、分类树、商品列表、商品详情） | 200 / 20 | 第 1 轮 | 424.02 | 33.28 | 51.04 | 60.70 | 0 |
+| public 复跑 | 200 / 20 | 第 2 轮 | 457.44 | 31.70 | 47.64 | 61.33 | 0 |
+| dashboard（平台看板、类目占比、商家看板、商家订单、买家订单） | 100 / 20 | 第 1 轮 | 165.99 | 63.62 | 100.14 | 123.29 | 0 |
+| dashboard 复跑 | 100 / 20 | 第 2 轮 | 102.98 | 83.17 | 130.52 | 167.31 | 0 |
+| checkout（加购→下单→取消，冷启动轮） | 10 / 1 | — | 7.96 | 109.50 | 162.66 | 162.66 | 0 |
+| checkout 复跑（预热后） | 10 / 1 | — | 8.95 | 96.70 | 126.55 | 126.55 | 0 |
+
+- 秒杀并发（54 并发 / 9 买家 × 6 请求 / 库存 5 / 限购 1）：两轮均 **成功 5 = 库存、零超卖**，49 个失败均为 409（限购 25 + 售罄 24），7/7 断言通过；第 1 轮 RPS 194.81 / P95 265.23ms，第 2 轮 RPS 246.84 / P95 167.32ms。
+- 与 §15（Phase 4.3）对比：public 424.02~457.44 RPS / P95 47.64~51.04ms（§15：351.67~472.47 / 53.78~91.08ms）；dashboard 102.98~165.99 RPS / P95 100.14~130.52ms（§15：140.72~159.92 / 99.56~130.76ms）；checkout 复跑 8.95 RPS / avg 96.70ms / P95 126.55ms（§15：8.86 / 97.93ms / 110.79ms），全部 **0 错误**、同量级单机波动，Phase 4 收尾未引入运行时变更，无性能劣化。
+- 功能回归（同一栈）：`gateway-auth.mjs` 13/13、`nacos-discovery.mjs` 5/5、`rabbitmq-notify.mjs` 5/5（加固后连续 2 次通过）、经 5173 `run` 38/38（1 skipped）、`funds` 14/14、`sla-ws` 10/10、`security` 9/9、UI 烟测 5/5（WS 推送 109ms、三端 console 0）；报告文件 `.tmp/{gateway-auth,nacos-discovery,rabbitmq-notify,api,funds,sla-ws,security}-report.json`、`.tmp/p44/load-*.json`。
+- 可观测性：Prometheus 6/6 job 全 up；Grafana 18 面板重载成功，10 条新增 PromQL 经 Grafana 数据源代理全部 `success`；回归期间 5 分钟窗口实测指标均有数据（鉴权拒绝 +24.4、Outbox 已发布 +22.4 / pending=0、MQ consumed inserted +25.4 / duplicate +3.1 / error +12.2、MQ push +25.4、retry +9.2、dlq +3.1、发现实例五路由=1）。
+- 还原：Docker 分域基线 36/1290/361/74/43、`notify_outbox` NEW=0；Redis FLUSHALL+SAVE（DBSIZE=0）；RabbitMQ 三队列 ready=0/unacked=0；15 容器 up（核心服务/中间件 healthy），三端 200、`/api/public/health` UP（DB/Redis UP）。

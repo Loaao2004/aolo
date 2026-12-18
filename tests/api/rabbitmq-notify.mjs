@@ -221,20 +221,43 @@ async function purgeQueue(name) {
 }
 
 /**
- * 等待队列真正空闲：RabbitMQ 管理台 /api/queues 的 messages/messages_ready 来自统计聚合快照
- * （默认 collect_statistics_interval≈5s，存在数秒滞后，不能用于即时断言），因此轮询等待统计收敛。
+ * 实时探测队列是否有可投递消息：管理台 /api/queues 的 messages/messages_ready 来自统计聚合快照
+ * （默认 collect_statistics_interval≈5s，且队列空闲时陈旧快照可能停留数十秒），不能单独作为即时断言；
+ * /get（ack_requeue_true）直接读取队列进程当前消息，不受统计滞后影响。
  */
-async function waitQueueIdle(name, timeoutMs = 20000, intervalMs = 500) {
+async function queueHasReadyMessage(name) {
+  const result = await mgmt('POST', `/api/queues/${VHOST}/${encodeURIComponent(name)}/get`, {
+    count: 1,
+    ackmode: 'ack_requeue_true',
+    encoding: 'auto',
+  });
+  assert(result.status === 200, `实时探测队列 ${name} HTTP ${result.status}: ${result.text.slice(0, 120)}`);
+  return Array.isArray(result.json) && result.json.length > 0;
+}
+
+/**
+ * 等待队列真正空闲：实时探测无消息 + 管理台统计收敛为零；
+ * 若实时探测已连续为空 8s 而管理台统计仍为陈旧快照，则以实时探测为准放行，避免统计滞后造成偶发误报。
+ */
+async function waitQueueIdle(name, timeoutMs = 25000, intervalMs = 500) {
   let last;
+  let realtimeEmptySince = null;
   await waitFor(async () => {
     const queue = await getQueue(name);
     last = queue;
     const ready = queue.messages_ready ?? 0;
     const unacked = queue.messages_unacknowledged ?? 0;
-    if (ready !== 0 || unacked !== 0) {
-      throw new Error(`队列 ${name} 仍有消息: ready=${ready}, unacked=${unacked}`);
+    if (await queueHasReadyMessage(name)) {
+      realtimeEmptySince = null;
+      throw new Error(`队列 ${name} 仍有积压消息（实时探测）`);
     }
-    return queue;
+    if (ready === 0 && unacked === 0) return queue;
+    if (realtimeEmptySince === null) realtimeEmptySince = Date.now();
+    if (Date.now() - realtimeEmptySince >= 8000) {
+      last = { ...queue, statsStale: true };
+      return last;
+    }
+    throw new Error(`队列 ${name} 仍有消息: ready=${ready}, unacked=${unacked}`);
   }, timeoutMs, intervalMs);
   return last;
 }

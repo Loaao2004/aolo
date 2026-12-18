@@ -1,6 +1,6 @@
 # Phase 4.3 设计：RabbitMQ 单机消息队列（通知 Outbox Relay → MQ + 幂等消费/重试/DLQ）
 
-> 2026-12-18｜作者：Trae｜状态：**已实施并验收通过（2026-12-18，见 §8 实施与验证记录）**｜前序：Phase 3.1~3.6 域拆分与数据层收口、T-1217/T-1218 三端 V4、Phase 4.1 网关统一鉴权（`c771d85`）、Phase 4.2 Nacos 单机注册发现（`3d4ab1b`）
+> 2026-12-18｜作者：Trae｜状态：**已实施并验收通过（2026-12-18，见 §8 实施与验证记录）；Phase 4.4 收尾最终回归通过 + 队列空闲探测加固（见 `docs/plan-b-microservices.md §20`）**｜前序：Phase 3.1~3.6 域拆分与数据层收口、T-1217/T-1218 三端 V4、Phase 4.1 网关统一鉴权（`c771d85`）、Phase 4.2 Nacos 单机注册发现（`3d4ab1b`）
 > 关联：`docs/phase4-nacos-discovery-design.md`、`docs/phase4-gateway-auth-design.md`、`docs/plan-b-microservices.md`（§12 通知 Outbox/Redis Stream、§19 Phase 4.3）、`docs/perf-report.md`
 
 ## 1. 目标与非目标
@@ -278,3 +278,4 @@ notify-service（8083）
 - **可观测性**：Prometheus 6 个应用 job 全 `up`；RabbitMQ 容器 healthcheck `healthy`、管理台 200（未新增 scrape job）。
 - **还原**：Docker 分域基线 **36 商家 / 1290 商品 / 361 订单 / 74 售后 / 43 通知**、`notify_outbox` NEW=0；Redis `FLUSHALL`+`SAVE`（DBSIZE=0）；RabbitMQ 三队列 ready=0/unacked=0、DLQ 清空；15 容器（13 个 aolo + `nacos` + `rabbitmq`）up/healthy；三端 5173/5174/5175 200、网关 health 200、无 token 401、Nacos 200（5 服务注册实例：trade `172.20.0.16:8086`、notify `172.20.0.8:8083` 等）。
 - **CI**：`rabbitmq` service、trade/notify env 与 `Run RabbitMQ notify suite` 已写入 `.github/workflows/ci.yml`。首次推送（`c0d0ab5`）API regression job 在 `Run RabbitMQ notify suite` 失败（3/5：`重试队列应清空，实际 1`、`重试队列仍有消息: 1`）——原因是 RabbitMQ 管理台 `/api/queues` 的 `messages/messages_ready` 来自统计聚合快照（默认 `collect_statistics_interval≈5s`，本地实测发布后 3s+ 仍显示 0、purge 后仍显示 1），测试对「队列空闲」做了即时断言遇到滞后窗口；业务链路与 DLQ 断言（`x-retry-count=3`、`x-last-error`、`x-failed-at`）均正确。已改为 `waitQueueIdle` 轮询等待统计收敛（并在清理后多等一个统计周期复核），本地 Docker 复跑 5/5 通过，推送后复验 CI。
+- **Phase 4.4 收尾加固（2026-12-18）**：最终验收首跑本脚本 4/5，仅「队列健康」因 RabbitMQ 管理台统计陈旧快照（`aolo.notify.retry ready=1` 持续 >26s，实际队列与 `/get` 实时探测均为空；`mq.error +4 / retry +3 / dlq +1` 与 DLQ 消息头均正确）偶发误报。已为 `waitQueueIdle` 增加实时探测 `queueHasReadyMessage`（`/api/queues/%2F/{q}/get` + `ackmode=ack_requeue_true`，直接读取队列进程当前消息）：实时有消息即失败，实时为空且统计清零即通过，实时连续为空 8s 而统计仍停留旧值时以实时探测为准放行；本地 Docker 连续 2 次复跑 **5/5** 通过（详见 `docs/plan-b-microservices.md §20.2`）。

@@ -1,6 +1,6 @@
 # 方案 B：最小微服务化（通知域独立服务 + 独立网关）
 
-> 2026-12-16｜实施人：Trae｜状态：**已完成本机跨进程验证 + Docker 真栈重建验收（6 镜像：backend/notify/gateway/web/merchant/platform，网关默认 8081）；并完成方案 C 单体多实例化验证（网关多上游负载均衡 + 双后端实例，本机与 Docker 真栈均通过，见 §10）**。
+> 2026-12-16｜实施人：Trae｜状态：**已完成本机跨进程验证 + Docker 真栈重建验收（6 镜像：backend/notify/gateway/web/merchant/platform，网关默认 8081）；并完成方案 C 单体多实例化验证（网关多上游负载均衡 + 双后端实例，本机与 Docker 真栈均通过，见 §10）；Phase 3.1~3.6 域拆分（§11~§16）、Phase 4.1~4.3（§17~§19）与 Phase 4.4 收尾（§20：观测补全 + 文档收口 + 最终验收）均已完成**。
 > 相关：`docs/t1216-ux-design.md` §2（WebSocket 协议）、`docs/perf-report.md`（压测基线，§8 第一期真栈复测 / §9 第二期本机验证）。
 
 ## 1. 目标与边界
@@ -395,3 +395,43 @@
 - **Docker 真栈**（备份 `.tmp/backup-docker-pre-p43-domains.sql`；`docker compose up -d rabbitmq` healthy，RabbitMQ 3.13.7/管理台 200；重建 `trade`/`notify` 镜像并 `up -d trade notify` + `restart web merchant platform prometheus`）：trade 日志 `transport=rabbitmq`，notify 连接 `rabbitmq:5672` 并声明拓扑（三队列 durable + DLX/DLK 参数正确）；`rabbitmq-notify.mjs` **5/5**（管理台/拓扑、Outbox→MQ 端到端 2 事件 `mq.inserted`+2/`outbox.published`+2/queue ack+2/pending=0、幂等重复仅 1 条 `duplicate`+1、title 超长毒消息 `error+4/retry+3/dlq+1` 且 DLQ 带 `x-retry-count=3/x-last-error/x-failed-at`、队列健康清理）；专项：停 notify 后触发事件 → 队列 ready=1/通知保持 43/outbox SENT，启动 notify → 通知 44（追赶）；停 notify 留 2 条 → `restart rabbitmq` → 队列仍 ready=2 → 启动 notify → 通知 46 且 trade 自动重连发布成功（47）；`AOLO_NOTIFY_TRANSPORT=redis-stream` 重建 trade/notify → 旧 Stream 落库（通知 47→48、`stream_consumed inserted=1`、Rabbit 队列 0、Redis Stream XLEN=1）→ 恢复 `rabbitmq` 重建 → MQ 恢复（通知 48→49、`mq_consumed inserted=1`、`mq_push ok=1`）。
 - **回归**：`gateway-auth.mjs` 13/13、`nacos-discovery.mjs` 5/5、经 5173 `run` 38/38（1 skipped）、`funds` 14/14、`sla-ws` 10/10（WS 经 MQ→notify→Redis Pub/Sub）、`security` 9/9、UI 烟测 5/5（WS 111ms）；秒杀 54 并发两轮零超卖（RPS 140.36/P95 370.74ms、146.25/342.65ms）；压测 0 错误（public 351.67~472.47 RPS/P95 53.78~91.08ms、dashboard 140.72~159.92 RPS/P95 99.56~130.76ms、checkout 复跑 8.86 RPS/avg 97.93ms/P95 110.79ms）；Prometheus 6 job 全 up。
 - **还原**：Docker 分域基线 36/1290/361/74/43、`notify_outbox` NEW=0、notification 43；Redis FLUSHALL+SAVE（DBSIZE=0）；RabbitMQ 三队列 ready=0/unacked=0、DLQ 清空；15 容器（13 aolo + nacos + rabbitmq）up/healthy，三端 200、Nacos 200（5 服务实例为最新容器 IP）。
+
+## 20. Phase 4 收尾（观测补全 + 文档收口 + 最终验收，2026-12-18）
+
+> 目标：对 Phase 4.1~4.3 做最终收口——补齐 Grafana 看板的 Phase 4 指标面板并验证 Prometheus/Grafana 可查；汇总 Phase 4 应急开关与回滚清单；执行全量回归/UI 烟测/秒杀/压测并还原基线；加固 RabbitMQ 通知回归脚本对管理台统计滞后的偶发敏感。不新增运行时功能，不改接口契约、三端前端、DB schema、服务拓扑与已有开关语义。
+
+### 20.1 观测补全（Grafana）
+
+- `docker/observability/grafana/dashboards/aolo-microservices.json`（「Aolo 通知域与网关（方案 B）」）由 12 面板扩至 **18 面板**，新增 6 个 Phase 4 面板（`gridPos` 顺延 y=48~64）：
+  - 网关：鉴权拒绝（按端 / 原因，每分钟）— `sum by (portal, reason) (increase(aolo_gateway_auth_rejected_total[1m]))`
+  - 网关：Nacos 发现实例数（按路由，0 表示静态回退）— `max by (route) (aolo_gateway_discovered_instances)`
+  - 网关：近 5 分钟上游故障切换次数（stat）— `sum(increase(aolo_gateway_failover_total[5m])) or vector(0)`
+  - 通知域：Outbox 待发布积压 / 已发布 / 失败（每分钟）— `sum(aolo_notify_outbox_pending)` + `sum(increase(aolo_notify_outbox_published_total[1m]))` + `sum(increase(aolo_notify_outbox_failed_total[1m]))`
+  - 通知域：MQ 消费结果（按 result，每分钟）— `sum by (result) (increase(aolo_notify_mq_consumed_total[1m]))`
+  - 通知域：MQ 推送结果 / 重试入队 / 死信（每分钟）— `sum by (result) (increase(aolo_notify_mq_push_total[1m]))` + `sum(increase(aolo_notify_mq_retry_total[1m]))` + `sum(increase(aolo_notify_mq_dlq_total[1m]))`
+- 未新增 Prometheus scrape job（沿用 account/backend/gateway/notify/product/trade 6 job）；`docker compose restart grafana` 后 Grafana API `/api/dashboards/uid/aolo-microservices` 返回 18 面板、`/api/health` database=ok；10 条新增 PromQL 经 Grafana 数据源代理 `/api/datasources/proxy/uid/prometheus/api/v1/query` 全部 `success`；全量回归后 5 分钟窗口实测有数据（鉴权拒绝 +24.4、Outbox 已发布 +22.4 / pending=0、MQ consumed inserted +25.4 / duplicate +3.1 / error +12.2、MQ push +25.4、retry +9.2、dlq +3.1、发现实例 5 路由均=1）。
+
+### 20.2 测试脚本加固（`tests/api/rabbitmq-notify.mjs`）
+
+- **现象**：最终验收首跑 `rabbitmq-notify.mjs` 4/5，仅「队列健康」失败：管理台统计 `aolo.notify.retry ready=1` 持续 >26s，但实时探测与最终队列均为空（`mq.error +4 / retry +3 / dlq +1` 与 DLQ 消息头断言均正确），属 RabbitMQ 管理台统计聚合滞后导致的偶发误报（`0ea138d` 的 `waitQueueIdle` 仅轮询管理台统计，队列空闲时陈旧快照仍可能长时间不刷新）。
+- **修复**：`waitQueueIdle` 增加实时探测 `queueHasReadyMessage`（`POST /api/queues/%2F/{q}/get`，`ackmode=ack_requeue_true`，直接读取队列进程当前消息，不受统计滞后影响）：实时有消息即判失败；实时为空且统计清零即通过；实时已连续为空 8s 而统计仍停留旧值时以实时探测为准放行。拓扑/端到端/幂等/重试 DLQ 断言不变；本地 Docker 连续 2 次复跑 5/5。
+
+### 20.3 应急开关与回滚清单
+
+| 能力 | 正向开关（默认） | 应急回退方式 | 说明 |
+|---|---|---|---|
+| Phase 4.1 网关统一鉴权 | `AOLO_GATEWAY_AUTH_ENABLED=true` | 置 `false` 后重启 / 重建 `gateway` | 仅关闭网关前置登录态校验，下游各服务 Sa-Token/RBAC 继续生效，401/403 口径不变 |
+| Phase 4.2 网关 Nacos 发现 | `AOLO_GATEWAY_DISCOVERY_ENABLED=true`（docker profile 默认开；dev 默认关） | 置 `false` 后重启 `gateway`；或仅停 `nacos` 容器 | 自动回退 `AOLO_GATEWAY_*_URI` 静态上游，Gauge 归 0；`backend2` 多实例退化为静态（可设 `AOLO_GATEWAY_BACKEND_URI=http://backend:8082,http://backend2:8082`） |
+| Phase 4.2 服务自注册 | 5 个下游服务 `AOLO_REGISTRY_NACOS_ENABLED=true`（docker profile 默认开；dev 默认关） | 置 `false` 后重启对应服务；或停 `nacos` | 注册失败仅 warn/重试、不阻塞启动；停止注册不影响业务请求 |
+| Phase 4.3 通知 MQ 通道 | `AOLO_NOTIFY_TRANSPORT=rabbitmq`（docker/CI 默认；dev 默认 `redis-stream`） | trade 与 notify **同时**置 `AOLO_NOTIFY_TRANSPORT=redis-stream` 并重启 / 重建两端 | 回到既有 Redis Stream 链路（`aolo.notify.stream.*` 指标），`notify_outbox` 表结构/状态语义不变、无需 DB 迁移；两端必须一致 |
+| 代码级回滚 | — | `git revert` 对应提交（`c771d85` 4.1 / `3d4ab1b` 4.2 / `c0d0ab5` 4.3 / 本次收尾提交）并重建受影响镜像 | 均为独立增量提交，可按 Phase 单独回退 |
+
+- 回滚后通用检查：`docker compose restart gateway web merchant platform prometheus`（刷新容器 DNS）→ 三端 5173/5174/5175 200、`/api/public/health` UP、Prometheus 6 job up。
+
+### 20.4 最终验收（Docker 真栈 15 容器 + observability）
+
+- **环境**：备份分域基线 `.tmp/backup-docker-pre-p44-domains.sql`（36 商家 / 1290 商品 / 361 订单 / 74 售后 / 43 通知、`notify_outbox` NEW=0、outbox 共 43、Redis DBSIZE=0、RabbitMQ 三队列 ready=0）；15 个 aolo 容器 up（mysql/redis/nacos/rabbitmq/gateway/backend/notify/account/product/trade healthy；prometheus/grafana/web/merchant/platform up）；Prometheus 6/6 job up、Grafana health ok、Nacos readiness 200、RabbitMQ 管理台 200。
+- **全量回归**：`gateway-auth.mjs` **13/13**（经 8081）、`nacos-discovery.mjs` **5/5**、`rabbitmq-notify.mjs` **5/5**；经 5173 `run` **38/38**（1 skipped）、`funds` **14/14**、`sla-ws` **10/10**（WS 经 MQ→notify→Redis Pub/Sub）、`security` **9/9**；UI 烟测 **5/5**（WS 推送 **109ms**、三端 console 0）；秒杀 54 并发两轮 **成功 5=库存、零超卖**、49 个 409（RPS 194.81/P95 265.23ms、246.84/P95 167.32ms）；压测 **0 错误**（public 424.02~457.44 RPS / P95 47.64~51.04ms、dashboard 102.98~165.99 RPS / P95 100.14~130.52ms、checkout 冷 7.96 RPS/avg 109.5ms、复跑 8.95 RPS/avg 96.7ms/P95 126.55ms）。
+- **静态检查**：`node scripts/check-module-boundaries.mjs` 0 违规；`docker compose config --quiet` 通过；Grafana 看板 JSON 合法。
+- **还原**：Docker 分域基线 **36/1290/361/74/43**、`notify_outbox` NEW=0（总 43）；Redis `FLUSHALL`+`SAVE`（DBSIZE=0）；RabbitMQ 三队列 ready=0/unacked=0；三端 200、`/api/public/health` UP（DB/Redis UP）、Prometheus 6/6 up、Grafana ok。
+- **Phase 4 总结**：4.1 网关统一鉴权（`c771d85`）→ 4.2 Nacos 单机注册发现（`3d4ab1b`）→ 4.3 RabbitMQ 通知 Outbox→MQ + 幂等/重试/DLQ（`c0d0ab5`）→ 4.4 观测补全 + 文档收口 + 最终验收（本提交）。对外 REST/WS 契约（180 路径）、三端前端、DB schema/迁移均零改动；Docker 真栈 6 个服务（gateway/backend/account/product/trade/notify）+ 中间件（MySQL/Redis/Nacos/RabbitMQ）+ 观测（Prometheus/Grafana）与 GitHub Actions CI（6 job）全部可用，CI 以本次推送后的 run 为准。
