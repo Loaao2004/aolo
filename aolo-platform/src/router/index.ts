@@ -134,6 +134,12 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '违规处罚', permission: 'platform:penalty:manage' },
       },
       {
+        path: 'ops',
+        name: 'ops-monitor',
+        component: () => import('@/views/ops/OpsMonitorView.vue'),
+        meta: { title: '运维监管', permission: 'platform:ops:view' },
+      },
+      {
         path: 'profile',
         name: 'profile',
         component: () => import('@/views/profile/ProfileView.vue'),

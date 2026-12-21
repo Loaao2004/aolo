@@ -240,6 +240,10 @@ services:
       # Phase 4.2：Nacos 单机自注册（backend2 复用本 anchor 同步生效，发现天然支持多实例）
       AOLO_REGISTRY_NACOS_ENABLED: ${AOLO_REGISTRY_NACOS_ENABLED:-true}
       AOLO_REGISTRY_NACOS_SERVER_ADDR: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:-nacos:8848}
+      # 运维监管：BFF 只读代理访问内网 Grafana / Prometheus（observability profile 可选，未启动时页面提示未启用）
+      AOLO_OPS_GRAFANA_BASE_URL: ${AOLO_OPS_GRAFANA_BASE_URL:-http://grafana:3000}
+      AOLO_OPS_PROMETHEUS_BASE_URL: ${AOLO_OPS_PROMETHEUS_BASE_URL:-http://prometheus:9090}
+      AOLO_OPS_GRAFANA_PROXY_USER: ${AOLO_OPS_GRAFANA_PROXY_USER:-aolo-ops-viewer}
       TZ: Asia/Shanghai
     ports:
       - "${BACKEND_PORT:-8082}:8082"
@@ -427,7 +431,8 @@ services:
     volumes:
       - ./docker/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
-      - "${PROMETHEUS_PORT:-9090}:9090"
+      # 仅本机可访问（运维排障用）；超管统一从平台「运维监管」页经 BFF 只读代理访问
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
     depends_on:
       - account
       - product
@@ -443,11 +448,32 @@ services:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin123}
       GF_USERS_ALLOW_SIGN_UP: "false"
+      # 中文界面 + 浅色主题（与平台端暖色风格一致）
+      GF_USERS_DEFAULT_LANGUAGE: zh-Hans
+      GF_USERS_DEFAULT_THEME: light
+      GF_USERS_AUTO_ASSIGN_ORG_ROLE: Viewer
+      # 允许超管「运维监管」页 iframe 嵌入
+      GF_SECURITY_ALLOW_EMBEDDING: "true"
+      # 免二次登录：BFF 代理注入可信身份（auth.proxy），Grafana 自动创建 Viewer 用户；匿名访问关闭
+      GF_AUTH_PROXY_ENABLED: "true"
+      GF_AUTH_PROXY_HEADER_NAME: X-WEBAUTH-USER
+      GF_AUTH_PROXY_HEADER_PROPERTY: username
+      GF_AUTH_PROXY_AUTO_SIGN_UP: "true"
+      GF_AUTH_PROXY_SYNC_TTL: "60"
+      GF_AUTH_PROXY_HEADERS: "Email:X-WEBAUTH-EMAIL"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      # 子路径：浏览器同源访问 /api/ops/grafana/**，BFF 剥离前缀后转发 Grafana 根路径
+      GF_SERVER_ROOT_URL: ${AOLO_OPS_GRAFANA_ROOT_URL:-http://localhost:5175/api/ops/grafana/}
+      GF_SERVER_DOMAIN: localhost
+      # 看板自动刷新走 HTTP 轮询，关闭 Grafana Live WebSocket（BFF 代理不转发 WS）；
+      # Grafana 11 用 [live] max_connections=0 关闭 Live，旧 GF_LIVE_ENABLED 已不生效
+      GF_LIVE_MAX_CONNECTIONS: "0"
     volumes:
       - ./docker/observability/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./docker/observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
-      - "${GRAFANA_PORT:-3000}:3000"
+      # 仅本机可访问（运维排障用，仍需 Grafana 自身登录）；超管统一从平台「运维监管」页访问
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
     depends_on:
       - prometheus
 

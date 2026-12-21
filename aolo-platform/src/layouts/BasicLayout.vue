@@ -13,6 +13,7 @@ import {
 import { useAuthStore } from '@/stores/auth'
 import { useFinanceStore } from '@/stores/finance'
 import { useOverviewStore } from '@/stores/overview'
+import { revokeOpsTicket } from '@/api/ops'
 import { getToken } from '@/utils/token'
 
 const route = useRoute()
@@ -27,6 +28,7 @@ const GROUPS: { key: string; label: string; paths: string[] }[] = [
   { key: 'trade', label: '交易', paths: ['/orders', '/after-sales', '/settlements', '/withdrawals', '/commissions'] },
   { key: 'ops', label: '运营', paths: ['/categories', '/coupons', '/banners', '/seckill'] },
   { key: 'rbac', label: '权限', paths: ['/roles', '/platform-accounts', '/audit-logs'] },
+  { key: 'monitor', label: '运维', paths: ['/ops'] },
 ]
 
 const FALLBACK_LABELS: Record<string, string> = {
@@ -48,6 +50,7 @@ const FALLBACK_LABELS: Record<string, string> = {
   '/roles': '角色权限',
   '/platform-accounts': '平台账号',
   '/audit-logs': '审计日志',
+  '/ops': '运维监管',
 }
 
 const ICONS: Record<string, string> = {
@@ -69,6 +72,7 @@ const ICONS: Record<string, string> = {
   '/roles': 'key',
   '/platform-accounts': 'users',
   '/audit-logs': 'shield',
+  '/ops': 'monitor',
 }
 
 /** 角标口径：全部取 overview store，与看板待办中心同源 */
@@ -462,6 +466,11 @@ async function onLogout() {
     return
   }
   closeNotifySocket()
+  try {
+    await revokeOpsTicket()
+  } catch {
+    // 吊销运维监管内嵌票据失败不阻塞退出登录
+  }
   await auth.logout()
   overview.reset()
   finance.reset()

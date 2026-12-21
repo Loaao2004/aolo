@@ -21,6 +21,12 @@ aolo:
     nacos:
       enabled: ${AOLO_REGISTRY_NACOS_ENABLED:false}
       server-addr: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:127.0.0.1:8848}
+  # 运维监管：BFF 访问内网 Grafana/Prometheus 的只读代理（仅超级管理员经平台页面使用）
+  ops:
+    grafana-base-url: ${AOLO_OPS_GRAFANA_BASE_URL:http://127.0.0.1:3000}
+    prometheus-base-url: ${AOLO_OPS_PROMETHEUS_BASE_URL:http://127.0.0.1:9090}
+    grafana-proxy-user: ${AOLO_OPS_GRAFANA_PROXY_USER:aolo-ops-viewer}
+    ticket-ttl: ${AOLO_OPS_TICKET_TTL:1h}
 
 app:
   cors:

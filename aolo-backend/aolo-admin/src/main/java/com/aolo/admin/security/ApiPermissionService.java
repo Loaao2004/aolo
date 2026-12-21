@@ -54,6 +54,7 @@ public class ApiPermissionService {
             new Rule("/api/platform/finance/**", Set.of("*"), "platform:settlement:view"),
             new Rule("/api/platform/notifications/**", Set.of("*"), "platform:dashboard:view"),
             new Rule("/api/platform/dashboard/**", Set.of("*"), "platform:dashboard:view"),
+            new Rule("/api/platform/ops/**", Set.of("*"), "platform:ops:view"),
             new Rule("/api/platform/rbac/**", Set.of("*"), "platform:role:manage"),
             new Rule("/api/platform/accounts/**", Set.of("*"), "platform:account:manage"),
             new Rule("/api/platform/audit-logs", Set.of("*"), "platform:audit:view"),
