@@ -117,7 +117,6 @@ onMounted(load)
   <div class="page">
     <header class="page-head">
       <div>
-        <span class="eyebrow">Governance</span>
         <h1 class="page-title">违规处罚</h1>
         <p class="page-sub">对违规商家发起警告、暂停营业或封禁；暂停/封禁会将商家置为禁用，撤销最后一条生效处罚后自动恢复。</p>
       </div>

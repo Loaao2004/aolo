@@ -169,7 +169,6 @@ onMounted(load)
   <div class="page">
     <div class="page-head">
       <div>
-        <div class="eyebrow">COUPONS</div>
         <h1>优惠券</h1>
         <p class="page-sub">平台券的创建、发放与效果统计。启用后买家可在领券中心领取，结算时抵扣。</p>
       </div>

@@ -61,7 +61,6 @@ async function submit() {
   <div class="page">
     <header class="page-head">
       <div>
-        <span class="eyebrow">Account</span>
         <h1 class="page-title">个人中心</h1>
       </div>
     </header>

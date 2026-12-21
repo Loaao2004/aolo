@@ -1175,12 +1175,6 @@ async function exportXlsx() {
 }
 
 /* ===================== V4 视觉焕新层（design/platform-v4） ===================== */
-.kpi { transition: transform .22s var(--ease), box-shadow .22s var(--ease); }
-.kpi:hover { transform: translateY(-4px); box-shadow: var(--shadow-md); }
-.kpi::after {
-  right: -28px; top: -28px; bottom: auto; width: 100px; height: 100px;
-  background: radial-gradient(circle, rgba(227, 93, 47, .08), transparent 70%);
-}
 .kpi.is-accent::before { background: var(--grad-sunset); }
 .kpi-ic {
   width: 40px; height: 40px; border-radius: 12px; border: 0;
@@ -1195,8 +1189,8 @@ async function exportXlsx() {
 .chart-line { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: v4-draw 1.4s var(--ease) .2s forwards; }
 .chart-sum b { font-size: 25px; }
 
-.todo-item { border-radius: 12px; transition: border-color .18s, transform .18s, box-shadow .18s, background .18s; }
-.todo-item:hover { transform: translateY(-2px); box-shadow: var(--shadow-sm); border-color: rgba(227, 93, 47, .3); }
+.todo-item { border-radius: 12px; transition: border-color .18s, background .18s; }
+.todo-item:hover { border-color: rgba(227, 93, 47, .3); }
 .todo-ic { border-radius: 10px; }
 
 .donut-total { font-size: 16px; }
@@ -1219,15 +1213,9 @@ async function exportXlsx() {
 }
 
 /* ---------- 强表现力：KPI 大衬线数字 + 迷你走势 + 趋势面积 + 时间线渐变 ---------- */
-.kpi-value { font-family: var(--font-display); font-size: 34px; letter-spacing: -.02em; }
+.kpi-value { font-family: var(--font-display); }
 .kpi-spark { display: block; width: 100%; height: 28px; margin: 6px 0 2px; }
 .kpi-spark polyline { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
 .chart-area { fill: rgba(227, 93, 47, .14); stroke: none; }
 .feed-item::before { background: linear-gradient(180deg, rgba(227, 93, 47, .5), var(--border)); }
-/* KPI 暖色底 + 四色侧条（零数据下也有明显层次） */
-.kpi { background: linear-gradient(180deg, #fffdfb, #fdf6f1); border-color: #eccdbd; }
-.kpi::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--grad-sunset); }
-.kpi-grid .kpi:nth-child(2)::before { background: linear-gradient(180deg, #7fa8e0, #2f5d9e); }
-.kpi-grid .kpi:nth-child(3)::before { background: linear-gradient(180deg, #7fb894, #3e7c59); }
-.kpi-grid .kpi:nth-child(4)::before { background: linear-gradient(180deg, #e0b96a, #c8a24a); }
 </style>

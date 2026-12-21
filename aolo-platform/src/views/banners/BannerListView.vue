@@ -155,7 +155,6 @@ onMounted(load)
   <div class="page">
     <div class="page-head">
       <div>
-        <div class="eyebrow">HOMEPAGE</div>
         <h1>首页 Banner</h1>
         <p class="page-sub">配置买家首页轮播图，启用后按排序展示，支持投放时间窗。</p>
       </div>

@@ -79,7 +79,6 @@ onMounted(async () => {
   <div class="page">
     <header class="page-head">
       <div>
-        <span class="eyebrow">Accounts</span>
         <h1 class="page-title">商家账号</h1>
       </div>
       <div class="page-actions">

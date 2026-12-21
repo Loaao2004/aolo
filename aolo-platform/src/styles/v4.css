@@ -73,12 +73,10 @@ body {
  * ================================================================== */
 .page-title { font-family: var(--font-display); color: var(--ink); letter-spacing: -.012em; }
 .card {
-  background: linear-gradient(180deg, #fffdfb, #fdf8f2);
+  background: var(--surface);
   border-color: var(--border);
-  transition: box-shadow .22s var(--ease), border-color .22s var(--ease);
 }
-.card:hover { box-shadow: var(--shadow-md); border-color: rgba(227, 93, 47, .22); }
-.card-head { background: linear-gradient(180deg, #fffdfb, #fbf5ee); }
+.card-head { background: var(--surface-warm); }
 /* 治理表格：暖表头 + 行悬浮 */
 .table-wrap th { background: #faf5ee; color: var(--ink-soft); font-weight: 600; }
 .table-wrap th, .table-wrap td { border-bottom: 1px solid var(--border); }
@@ -88,16 +86,16 @@ body {
 /* 语义标签 / 按钮 / 分页 */
 .tag { border-radius: 8px; }
 .btn-outline:hover { border-color: var(--primary); color: var(--primary-deep); background: #fff7f0; }
-.pager button.is-active, .pager .is-active { background: var(--grad-sunset); color: #fff; border-color: transparent; border-radius: 8px; }
-.el-pagination.is-background .el-pager li.is-active { background-image: var(--grad-sunset); color: #fff; border-radius: 8px; }
+.pager button.is-active, .pager .is-active { background: var(--primary); color: #fff; border-color: transparent; border-radius: 8px; }
+.el-pagination.is-background .el-pager li.is-active { background: var(--primary); color: #fff; border-radius: 8px; }
 /* 筛选 / 搜索 / 表单 / 抽屉 */
-.toolbar { background: linear-gradient(180deg, #fffdfb, #fbf5ee); border-bottom: 1px solid var(--border); }
+.toolbar { background: var(--surface); border-bottom: 1px solid var(--border); }
 .search-field { background: #fffdfb; }
 .el-input__wrapper, .el-textarea__inner, .el-select__wrapper { background-color: #fffdfb; }
 .form-section-title { font-family: var(--font-display); color: var(--ink); }
-.drawer-head { background: linear-gradient(180deg, #fffdfb, #fbf5ee); }
+.drawer-head { background: var(--surface); }
 /* 空态 / 金额 / 权限树 */
-.empty { background: linear-gradient(180deg, #fffdfb, #fbf5ee); border: 1px dashed var(--border-strong); border-radius: var(--radius-card); }
+.empty { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); }
 .empty .ic { color: var(--primary); opacity: .7; }
 .amount { font-family: var(--font-display); color: var(--ink); }
 .tree-row:hover { background: #fbf3ea; }

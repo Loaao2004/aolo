@@ -145,7 +145,6 @@ onMounted(async () => {
   <div class="page">
     <header class="page-head">
       <div>
-        <span class="eyebrow">Accounts</span>
         <h1 class="page-title">平台账号</h1>
         <p class="page-sub">平台员工的登录账号与角色分配，禁用或换角色会立即踢下线。</p>
       </div>

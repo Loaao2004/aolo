@@ -59,7 +59,6 @@ onMounted(load)
   <div class="page">
     <header class="page-head">
       <div>
-        <span class="eyebrow">Review</span>
         <h1 class="page-title">审核历史</h1>
         <p class="page-sub">商家审核、商品审核与违规下架的操作留痕，仅记录上线后的新操作。</p>
       </div>

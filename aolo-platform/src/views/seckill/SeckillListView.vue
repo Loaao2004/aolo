@@ -194,7 +194,6 @@ onMounted(load)
   <div class="page">
     <div class="page-head">
       <div>
-        <div class="eyebrow">SECKILL</div>
         <h1>限时秒杀</h1>
         <p class="page-sub">创建秒杀活动、配置商品与限购。买家端仅展示已启用且未结束的活动。</p>
       </div>

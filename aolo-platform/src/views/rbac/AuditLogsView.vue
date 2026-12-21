@@ -58,7 +58,6 @@ onMounted(load)
   <div class="page">
     <header class="page-head">
       <div>
-        <span class="eyebrow">Audit</span>
         <h1 class="page-title">审计日志</h1>
         <p class="page-sub">平台写操作（POST/PUT/DELETE/PATCH）自动留痕，密码字段已脱敏。</p>
       </div>

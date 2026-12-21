@@ -92,7 +92,6 @@ onMounted(async () => {
   <div class="page">
     <header class="page-head">
       <div>
-        <span class="eyebrow">Commission</span>
         <h1 class="page-title">佣金管理</h1>
       </div>
     </header>

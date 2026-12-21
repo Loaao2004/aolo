@@ -127,9 +127,8 @@ onMounted(refreshAll)
   <div class="page ops-page">
     <header class="page-head">
       <div>
-        <span class="eyebrow">Operations</span>
         <h1 class="page-title">运维监管</h1>
-        <p class="page-sub">仅超级管理员可见 · Prometheus 指标采集与 Grafana 中文看板 / 统一告警</p>
+        <p class="page-sub">仅超级管理员可见 · 监控看板与告警中心</p>
       </div>
       <div class="page-actions">
         <span v-if="status" class="status-pill" :class="{ 'is-on': status.monitoringEnabled, 'is-off': !status.monitoringEnabled }">
@@ -151,7 +150,7 @@ onMounted(refreshAll)
           <span class="mini-dot" :class="status?.prometheusReachable ? 'ok' : 'bad'" />
           {{ status?.prometheusReachable ? '在线' : '离线' }}
         </div>
-        <div class="summary-note">6 个服务指标采集，每 5 秒抓取</div>
+        <div class="summary-note">指标采集与查询状态</div>
       </div>
       <div class="summary-card">
         <div class="summary-label">Grafana</div>
@@ -159,7 +158,7 @@ onMounted(refreshAll)
           <span class="mini-dot" :class="status?.grafanaReachable ? 'ok' : 'bad'" />
           {{ status?.grafanaReachable ? '在线' : '离线' }}
         </div>
-        <div class="summary-note">预置 2 张中文看板，共 28 个面板</div>
+        <div class="summary-note">{{ dashboards.length ? `预置 ${dashboards.length} 张中文看板` : '预置中文看板' }}</div>
       </div>
       <div class="summary-card">
         <div class="summary-label">当前活动告警</div>
@@ -198,7 +197,7 @@ onMounted(refreshAll)
         <div class="board-head">
           <div>
             <div class="board-title">{{ currentDashboard?.title || '监控看板' }}</div>
-            <div class="board-sub">Grafana 只读看板（Viewer 身份）· 自动刷新 30 秒</div>
+            <div class="board-sub">Grafana 只读看板 · 自动刷新 30 秒</div>
           </div>
           <div class="board-actions">
             <el-button size="small" :loading="iframeLoading" @click="reloadFrame">重新加载</el-button>
@@ -274,7 +273,7 @@ onMounted(refreshAll)
   align-items: center;
   gap: 7px;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--sub);

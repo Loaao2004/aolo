@@ -45,21 +45,18 @@ async function submit() {
         <span class="brand-mark">A</span>
         <div class="brand-text">
           <span class="brand-name">Aolo</span>
-          <span class="brand-sub">Platform Console</span>
+          <span class="brand-sub">平台管理后台</span>
         </div>
       </div>
 
-      <span class="eyebrow">Aolo Platform</span>
       <h1>平台管理控制台</h1>
-      <p class="intro-desc">商家入驻审核、商品合规审核、三级分类维护，一个入口完成。</p>
+      <p class="intro-desc">商家入驻审核、商品审核与分类维护等平台治理功能。</p>
 
       <ul class="intro-list">
-        <li><span class="idx">01</span>入驻材料一站式审核，状态全程留痕</li>
-        <li><span class="idx">02</span>商品审核与销售状态分离，权责清晰</li>
-        <li><span class="idx">03</span>三级分类树维护，支持启停与排序</li>
+        <li>商家入驻审核与启停</li>
+        <li>商品审核与违规处罚</li>
+        <li>分类、优惠券与秒杀配置</li>
       </ul>
-
-      <div class="intro-foot">Aolo Platform · v0.1 · Console</div>
     </section>
 
     <section class="panel">
@@ -105,23 +102,8 @@ async function submit() {
   justify-content: center;
   padding: 64px clamp(40px, 6vw, 88px);
   color: var(--fg);
-  background:
-    radial-gradient(circle at 18% 16%, rgba(232, 85, 47, 0.10), transparent 46%),
-    radial-gradient(circle at 84% 88%, rgba(240, 180, 41, 0.12), transparent 42%),
-    linear-gradient(118deg, #fff4ee, #ffe9df 62%, #fdf6ec);
+  background: var(--surface-warm);
   border-right: 1px solid var(--border);
-  overflow: hidden;
-}
-
-.intro::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: linear-gradient(rgba(160, 120, 90, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(160, 120, 90, 0.06) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(circle at 30% 40%, #000, transparent 72%);
-  pointer-events: none;
 }
 
 .intro-brand {
@@ -159,14 +141,8 @@ async function submit() {
 }
 
 .brand-sub {
-  font-size: 10px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 11px;
   color: var(--muted);
-}
-
-.intro .eyebrow {
-  margin-bottom: 10px;
 }
 
 .intro h1 {
@@ -186,37 +162,13 @@ async function submit() {
 
 .intro-list {
   margin: 0;
-  padding: 0;
-  list-style: none;
+  padding: 0 0 0 18px;
+  list-style: disc;
   display: grid;
-  gap: 14px;
+  gap: 8px;
   color: var(--muted);
   font-size: 13px;
-}
-
-.intro-list li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.intro-list .idx {
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--accent);
-  border: 1px solid rgba(232, 85, 47, 0.3);
-  background: var(--accent-soft);
-  border-radius: 999px;
-  padding: 2px 8px;
-}
-
-.intro-foot {
-  margin-top: 64px;
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--meta);
+  line-height: 1.6;
 }
 
 .panel {
