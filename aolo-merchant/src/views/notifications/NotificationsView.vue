@@ -109,7 +109,7 @@ function typeLabel(t: string) {
   <div class="page-head">
     <div>
       <h1 class="page-title">通知中心</h1>
-      <p class="page-desc">售后、结算与提现的重要进展都会在这里提醒。新通知实时推送，断线自动重连并每 60 秒兜底刷新，也可随时手动刷新。</p>
+      <p class="page-desc">售后、结算与提现的重要进展会在这里提醒。新通知会实时推送，也可随时手动刷新。</p>
     </div>
     <div class="page-head-actions">
       <button class="btn btn-outline btn-sm" type="button" :disabled="loading" @click="refreshAll">

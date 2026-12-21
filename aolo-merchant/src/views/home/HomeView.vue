@@ -187,7 +187,7 @@ onMounted(async () => {
       <div class="kpi-value num">{{ dash?.orderToShip ?? 0 }}<span class="unit">单</span></div>
       <div class="kpi-foot">
         <span class="tag warn">48h 内发出</span>
-        超时会影响流量位
+        请前往订单管理发货
       </div>
     </article>
 
@@ -199,7 +199,7 @@ onMounted(async () => {
       <div class="kpi-value num">{{ afterSalePending }}<span class="unit">单</span></div>
       <div class="kpi-foot">
         <span class="tag primary">待处理 {{ afterSalePending }}</span>
-        及时处理可提升体验分
+        请前往售后管理处理
       </div>
     </article>
 
@@ -396,16 +396,10 @@ onMounted(async () => {
         </div>
         <div class="card-body">
           <div class="health-score">
-            <div class="score-ring">
-              <svg viewBox="0 0 100 100" aria-hidden="true">
-                <circle class="ring-bg" cx="50" cy="50" r="40"></circle>
-                <circle class="ring-fg" cx="50" cy="50" r="40" stroke-dasharray="251.2" :stroke-dashoffset="afterSalePending ? 150.7 : 25.1"></circle>
-              </svg>
-              <div class="ring-txt"><b>{{ afterSalePending ? '待' : '好' }}</b><span>{{ afterSalePending ? afterSalePending + ' 单' : '健康' }}</span></div>
-            </div>
             <div class="health-meta">
-              <b>{{ afterSalePending ? '有售后待处理' : '运营状态良好' }}</b>
-              <p>{{ afterSalePending ? '请尽快在上方售后管理处理，处理越快体验分越高。' : '当前没有积压的售后与审核，保持 48h 发货率即可稳定流量位。' }}</p>
+              <b>{{ afterSalePending ? '有售后待处理' : '暂无待处理售后' }}</b>
+              <p v-if="afterSalePending">当前有 {{ afterSalePending }} 单售后等待处理，请前往售后管理处理。</p>
+              <p v-else>当前没有待处理的售后申请。待发货订单 {{ dash?.orderToShip ?? 0 }} 单，请在 48 小时内发货。</p>
             </div>
           </div>
 

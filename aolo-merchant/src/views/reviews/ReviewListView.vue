@@ -64,7 +64,6 @@ onMounted(load)
   <div class="page">
     <div class="page-head">
       <div>
-        <div class="eyebrow">REVIEWS</div>
         <h1>评价管理</h1>
         <p class="page-sub">查看本店商品评价并回复买家，回复会展示在商品详情页。</p>
       </div>

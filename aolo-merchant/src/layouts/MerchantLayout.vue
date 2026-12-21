@@ -467,9 +467,7 @@ async function onLogout() {
     right: 0;
     bottom: 0;
     z-index: 45; /* < mask(55) < aside(60) < topbar 下拉(70) < EP 弹层(2000+) */
-    background: rgba(255, 255, 255, 0.96);
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
+    background: var(--surface);
     border-top: 1px solid var(--border);
     padding-bottom: env(safe-area-inset-bottom);
     -webkit-tap-highlight-color: transparent;

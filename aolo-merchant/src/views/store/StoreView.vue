@@ -251,7 +251,7 @@ function reset() {
   font-family: var(--font-display);
   font-size: 64px;
   color: #fff;
-  background: linear-gradient(135deg, #e35d2f, #b7791f);
+  background: var(--primary);
 }
 .logo-preview img {
   width: 100%;

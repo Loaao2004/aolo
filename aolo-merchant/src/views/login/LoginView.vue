@@ -36,22 +36,17 @@ async function submit() {
     <section class="login-intro">
       <div class="intro-brand">
         <div class="mark">A</div>
-        <div>
-          <div class="ib-t">Aolo 商家</div>
-          <div class="ib-s">MERCHANT CENTER</div>
-        </div>
+        <div class="ib-t">Aolo 商家</div>
       </div>
       <div class="intro-copy">
-        <div class="eyebrow">SELL ON AOLO</div>
-        <h1>把店开好，<br />把生意做大。</h1>
-        <p>店铺、商品、订单、佣金，一个后台管完。</p>
+        <h1>Aolo 商家中心</h1>
+        <p>登录后可管理店铺、商品、订单、物流与佣金结算。</p>
       </div>
       <ul class="intro-list">
         <li>入驻审核通过后即可创建店铺</li>
         <li>商品提交平台审核，通过后上架</li>
         <li>订单发货、佣金结算全流程可查</li>
       </ul>
-      <div class="intro-foot">Aolo Merchant · v0.1</div>
     </section>
 
     <section class="login-panel">
@@ -80,21 +75,16 @@ async function submit() {
 
 <style scoped>
 .login-page { display: grid; grid-template-columns: 1.05fr 1fr; min-height: 100vh; background: #fff; }
-.login-intro { background: #141918; color: #cfd6d1; padding: 44px 56px; display: flex; flex-direction: column; position: relative; overflow: hidden; }
-.login-intro::after { content: ''; position: absolute; width: 520px; height: 520px; right: -180px; bottom: -200px; border: 1px solid rgba(232, 85, 47, .28); border-radius: 50%; }
-.login-intro::before { content: ''; position: absolute; width: 360px; height: 360px; right: -100px; bottom: -120px; border: 1px solid rgba(255, 255, 255, .08); border-radius: 50%; }
+.login-intro { background: var(--ink); color: #cfc6ba; padding: 44px 56px; display: flex; flex-direction: column; }
 .intro-brand { display: flex; align-items: center; gap: 12px; }
 .intro-brand .mark { width: 38px; height: 38px; border-radius: 10px; background: var(--accent); color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 19px; }
 .ib-t { color: #fff; font-weight: 700; font-size: 17px; }
-.ib-s { color: #6f7a74; font-size: 10px; letter-spacing: .16em; }
 .intro-copy { margin-top: 14vh; }
-.eyebrow { color: var(--accent); font-size: 11px; letter-spacing: .22em; font-weight: 700; }
-.intro-copy h1 { color: #fff; font-size: 50px; line-height: 1.1; letter-spacing: -.03em; margin: 14px 0 16px; }
-.intro-copy p { color: #9aa39d; font-size: 14px; margin: 0; }
+.intro-copy h1 { color: #fff; font-family: var(--font-display); font-size: 40px; line-height: 1.2; letter-spacing: -.02em; margin: 0 0 16px; }
+.intro-copy p { color: #b8aea2; font-size: 14px; margin: 0; }
 .intro-list { list-style: none; padding: 0; margin: 44px 0 0; display: grid; gap: 12px; }
-.intro-list li { font-size: 13px; color: #9aa39d; display: flex; gap: 10px; align-items: center; }
+.intro-list li { font-size: 13px; color: #b8aea2; display: flex; gap: 10px; align-items: center; }
 .intro-list li::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
-.intro-foot { margin-top: auto; color: #5c6661; font-size: 11px; letter-spacing: .08em; }
 .login-panel { display: grid; place-items: center; padding: 40px; }
 .panel-inner { width: 100%; max-width: 380px; }
 .panel-inner h2 { font-size: 28px; margin: 0 0 6px; letter-spacing: -.02em; }

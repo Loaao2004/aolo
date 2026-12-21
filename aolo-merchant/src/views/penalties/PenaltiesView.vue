@@ -2,7 +2,6 @@
   <div class="page">
     <div class="page-head">
       <div>
-        <p class="eyebrow">GOVERNANCE</p>
         <h1>处罚记录</h1>
         <p class="page-sub">平台针对违规经营发起的警告、暂停营业与封禁记录。暂停/封禁到期或被撤销后自动解除。</p>
       </div>
