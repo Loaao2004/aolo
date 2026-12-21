@@ -50,4 +50,5 @@ python .tmp\apifox_sync.py docs\openapi-all.json
 
 ## 最近一次同步
 
+- 2026-12-21：OpenAPI 183 路径（新增平台运维监管 3 路径 4 操作：`GET /api/platform/ops/status`、`GET /api/platform/ops/alerts`、`POST/DELETE /api/platform/ops/embed-ticket`）；`endpointFailed=0`、`schemaFailed=0`（同步成功；复跑校验 269 schema 已存在、无失败）。
 - 2026-12-08：OpenAPI 141 路径；`endpointCreated=81`、`endpointUpdated=36`、`endpointFailed=0`、`schemaFailed=0`。
