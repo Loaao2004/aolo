@@ -131,7 +131,7 @@ async function submit() {
   height: 48px;
   border-radius: 12px;
   background: var(--accent-soft);
-  border: 1px solid rgba(4, 159, 217, 0.35);
+  border: 1px solid var(--border);
   color: var(--accent-hover);
   font-family: var(--font-display);
   font-weight: 700;

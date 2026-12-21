@@ -104,9 +104,7 @@ h4 {
 .eyebrow {
   display: block;
   margin-bottom: 4px;
-  font-size: 10.5px;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--muted);
   font-weight: 600;
 }
@@ -135,11 +133,9 @@ h4 {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.14em;
-  color: var(--muted);
-  text-transform: uppercase;
+  color: var(--ink-soft);
 }
 
 /* ---------- 卡片 ---------- */
@@ -243,9 +239,7 @@ h4 {
 }
 
 .stat-label {
-  font-size: 10.5px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 11px;
   color: var(--muted);
   font-weight: 600;
 }

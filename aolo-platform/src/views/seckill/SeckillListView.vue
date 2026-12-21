@@ -201,9 +201,9 @@ onMounted(load)
     </div>
 
     <div class="filters">
-      <button class="f-chip" :class="{ on: filterStatus === '' }" @click="setStatus('')">全部</button>
-      <button class="f-chip" :class="{ on: filterStatus === 'ENABLED' }" @click="setStatus('ENABLED')">已启用</button>
-      <button class="f-chip" :class="{ on: filterStatus === 'DISABLED' }" @click="setStatus('DISABLED')">已停用</button>
+      <button class="f-chip" :class="{ 'is-active': filterStatus === '' }" @click="setStatus('')">全部</button>
+      <button class="f-chip" :class="{ 'is-active': filterStatus === 'ENABLED' }" @click="setStatus('ENABLED')">已启用</button>
+      <button class="f-chip" :class="{ 'is-active': filterStatus === 'DISABLED' }" @click="setStatus('DISABLED')">已停用</button>
     </div>
 
     <div class="table-card" v-loading="loading">
@@ -329,8 +329,6 @@ onMounted(load)
 .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
 .btn-ghost { border-color: var(--accent); color: var(--accent); }
 .filters { display: flex; gap: 8px; margin: 16px 0; }
-.f-chip { border: 1px solid var(--border); background: transparent; color: var(--muted); border-radius: 999px; padding: 5px 14px; cursor: pointer; }
-.f-chip.on { border-color: var(--accent); color: var(--accent); background: rgba(4, 159, 217, 0.08); }
 .table-card { padding: 16px; }
 .name { color: var(--fg); font-size: 13.5px; }
 .sub { color: var(--meta); font-size: 12px; }

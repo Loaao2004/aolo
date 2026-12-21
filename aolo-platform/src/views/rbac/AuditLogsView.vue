@@ -193,10 +193,9 @@ onMounted(load)
 }
 
 .section-label {
-  font-size: 11px;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--meta);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
   margin: 0 0 8px;
 }
 

@@ -17,9 +17,6 @@
   --surface-warm: #fbf7f1;
   --border: #e9e1d5;
   --border-strong: #d8cdbd;
-  --grad-sunset: linear-gradient(135deg, #ff9a5c 0%, #e35d2f 52%, #c94e24 100%);
-  --grad-ink: linear-gradient(165deg, #2b2724 0%, #1c1917 100%);
-  --glow: 0 8px 22px rgba(227, 93, 47, .26);
   --side-active: rgba(227, 93, 47, .15);
   --side-active-line: rgba(227, 93, 47, .4);
   --radius: 12px;
@@ -32,12 +29,8 @@
 
 body {
   background-color: var(--bg);
-  background-image: radial-gradient(1000px 520px at 100% -6%, rgba(227, 93, 47, .05), transparent 60%);
-  background-attachment: fixed;
+  background-image: none;
 }
-
-@keyframes v4-rise { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
-@keyframes v4-draw { to { stroke-dashoffset: 0; } }
 
 /* ---------- 页头 / 卡片 ---------- */
 .page-title { font-size: 25px; }
@@ -46,26 +39,15 @@ body {
 .card-link { color: var(--primary-deep); font-weight: 600; }
 
 /* ---------- 按钮 ---------- */
-.btn-primary { background: var(--grad-sunset); border-color: transparent; box-shadow: var(--glow); }
-.btn-primary:hover { background: linear-gradient(135deg, #ffab77, #e9683c 52%, #d1552b); transform: translateY(-2px); box-shadow: 0 14px 32px rgba(227, 93, 47, .34); }
-.btn-primary.is-disabled, .btn-primary:disabled { background: var(--grad-sunset); opacity: .5; }
-
-/* ---------- 入场动效 ---------- */
-.page-head { animation: v4-rise .55s var(--ease) both; }
-.kpi-grid { animation: v4-rise .55s var(--ease) .06s both; }
-.dash-grid { animation: v4-rise .55s var(--ease) .12s both; }
+.btn-primary { background: var(--primary); border-color: var(--primary); }
+.btn-primary:hover { background: var(--primary-deep); border-color: var(--primary-deep); }
+.btn-primary.is-disabled, .btn-primary:disabled { background: var(--primary); opacity: .5; }
 
 /* ---------- Element Plus 桥接 ---------- */
 .el-button--primary:not(.is-disabled):not(.is-text):not(.is-link) {
-  background-image: var(--grad-sunset); border-color: transparent;
-  box-shadow: 0 6px 16px rgba(227, 93, 47, .26);
+  background-image: none; background-color: var(--primary); border-color: var(--primary);
 }
 .el-dialog, .el-message-box { border-radius: 16px; }
-
-@media (prefers-reduced-motion: reduce) {
-  .page-head, .kpi-grid, .dash-grid { animation: none; }
-  .btn-primary { transition: none; }
-}
 
 /* ==================================================================
  * T-1218-03 全站一致性：共享面 V4 覆盖（铺到除看板/布局外全部平台页）

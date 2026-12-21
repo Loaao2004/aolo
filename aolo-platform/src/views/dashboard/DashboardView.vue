@@ -620,33 +620,6 @@ async function exportXlsx() {
   overflow: hidden;
 }
 
-.kpi::after {
-  content: '';
-  position: absolute;
-  right: -30px;
-  bottom: -36px;
-  width: 92px;
-  height: 92px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(227, 93, 47, 0.07), transparent 68%);
-  pointer-events: none;
-}
-
-.kpi.is-accent {
-  border-color: #eccdbd;
-  background: linear-gradient(180deg, #fffdfb, #fdf6f1);
-}
-
-.kpi.is-accent::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: var(--primary);
-}
-
 .kpi-top {
   display: flex;
   align-items: center;
@@ -861,13 +834,12 @@ async function exportXlsx() {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface-warm);
-  transition: border-color 0.14s, transform 0.14s, background 0.14s;
+  transition: border-color 0.14s, background 0.14s;
 }
 
 .todo-item:hover {
   border-color: var(--border-strong);
   background: #fff;
-  transform: translateY(-1px);
 }
 
 .todo-ic {
@@ -1175,18 +1147,16 @@ async function exportXlsx() {
 }
 
 /* ===================== V4 视觉焕新层（design/platform-v4） ===================== */
-.kpi.is-accent::before { background: var(--grad-sunset); }
 .kpi-ic {
   width: 40px; height: 40px; border-radius: 12px; border: 0;
-  background: var(--grad-sunset); color: #fff; box-shadow: var(--shadow-sm);
+  background: var(--primary); color: #fff;
 }
-.kpi-grid .kpi:nth-child(2) .kpi-ic { background: linear-gradient(135deg, #7fa8e0, #2f5d9e); }
-.kpi-grid .kpi:nth-child(3) .kpi-ic { background: linear-gradient(135deg, #7fb894, #3e7c59); }
-.kpi-grid .kpi:nth-child(4) .kpi-ic { background: linear-gradient(135deg, #e0b96a, #c8a24a); }
+.kpi-grid .kpi:nth-child(2) .kpi-ic { background: #2f5d9e; }
+.kpi-grid .kpi:nth-child(3) .kpi-ic { background: #3e7c59; }
+.kpi-grid .kpi:nth-child(4) .kpi-ic { background: #c8a24a; }
 .kpi-value { font-size: 28px; }
 
 .chart-bar { opacity: .9; }
-.chart-line { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: v4-draw 1.4s var(--ease) .2s forwards; }
 .chart-sum b { font-size: 25px; }
 
 .todo-item { border-radius: 12px; transition: border-color .18s, background .18s; }
@@ -1209,13 +1179,12 @@ async function exportXlsx() {
 
 @media (prefers-reduced-motion: reduce) {
   .kpi, .todo-item { transition: none; }
-  .chart-line { animation: none; stroke-dashoffset: 0; }
 }
 
-/* ---------- 强表现力：KPI 大衬线数字 + 迷你走势 + 趋势面积 + 时间线渐变 ---------- */
+/* ---------- 强表现力：KPI 大衬线数字 + 迷你走势 + 趋势面积 + 时间线 ---------- */
 .kpi-value { font-family: var(--font-display); }
 .kpi-spark { display: block; width: 100%; height: 28px; margin: 6px 0 2px; }
 .kpi-spark polyline { fill: none; stroke: var(--primary); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: .85; }
 .chart-area { fill: rgba(227, 93, 47, .14); stroke: none; }
-.feed-item::before { background: linear-gradient(180deg, rgba(227, 93, 47, .5), var(--border)); }
+.feed-item::before { background: var(--border); }
 </style>
