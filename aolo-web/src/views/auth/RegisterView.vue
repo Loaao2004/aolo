@@ -54,8 +54,7 @@ async function submit() {
         <span>Aolo 商城</span>
       </router-link>
       <div class="auth-copy">
-        <div class="eyebrow">JOIN AOLO</div>
-        <h1>第一次来？<br />先注册一个。</h1>
+        <h1>注册 Aolo 账号</h1>
         <p>注册后可保存购物车、下单与查看物流进度。</p>
       </div>
       <div class="auth-foot">© 2026 Aolo</div>
@@ -91,17 +90,16 @@ async function submit() {
 
 <style scoped>
 .auth-page { min-height: 100vh; display: grid; grid-template-columns: 1fr 1fr; background: var(--surface); }
-.auth-panel { background: linear-gradient(150deg, #fff4ee, #ffe7db 55%, #f6d9c9); padding: 40px 48px; display: flex; flex-direction: column; }
-.auth-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
+.auth-panel { background: var(--ink); padding: 40px 48px; display: flex; flex-direction: column; color: #f5efe6; }
+.auth-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; color: #fff; }
 .auth-brand img { width: 32px; height: 32px; border-radius: 9px; }
 .auth-copy { margin-top: auto; }
-.eyebrow { margin-bottom: 16px; }
-.auth-copy h1 { font-size: 46px; line-height: 1.15; letter-spacing: -0.03em; margin: 0 0 16px; }
-.auth-copy p { color: #6b5a52; font-size: 14px; }
-.auth-foot { margin-top: auto; font-size: 12px; color: #9c8378; }
-.auth-form-wrap { display: grid; place-items: center; padding: 40px; }
+.auth-copy h1 { font-family: var(--font-display); font-size: 40px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 16px; color: #fff; }
+.auth-copy p { color: #cfc6ba; font-size: 14px; }
+.auth-foot { margin-top: auto; font-size: 12px; color: #9c968c; }
+.auth-form-wrap { display: grid; place-items: center; padding: 40px; background: var(--surface); }
 .auth-form { width: min(380px, 100%); }
-.auth-form h2 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.02em; }
+.auth-form h2 { font-family: var(--font-display); font-size: 28px; margin: 0 0 6px; letter-spacing: -0.02em; }
 .auth-form .muted { font-size: 13px; margin: 0 0 22px; }
 .link { color: var(--accent); font-weight: 600; }
 .submit { width: 100%; margin-top: 6px; }

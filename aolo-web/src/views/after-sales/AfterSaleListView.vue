@@ -67,7 +67,6 @@ onMounted(load)
 
     <div class="page-head">
       <div>
-        <p class="eyebrow">AFTER SALES</p>
         <h1 class="page-title">退款/售后</h1>
         <p class="page-desc">仅退款与退货退款的申请、进度和退款记录。打开任意记录查看处理时间线。</p>
       </div>
@@ -125,7 +124,7 @@ onMounted(load)
       </article>
 
       <div v-if="empty" class="empty-box">
-        <div class="big">⌁</div>
+        <div class="big"><Icon name="message-circle" :size="36" /></div>
         <div>暂无售后记录</div>
         <p class="meta">在订单详情里可以对已支付/已完成订单申请退款。</p>
         <button class="btn btn-primary btn-sm" type="button" @click="router.push('/orders')">去我的订单</button>
@@ -151,7 +150,6 @@ onMounted(load)
 .crumbs a:hover { color: var(--accent); }
 .crumbs .current { color: var(--fg); }
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: 14px 0 20px; flex-wrap: wrap; }
-.eyebrow { margin: 0; }
 .page-title { font-family: var(--font-display); font-size: var(--fs-page); font-weight: 700; letter-spacing: -0.012em; line-height: 1.25; margin: 6px 0 0; }
 .page-desc { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }

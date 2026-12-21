@@ -69,7 +69,6 @@ onMounted(loadPending)
   <div class="container page">
     <div class="page-head">
       <div>
-        <div class="eyebrow">REVIEWS</div>
         <h1>我的评价</h1>
         <p class="page-sub">已完成订单可以评价商品，评价会展示在商品详情页。</p>
       </div>

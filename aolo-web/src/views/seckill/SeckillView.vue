@@ -136,7 +136,6 @@ onBeforeUnmount(() => timer && window.clearInterval(timer))
   <div class="container page">
     <div class="page-head">
       <div>
-        <div class="eyebrow">LIMITED OFFER</div>
         <h1>限时秒杀</h1>
         <p class="page-sub">平台审核商品，限时低价。库存有限，先到先得。</p>
       </div>
@@ -269,7 +268,6 @@ onBeforeUnmount(() => timer && window.clearInterval(timer))
 
 <style scoped>
 .page-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 8px; }
-.eyebrow { margin-bottom: 8px; }
 .tabs { display: flex; gap: 6px; margin: 16px 0; }
 .tab { border: 0; background: none; padding: 6px 2px; margin-right: 18px; font-size: 14px; color: var(--muted); border-bottom: 2px solid transparent; cursor: pointer; }
 .tab.on { color: var(--accent); border-color: var(--accent); font-weight: 600; }

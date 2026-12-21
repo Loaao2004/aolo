@@ -40,8 +40,7 @@ async function submit() {
         <span>Aolo 商城</span>
       </router-link>
       <div class="auth-copy">
-        <div class="eyebrow">WELCOME BACK</div>
-        <h1>好物在等你，<br />登录继续逛。</h1>
+        <h1>登录 Aolo 商城</h1>
         <p>订单、购物车、收货地址，登录后一处管理。</p>
       </div>
       <div class="auth-foot">© 2026 Aolo</div>
@@ -74,8 +73,7 @@ async function submit() {
 .auth-brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 20px; }
 .auth-brand img { width: 32px; height: 32px; border-radius: 9px; }
 .auth-copy { margin-top: auto; }
-.eyebrow { margin-bottom: 16px; }
-.auth-copy h1 { font-size: 46px; line-height: 1.15; letter-spacing: -0.03em; margin: 0 0 16px; }
+.auth-copy h1 { font-family: var(--font-display); font-size: 40px; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 16px; }
 .auth-copy p { color: #6b5a52; font-size: 14px; }
 .auth-foot { margin-top: auto; font-size: 12px; color: #9c8378; }
 .auth-form-wrap { display: grid; place-items: center; padding: 40px; }
@@ -88,16 +86,10 @@ async function submit() {
 @media (max-width: 900px) { .auth-page { grid-template-columns: 1fr; } .auth-panel { display: none; } }
 
 /* ---------- T-1218 V4：墨色品牌面板 + 暖表单 ---------- */
-.auth-panel { background: var(--grad-ink); position: relative; overflow: hidden; color: #f5efe6; }
-.auth-panel::before {
-  content: ""; position: absolute; inset: 0; pointer-events: none;
-  background: radial-gradient(600px 300px at 85% 10%, rgba(227, 93, 47, .35), transparent 60%),
-    radial-gradient(500px 260px at 10% 90%, rgba(200, 162, 74, .22), transparent 60%);
-}
+.auth-panel { background: var(--grad-ink); color: #f5efe6; }
 .auth-brand, .auth-copy h1 { color: #fff; }
 .auth-copy p { color: #cfc6ba; }
 .auth-foot { color: #9c968c; }
-.auth-panel .eyebrow { color: var(--coral); }
 .auth-form h2 { font-family: var(--font-display); }
-.auth-form-wrap { background: linear-gradient(180deg, #fffdfb, #fbf5ee); }
+.auth-form-wrap { background: var(--surface); }
 </style>

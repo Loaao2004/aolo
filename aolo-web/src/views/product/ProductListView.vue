@@ -197,7 +197,7 @@ onMounted(async () => {
             <ProductCard v-for="item in list" :key="item.id" :product="item" />
           </div>
           <div v-else-if="!loading" class="empty-box">
-            <div class="big">⌁</div>
+            <div class="big"><Icon name="search" :size="36" /></div>
             <div>没有找到符合条件的商品</div>
             <button class="btn btn-ghost btn-sm" style="margin-top: 14px" type="button" @click="resetFilters">清空筛选</button>
           </div>
@@ -291,12 +291,12 @@ onMounted(async () => {
 }
 
 /* ===== T-1218 批次4 · 买家列表筛选 V4（仅视觉） ===== */
-.filter-panel { background: linear-gradient(170deg, #fffdfa, #fbf6ee); border-radius: 20px; }
+.filter-panel { background: var(--surface-warm); border-radius: 20px; }
 .filter-label { color: var(--accent-dark); }
-.cat-item.active { background: var(--grad-sunset); box-shadow: 0 4px 12px rgba(227, 93, 47, .28); }
+.cat-item.active { background: var(--grad-sunset); }
 .sort-tab.active { background: var(--grad-ink); color: #fff; }
 .sort-tab.active:hover { color: #fff; }
 .toggle-item.active .toggle-box { background: var(--grad-sunset); border-color: transparent; }
-.btn-primary { background: var(--grad-sunset); box-shadow: var(--glow); }
-.btn-primary:hover { background: var(--grad-sunset); filter: brightness(1.05); }
+.btn-primary { background: var(--grad-sunset); }
+.btn-primary:hover { background: var(--primary-hover); }
 </style>

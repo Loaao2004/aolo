@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import Icon from '@/components/Icon.vue'
 import ProductCard from '@/components/ProductCard.vue'
 import { getStore, getStoreProducts } from '@/api/public'
 import type { ProductCard as ProductCardType, StoreInfo } from '@/api/types'
@@ -60,7 +61,7 @@ onMounted(load)
       <ProductCard v-for="item in list" :key="item.id" :product="item" />
     </div>
     <div v-else-if="!loading" class="empty-box">
-      <div class="big">⌁</div>
+      <div class="big"><Icon name="store" :size="36" /></div>
       <div>店铺暂时没有上架商品</div>
     </div>
 

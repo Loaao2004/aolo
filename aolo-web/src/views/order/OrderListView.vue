@@ -152,7 +152,7 @@ onMounted(load)
       </article>
 
       <div v-if="empty" class="empty-box">
-        <div class="big">⌁</div>
+        <div class="big"><Icon name="package" :size="36" /></div>
         <div>这里还没有订单</div>
         <p class="meta">换个状态看看，或者去挑几件好物。</p>
         <button class="btn btn-primary btn-sm" type="button" @click="router.push('/products')">去逛逛</button>
@@ -222,11 +222,10 @@ onMounted(load)
 }
 
 /* ===== T-1218 批次4 · 买家订单列表 V4（仅视觉） ===== */
-.chip.on { background: var(--grad-ink); border-color: transparent; box-shadow: 0 4px 12px rgba(28, 25, 23, .25); }
-.order-card { background: linear-gradient(165deg, #fffdfa, #fbf6ee); transition: box-shadow .2s ease, transform .2s ease, border-color .2s ease; }
-.order-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-2); border-color: #e0d5c4; }
+.chip.on { background: var(--grad-ink); border-color: transparent; }
+.order-card { background: var(--surface); transition: border-color .2s ease; }
+.order-card:hover { border-color: #e0d5c4; }
 .order-item img { border-radius: 14px; }
 .order-sum .price { font-family: var(--font-display); }
-.order-actions :deep(.el-button--primary) { background: var(--grad-sunset); border: none; box-shadow: var(--glow); }
-@media (prefers-reduced-motion: reduce) { .order-card, .order-card:hover { transition: none; transform: none; } }
+.order-actions :deep(.el-button--primary) { background: var(--grad-sunset); border: none; }
 </style>

@@ -107,16 +107,14 @@ body {
   color: var(--primary-deep);
 }
 
-/* 通用排版助手（V3.3 页面共用；与商家/平台 .section-label 对齐：无衬线 11px / 600 / .14em / muted） */
+/* 通用小标题（去 AI 味：不再使用大写 + 宽字距的英文眉题样式） */
 .eyebrow {
   display: inline-block;
   font-family: var(--font-sans);
-  font-size: var(--fs-label);
+  font-size: 12px;
   font-weight: 600;
   line-height: 1.4;
-  letter-spacing: var(--tracking-label);
   color: var(--muted);
-  text-transform: uppercase;
 }
 .display-title {
   font-family: var(--font-display);

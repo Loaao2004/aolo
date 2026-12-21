@@ -335,7 +335,6 @@ onMounted(load)
       <section v-if="related.length" class="related">
         <div class="section-head">
           <div>
-            <span class="eyebrow">YOU MAY ALSO LIKE</span>
             <h2 class="section-title">看了又看</h2>
           </div>
           <router-link class="section-link" to="/products">更多商品 <Icon name="arrow-right" :size="15" /></router-link>
@@ -450,7 +449,6 @@ onMounted(load)
 
 .related { margin-top: 52px; }
 .section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
-.eyebrow { margin: 0; }
 .section-title { font-size: clamp(22px, 2.2vw, 30px); font-weight: 900; letter-spacing: -.02em; margin: 6px 0 0; }
 .section-link { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; text-decoration: none; }
 .section-link:hover { color: var(--accent); }
@@ -471,8 +469,7 @@ onMounted(load)
     display: flex; align-items: center; gap: 10px;
     position: fixed; left: 0; right: 0; bottom: 56px; z-index: 60;
     padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
-    background: rgba(251, 247, 241, .96); border-top: 1px solid var(--border);
-    backdrop-filter: blur(10px);
+    background: var(--surface); border-top: 1px solid var(--border);
   }
   .mb-fav { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; padding: 0 6px; }
   .mb-fav.on { color: var(--accent); }
@@ -485,18 +482,18 @@ onMounted(load)
 }
 
 /* ---------- T-1218 V4：画廊/价格/规格/购买按钮 ---------- */
-.gallery-main { border-radius: var(--radius-feature); box-shadow: var(--shadow-md); background: linear-gradient(180deg, #fffdfb, #fbf5ee); }
-.tag-badge { background: var(--grad-sunset); box-shadow: 0 6px 14px rgba(227, 93, 47, .3); }
+.gallery-main { border-radius: var(--radius-feature); box-shadow: var(--shadow-md); background: var(--surface); }
+.tag-badge { background: var(--grad-sunset); }
 .thumb { border-radius: 14px; }
 .thumb.active { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(227, 93, 47, .15); }
-.price-box { background: linear-gradient(120deg, #fff1e6, #fbf7f1); border-color: #f0d3c4; box-shadow: var(--shadow-sm); }
+.price-box { background: #fff4ec; border-color: #f0d3c4; box-shadow: var(--shadow-sm); }
 .price.big { font-family: var(--font-display); color: var(--primary-deep); }
 .spec-btn.active { background: var(--grad-ink); color: #fff; border-color: transparent; }
-.btn-primary { background: var(--grad-sunset); box-shadow: 0 8px 18px rgba(227, 93, 47, .28); }
-.btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #ffab77, #e9683c 52%, #d1552b); }
+.btn-primary { background: var(--grad-sunset); }
+.btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
 .btn-ink { background: var(--grad-ink); }
 .store-logo { background: var(--grad-ink); }
 .dt-tab.active { border-bottom-color: var(--primary); }
-.detail-panel { background: linear-gradient(180deg, #fffdfb, #fdf8f2); }
+.detail-panel { background: var(--surface); }
 .avatar { background: var(--grad-sunset); color: #fff; }
 </style>

@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
+import Icon from '@/components/Icon.vue'
 import { checkoutPreview, createOrder, getCart } from '@/api/member'
 import { listUsableCoupons, type MemberCoupon } from '@/api/coupons'
 import { useCartStore } from '@/stores/cart'
@@ -103,7 +104,6 @@ onMounted(() => {
     </nav>
     <header class="page-head">
       <div>
-        <p class="eyebrow">CHECKOUT</p>
         <h1 class="page-title">确认订单</h1>
         <p class="page-sub">核对收货信息与商品清单，提交后进入支付。</p>
       </div>
@@ -185,7 +185,7 @@ onMounted(() => {
     </template>
 
     <div v-else-if="!loading" class="empty-box">
-      <div class="big">⌁</div>
+      <div class="big"><Icon name="bag" :size="36" /></div>
       <div>没有可结算的商品，请先在购物车勾选</div>
       <el-button type="primary" class="empty-btn" @click="router.push('/cart')">回购物车</el-button>
     </div>
@@ -199,7 +199,6 @@ onMounted(() => {
 .crumbs .current { color: var(--fg); }
 .crumbs .sep { color: var(--border-strong); }
 .page-head { padding: 14px 0 22px; }
-.eyebrow { margin: 0 0 10px; }
 .page-title { font-family: var(--font-display); font-size: var(--fs-page); font-weight: 700; letter-spacing: -0.012em; line-height: 1.25; margin: 0 0 6px; }
 .page-sub { color: var(--muted); font-size: 13px; margin: 0; }
 .group-foot { display: flex; justify-content: space-between; align-items: baseline; margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border); font-size: 13px; }
@@ -237,9 +236,9 @@ onMounted(() => {
 
 /* ===== T-1218 批次4 · 买家结算 V4（仅视觉） ===== */
 .block-head { font-family: var(--font-display); letter-spacing: -.01em; }
-.address-card { border-radius: 14px; background: linear-gradient(165deg, #fffdfa, #fbf6ee); transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }
-.address-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-1); }
-.address-card.active { background: linear-gradient(165deg, #fff6ef, #fdeadd); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset, 0 6px 16px rgba(227, 93, 47, .14); }
+.address-card { border-radius: 14px; background: var(--surface); transition: border-color .18s ease; }
+.address-card:hover { border-color: var(--border-strong); }
+.address-card.active { background: #fff6ef; border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .line-img { border-radius: 12px; }
 .summary { background: var(--grad-ink); border: 1px solid #3b3531; color: #f5efe6; position: sticky; top: 92px; }
 .summary .sum-line { color: #b8aea2; }
@@ -247,6 +246,6 @@ onMounted(() => {
 .summary .sum-total { border-top-color: #453e38; }
 .summary .sum-total span { color: #b8aea2; }
 .summary .sum-total .price { color: #ffb08a; font-family: var(--font-display); }
-.summary :deep(.el-button--primary) { background: var(--grad-sunset); border: none; box-shadow: var(--glow); }
-@media (prefers-reduced-motion: reduce) { .address-card, .address-card:hover { transition: none; transform: none; } }
+.summary :deep(.el-button--primary) { background: var(--grad-sunset); border: none; }
+@media (prefers-reduced-motion: reduce) { .address-card { transition: none; } }
 </style>

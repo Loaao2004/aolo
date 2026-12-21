@@ -61,7 +61,6 @@ onMounted(load)
   <div class="container page">
     <div class="page-head">
       <div>
-        <div class="eyebrow">FAVORITES</div>
         <h1>我的收藏</h1>
         <p class="page-sub">收藏的商品会在这里，价格变动不另行提醒。</p>
       </div>

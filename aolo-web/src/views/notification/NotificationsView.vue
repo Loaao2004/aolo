@@ -149,7 +149,6 @@ defineExpose({ reload: load })
 
     <div class="page-head">
       <div>
-        <span class="eyebrow">NOTIFICATIONS</span>
         <h1 class="page-title">通知中心</h1>
         <p class="page-desc">售后审核与平台裁决的进展会在这里提醒，未读数量实时更新。</p>
       </div>
@@ -275,9 +274,9 @@ defineExpose({ reload: load })
 .total-hint { font-size: 12.5px; color: var(--muted); }
 .notice-card.loading { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 40px 20px; text-align: center; color: var(--muted); font-size: 13px; }
 .notice-list { display: flex; flex-direction: column; gap: 12px; }
-.notice-row { display: flex; gap: 14px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); cursor: pointer; transition: box-shadow .18s ease, border-color .18s ease, transform .18s ease; }
-.notice-row:hover { border-color: var(--border-strong); box-shadow: var(--shadow-md); transform: translateY(-1px); }
-.notice-row.is-unread { background: linear-gradient(90deg, rgba(227, 93, 47, 0.045), var(--surface) 42%); }
+.notice-row { display: flex; gap: 14px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); cursor: pointer; transition: border-color .18s ease; }
+.notice-row:hover { border-color: var(--border-strong); }
+.notice-row.is-unread { background: #fffaf6; }
 .notice-icon { position: relative; flex: none; display: grid; place-items: center; width: 42px; height: 42px; border-radius: 12px; background: var(--surface-warm); color: var(--sub); }
 .notice-icon.tone-primary { background: var(--primary-soft); color: var(--primary); }
 .notice-icon.tone-danger { background: var(--danger-soft); color: var(--danger); }

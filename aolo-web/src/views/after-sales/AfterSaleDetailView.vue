@@ -303,11 +303,11 @@ onMounted(load)
 .no { font-family: var(--font-display); letter-spacing: -.01em; }
 .amount b { font-family: var(--font-display); }
 .tl-item { position: relative; }
-.tl-item:not(:last-child)::before { content: ""; position: absolute; left: 4px; top: 16px; bottom: -14px; width: 2px; background: linear-gradient(180deg, var(--accent-soft), var(--border)); border-radius: 2px; }
+.tl-item:not(:last-child)::before { content: ""; position: absolute; left: 4px; top: 16px; bottom: -14px; width: 2px; background: var(--border); border-radius: 2px; }
 .tl-dot { width: 10px; height: 10px; margin-top: 4px; position: relative; z-index: 1; }
-.tl-dot.on { background: var(--grad-sunset); box-shadow: 0 0 0 4px var(--accent-soft), 0 2px 8px rgba(227, 93, 47, .35); }
-.tl-remark { background: linear-gradient(165deg, #fbf6ee, #f7f0e4); border: 1px solid var(--border); }
-.side { background: linear-gradient(165deg, #fffdfa, #fbf6ee); }
+.tl-dot.on { background: var(--grad-sunset); box-shadow: 0 0 0 4px var(--accent-soft); }
+.tl-remark { background: var(--surface-warm); border: 1px solid var(--border); }
+.side { background: var(--surface); }
 .total .price { font-family: var(--font-display); }
-.side-btn.el-button--primary { background: var(--grad-sunset); border-color: transparent; color: #fff; box-shadow: var(--glow); }
+.side-btn.el-button--primary { background: var(--grad-sunset); border-color: transparent; color: #fff; }
 </style>

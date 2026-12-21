@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
+import Icon from '@/components/Icon.vue'
 import { checkCartAll, getCart, removeCartItem, removeInvalidCartItems, updateCartItem } from '@/api/member'
 import { useCartStore } from '@/stores/cart'
 import { formatMoney, specEntries } from '@/utils/format'
@@ -115,7 +116,6 @@ onMounted(load)
     </nav>
     <header class="page-head">
       <div>
-        <p class="eyebrow">CART</p>
         <h1 class="page-title">购物车</h1>
         <p class="page-sub">共 {{ cart?.totalQuantity || 0 }} 件商品，勾选后一起结算。</p>
       </div>
@@ -183,7 +183,7 @@ onMounted(load)
     </template>
 
     <div v-else-if="!loading" class="empty-box">
-      <div class="big">⌁</div>
+      <div class="big"><Icon name="bag" :size="36" /></div>
       <div>购物车还是空的</div>
       <el-button type="primary" class="empty-btn" @click="router.push('/products')">去逛逛</el-button>
     </div>
@@ -196,7 +196,6 @@ onMounted(load)
 .crumbs .current { color: var(--fg); }
 .crumbs .sep { color: var(--border-strong); }
 .page-head { padding: 14px 0 22px; }
-.eyebrow { margin: 0 0 10px; }
 .page-title { font-family: var(--font-display); font-size: var(--fs-page); font-weight: 700; letter-spacing: -0.012em; line-height: 1.25; margin: 0 0 6px; }
 .page-sub { color: var(--muted); font-size: 13px; margin: 0; }
 .cart-layout { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }

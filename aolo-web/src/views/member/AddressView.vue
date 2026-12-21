@@ -115,7 +115,6 @@ onMounted(load)
 
     <header class="page-head">
       <div>
-        <p class="eyebrow">ADDRESSES</p>
         <h1 class="page-title">收货地址</h1>
         <p class="page-sub">结算时默认使用默认地址，随时可以修改或删除。</p>
       </div>
@@ -190,7 +189,6 @@ onMounted(load)
 .crumbs .current { color: var(--fg); }
 .crumbs .sep { color: var(--border-strong); }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; padding: 14px 0 22px; flex-wrap: wrap; }
-.eyebrow { margin: 0 0 10px; }
 .page-title { font-family: var(--font-display); font-size: var(--fs-page); font-weight: 700; letter-spacing: -0.012em; line-height: 1.25; margin: 0 0 6px; }
 .page-sub { color: var(--muted); font-size: 13px; margin: 0; }
 .add-btn { display: inline-flex; align-items: center; gap: 6px; }

@@ -228,7 +228,6 @@ onMounted(load)
 
     <header class="page-head">
       <div>
-        <p class="eyebrow">MY ACCOUNT</p>
         <h1 class="page-title">个人中心</h1>
         <p class="page-sub">账号资料、订单状态与常用入口，都收在这一页。</p>
       </div>
@@ -237,7 +236,6 @@ onMounted(load)
     <div class="profile-grid">
       <div class="profile-main">
         <section class="card block profile-hero">
-          <div class="hero-glow" aria-hidden="true"></div>
           <span class="avatar">
             <img v-if="auth.user?.avatar" :src="auth.user.avatar" alt="头像" />
             <template v-else>{{ initial }}</template>
@@ -483,7 +481,6 @@ onMounted(load)
 .crumbs .current { color: var(--fg); }
 .crumbs .sep { color: var(--border-strong); }
 .page-head { padding: 14px 0 22px; }
-.eyebrow { margin: 0 0 10px; }
 .page-title { font-family: var(--font-display); font-size: var(--fs-page); font-weight: 700; letter-spacing: -0.012em; line-height: 1.25; margin: 0 0 6px; }
 .page-sub { color: var(--muted); font-size: 13px; margin: 0; }
 
@@ -491,37 +488,15 @@ onMounted(load)
 .profile-main { display: flex; flex-direction: column; gap: 20px; }
 .profile-side { display: flex; flex-direction: column; gap: 20px; position: sticky; top: 88px; }
 
-/* 身份卡：暖橙渐变 + 数据概览 */
+/* 身份卡：普通实色卡 + 数据概览 */
 .profile-hero {
   position: relative;
-  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 18px;
   padding: 26px;
-  background:
-    radial-gradient(120% 140% at 0% 0%, #fff7f1 0%, #ffe9dc 52%, #f8ddcd 100%);
-  border: 1px solid rgba(227, 93, 47, 0.16);
-}
-.hero-glow {
-  position: absolute;
-  right: -60px;
-  top: -70px;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(227, 93, 47, 0.18), transparent 68%);
-  pointer-events: none;
-}
-.profile-hero::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(227, 93, 47, 0.14) 1px, transparent 1px);
-  background-size: 18px 18px;
-  opacity: 0.35;
-  pointer-events: none;
-  mask-image: linear-gradient(115deg, transparent 42%, #000 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
 }
 .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .avatar-editor { display: flex; align-items: center; gap: 16px; padding: 4px 0 18px; }
@@ -537,14 +512,14 @@ onMounted(load)
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: linear-gradient(140deg, #fff, #ffe4d6);
+  background: var(--primary-soft);
   color: var(--accent-deep);
   display: grid;
   place-items: center;
   font-size: 26px;
   font-weight: 800;
   flex-shrink: 0;
-  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.75), 0 10px 24px rgba(190, 93, 51, 0.18);
+  box-shadow: 0 0 0 3px var(--surface);
 }
 .identity { position: relative; z-index: 1; min-width: 0; flex: 1; }
 .name-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
@@ -554,15 +529,15 @@ onMounted(load)
   align-items: center;
   gap: 4px;
   padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(227, 93, 47, 0.22);
+  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
   color: var(--accent-deep);
   font-size: 11px;
   font-weight: 700;
 }
-.meta { color: #7a6459; font-size: 12.5px; margin: 0; }
-.meta.since { margin-top: 4px; color: #9c8378; }
+.meta { color: var(--muted); font-size: 12.5px; margin: 0; }
+.meta.since { margin-top: 4px; color: var(--muted); }
 .hero-side { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
 .mini-stats { display: flex; gap: 8px; }
 .mini-stats button {
@@ -573,14 +548,14 @@ onMounted(load)
   min-width: 62px;
   padding: 8px 10px;
   border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  background: rgba(255, 255, 255, 0.6);
+  border: 1px solid var(--border);
+  background: var(--surface-warm);
   cursor: pointer;
-  transition: transform 0.15s ease, background 0.15s ease;
+  transition: background 0.15s ease;
 }
-.mini-stats button:hover { transform: translateY(-1px); background: #fff; }
+.mini-stats button:hover { background: #fff; }
 .mini-stats b { font-size: 17px; font-weight: 800; color: var(--ink); line-height: 1; }
-.mini-stats span { font-size: 11px; color: #8b7266; }
+.mini-stats span { font-size: 11px; color: var(--muted); }
 .edit-btn { display: inline-flex; align-items: center; gap: 6px; }
 
 .more { color: var(--muted); font-size: 12.5px; }
@@ -597,9 +572,9 @@ onMounted(load)
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
-  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+  transition: border-color 0.15s ease;
 }
-.stat-card:hover { border-color: var(--accent-line); transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+.stat-card:hover { border-color: var(--accent-line); }
 .stat-icon { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; margin-bottom: 5px; }
 .tone-warn { background: var(--accent-soft); color: var(--accent-deep); }
 .tone-info { background: #eaf2fd; color: #3569a8; }
@@ -620,9 +595,9 @@ onMounted(load)
   background: var(--surface);
   cursor: pointer;
   text-align: left;
-  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
-.quick-item:hover { border-color: var(--accent-line); background: #fffaf6; transform: translateY(-1px); }
+.quick-item:hover { border-color: var(--accent-line); background: #fffaf6; }
 .quick-icon {
   width: 34px;
   height: 34px;
@@ -719,7 +694,7 @@ onMounted(load)
   padding: 10px 12px;
   border: 1px dashed rgba(227, 93, 47, 0.3);
   border-radius: var(--radius-md);
-  background: linear-gradient(120deg, #fff9f4, #fffdfb);
+  background: var(--surface);
 }
 .coupon-amount { font-size: 19px; font-weight: 800; color: var(--accent-deep); min-width: 58px; }
 .coupon-amount i { font-style: normal; font-size: 12px; margin-right: 1px; }
@@ -739,9 +714,9 @@ onMounted(load)
   border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--surface-warm, #f4efe9);
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  transition: border-color 0.15s ease;
 }
-.fav-item:hover img { transform: translateY(-2px); border-color: var(--accent-line); }
+.fav-item:hover img { border-color: var(--accent-line); }
 .fav-item span { font-size: 11.5px; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 .logout-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; width: 100%; border: 1px solid var(--red-line, #f0c4c0); color: #b94a3f; background: var(--surface); border-radius: var(--radius-md); padding: 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
