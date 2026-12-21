@@ -27,12 +27,12 @@ const checkedCount = computed(() => (cart.value ? cart.value.checkedQuantity : 0
 const checkedAmount = computed(() => (cart.value ? cart.value.checkedAmount : 0))
 const canCheckout = computed(() => checkedCount.value > 0)
 
-async function load() {
-  loading.value = true
+async function load(silent = false) {
+  if (!silent) loading.value = true
   try {
     cart.value = await getCart()
   } finally {
-    loading.value = false
+    if (!silent) loading.value = false
     cartStore.refresh()
   }
 }
@@ -42,7 +42,7 @@ async function toggleItem(item: CartItem, checked: boolean | string | number) {
   busy.value = true
   try {
     await updateCartItem(item.id, { checked: Boolean(checked) })
-    await load()
+    await load(true)
   } finally {
     busy.value = false
   }
@@ -57,7 +57,7 @@ async function toggleStore(store: CartStore, checked: boolean | string | number)
     for (const item of targets) {
       if (item.checked !== value) await updateCartItem(item.id, { checked: value })
     }
-    await load()
+    await load(true)
   } finally {
     busy.value = false
   }
@@ -67,7 +67,7 @@ async function toggleAll(checked: boolean | string | number) {
   busy.value = true
   try {
     await checkCartAll(Boolean(checked))
-    await load()
+    await load(true)
   } finally {
     busy.value = false
   }
@@ -79,7 +79,7 @@ async function changeQuantity(item: CartItem, value: number | undefined) {
   busy.value = true
   try {
     await updateCartItem(item.id, { quantity })
-    await load()
+    await load(true)
   } finally {
     busy.value = false
   }
@@ -89,13 +89,13 @@ async function removeItem(item: CartItem) {
   await ElMessageBox.confirm(`确定从购物车移除「${item.productName}」？`, '移除商品', { type: 'warning' })
   await removeCartItem(item.id)
   ElMessage.success('已移除')
-  await load()
+  await load(true)
 }
 
 async function clearInvalid() {
   const res = await removeInvalidCartItems()
   ElMessage.success(`已清理 ${res?.removed ?? 0} 件失效商品`)
-  await load()
+  await load(true)
 }
 
 function checkout() {

@@ -211,15 +211,16 @@ function logout() {
   })
 }
 
-async function loadCart() {
+async function loadCart(silent = false) {
   if (!auth.isLogin) return
-  cartLoading.value = true
+  const showLoading = !silent && !cartData.value
+  if (showLoading) cartLoading.value = true
   try {
     cartData.value = await getCart()
   } catch {
-    cartData.value = null
+    if (!silent) cartData.value = null
   } finally {
-    cartLoading.value = false
+    if (showLoading) cartLoading.value = false
   }
 }
 
@@ -237,7 +238,7 @@ async function changeQty(item: CartItem, delta: number) {
   if (next === item.quantity) return
   try {
     await updateCartItem(item.id, { quantity: next })
-    await loadCart()
+    await loadCart(true)
     cart.refresh()
   } catch (error) {
     ElMessage.error(error instanceof Error ? error.message : '更新数量失败')
@@ -247,7 +248,7 @@ async function changeQty(item: CartItem, delta: number) {
 async function removeItem(item: CartItem) {
   try {
     await removeCartItem(item.id)
-    await loadCart()
+    await loadCart(true)
     cart.refresh()
     ElMessage.success('已移出购物车')
   } catch (error) {
