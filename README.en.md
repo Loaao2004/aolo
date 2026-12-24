@@ -1,0 +1,221 @@
+# Aolo Multi-Vendor E-Commerce Platform
+
+[中文](README.md) | English
+
+[![CI](https://github.com/Loaao2004/aolo/actions/workflows/ci.yml/badge.svg)](https://github.com/Loaao2004/aolo/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-17-orange)
+![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F)
+![Vue](https://img.shields.io/badge/Vue-3.5-42b883)
+![MySQL](https://img.shields.io/badge/MySQL-8.0-4479A1)
+
+Aolo is a multi-vendor e-commerce system with three separate frontends (buyer, merchant and platform) and a Spring Boot backend split by business domain. It can be started with a single Docker Compose command or run locally from source.
+
+## Features
+
+- Buyer portal: home, categories, search and filters, product details, flash sales, cart, checkout, payments, orders, after-sales, coupons, favorites, reviews, notifications, shipping addresses.
+- Merchant portal: dashboard, product management, order shipping, after-sales handling, review replies, shop settings, sub-accounts and roles, penalty records, finance center, notifications.
+- Platform portal: governance dashboard, merchant onboarding review, product review, categories, orders, after-sales arbitration, coupons, banners, flash sales, commission rules, settlement and withdrawal review, violation penalties, platform accounts and RBAC, audit logs, operations monitoring.
+- Independent login sessions for the three portals, backed by Sa-Token + Redis; RBAC and audit logging on the platform side.
+- Gateway-level authentication and Nacos service discovery, falling back to static upstreams when Nacos is unavailable.
+- Notifications are written to an Outbox table, delivered through RabbitMQ and idempotently stored by the notify service, with retry and dead-letter queues and a Redis Stream fallback.
+- Real-time notifications over WebSocket.
+- Atomic stock reservation, idempotent order placement with `requestId`, and order splitting by shop.
+- Prometheus metrics, Grafana dashboards (in Chinese) and alerting rules.
+
+## Project Structure
+
+```text
+aolo/
+├── aolo-backend/        # Spring Boot multi-module backend
+├── aolo-web/            # Buyer portal
+├── aolo-merchant/       # Merchant portal
+├── aolo-platform/       # Platform portal
+├── db/                  # Database scripts
+├── docker/              # Dockerfiles, Nginx, init scripts, Grafana config
+├── design/              # Design files for the three portals
+├── docs/                # Documentation
+├── scripts/             # Local startup and check scripts
+├── tests/api/           # API tests and load tests
+└── docker-compose.yml
+```
+
+## Architecture
+
+```mermaid
+flowchart LR
+    web[aolo-web buyer] --> gw[aolo-gateway :8081]
+    merchant[aolo-merchant merchant] --> gw
+    platform[aolo-platform platform] --> gw
+    gw --> account[aolo-account-service :8084]
+    gw --> product[aolo-product-service :8085]
+    gw --> trade[aolo-trade-service :8086]
+    gw --> admin[aolo-admin BFF :8082]
+    gw --> notify[aolo-notify-service :8083]
+    trade -->|notify_outbox| mq[(RabbitMQ)]
+    mq --> notify
+    notify -.->|WebSocket| web
+```
+
+| Service | Port | Responsibility |
+|---|---|---|
+| `aolo-gateway` | 8081 | Unified REST entry point, login checks for the three portals, service discovery and routing |
+| `aolo-account-service` | 8084 | Login and registration for the three portals, buyer addresses, merchants and shops, platform accounts and RBAC, auditing |
+| `aolo-product-service` | 8085 | Categories, products and SKUs, images, shops, storefront, product review, files, stock |
+| `aolo-trade-service` | 8086 | Cart, orders, payments, after-sales, finance, coupons, flash sales, reviews and favorites, notification Outbox |
+| `aolo-admin` | 8082 | BFF for dashboard and export aggregation, and proxy for operations monitoring |
+| `aolo-notify-service` | 8083 | Notification APIs, WebSocket push, RabbitMQ consumption |
+| `aolo-web` / `aolo-merchant` / `aolo-platform` | 5173 / 5174 / 5175 | Nginx sites for the three portals, proxying `/api`, `/uploads` and `/demo` to the gateway |
+
+Under `aolo-backend`, the backend is divided into 14 Maven modules: `common`, `registry`, `account`, `auth`, `account-service`, `product`, `product-service`, `trade`, `clients`, `integration`, `trade-service`, `notify-service`, `gateway`, `admin`. The backend stack is Java 17, Spring Boot 3.5, MyBatis-Plus, Sa-Token, SpringDoc and Spring WebSocket; the frontends use Vue 3, Vite, TypeScript, Element Plus, Pinia, Vue Router and Axios.
+
+Middleware: MySQL 8, Redis 7, Nacos 2.4 and RabbitMQ 3.13. Observability uses Prometheus and Grafana, started with `--profile observability`.
+
+## Quick Start
+
+Docker and Docker Compose are required.
+
+```powershell
+copy docker\env.example .env
+docker compose up -d --build
+
+# Start Prometheus and Grafana
+docker compose --profile observability up -d prometheus grafana
+```
+
+| Entry | URL |
+|---|---|
+| Buyer portal | <http://localhost:5173> |
+| Merchant portal | <http://localhost:5174> |
+| Platform portal | <http://localhost:5175> |
+| Gateway | <http://localhost:8081> |
+| Swagger UI | <http://127.0.0.1:8082/swagger-ui/index.html> |
+
+Demo accounts:
+
+| Portal | Account | Password |
+|---|---|---|
+| Buyer | `buyer01` ~ `buyer08` | `123456` |
+| Merchant | `merchant01` ~ `merchant36` | `123456` |
+| Platform admin | `admin` | `admin123` |
+| Write-test account | `wbqa01` | `123456` |
+
+On first startup, the scripts under `db/` create the tables and import demo data. When upgrading an existing data volume, run `db/v5_domain_schemas.sql` and `db/v6_ops_monitor.sql` manually.
+
+If the default ports are taken, change `*_PORT` in `.env`. If the platform portal does not run on 5175, also set `AOLO_OPS_GRAFANA_ROOT_URL` to `http://localhost:<PLATFORM_PORT>/api/ops/grafana/`.
+
+## Local Development
+
+JDK 17, Maven, Node.js 22, MySQL 8 and Redis 7 are required.
+
+```powershell
+cd aolo-backend
+mvn -q -DskipTests package
+..\scripts\start-local.ps1
+```
+
+Database and Redis settings for each service are in `src/main/resources/application-dev.yml`; copy the `*.example` file in the same directory and adjust it. The gateway needs its own configuration under `aolo-gateway`, with the Redis password filled in. Locally, Nacos and RabbitMQ are disabled by default and notifications go through `redis-stream`.
+
+Start the three frontends separately:
+
+```powershell
+cd aolo-web
+npm install
+npm run dev
+```
+
+The merchant portal defaults to 5174 and the platform portal to 5175. Vite proxies `/api`, `/uploads` and `/demo` to `http://127.0.0.1:8081`, and `/api/ws` to `http://127.0.0.1:8083`.
+
+## Configuration
+
+See [`docker/env.example`](docker/env.example) for the full list of variables.
+
+| Variable | Default | Description |
+|---|---|---|
+| `MYSQL_ROOT_PASSWORD` | `aolo123456` | MySQL root password |
+| `REDIS_PASSWORD` | `aolo123456` | Redis password |
+| `PLATFORM_ADMIN_PASSWORD` | `admin123` | Platform super-admin password |
+| `GATEWAY_PORT` / `BACKEND_PORT` / `ACCOUNT_PORT` / `PRODUCT_PORT` / `TRADE_PORT` / `NOTIFY_PORT` | `8081` / `8082` / `8084` / `8085` / `8086` / `8083` | Backend ports |
+| `WEB_PORT` / `MERCHANT_PORT` / `PLATFORM_PORT` | `5173` / `5174` / `5175` | Frontend ports |
+| `AOLO_NOTIFY_TRANSPORT` | `rabbitmq` | Notification transport; set to `redis-stream` for fallback |
+| `AOLO_GATEWAY_AUTH_ENABLED` | `true` | Gateway login check toggle |
+| `AOLO_GATEWAY_DISCOVERY_ENABLED` | `true` | Nacos service discovery toggle |
+| `AOLO_FILE_STORAGE_TYPE` | `local` | File storage type; `oss` is also supported |
+| `AOLO_OPS_GRAFANA_ROOT_URL` | `http://localhost:5175/api/ops/grafana/` | Operations dashboard base URL |
+| `PROMETHEUS_PORT` / `GRAFANA_PORT` | `9090` / `3000` | Monitoring ports, bound to 127.0.0.1 only |
+
+## Database
+
+Five schemas are used:
+
+- `aolo_account`: accounts, RBAC, shops, addresses, auditing
+- `aolo_product`: categories, products, SKUs, images
+- `aolo_trade`: cart, orders, payments, after-sales, finance, marketing, `notify_outbox`
+- `aolo_bff`: read-only views for dashboard and export queries
+- `aolo_notify`: notifications
+
+Table creation scripts live in `db/`. v1 is the initial schema, v2 and v3 are business increments, v4 splits out the notification database, v5 splits accounts, products and trade into three domains and creates the BFF views, and v6 adds the operations monitoring menu and permissions. The old `aolo` database is kept read-only.
+
+## API
+
+- Contract: [docs/openapi-all.json](docs/openapi-all.json); Swagger UI: <http://127.0.0.1:8082/swagger-ui/index.html>
+- `/api/public/**` requires no login; `/api/member/**`, `/api/merchant/**` and `/api/platform/**` require the token of the matching portal via `Authorization: Bearer <token>`
+- Responses use `{ code, msg, data }`; 401 when not logged in, 403 when not allowed
+- Amounts are numbers, timestamps are ISO-8601, pagination uses `pageNum` and `pageSize`, and responses include `X-Trace-Id`
+
+## Testing
+
+With the backend running, run the API tests. They target `http://127.0.0.1:8081` by default; override this with `AOLO_BASE_URL`.
+
+```powershell
+node tests/api/run.mjs
+node tests/api/run.mjs --write
+node tests/api/funds.mjs
+node tests/api/sla-ws.mjs
+node tests/api/security.mjs
+node tests/api/gateway-auth.mjs
+node tests/api/nacos-discovery.mjs
+node tests/api/rabbitmq-notify.mjs
+node tests/api/load.mjs
+```
+
+`--write` writes test data, so back up the database before running it against a shared environment.
+
+Frontend build and module boundary check:
+
+```powershell
+cd aolo-web
+npm run build
+
+node scripts/check-module-boundaries.mjs
+```
+
+The merchant and platform portals use the same `npm run build`. CI is configured in `.github/workflows/ci.yml` and covers backend packaging, builds for all three frontends, Compose validation, API regression and load tests.
+
+## Documentation
+
+- [docs/openapi-all.json](docs/openapi-all.json): full OpenAPI contract
+- [docs/api-v1.md](docs/api-v1.md): V1 API baseline
+- [docs/plan-b-microservices.md](docs/plan-b-microservices.md): microservices plan, Phase 4 wrap-up and rollback checklist, operations monitoring
+- [docs/phase3-domain-split-design.md](docs/phase3-domain-split-design.md): domain-split design
+- [docs/phase4-gateway-auth-design.md](docs/phase4-gateway-auth-design.md): gateway authentication
+- [docs/phase4-nacos-discovery-design.md](docs/phase4-nacos-discovery-design.md): Nacos service discovery
+- [docs/phase4-rabbitmq-notify-design.md](docs/phase4-rabbitmq-notify-design.md): RabbitMQ notification channel
+- [docs/t1215-funds-design.md](docs/t1215-funds-design.md): closed-loop funds design
+- [docs/t1216-ux-design.md](docs/t1216-ux-design.md): after-sales SLA and notification center
+- [docs/perf-report.md](docs/perf-report.md): load test report
+- [docs/architecture.html](docs/architecture.html): architecture overview
+- [docs/test-data.md](docs/test-data.md): test data notes
+- [docs/apifox-sync.md](docs/apifox-sync.md): Apifox sync notes
+
+Visual design files for the three portals are in `design/buyer-v4`, `design/merchant-v4` and `design/platform-v4`.
+
+## Notes
+
+- One merchant owns one shop. Real WeChat Pay is not integrated; refunds use Mock or the Alipay sandbox. For production deployment, configure `ALIPAY_NOTIFY_URL`.
+- Commission is only generated for newly paid orders; historical orders have no records.
+- The public catalog cache keeps detail pages for 60 seconds and lists and shop products for 2–5 minutes. Orders and payments always use live stock.
+- Uploaded files are stored in `uploads/` by default; switch to OSS via `AOLO_FILE_*`.
+- Scheduled jobs run every 60 seconds, so order closing can be delayed by up to about one minute.
+- If the three portals return 502 after rebuilding backend containers, run `docker compose restart gateway web merchant platform`.
+- After editing Grafana dashboard JSON, run `docker compose restart grafana`.
+- To wipe data: `docker compose down -v`.

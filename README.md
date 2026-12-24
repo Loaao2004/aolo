@@ -1,5 +1,7 @@
 # Aolo 多商户电商平台
 
+中文 | [English](README.en.md)
+
 [![CI](https://github.com/Loaao2004/aolo/actions/workflows/ci.yml/badge.svg)](https://github.com/Loaao2004/aolo/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-17-orange)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F)
