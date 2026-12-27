@@ -72,6 +72,7 @@ public class AgentRepository {
         m.setFeedback(rs.wasNull() ? null : feedback);
         Timestamp feedbackAt = rs.getTimestamp("feedback_at");
         m.setFeedbackAt(feedbackAt == null ? null : feedbackAt.toLocalDateTime());
+        m.setFeedbackReason(rs.getString("feedback_reason"));
         Timestamp created = rs.getTimestamp("created_at");
         m.setCreatedAt(created == null ? null : created.toLocalDateTime());
         return m;
@@ -190,17 +191,17 @@ public class AgentRepository {
     }
 
     /**
-     * 更新助手消息的用户反馈（仅允许 ASSISTANT 角色）；feedback 为 null 表示取消反馈。
+     * 更新助手消息的用户反馈（仅允许 ASSISTANT 角色）；feedback 为 null 表示取消反馈，reason 仅点踩时有值。
      * 返回受影响行数，0 表示消息不存在或不属于该会话。
      */
-    public int updateFeedback(long messageId, long conversationId, Integer feedback) {
+    public int updateFeedback(long messageId, long conversationId, Integer feedback, String reason) {
         if (feedback == null) {
-            return jdbc.update("UPDATE agent_message SET feedback = NULL, feedback_at = NULL "
+            return jdbc.update("UPDATE agent_message SET feedback = NULL, feedback_at = NULL, feedback_reason = NULL "
                     + "WHERE id = ? AND conversation_id = ? AND role = 'ASSISTANT'", messageId, conversationId);
         }
-        return jdbc.update("UPDATE agent_message SET feedback = ?, feedback_at = ? "
+        return jdbc.update("UPDATE agent_message SET feedback = ?, feedback_at = ?, feedback_reason = ? "
                         + "WHERE id = ? AND conversation_id = ? AND role = 'ASSISTANT'",
-                feedback, Timestamp.valueOf(LocalDateTime.now()), messageId, conversationId);
+                feedback, Timestamp.valueOf(LocalDateTime.now()), reason, messageId, conversationId);
     }
 
     public List<AgentMessage> listMessages(long conversationId, boolean includeTool) {

@@ -59,6 +59,7 @@ export interface PlatformMessage {
   links?: { label: string; url: string }[] | null
   sources?: { title: string; score?: number }[] | null
   feedback?: number | null
+  feedbackReason?: string | null
 }
 
 export interface PlatformConversationDetail {
@@ -141,6 +142,14 @@ export interface AgentNegativeFeedback {
   answer?: string | null
   providerName?: string | null
   createdAt?: string | null
+  feedbackReason?: string | null
+  feedbackReasonLabel?: string | null
+}
+
+export interface AgentFeedbackReasonStat {
+  reason: string
+  label: string
+  count: number
 }
 
 export interface AgentProviderHealth {
@@ -194,6 +203,7 @@ export interface AgentOverview {
   providerHealth: AgentProviderHealth[]
   providerFailureThreshold: number
   providerCooldownSeconds: number
+  feedbackReasonStats: AgentFeedbackReasonStat[]
 }
 
 export function getAgentOverview() {

@@ -24,11 +24,13 @@ export interface AgentHistoryMessage {
   links?: AgentLink[]
   sources?: AgentRagSource[]
   feedback?: number | null
+  feedbackReason?: string | null
 }
 
 export interface AgentFeedbackResult {
   messageId: number
   feedback: number | null
+  feedbackReason?: string | null
 }
 
 export interface AgentConversationItem {
@@ -112,12 +114,17 @@ export function resumeConversation(conversationNo: string): Promise<AgentConvers
   return apiJson<AgentConversation>('POST', `/api/agent/conversations/${encodeURIComponent(conversationNo)}/resume`)
 }
 
-/** 对某条智能客服回答反馈：1 有用 / -1 没用 / 0 取消反馈。 */
-export function sendFeedback(conversationNo: string, messageId: number, value: 1 | -1 | 0): Promise<AgentFeedbackResult> {
+/** 对某条智能客服回答反馈：1 有用 / -1 没用 / 0 取消反馈；点踩时可附带原因编码。 */
+export function sendFeedback(
+  conversationNo: string,
+  messageId: number,
+  value: 1 | -1 | 0,
+  reason?: string,
+): Promise<AgentFeedbackResult> {
   return apiJson<AgentFeedbackResult>(
     'POST',
     `/api/agent/conversations/${encodeURIComponent(conversationNo)}/messages/${messageId}/feedback`,
-    { value },
+    reason ? { value, reason } : { value },
   )
 }
 

@@ -116,25 +116,28 @@ public class ChatService {
         Conversation c = requireOwned(identity, conversationNo);
         List<AgentDtos.MemberMessage> messages = repository.listMessages(c.getId(), false).stream()
                 .map(m -> new AgentDtos.MemberMessage(m.getId(), m.getRole(), m.getContent(), fmt(m.getCreatedAt()),
-                        parseLinks(m.getLinksJson()), parseRagSources(m.getRagSourcesJson()), m.getFeedback()))
+                        parseLinks(m.getLinksJson()), parseRagSources(m.getRagSourcesJson()), m.getFeedback(), m.getFeedbackReason()))
                 .toList();
         return new AgentDtos.MemberHistory(toView(c), messages);
     }
 
     /**
-     * 对某条智能客服回答点赞（1）/ 点踩（-1）/ 取消（0）；校验会话归属与消息归属。
+     * 对某条智能客服回答点赞（1）/ 点踩（-1）/ 取消（0）；点踩时可附带原因（答非所问/信息不准/没查到/其他）。
+     * 校验会话归属、消息归属与原因枚举；点赞/取消会清空点踩原因。
      */
-    public AgentDtos.FeedbackView giveFeedback(ChatIdentity identity, String conversationNo, long messageId, Integer value) {
+    public AgentDtos.FeedbackView giveFeedback(ChatIdentity identity, String conversationNo, long messageId,
+                                               Integer value, String reason) {
         if (value == null || (value != 1 && value != -1 && value != 0)) {
             throw new BizException(400, "反馈值只能为 1（有用）、-1（没用）或 0（取消）");
         }
+        String normalizedReason = value == -1 ? FeedbackReasons.normalize(reason) : null;
         Conversation c = requireOwned(identity, conversationNo);
         Integer stored = value == 0 ? null : value;
-        int updated = repository.updateFeedback(messageId, c.getId(), stored);
+        int updated = repository.updateFeedback(messageId, c.getId(), stored, normalizedReason);
         if (updated == 0) {
             throw new BizException(404, "消息不存在或不是智能客服回答");
         }
-        return new AgentDtos.FeedbackView(messageId, stored);
+        return new AgentDtos.FeedbackView(messageId, stored, normalizedReason);
     }
 
     public AgentDtos.ConversationView handoff(ChatIdentity identity, String conversationNo) {
@@ -387,7 +390,7 @@ public class ChatService {
                 .map(m -> new AgentDtos.PlatformMessage(m.getId(), m.getRole(), m.getContent(), m.getToolName(),
                         m.getToolArgs(), m.getToolResult(), m.getProviderName(), m.getModel(), m.getLatencyMs(),
                         m.getStatus(), fmt(m.getCreatedAt()), parseLinks(m.getLinksJson()),
-                        parseRagSources(m.getRagSourcesJson()), m.getFeedback()))
+                        parseRagSources(m.getRagSourcesJson()), m.getFeedback(), m.getFeedbackReason()))
                 .toList();
         long count = messages.stream().filter(m -> !AgentMessage.ROLE_TOOL.equals(m.role())).count();
         return new AgentDtos.PlatformConversationDetail(toPlatformItem(c, count), messages);

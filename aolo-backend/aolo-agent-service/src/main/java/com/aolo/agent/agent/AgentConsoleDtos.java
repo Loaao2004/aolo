@@ -49,7 +49,9 @@ public final class AgentConsoleDtos {
             // 厂商健康度与熔断
             List<ProviderHealthView> providerHealth,
             int providerFailureThreshold,
-            int providerCooldownSeconds
+            int providerCooldownSeconds,
+            // 点踩原因分布
+            List<FeedbackReasonStat> feedbackReasonStats
     ) {
     }
 
@@ -67,7 +69,11 @@ public final class AgentConsoleDtos {
     }
 
     public record NegativeFeedbackItem(long messageId, String conversationNo, String conversationTitle,
-                                       String question, String answer, String providerName, String createdAt) {
+                                       String question, String answer, String providerName, String createdAt,
+                                       String feedbackReason, String feedbackReasonLabel) {
+    }
+
+    public record FeedbackReasonStat(String reason, String label, long count) {
     }
 
     public record TrendPoint(String date, String label, long conversations, long messages,

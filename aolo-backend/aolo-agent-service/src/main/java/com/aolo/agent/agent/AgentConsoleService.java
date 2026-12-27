@@ -113,6 +113,7 @@ public class AgentConsoleService {
         Double feedbackRate = (feedbackUp + feedbackDown) == 0 ? null
                 : Math.round(feedbackUp * 1000.0 / (feedbackUp + feedbackDown)) / 10.0;
         List<AgentConsoleDtos.NegativeFeedbackItem> negativeFeedbacks = negativeFeedbacks();
+        List<AgentConsoleDtos.FeedbackReasonStat> feedbackReasonStats = feedbackReasonStats();
 
         // RAG 未命中提问
         long ragMissCount = count("SELECT COUNT(*) FROM agent_rag_miss");
@@ -162,7 +163,8 @@ public class AgentConsoleService {
                 ragMissTop,
                 providerHealth,
                 properties.getProviderFailureThreshold(),
-                properties.getProviderCooldownSeconds());
+                properties.getProviderCooldownSeconds(),
+                feedbackReasonStats);
     }
 
     // ==================== 近 N 天趋势 ====================
@@ -270,12 +272,12 @@ public class AgentConsoleService {
     private List<AgentConsoleDtos.NegativeFeedbackItem> negativeFeedbacks() {
         try {
             return jdbc.query(
-                    "SELECT m.id, m.content, m.provider_name, m.created_at, c.conversation_no, c.title AS conversation_title, "
+                    "SELECT m.id, m.content, m.provider_name, m.created_at, m.feedback_reason, c.conversation_no, c.title AS conversation_title, "
                             + "(SELECT u.content FROM agent_message u WHERE u.conversation_id = m.conversation_id "
                             + " AND u.role = 'USER' AND u.id < m.id ORDER BY u.id DESC LIMIT 1) AS question "
                             + "FROM agent_message m JOIN agent_conversation c ON c.id = m.conversation_id "
                             + "WHERE m.role = 'ASSISTANT' AND m.feedback = -1 "
-                            + "ORDER BY COALESCE(m.feedback_at, m.created_at) DESC, m.id DESC LIMIT 6",
+                            + "ORDER BY COALESCE(m.feedback_at, m.created_at) DESC, m.id DESC LIMIT 8",
                     (rs, rowNum) -> new AgentConsoleDtos.NegativeFeedbackItem(
                             rs.getLong("id"),
                             rs.getString("conversation_no"),
@@ -283,9 +285,31 @@ public class AgentConsoleService {
                             rs.getString("question"),
                             rs.getString("content"),
                             rs.getString("provider_name"),
-                            fmt(rs.getTimestamp("created_at"))));
+                            fmt(rs.getTimestamp("created_at")),
+                            rs.getString("feedback_reason"),
+                            FeedbackReasons.labelOf(rs.getString("feedback_reason"))));
         } catch (Exception e) {
             log.warn("查询点踩回答失败: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    /** 点踩原因分布（答非所问 / 信息不准 / 没查到 / 其他 / 未选原因），按数量倒序。 */
+    private List<AgentConsoleDtos.FeedbackReasonStat> feedbackReasonStats() {
+        try {
+            List<AgentConsoleDtos.FeedbackReasonStat> stats = new ArrayList<>();
+            jdbc.query(
+                    "SELECT COALESCE(feedback_reason, 'UNSPECIFIED') AS reason, COUNT(*) AS c FROM agent_message "
+                            + "WHERE role = 'ASSISTANT' AND feedback = -1 "
+                            + "GROUP BY COALESCE(feedback_reason, 'UNSPECIFIED') ORDER BY c DESC, reason ASC",
+                    rs -> {
+                        String reason = rs.getString("reason");
+                        String label = FeedbackReasons.UNSPECIFIED.equals(reason) ? "未选原因" : FeedbackReasons.labelOf(reason);
+                        stats.add(new AgentConsoleDtos.FeedbackReasonStat(reason, label == null ? reason : label, rs.getLong("c")));
+                    });
+            return stats;
+        } catch (Exception e) {
+            log.warn("统计点踩原因失败: {}", e.getMessage());
             return List.of();
         }
     }

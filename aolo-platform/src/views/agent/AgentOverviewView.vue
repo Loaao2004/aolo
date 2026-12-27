@@ -19,6 +19,7 @@ const data = ref<AgentOverview | null>(null)
 const trend = ref<AgentTrend | null>(null)
 const trendMetric = ref<TrendMetric>('messages')
 
+const maxReasonCount = computed(() => Math.max(1, ...(data.value?.feedbackReasonStats || []).map((r) => r.count)))
 const trendMax = computed(() => Math.max(1, ...(trend.value?.points || []).map((p) => Number(p[trendMetric.value]) || 0)))
 const trendTotal = computed(() => (trend.value?.points || []).reduce((sum, p) => sum + (Number(p[trendMetric.value]) || 0), 0))
 
@@ -326,13 +327,24 @@ onMounted(load)
 
         <div class="panel-card">
           <div class="panel-head">
-            <b>点踩回答</b>
-            <span class="meta">用户反馈“没用”的回答（最近 {{ data.negativeFeedbacks.length }} 条）</span>
+            <b>待优化问题（点踩回答）</b>
+            <span class="meta">共 {{ data.feedbackDown }} 条点踩 · 最近 {{ data.negativeFeedbacks.length }} 条</span>
+          </div>
+          <div v-if="data.feedbackReasonStats.length" class="reason-stats">
+            <div class="reason-stats-title">点踩原因分布</div>
+            <div v-for="r in data.feedbackReasonStats" :key="r.reason" class="reason-row">
+              <span class="reason-label">{{ r.label }}</span>
+              <div class="reason-track">
+                <div class="reason-fill" :style="{ width: `${Math.max(6, (r.count / maxReasonCount) * 100)}%` }"></div>
+              </div>
+              <span class="reason-count">{{ r.count }}</span>
+            </div>
           </div>
           <div v-if="data.negativeFeedbacks.length" class="neg-list">
             <div v-for="item in data.negativeFeedbacks" :key="item.messageId" class="neg-item">
               <div class="neg-top">
                 <span class="neg-pill">没用</span>
+                <span class="neg-reason">{{ item.feedbackReasonLabel || '未选原因' }}</span>
                 <span class="meta">{{ item.createdAt || '—' }}{{ item.providerName ? ` · ${item.providerName}` : '' }}</span>
                 <button class="link" @click="goConversation(item.conversationNo)">查看会话 →</button>
               </div>
@@ -550,6 +562,24 @@ onMounted(load)
 .miss-query { font-size: 13px; color: var(--ink, #15181c); word-break: break-word; }
 .miss-count { flex: none; font-size: 12px; font-weight: 700; color: #b54708; font-variant-numeric: tabular-nums; }
 
+.reason-stats { margin-bottom: 10px; padding: 8px 10px; border: 1px solid var(--line, #e6e4df); border-radius: 8px; background: var(--surface-2, #fbfaf8); }
+.reason-stats-title { font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.reason-row { display: grid; grid-template-columns: 64px 1fr 28px; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 12px; }
+.reason-row:last-child { margin-bottom: 0; }
+.reason-label { color: var(--ink, #15181c); }
+.reason-track { height: 6px; border-radius: 999px; background: #f1eee8; overflow: hidden; }
+.reason-fill { height: 100%; border-radius: 999px; background: #b42318; opacity: 0.72; }
+.reason-count { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.neg-reason {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fff4e5;
+  color: #b54708;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex: none;
+}
 .neg-list { display: flex; flex-direction: column; gap: 10px; }
 .neg-item { padding: 9px 11px; border: 1px solid #f5c2bd; border-radius: 8px; background: #fef7f6; }
 .neg-top { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }

@@ -36,5 +36,6 @@ public class AgentMessage {
     private String ragSourcesJson;
     private Integer feedback;
     private LocalDateTime feedbackAt;
+    private String feedbackReason;
     private LocalDateTime createdAt;
 }

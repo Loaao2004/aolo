@@ -27,7 +27,21 @@ interface ChatMessage {
   links?: AgentLink[]
   sources?: AgentRagSource[]
   feedback?: number | null
+  feedbackReason?: string | null
   pending?: boolean
+}
+
+/** 点踩原因：与后端 FeedbackReasons 枚举一致。 */
+const NEGATIVE_REASONS = [
+  { code: 'WRONG_INTENT', label: '答非所问' },
+  { code: 'INACCURATE', label: '信息不准' },
+  { code: 'NOT_FOUND', label: '没查到' },
+  { code: 'OTHER', label: '其他' },
+]
+
+function reasonLabel(code?: string | null): string {
+  if (!code) return ''
+  return NEGATIVE_REASONS.find((r) => r.code === code)?.label || code
 }
 
 const router = useRouter()
@@ -57,6 +71,7 @@ function toChatMessages(list: AgentHistoryMessage[]): ChatMessage[] {
     links: Array.isArray(m.links) ? m.links : [],
     sources: Array.isArray(m.sources) ? m.sources : [],
     feedback: m.feedback ?? null,
+    feedbackReason: m.feedbackReason ?? null,
   }))
 }
 
@@ -383,18 +398,26 @@ async function resumeAgent() {
   }
 }
 
-async function rateMessage(m: ChatMessage, value: 1 | -1) {
+async function rateMessage(m: ChatMessage, value: 1 | -1 | 0, reason?: string) {
   if (!conversation.value || !m.id || feedbackBusyId.value != null) return
-  const next: 1 | -1 | 0 = m.feedback === value ? 0 : value
   feedbackBusyId.value = m.id
   try {
-    const res = await sendFeedback(conversation.value.conversationNo, m.id, next)
+    const res = await sendFeedback(conversation.value.conversationNo, m.id, value, value === -1 ? reason : undefined)
     m.feedback = res.feedback ?? null
+    m.feedbackReason = res.feedbackReason ?? null
   } catch (e) {
     errorNote.value = (e as Error)?.message || '反馈提交失败，请稍后再试'
   } finally {
     feedbackBusyId.value = null
   }
+}
+
+function onThumbUp(m: ChatMessage) {
+  rateMessage(m, m.feedback === 1 ? 0 : 1)
+}
+
+function onThumbDown(m: ChatMessage) {
+  rateMessage(m, m.feedback === -1 ? 0 : -1)
 }
 
 function goLink(url: string) {
@@ -574,7 +597,9 @@ defineExpose({ open: openWidget })
                     参考规则：{{ m.sources.map((s) => s.title).join('、') }}
                   </div>
                   <div v-if="m.role === 'ASSISTANT' && !m.pending && m.id && m.content" class="agent-feedback">
-                    <span class="agent-feedback-tip">这个回答对您有帮助吗？</span>
+                    <span class="agent-feedback-tip">
+                      {{ m.feedback === -1 && !m.feedbackReason ? '哪里不满意？点击选择原因' : '这个回答对您有帮助吗？' }}
+                    </span>
                     <button
                       type="button"
                       class="agent-rate"
@@ -582,7 +607,7 @@ defineExpose({ open: openWidget })
                       :disabled="feedbackBusyId === m.id"
                       :aria-label="m.feedback === 1 ? '取消有用反馈' : '标记为有用'"
                       title="有用"
-                      @click="rateMessage(m, 1)"
+                      @click="onThumbUp(m)"
                     >
                       <Icon name="thumbs-up" :size="13" />
                     </button>
@@ -593,12 +618,31 @@ defineExpose({ open: openWidget })
                       :disabled="feedbackBusyId === m.id"
                       :aria-label="m.feedback === -1 ? '取消没用反馈' : '标记为没用'"
                       title="没用"
-                      @click="rateMessage(m, -1)"
+                      @click="onThumbDown(m)"
                     >
                       <Icon name="thumbs-down" :size="13" />
                     </button>
-                    <span v-if="m.feedback === 1" class="agent-feedback-done">感谢反馈</span>
-                    <span v-else-if="m.feedback === -1" class="agent-feedback-done">已记录，我们会继续改进</span>
+                    <template v-if="m.feedback === -1 && !m.feedbackReason">
+                      <button
+                        v-for="r in NEGATIVE_REASONS"
+                        :key="r.code"
+                        type="button"
+                        class="agent-reason-chip"
+                        :disabled="feedbackBusyId === m.id"
+                        @click="rateMessage(m, -1, r.code)"
+                      >{{ r.label }}</button>
+                    </template>
+                    <template v-else>
+                      <span v-if="m.feedback === 1" class="agent-feedback-done">感谢反馈</span>
+                      <span v-else-if="m.feedback === -1" class="agent-feedback-done">已记录：{{ reasonLabel(m.feedbackReason) }}</span>
+                      <button
+                        v-if="m.feedback === -1 && !waiting"
+                        type="button"
+                        class="agent-handoff-link"
+                        :disabled="sending"
+                        @click="requestHandoff()"
+                      >需要人工协助？转人工</button>
+                    </template>
                   </div>
                 </div>
               </template>
@@ -964,6 +1008,31 @@ defineExpose({ open: openWidget })
 .agent-rate.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 .agent-rate:disabled { opacity: 0.55; cursor: not-allowed; }
 .agent-feedback-done { font-size: 11px; color: var(--meta); }
+.agent-reason-chip {
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--fg);
+  font-size: 11.5px;
+  font-family: inherit;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.agent-reason-chip:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.agent-reason-chip:disabled { opacity: 0.55; cursor: not-allowed; }
+.agent-handoff-link {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 11.5px;
+  font-family: inherit;
+  padding: 2px 4px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.agent-handoff-link:hover { background: var(--accent-soft); }
+.agent-handoff-link:disabled { opacity: 0.55; cursor: not-allowed; }
 .agent-error { color: #b42318; font-size: 12.5px; text-align: center; padding: 2px 6px; }
 
 .agent-foot { border-top: 1px solid var(--border); background: #fff; padding: 12px 14px 10px; }

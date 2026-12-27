@@ -748,31 +748,52 @@ try {
     // 3) 再次点赞
     const again = await api('POST', fbUrl, { token: buyerToken, body: { value: 1 } });
     check(again.json?.code === 200 && again.json.data.feedback === 1, `再次点赞失败: ${again.text}`);
-    // 4) 非法值 / 越权 / 不存在的消息
+    // 4) 点踩原因：非法原因拒绝；带原因点踩并回显；切回点赞自动清空原因
+    const badReason = await api('POST', fbUrl, { token: buyerToken, body: { value: -1, reason: 'TOO_EXPENSIVE' } });
+    check(badReason.json?.code === 400, `非法点踩原因应返回 400: ${badReason.text}`);
+    const downReason = await api('POST', fbUrl, { token: buyerToken, body: { value: -1, reason: 'INACCURATE' } });
+    check(downReason.json?.code === 200 && downReason.json.data.feedback === -1 && downReason.json.data.feedbackReason === 'INACCURATE',
+      `带原因点踩失败: ${downReason.text}`);
+    history = await api('GET', `/api/agent/conversations/${memberConvNo}/messages`, { token: buyerToken });
+    target = history.json.data.messages.find((m) => m.id === memberAssistantId);
+    check(target?.feedback === -1 && target?.feedbackReason === 'INACCURATE', `历史未回显点踩原因: ${JSON.stringify(target?.feedbackReason)}`);
+    const upAgain = await api('POST', fbUrl, { token: buyerToken, body: { value: 1 } });
+    check(upAgain.json?.code === 200 && upAgain.json.data.feedback === 1 && upAgain.json.data.feedbackReason === null,
+      `改回点赞应清空点踩原因: ${upAgain.text}`);
+    history = await api('GET', `/api/agent/conversations/${memberConvNo}/messages`, { token: buyerToken });
+    target = history.json.data.messages.find((m) => m.id === memberAssistantId);
+    check(target?.feedback === 1 && target?.feedbackReason == null, '改回点赞后历史仍残留点踩原因');
+    // 5) 非法值 / 越权 / 不存在的消息
     const bad = await api('POST', fbUrl, { token: buyerToken, body: { value: 2 } });
     check(bad.json?.code === 400, `非法反馈值应返回 400: ${bad.text}`);
     const cross = await api('POST', fbUrl, { guestId, body: { value: -1 } });
     check(cross.json?.code === 404, `越权反馈应返回 404: ${cross.text}`);
     const missing = await api('POST', `/api/agent/conversations/${memberConvNo}/messages/99999999/feedback`, { token: buyerToken, body: { value: 1 } });
     check(missing.json?.code === 404, `不存在的消息应返回 404: ${missing.text}`);
-    // 5) 游客对商品推荐回答点踩
+    // 6) 游客对商品推荐回答点踩并选择原因“没查到”
     check(Boolean(guestAssistantId), '缺少游客助手消息 ID');
     const down = await api('POST', `/api/agent/conversations/${guestConvNo}/messages/${guestAssistantId}/feedback`, {
       guestId,
-      body: { value: -1 },
+      body: { value: -1, reason: 'NOT_FOUND' },
     });
-    check(down.json?.code === 200 && down.json.data.feedback === -1, `游客点踩失败: ${down.text}`);
-    // 6) 平台端总览统计与点踩列表、详情回显
+    check(down.json?.code === 200 && down.json.data.feedback === -1 && down.json.data.feedbackReason === 'NOT_FOUND',
+      `游客带原因点踩失败: ${down.text}`);
+    // 7) 平台端总览统计、原因分布、待优化列表与详情回显
     const overview = await api('GET', '/api/platform/agent/overview', { token: adminToken });
     const o = overview.json?.data;
     check(o?.feedbackUp >= 1 && o?.feedbackDown >= 1, `总览反馈统计异常: up=${o?.feedbackUp} down=${o?.feedbackDown}`);
     check(typeof o?.feedbackRate === 'number' && o.feedbackRate > 0 && o.feedbackRate <= 100, `满意度异常: ${o?.feedbackRate}`);
+    check(Array.isArray(o?.feedbackReasonStats), '总览缺少点踩原因分布');
+    const reasonNotFound = (o.feedbackReasonStats || []).find((r) => r.reason === 'NOT_FOUND');
+    check(reasonNotFound && reasonNotFound.count >= 1 && reasonNotFound.label === '没查到',
+      `点踩原因分布缺少 NOT_FOUND: ${JSON.stringify(o?.feedbackReasonStats)}`);
     check(Array.isArray(o?.negativeFeedbacks)
-      && o.negativeFeedbacks.some((n) => n.conversationNo === guestConvNo && String(n.question || '').includes('推荐')),
-      `总览点踩列表缺少游客会话: ${JSON.stringify(o?.negativeFeedbacks)}`);
+      && o.negativeFeedbacks.some((n) => n.conversationNo === guestConvNo && String(n.question || '').includes('推荐')
+        && n.feedbackReason === 'NOT_FOUND' && n.feedbackReasonLabel === '没查到'),
+      `总览待优化列表缺少游客会话或原因标签: ${JSON.stringify(o?.negativeFeedbacks)}`);
     const detail = await api('GET', `/api/platform/agent/conversations/${memberConvNo}`, { token: adminToken });
     const memberMsg = detail.json.data.messages.find((m) => m.id === memberAssistantId);
-    check(memberMsg?.feedback === 1, `平台会话详情未回显反馈: ${memberMsg?.feedback}`);
+    check(memberMsg?.feedback === 1 && memberMsg?.feedbackReason == null, `平台会话详情未回显反馈: ${memberMsg?.feedback}`);
   });
 
   // 4. 转人工：按钮 / 关键词 / 等待期固定回复 / 恢复

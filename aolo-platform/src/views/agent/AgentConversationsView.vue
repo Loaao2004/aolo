@@ -62,6 +62,18 @@ function rowClassName({ row }: { row: PlatformConversationItem }) {
   return row.status === 'WAITING_HUMAN' ? 'row-waiting' : ''
 }
 
+const FEEDBACK_REASON_LABELS: Record<string, string> = {
+  WRONG_INTENT: '答非所问',
+  INACCURATE: '信息不准',
+  NOT_FOUND: '没查到',
+  OTHER: '其他',
+}
+
+function feedbackReasonLabel(code?: string | null): string {
+  if (!code) return ''
+  return FEEDBACK_REASON_LABELS[code] || code
+}
+
 function roleLabel(role: string): string {
   if (role === 'USER') return '用户'
   if (role === 'ASSISTANT') return '智能客服'
@@ -224,7 +236,7 @@ onMounted(load)
                     <template v-if="m.latencyMs != null"> · {{ m.latencyMs }} ms</template>
                     <template v-if="m.status === 'ERROR'"> · 回复异常</template>
                     <span v-if="m.feedback" class="tl-feedback" :class="m.feedback > 0 ? 'up' : 'down'">
-                      · 用户反馈：{{ m.feedback > 0 ? '有用' : '没用' }}
+                      · 用户反馈：{{ m.feedback > 0 ? '有用' : (m.feedbackReason ? `没用（${feedbackReasonLabel(m.feedbackReason)}）` : '没用') }}
                     </span>
                   </div>
                 </div>
