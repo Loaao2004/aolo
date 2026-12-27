@@ -153,7 +153,7 @@ onMounted(load)
         <div class="stat-card" :class="{ danger: data.waitingCount > 0 }">
           <div class="stat-label">待人工会话</div>
           <div class="stat-value">{{ data.waitingCount }}</div>
-          <div class="stat-sub">用户已要求人工服务</div>
+          <div class="stat-sub">用户已要求人工服务 · 人工接待中 {{ data.servingCount }}</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">助手回复数</div>
@@ -223,9 +223,17 @@ onMounted(load)
             <button class="link" @click="goConversations('WAITING_HUMAN')">会话记录 →</button>
           </div>
           <div v-if="data.waitingConversations.length" class="wait-list">
-            <div v-for="item in data.waitingConversations" :key="item.conversationNo" class="wait-item">
+            <div
+              v-for="item in data.waitingConversations"
+              :key="item.conversationNo"
+              class="wait-item"
+              :class="{ serving: item.status === 'HUMAN_SERVING' }"
+            >
               <div class="wait-top">
-                <span class="wait-pill"><i></i>用户已要求人工服务</span>
+                <span v-if="item.status === 'HUMAN_SERVING'" class="serving-pill">
+                  <i></i>人工接待中{{ item.humanAgentName ? ` · ${item.humanAgentName}` : '' }}
+                </span>
+                <span v-else class="wait-pill"><i></i>用户已要求人工服务</span>
                 <span class="meta">{{ item.handoffRequestedAt || item.updatedAt }}</span>
               </div>
               <div class="wait-title">{{ item.title || '新对话' }}</div>
@@ -375,6 +383,7 @@ onMounted(load)
           <el-table-column label="状态" width="170">
             <template #default="{ row }">
               <span v-if="row.status === 'WAITING_HUMAN'" class="wait-pill"><i></i>用户已要求人工服务</span>
+              <span v-else-if="row.status === 'HUMAN_SERVING'" class="serving-pill"><i></i>人工接待中</span>
               <span v-else class="status-pill ok">进行中</span>
             </template>
           </el-table-column>
@@ -525,6 +534,20 @@ onMounted(load)
   white-space: nowrap;
 }
 .wait-pill i { width: 6px; height: 6px; border-radius: 50%; background: #d92d20; flex: none; }
+.wait-item.serving { background: #f2f7ff; border-color: #bfd6ff; }
+.serving-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #e8f1ff;
+  color: #175cd3;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.serving-pill i { width: 6px; height: 6px; border-radius: 50%; background: #175cd3; flex: none; }
 
 .bar-row { display: grid; grid-template-columns: 140px 1fr 36px; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; }
 .bar-label { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

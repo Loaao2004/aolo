@@ -6,6 +6,7 @@ import Icon from '@/components/Icon.vue'
 import {
   createConversation,
   fetchHistory,
+  fetchUpdates,
   getGuestId,
   handoffConversation,
   listConversations,
@@ -22,12 +23,13 @@ import {
 
 interface ChatMessage {
   id?: number
-  role: 'USER' | 'ASSISTANT' | 'SYSTEM'
+  role: 'USER' | 'ASSISTANT' | 'SYSTEM' | 'HUMAN'
   content: string
   links?: AgentLink[]
   sources?: AgentRagSource[]
   feedback?: number | null
   feedbackReason?: string | null
+  operatorName?: string | null
   pending?: boolean
 }
 
@@ -63,16 +65,23 @@ const historyOpen = ref(false)
 const historyLoading = ref(false)
 const historyList = ref<AgentConversationItem[]>([])
 
-function toChatMessages(list: AgentHistoryMessage[]): ChatMessage[] {
-  return list.map((m) => ({
+function toChatMessage(m: AgentHistoryMessage): ChatMessage {
+  const role: ChatMessage['role'] =
+    m.role === 'USER' ? 'USER' : m.role === 'SYSTEM' ? 'SYSTEM' : m.role === 'HUMAN' ? 'HUMAN' : 'ASSISTANT'
+  return {
     id: m.id,
-    role: m.role === 'USER' ? 'USER' : m.role === 'SYSTEM' ? 'SYSTEM' : 'ASSISTANT',
+    role,
     content: m.content,
     links: Array.isArray(m.links) ? m.links : [],
     sources: Array.isArray(m.sources) ? m.sources : [],
     feedback: m.feedback ?? null,
     feedbackReason: m.feedbackReason ?? null,
-  }))
+    operatorName: m.operatorName ?? null,
+  }
+}
+
+function toChatMessages(list: AgentHistoryMessage[]): ChatMessage[] {
+  return list.map(toChatMessage)
 }
 
 /** 快捷问题池：每次展示其中 4 个，可“换一批”轮换，覆盖订单、售后、优惠券、活动、商品推荐与通用帮助。 */
@@ -148,6 +157,61 @@ function pickQuickQuestions() {
 pickQuickQuestions()
 
 const waiting = computed(() => conversation.value?.status === 'WAITING_HUMAN')
+const serving = computed(() => conversation.value?.status === 'HUMAN_SERVING')
+const humanMode = computed(() => waiting.value || serving.value)
+
+/** 人工等待/接待期间的消息轮询（2 秒一次），用于接收人工客服回复与状态变化 */
+const POLL_INTERVAL_MS = 2000
+let pollTimer: ReturnType<typeof setInterval> | null = null
+let polling = false
+
+function stopPolling() {
+  if (pollTimer) {
+    clearInterval(pollTimer)
+    pollTimer = null
+  }
+}
+
+function startPolling() {
+  stopPolling()
+  pollTimer = setInterval(pollUpdates, POLL_INTERVAL_MS)
+}
+
+async function pollUpdates() {
+  const conv = conversation.value
+  if (!conv || polling || sending.value || streaming.value) return
+  polling = true
+  try {
+    const lastId = messages.value.reduce((max, m) => (typeof m.id === 'number' && m.id > max ? m.id : max), 0)
+    const res = await fetchUpdates(conv.conversationNo, lastId)
+    if (!conversation.value || conversation.value.conversationNo !== conv.conversationNo) return
+    conversation.value = res.conversation
+    const existing = new Set(messages.value.map((m) => m.id).filter((id): id is number => typeof id === 'number'))
+    let appended = false
+    for (const raw of res.messages || []) {
+      if (!existing.has(raw.id)) {
+        messages.value.push(toChatMessage(raw))
+        appended = true
+      }
+    }
+    if (appended) scrollToBottom()
+  } catch {
+    // 轮询失败不打断对话，下次重试
+  } finally {
+    polling = false
+  }
+}
+
+watch(
+  () => [open.value, conversation.value?.conversationNo, humanMode.value] as const,
+  ([isOpen, convNo, inHumanMode]) => {
+    if (isOpen && convNo && inHumanMode) {
+      if (!pollTimer) startPolling()
+    } else {
+      stopPolling()
+    }
+  },
+)
 
 function convStorageKey(): string {
   return auth.isLogin ? 'aolo_agent_conv_member' : `aolo_agent_conv_guest_${getGuestId()}`
@@ -297,6 +361,7 @@ async function sendMessage(preset?: string) {
   }
   sending.value = true
   errorNote.value = ''
+  const userMsg = reactive<ChatMessage>({ role: 'USER', content })
   const assistant = reactive<ChatMessage>({ role: 'ASSISTANT', content: '', links: [], pending: true })
   let pushed = false
   try {
@@ -308,14 +373,17 @@ async function sendMessage(preset?: string) {
     }
     const conversationNo = conversation.value.conversationNo
     input.value = ''
-    messages.value.push({ role: 'USER', content })
+    messages.value.push(userMsg)
     messages.value.push(assistant)
     pushed = true
     streaming.value = true
     toolStatus.value = ''
     scrollToBottom()
     await sendMessageStream(conversationNo, content, (event, data) => {
-      if (event === 'tool') {
+      if (event === 'start') {
+        // 记录用户消息 ID，避免人工接待期间轮询增量更新时重复展示这条消息
+        if (typeof data?.userMessageId === 'number') userMsg.id = data.userMessageId
+      } else if (event === 'tool') {
         toolStatus.value = data?.label || '正在查询…'
         scrollToBottom()
       } else if (event === 'delta') {
@@ -376,6 +444,7 @@ async function requestHandoff() {
     const updated = await handoffConversation(conversation.value.conversationNo)
     conversation.value = updated
     await reloadHistory()
+    if (humanMode.value && !pollTimer) startPolling()
   } catch (e) {
     errorNote.value = (e as Error)?.message || '转人工失败，请稍后再试'
   } finally {
@@ -476,6 +545,7 @@ onMounted(() => {
 
 onUnmounted(() => {
   window.removeEventListener('keydown', onEscape)
+  stopPolling()
 })
 
 defineExpose({ open: openWidget })
@@ -496,10 +566,12 @@ defineExpose({ open: openWidget })
       <aside v-if="open" class="agent-panel" role="dialog" aria-label="Aolo 智能客服">
         <header class="agent-head">
           <div class="agent-title">
-            <span class="agent-avatar"><Icon name="headphones" :size="18" /></span>
+            <span class="agent-avatar" :class="{ serving }"><Icon :name="serving ? 'user' : 'headphones'" :size="18" /></span>
             <div class="agent-title-text">
-              <b>Aolo 智能客服</b>
-              <span class="agent-status" :class="{ warn: waiting }">{{ waiting ? '已转接人工，等待接入' : '在线' }}</span>
+              <b>{{ serving ? '人工客服' : 'Aolo 智能客服' }}</b>
+              <span class="agent-status" :class="{ warn: waiting, serving }">
+                {{ serving ? `人工接待中${conversation?.humanAgentName ? ` · ${conversation.humanAgentName}` : ''}` : waiting ? '已转接人工，等待接入' : '在线' }}
+              </span>
             </div>
           </div>
           <div class="agent-head-actions">
@@ -513,6 +585,7 @@ defineExpose({ open: openWidget })
             >历史</button>
             <button class="agent-text-btn" type="button" :disabled="sending" @click="startNewConversation">新对话</button>
             <button v-if="waiting" class="agent-text-btn" type="button" :disabled="sending" @click="resumeAgent">继续智能客服</button>
+            <button v-else-if="serving" class="agent-text-btn" type="button" :disabled="sending" @click="resumeAgent">结束人工</button>
             <button v-else class="agent-text-btn" type="button" :disabled="sending" @click="requestHandoff">转人工</button>
             <button class="agent-icon-btn" type="button" aria-label="关闭客服" @click="open = false">
               <Icon name="x" :size="18" />
@@ -538,6 +611,7 @@ defineExpose({ open: openWidget })
               <span class="agent-history-title">{{ item.title || '新对话' }}</span>
               <span class="agent-history-meta">
                 <span v-if="item.status === 'WAITING_HUMAN'" class="agent-history-wait">待人工</span>
+                <span v-else-if="item.status === 'HUMAN_SERVING'" class="agent-history-wait serving">人工接待中</span>
                 {{ item.messageCount }} 条 · {{ item.updatedAt || '' }}
               </span>
             </button>
@@ -577,7 +651,11 @@ defineExpose({ open: openWidget })
                 <div v-if="m.role === 'ASSISTANT'" class="agent-bubble-mark">
                   <Icon name="headphones" :size="15" />
                 </div>
-                <div class="agent-bubble">
+                <div v-else-if="m.role === 'HUMAN'" class="agent-bubble-mark human">
+                  <Icon name="user" :size="15" />
+                </div>
+                <div class="agent-bubble" :class="{ human: m.role === 'HUMAN' }">
+                  <div v-if="m.role === 'HUMAN'" class="agent-human-tag">人工客服{{ m.operatorName ? ` · ${m.operatorName}` : '' }}</div>
                   <div v-if="m.pending && toolStatus" class="agent-toolstatus">{{ toolStatus }}</div>
                   <div v-if="m.pending && !m.content && !toolStatus" class="agent-typing"><i></i><i></i><i></i></div>
                   <div v-if="m.content" class="agent-text">{{ m.content }}<span v-if="m.pending" class="agent-cursor"></span></div>
@@ -740,6 +818,8 @@ defineExpose({ open: openWidget })
 .agent-title-text b { font-size: 15px; color: var(--fg); white-space: nowrap; }
 .agent-status { font-size: 12px; color: var(--green); margin-top: 2px; }
 .agent-status.warn { color: var(--accent-dark); }
+.agent-status.serving { color: #175cd3; }
+.agent-avatar.serving { background: #e8f1ff; color: #175cd3; }
 .agent-head-actions { display: flex; align-items: center; gap: 2px; flex: none; }
 .agent-text-btn {
   border: none;
@@ -809,6 +889,7 @@ defineExpose({ open: openWidget })
   font-size: 10.5px;
   font-weight: 600;
 }
+.agent-history-wait.serving { background: #e8f1ff; color: #175cd3; }
 .agent-history-empty { padding: 10px 2px; text-align: center; font-size: 12px; color: var(--meta); }
 .agent-icon-btn {
   width: 30px;
@@ -919,6 +1000,18 @@ defineExpose({ open: openWidget })
   border: 1px solid var(--border);
   color: var(--fg);
   word-break: break-word;
+}
+.agent-bubble.human { background: #f2f7ff; border-color: #bfd6ff; }
+.agent-bubble-mark.human { background: #e8f1ff; color: #175cd3; }
+.agent-human-tag {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #e8f1ff;
+  color: #175cd3;
+  font-size: 11px;
+  font-weight: 600;
 }
 .agent-row.user .agent-bubble {
   background: var(--fg);

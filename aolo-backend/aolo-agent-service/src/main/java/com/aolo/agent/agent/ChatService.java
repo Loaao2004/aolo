@@ -115,8 +115,7 @@ public class ChatService {
     public AgentDtos.MemberHistory getHistory(ChatIdentity identity, String conversationNo) {
         Conversation c = requireOwned(identity, conversationNo);
         List<AgentDtos.MemberMessage> messages = repository.listMessages(c.getId(), false).stream()
-                .map(m -> new AgentDtos.MemberMessage(m.getId(), m.getRole(), m.getContent(), fmt(m.getCreatedAt()),
-                        parseLinks(m.getLinksJson()), parseRagSources(m.getRagSourcesJson()), m.getFeedback(), m.getFeedbackReason()))
+                .map(this::toMemberMessage)
                 .toList();
         return new AgentDtos.MemberHistory(toView(c), messages);
     }
@@ -151,8 +150,28 @@ public class ChatService {
         if (Conversation.STATUS_WAITING_HUMAN.equals(c.getStatus())) {
             repository.updateResume(c.getId());
             saveMessage(c.getId(), AgentMessage.ROLE_SYSTEM, RESUME_TEXT, AgentMessage.STATUS_OK);
+        } else if (Conversation.STATUS_HUMAN_SERVING.equals(c.getStatus())) {
+            repository.updateResume(c.getId());
+            saveMessage(c.getId(), AgentMessage.ROLE_SYSTEM, HumanAgentSupport.endByBuyerNotice(), AgentMessage.STATUS_OK);
         }
         return toView(requireOwned(identity, conversationNo));
+    }
+
+    /**
+     * 买家 / 游客增量轮询：返回会话最新状态与 afterId 之后的新消息（人工接待期间接收人工客服回复与状态变化）。
+     */
+    public AgentDtos.MemberUpdates memberUpdates(ChatIdentity identity, String conversationNo, long afterId) {
+        Conversation c = requireOwned(identity, conversationNo);
+        List<AgentDtos.MemberMessage> messages = repository.listMessagesAfter(c.getId(), Math.max(0L, afterId)).stream()
+                .map(this::toMemberMessage)
+                .toList();
+        return new AgentDtos.MemberUpdates(toView(c), messages);
+    }
+
+    private AgentDtos.MemberMessage toMemberMessage(AgentMessage m) {
+        return new AgentDtos.MemberMessage(m.getId(), m.getRole(), m.getContent(), fmt(m.getCreatedAt()),
+                parseLinks(m.getLinksJson()), parseRagSources(m.getRagSourcesJson()), m.getFeedback(), m.getFeedbackReason(),
+                m.getOperatorName());
     }
 
     /**
@@ -171,6 +190,7 @@ public class ChatService {
         checkRateLimit(identity, ip);
 
         boolean active = Conversation.STATUS_ACTIVE.equals(conversation.getStatus());
+        boolean humanServing = Conversation.STATUS_HUMAN_SERVING.equals(conversation.getStatus());
         boolean wantsHuman = HandoffDetector.wantsHuman(content);
         List<Provider> providers = List.of();
         if (active && !wantsHuman) {
@@ -185,11 +205,19 @@ public class ChatService {
             AgentMessage userMessage = saveMessage(conversation.getId(), AgentMessage.ROLE_USER, content, AgentMessage.STATUS_OK);
             if ("新对话".equals(conversation.getTitle())) {
                 repository.updateTitle(conversation.getId(), summarizeTitle(content));
-            } else {
+            } else if (!humanServing) {
                 repository.touch(conversation.getId());
             }
             sink.send("start", Map.of("userMessageId", userMessage.getId()));
 
+            if (humanServing) {
+                // 人工接待中：消息落库等待人工坐席回复，不调用模型；返回 assistantMessageId 便于买家端去重轮询结果
+                String reply = HumanAgentSupport.servingAck();
+                long assistantId = saveAssistant(conversation.getId(), reply, null, null, 0L, AgentMessage.STATUS_OK, null, null);
+                sink.send("delta", Map.of("text", reply));
+                sink.send("done", donePayload(assistantId, null, null, 0L, Conversation.STATUS_HUMAN_SERVING));
+                return;
+            }
             if (!active) {
                 String reply = HANDOFF_TEXT;
                 long assistantId = saveAssistant(conversation.getId(), reply, null, null, 0L, AgentMessage.STATUS_OK, null, null);
@@ -480,10 +508,87 @@ public class ChatService {
                 .map(m -> new AgentDtos.PlatformMessage(m.getId(), m.getRole(), m.getContent(), m.getToolName(),
                         m.getToolArgs(), m.getToolResult(), m.getProviderName(), m.getModel(), m.getLatencyMs(),
                         m.getStatus(), fmt(m.getCreatedAt()), parseLinks(m.getLinksJson()),
-                        parseRagSources(m.getRagSourcesJson()), m.getFeedback(), m.getFeedbackReason()))
+                        parseRagSources(m.getRagSourcesJson()), m.getFeedback(), m.getFeedbackReason(),
+                        m.getOperatorName()))
                 .toList();
         long count = messages.stream().filter(m -> !AgentMessage.ROLE_TOOL.equals(m.role())).count();
         return new AgentDtos.PlatformConversationDetail(toPlatformItem(c, count), messages, c.getSummary());
+    }
+
+    // ==================== 平台端：人工坐席接待 ====================
+
+    /** 平台人工坐席开始接待：待人工会话转为 HUMAN_SERVING，并写入接入提示。 */
+    public synchronized AgentDtos.PlatformConversationDetail acceptHuman(long operatorId, String rawOperatorName,
+                                                                        String conversationNo) {
+        String operatorName = HumanAgentSupport.sanitizeOperatorName(rawOperatorName);
+        Conversation c = repository.findByNo(conversationNo)
+                .orElseThrow(() -> new BizException(404, "会话不存在"));
+        if (Conversation.STATUS_HUMAN_SERVING.equals(c.getStatus())) {
+            if (c.getHumanAgentId() != null && c.getHumanAgentId() == operatorId) {
+                return getConversationDetail(conversationNo);
+            }
+            throw new BizException(409, "该会话已由人工客服 " + c.getHumanAgentName() + " 接待中");
+        }
+        if (!Conversation.STATUS_WAITING_HUMAN.equals(c.getStatus())) {
+            throw new BizException(409, "当前会话不处于待人工状态，无法开始人工接待");
+        }
+        repository.acceptHuman(c.getId(), operatorId, operatorName);
+        saveMessage(c.getId(), AgentMessage.ROLE_SYSTEM, HumanAgentSupport.acceptNotice(operatorName), AgentMessage.STATUS_OK);
+        meterRegistry.counter("aolo.agent.human.accepted").increment();
+        return getConversationDetail(conversationNo);
+    }
+
+    /**
+     * 平台人工坐席回复：会话处于待人工时自动接入后再回复；处于人工接待中直接写入人工客服消息；
+     * 智能客服接待中的会话返回 409，避免绕过转人工状态机。
+     */
+    public synchronized AgentDtos.PlatformConversationDetail replyAsHuman(long operatorId, String rawOperatorName,
+                                                                          String conversationNo, String rawContent) {
+        String content = rawContent == null ? "" : rawContent.trim();
+        if (content.isEmpty()) {
+            throw new BizException(400, "回复内容不能为空");
+        }
+        if (content.length() > properties.getMaxContentLength()) {
+            throw new BizException(400, "回复内容过长，最多 " + properties.getMaxContentLength() + " 字");
+        }
+        String operatorName = HumanAgentSupport.sanitizeOperatorName(rawOperatorName);
+        Conversation c = repository.findByNo(conversationNo)
+                .orElseThrow(() -> new BizException(404, "会话不存在"));
+        if (Conversation.STATUS_ACTIVE.equals(c.getStatus())) {
+            throw new BizException(409, "当前会话由智能客服接待，请等待用户发起转人工后再人工回复");
+        }
+        if (Conversation.STATUS_WAITING_HUMAN.equals(c.getStatus())) {
+            repository.acceptHuman(c.getId(), operatorId, operatorName);
+            saveMessage(c.getId(), AgentMessage.ROLE_SYSTEM, HumanAgentSupport.acceptNotice(operatorName), AgentMessage.STATUS_OK);
+            meterRegistry.counter("aolo.agent.human.accepted").increment();
+        }
+        AgentMessage m = new AgentMessage();
+        m.setConversationId(c.getId());
+        m.setRole(AgentMessage.ROLE_HUMAN);
+        m.setContent(content);
+        m.setStatus(AgentMessage.STATUS_OK);
+        m.setOperatorId(operatorId);
+        m.setOperatorName(operatorName);
+        repository.insertMessage(m);
+        repository.touch(c.getId());
+        meterRegistry.counter("aolo.agent.human.replies").increment();
+        return getConversationDetail(conversationNo);
+    }
+
+    /** 平台人工坐席结束接待（或取消待人工）：会话恢复 ACTIVE，并写入系统提示。 */
+    public synchronized AgentDtos.PlatformConversationDetail endHuman(long operatorId, String rawOperatorName,
+                                                                      String conversationNo) {
+        Conversation c = repository.findByNo(conversationNo)
+                .orElseThrow(() -> new BizException(404, "会话不存在"));
+        if (Conversation.STATUS_ACTIVE.equals(c.getStatus())) {
+            throw new BizException(409, "会话当前已是智能客服接待状态");
+        }
+        boolean serving = Conversation.STATUS_HUMAN_SERVING.equals(c.getStatus());
+        repository.endHuman(c.getId());
+        saveMessage(c.getId(), AgentMessage.ROLE_SYSTEM,
+                serving ? HumanAgentSupport.endByOperatorNotice() : RESUME_TEXT, AgentMessage.STATUS_OK);
+        meterRegistry.counter("aolo.agent.human.ended").increment();
+        return getConversationDetail(conversationNo);
     }
 
     // ==================== 内部辅助 ====================
@@ -774,14 +879,16 @@ public class ChatService {
     }
 
     private AgentDtos.ConversationView toView(Conversation c) {
-        return new AgentDtos.ConversationView(c.getConversationNo(), c.getTitle(), c.getStatus());
+        String humanAgentName = Conversation.STATUS_HUMAN_SERVING.equals(c.getStatus()) ? c.getHumanAgentName() : null;
+        return new AgentDtos.ConversationView(c.getConversationNo(), c.getTitle(), c.getStatus(), humanAgentName);
     }
 
     private AgentDtos.PlatformConversationItem toPlatformItem(Conversation c, long messageCount) {
         boolean buyer = c.getBuyerId() != null;
         return new AgentDtos.PlatformConversationItem(c.getConversationNo(), buyer ? "BUYER" : "GUEST",
                 c.getBuyerId(), c.getGuestId(), c.getTitle(), c.getStatus(),
-                fmt(c.getHandoffRequestedAt()), messageCount, c.getLastProviderName(), fmt(c.getUpdatedAt()));
+                fmt(c.getHandoffRequestedAt()), messageCount, c.getLastProviderName(), fmt(c.getUpdatedAt()),
+                c.getHumanAgentName(), fmt(c.getHumanStartedAt()));
     }
 
     private static String summarizeTitle(String content) {

@@ -1,21 +1,27 @@
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import { ElMessage } from 'element-plus'
+import { useAuthStore } from '@/stores/auth'
 import {
+  acceptHumanConversation,
+  endHumanConversation,
   getConversationDetail,
   listConversations,
+  replyHumanConversation,
   type PlatformConversationDetail,
   type PlatformConversationItem,
 } from '@/api/agent'
 
 const route = useRoute()
+const auth = useAuthStore()
 const initialStatus = typeof route.query.status === 'string' ? route.query.status : 'ALL'
 const initialKeyword = typeof route.query.keyword === 'string' ? route.query.keyword : ''
 const rows = ref<PlatformConversationItem[]>([])
 const total = ref(0)
 const pageNum = ref(1)
 const pageSize = ref(10)
-const status = ref(['WAITING_HUMAN', 'ACTIVE'].includes(initialStatus) ? initialStatus : 'ALL')
+const status = ref(['WAITING_HUMAN', 'HUMAN_SERVING', 'ACTIVE'].includes(initialStatus) ? initialStatus : 'ALL')
 const keyword = ref(initialKeyword)
 const loading = ref(false)
 
@@ -24,6 +30,12 @@ const detail = reactive({
   loading: false,
   data: null as PlatformConversationDetail | null,
 })
+
+const humanBusy = ref(false)
+const replyText = ref('')
+const replySending = ref(false)
+const operatorName = computed(() => auth.user?.username || '平台客服')
+const detailStatus = computed(() => detail.data?.conversation.status || '')
 
 async function load() {
   loading.value = true
@@ -59,7 +71,15 @@ function userLabel(row: PlatformConversationItem): string {
 }
 
 function rowClassName({ row }: { row: PlatformConversationItem }) {
-  return row.status === 'WAITING_HUMAN' ? 'row-waiting' : ''
+  if (row.status === 'WAITING_HUMAN') return 'row-waiting'
+  if (row.status === 'HUMAN_SERVING') return 'row-serving'
+  return ''
+}
+
+function statusLabel(raw?: string | null): string {
+  if (raw === 'WAITING_HUMAN') return '用户已要求人工服务'
+  if (raw === 'HUMAN_SERVING') return '人工接待中'
+  return '进行中'
 }
 
 const FEEDBACK_REASON_LABELS: Record<string, string> = {
@@ -77,6 +97,7 @@ function feedbackReasonLabel(code?: string | null): string {
 function roleLabel(role: string): string {
   if (role === 'USER') return '用户'
   if (role === 'ASSISTANT') return '智能客服'
+  if (role === 'HUMAN') return '人工客服'
   if (role === 'SYSTEM') return '系统'
   if (role === 'TOOL') return '工具调用'
   return role
@@ -95,10 +116,73 @@ async function openDetail(row: PlatformConversationItem) {
   detail.open = true
   detail.loading = true
   detail.data = null
+  replyText.value = ''
   try {
     detail.data = await getConversationDetail(row.conversationNo)
   } finally {
     detail.loading = false
+  }
+}
+
+async function refreshDetail() {
+  if (!detail.data) return
+  const conversationNo = detail.data.conversation.conversationNo
+  detail.loading = true
+  try {
+    detail.data = await getConversationDetail(conversationNo)
+    load()
+  } finally {
+    detail.loading = false
+  }
+}
+
+async function startHuman() {
+  if (!detail.data || humanBusy.value) return
+  humanBusy.value = true
+  try {
+    detail.data = await acceptHumanConversation(detail.data.conversation.conversationNo, operatorName.value)
+    ElMessage.success('已开始人工接待，买家端会收到接入提示')
+    load()
+  } catch (e) {
+    ElMessage.error((e as Error)?.message || '开始人工接待失败')
+    await refreshDetail()
+  } finally {
+    humanBusy.value = false
+  }
+}
+
+async function sendHumanReply() {
+  if (!detail.data || replySending.value || humanBusy.value) return
+  const content = replyText.value.trim()
+  if (!content) {
+    ElMessage.warning('请输入回复内容')
+    return
+  }
+  replySending.value = true
+  try {
+    detail.data = await replyHumanConversation(detail.data.conversation.conversationNo, content, operatorName.value)
+    replyText.value = ''
+    load()
+  } catch (e) {
+    ElMessage.error((e as Error)?.message || '发送失败')
+    await refreshDetail()
+  } finally {
+    replySending.value = false
+  }
+}
+
+async function stopHuman() {
+  if (!detail.data || humanBusy.value) return
+  humanBusy.value = true
+  try {
+    detail.data = await endHumanConversation(detail.data.conversation.conversationNo, operatorName.value)
+    ElMessage.success('已结束人工接待，会话恢复智能客服')
+    load()
+  } catch (e) {
+    ElMessage.error((e as Error)?.message || '结束人工接待失败')
+    await refreshDetail()
+  } finally {
+    humanBusy.value = false
   }
 }
 
@@ -110,7 +194,7 @@ onMounted(load)
     <div class="page-head">
       <div>
         <h1>智能客服 · 会话记录</h1>
-        <p class="page-sub">查看全部买家与游客的提问记录；用户要求人工的会话会标红并显示“用户已要求人工服务”。</p>
+        <p class="page-sub">查看全部买家与游客的提问记录；用户要求人工的会话会标红并显示“用户已要求人工服务”，平台人工客服可直接接入接待并回复买家。</p>
       </div>
       <el-button @click="load">刷新</el-button>
     </div>
@@ -120,6 +204,9 @@ onMounted(load)
         <button class="f-chip" :class="{ 'is-active': status === 'ALL' }" @click="applyStatus('ALL')">全部</button>
         <button class="f-chip" :class="{ 'is-active': status === 'WAITING_HUMAN' }" @click="applyStatus('WAITING_HUMAN')">
           用户已要求人工服务
+        </button>
+        <button class="f-chip" :class="{ 'is-active': status === 'HUMAN_SERVING' }" @click="applyStatus('HUMAN_SERVING')">
+          人工接待中
         </button>
         <button class="f-chip" :class="{ 'is-active': status === 'ACTIVE' }" @click="applyStatus('ACTIVE')">进行中</button>
       </div>
@@ -149,10 +236,13 @@ onMounted(load)
             <div class="title">{{ row.title || '新对话' }}</div>
           </template>
         </el-table-column>
-        <el-table-column label="状态" width="190">
+        <el-table-column label="状态" width="200">
           <template #default="{ row }">
             <span v-if="row.status === 'WAITING_HUMAN'" class="wait-pill">
               <i></i>用户已要求人工服务
+            </span>
+            <span v-else-if="row.status === 'HUMAN_SERVING'" class="serving-pill">
+              <i></i>人工接待中{{ row.humanAgentName ? ` · ${row.humanAgentName}` : '' }}
             </span>
             <span v-else class="status-pill ok">进行中</span>
           </template>
@@ -190,17 +280,59 @@ onMounted(load)
       <div v-loading="detail.loading" class="detail-wrap">
         <template v-if="detail.data">
           <div v-if="detail.data.conversation.status === 'WAITING_HUMAN'" class="waiting-banner">
-            <span class="wait-pill"><i></i>用户已要求人工服务</span>
-            <span class="banner-time">请求时间：{{ detail.data.conversation.handoffRequestedAt || '—' }}</span>
+            <div class="banner-left">
+              <span class="wait-pill"><i></i>用户已要求人工服务</span>
+              <span class="banner-time">请求时间：{{ detail.data.conversation.handoffRequestedAt || '—' }}</span>
+            </div>
+            <el-button type="primary" size="small" :loading="humanBusy" @click="startHuman">开始人工接待</el-button>
+          </div>
+          <div v-else-if="detail.data.conversation.status === 'HUMAN_SERVING'" class="serving-banner">
+            <div class="banner-left">
+              <span class="serving-pill"><i></i>人工接待中 · {{ detail.data.conversation.humanAgentName || '人工客服' }}</span>
+              <span class="banner-time">接入时间：{{ detail.data.conversation.humanStartedAt || '—' }}</span>
+            </div>
+            <el-button size="small" :loading="humanBusy" @click="stopHuman">结束人工接待</el-button>
           </div>
 
           <div class="detail-meta">
             <div><span class="k">会话号</span><span class="v mono">{{ detail.data.conversation.conversationNo }}</span></div>
             <div><span class="k">用户</span><span class="v">{{ userLabel(detail.data.conversation) }}</span></div>
-            <div><span class="k">状态</span><span class="v">{{ detail.data.conversation.status === 'WAITING_HUMAN' ? '用户已要求人工服务' : '进行中' }}</span></div>
+            <div><span class="k">状态</span><span class="v">{{ statusLabel(detail.data.conversation.status) }}{{ detail.data.conversation.humanAgentName && detail.data.conversation.status === 'HUMAN_SERVING' ? `（${detail.data.conversation.humanAgentName}）` : '' }}</span></div>
             <div><span class="k">最近厂商</span><span class="v">{{ detail.data.conversation.lastProviderName || '—' }}</span></div>
             <div><span class="k">最近更新</span><span class="v">{{ detail.data.conversation.updatedAt || '—' }}</span></div>
             <div><span class="k">消息数</span><span class="v">{{ detail.data.conversation.messageCount }}</span></div>
+          </div>
+
+          <!-- 人工坐席回复区：待人工自动接入；人工接待中直接回复；智能客服接待中不可人工回复 -->
+          <div v-if="detailStatus === 'WAITING_HUMAN' || detailStatus === 'HUMAN_SERVING'" class="human-reply">
+            <div class="human-reply-head">
+              <b>人工客服回复</b>
+              <span class="meta">
+                {{ detailStatus === 'WAITING_HUMAN' ? '发送后自动接入人工接待；买家端约 2 秒内收到' : '买家端约 2 秒内收到回复；结束接待后由智能客服继续接待' }}
+              </span>
+            </div>
+            <el-input
+              v-model="replyText"
+              type="textarea"
+              :rows="3"
+              maxlength="2000"
+              show-word-limit
+              resize="none"
+              placeholder="输入人工回复内容，例如：您好，我是人工客服，正在为您核实订单…"
+              @keydown.ctrl.enter="sendHumanReply"
+            />
+            <div class="human-reply-foot">
+              <span class="meta">当前坐席：{{ operatorName }} · Ctrl + Enter 发送</span>
+              <div class="human-reply-actions">
+                <el-button v-if="detailStatus === 'WAITING_HUMAN'" :loading="humanBusy" @click="startHuman">仅接入不回复</el-button>
+                <el-button type="primary" :loading="replySending || humanBusy" :disabled="!replyText.trim()" @click="sendHumanReply">
+                  发送回复
+                </el-button>
+              </div>
+            </div>
+          </div>
+          <div v-else class="human-reply-tip">
+            当前由智能客服接待中。买家点击“转人工”或发送“转人工”后，可在此接入人工客服并直接回复。
           </div>
 
           <div v-if="detail.data.summary" class="detail-summary">
@@ -244,6 +376,9 @@ onMounted(load)
                       · 用户反馈：{{ m.feedback > 0 ? '有用' : (m.feedbackReason ? `没用（${feedbackReasonLabel(m.feedbackReason)}）` : '没用') }}
                     </span>
                   </div>
+                  <div v-if="m.role === 'HUMAN'" class="tl-usage">
+                    {{ m.operatorName || '人工客服' }} · 人工坐席回复
+                  </div>
                 </div>
               </template>
             </div>
@@ -273,9 +408,24 @@ onMounted(load)
   white-space: nowrap;
 }
 .wait-pill i { width: 6px; height: 6px; border-radius: 50%; background: #d92d20; flex: none; }
+.serving-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #e8f1ff;
+  color: #175cd3;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.serving-pill i { width: 6px; height: 6px; border-radius: 50%; background: #175cd3; flex: none; }
 .table-card :deep(.row-waiting td) { background: #fef4f2 !important; }
+.table-card :deep(.row-serving td) { background: #f5f9ff !important; }
 .detail-wrap { min-height: 200px; }
-.waiting-banner {
+.waiting-banner,
+.serving-banner {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -286,7 +436,30 @@ onMounted(load)
   border-radius: 10px;
   background: #fef4f2;
 }
+.serving-banner { border-color: #bfd6ff; background: #f2f7ff; }
+.banner-left { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
 .banner-time { font-size: 12px; color: #b42318; }
+.serving-banner .banner-time { color: #175cd3; }
+.human-reply {
+  padding: 12px;
+  margin-bottom: 14px;
+  border: 1px solid #bfd6ff;
+  border-radius: 10px;
+  background: #f8fbff;
+}
+.human-reply-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; font-size: 13px; }
+.human-reply-head b { color: var(--ink, #15181c); }
+.human-reply-foot { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.human-reply-actions { display: flex; gap: 8px; }
+.human-reply-tip {
+  padding: 9px 12px;
+  margin-bottom: 14px;
+  border: 1px dashed var(--line, #e6e4df);
+  border-radius: 10px;
+  background: var(--surface-2, #fbfaf8);
+  font-size: 12.5px;
+  color: var(--muted);
+}
 .detail-meta {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -328,6 +501,7 @@ onMounted(load)
 }
 .tl-bubble.user { background: #15181c; border-color: #15181c; color: #fff; }
 .tl-bubble.system { background: #f4f1eb; color: var(--muted); font-size: 12.5px; }
+.tl-bubble.human { background: #f2f7ff; border-color: #bfd6ff; }
 .tl-text { white-space: pre-wrap; word-break: break-word; }
 .tl-usage { margin-top: 6px; font-size: 11.5px; color: var(--muted); }
 .tl-feedback.up { color: #067647; }

@@ -39,6 +39,13 @@ public class AgentRepository {
         c.setLastProviderName(rs.getString("last_provider_name"));
         Timestamp handoff = rs.getTimestamp("handoff_requested_at");
         c.setHandoffRequestedAt(handoff == null ? null : handoff.toLocalDateTime());
+        long humanAgentId = rs.getLong("human_agent_id");
+        c.setHumanAgentId(rs.wasNull() ? null : humanAgentId);
+        c.setHumanAgentName(rs.getString("human_agent_name"));
+        Timestamp humanStarted = rs.getTimestamp("human_started_at");
+        c.setHumanStartedAt(humanStarted == null ? null : humanStarted.toLocalDateTime());
+        Timestamp humanEnded = rs.getTimestamp("human_ended_at");
+        c.setHumanEndedAt(humanEnded == null ? null : humanEnded.toLocalDateTime());
         c.setSummary(rs.getString("summary"));
         long summaryUntil = rs.getLong("summary_until_message_id");
         c.setSummaryUntilMessageId(rs.wasNull() ? 0L : summaryUntil);
@@ -78,6 +85,9 @@ public class AgentRepository {
         Timestamp feedbackAt = rs.getTimestamp("feedback_at");
         m.setFeedbackAt(feedbackAt == null ? null : feedbackAt.toLocalDateTime());
         m.setFeedbackReason(rs.getString("feedback_reason"));
+        long operatorId = rs.getLong("operator_id");
+        m.setOperatorId(rs.wasNull() ? null : operatorId);
+        m.setOperatorName(rs.getString("operator_name"));
         Timestamp created = rs.getTimestamp("created_at");
         m.setCreatedAt(created == null ? null : created.toLocalDateTime());
         return m;
@@ -130,13 +140,31 @@ public class AgentRepository {
 
     public void updateHandoff(long id) {
         LocalDateTime now = LocalDateTime.now();
-        jdbc.update("UPDATE agent_conversation SET status = ?, handoff_requested_at = ?, updated_at = ? WHERE id = ?",
+        jdbc.update("UPDATE agent_conversation SET status = ?, handoff_requested_at = ?, human_agent_id = NULL, "
+                        + "human_agent_name = NULL, human_started_at = NULL, human_ended_at = NULL, updated_at = ? WHERE id = ?",
                 Conversation.STATUS_WAITING_HUMAN, Timestamp.valueOf(now), Timestamp.valueOf(now), id);
     }
 
+    /** 买家恢复智能客服：状态回到 ACTIVE；若之前处于人工接待中则记录结束时间。 */
     public void updateResume(long id) {
-        jdbc.update("UPDATE agent_conversation SET status = ?, updated_at = ? WHERE id = ?",
-                Conversation.STATUS_ACTIVE, Timestamp.valueOf(LocalDateTime.now()), id);
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("UPDATE agent_conversation SET status = ?, human_ended_at = IF(status = ?, ?, human_ended_at), updated_at = ? WHERE id = ?",
+                Conversation.STATUS_ACTIVE, Conversation.STATUS_HUMAN_SERVING, Timestamp.valueOf(now), Timestamp.valueOf(now), id);
+    }
+
+    /** 平台人工坐席开始接待：待人工（或已由同一坐席接待）转为 HUMAN_SERVING。 */
+    public void acceptHuman(long id, long operatorId, String operatorName) {
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("UPDATE agent_conversation SET status = ?, human_agent_id = ?, human_agent_name = ?, "
+                        + "human_started_at = COALESCE(human_started_at, ?), human_ended_at = NULL, updated_at = ? WHERE id = ?",
+                Conversation.STATUS_HUMAN_SERVING, operatorId, operatorName, Timestamp.valueOf(now), Timestamp.valueOf(now), id);
+    }
+
+    /** 平台人工坐席结束接待：状态回到 ACTIVE，记录结束时间并保留最近坐席信息。 */
+    public void endHuman(long id) {
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("UPDATE agent_conversation SET status = ?, human_ended_at = ?, updated_at = ? WHERE id = ?",
+                Conversation.STATUS_ACTIVE, Timestamp.valueOf(now), Timestamp.valueOf(now), id);
     }
 
     public void touch(long id) {
@@ -162,8 +190,9 @@ public class AgentRepository {
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement("INSERT INTO agent_message "
                     + "(conversation_id, role, content, tool_name, tool_args, tool_result, provider_id, provider_name, "
-                    + "model, latency_ms, prompt_tokens, completion_tokens, status, links_json, rag_sources_json, created_at) "
-                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", Statement.RETURN_GENERATED_KEYS);
+                    + "model, latency_ms, prompt_tokens, completion_tokens, status, links_json, rag_sources_json, "
+                    + "operator_id, operator_name, created_at) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", Statement.RETURN_GENERATED_KEYS);
             ps.setLong(1, m.getConversationId());
             ps.setString(2, m.getRole());
             ps.setString(3, m.getContent());
@@ -195,7 +224,13 @@ public class AgentRepository {
             ps.setString(13, m.getStatus() == null ? AgentMessage.STATUS_OK : m.getStatus());
             ps.setString(14, m.getLinksJson());
             ps.setString(15, m.getRagSourcesJson());
-            ps.setTimestamp(16, Timestamp.valueOf(now));
+            if (m.getOperatorId() == null) {
+                ps.setNull(16, Types.BIGINT);
+            } else {
+                ps.setLong(16, m.getOperatorId());
+            }
+            ps.setString(17, m.getOperatorName());
+            ps.setTimestamp(18, Timestamp.valueOf(now));
             return ps;
         }, keyHolder);
         Number key = keyHolder.getKey();
@@ -221,6 +256,12 @@ public class AgentRepository {
                 ? "SELECT * FROM agent_message WHERE conversation_id = ? ORDER BY id ASC"
                 : "SELECT * FROM agent_message WHERE conversation_id = ? AND role <> 'TOOL' ORDER BY id ASC";
         return jdbc.query(sql, MSG_MAPPER, conversationId);
+    }
+
+    /** 增量查询：返回某条消息之后产生的新消息（不含工具调用记录），用于买家轮询人工回复。 */
+    public List<AgentMessage> listMessagesAfter(long conversationId, long afterId) {
+        return jdbc.query("SELECT * FROM agent_message WHERE conversation_id = ? AND id > ? AND role <> 'TOOL' ORDER BY id ASC",
+                MSG_MAPPER, conversationId, afterId);
     }
 
     /**

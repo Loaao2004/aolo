@@ -14,6 +14,8 @@ public class AgentMessage {
     public static final String ROLE_ASSISTANT = "ASSISTANT";
     public static final String ROLE_SYSTEM = "SYSTEM";
     public static final String ROLE_TOOL = "TOOL";
+    /** 人工坐席回复。 */
+    public static final String ROLE_HUMAN = "HUMAN";
 
     public static final String STATUS_OK = "OK";
     public static final String STATUS_ERROR = "ERROR";
@@ -37,5 +39,7 @@ public class AgentMessage {
     private Integer feedback;
     private LocalDateTime feedbackAt;
     private String feedbackReason;
+    private Long operatorId;
+    private String operatorName;
     private LocalDateTime createdAt;
 }

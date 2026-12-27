@@ -25,6 +25,7 @@ SCRIPTS=(
   "v10_agent_improvements.sql"
   "v11_agent_feedback_reason.sql"
   "v12_agent_conversation_summary.sql"
+  "v13_agent_human_service.sql"
 )
 
 for file in "${SCRIPTS[@]}"; do

@@ -51,12 +51,15 @@ public final class AgentConsoleDtos {
             int providerFailureThreshold,
             int providerCooldownSeconds,
             // 点踩原因分布
-            List<FeedbackReasonStat> feedbackReasonStats
+            List<FeedbackReasonStat> feedbackReasonStats,
+            // 人工坐席：人工接待中的会话数
+            long servingCount
     ) {
     }
 
     public record WaitingItem(String conversationNo, String userType, Long buyerId, String guestId,
-                              String title, String handoffRequestedAt, String updatedAt) {
+                              String title, String handoffRequestedAt, String updatedAt,
+                              String status, String humanAgentName) {
     }
 
     public record ToolStat(String toolName, long count) {

@@ -12,6 +12,8 @@ public class Conversation {
 
     public static final String STATUS_ACTIVE = "ACTIVE";
     public static final String STATUS_WAITING_HUMAN = "WAITING_HUMAN";
+    /** 人工坐席已接入，正在人工接待。 */
+    public static final String STATUS_HUMAN_SERVING = "HUMAN_SERVING";
 
     private Long id;
     private String conversationNo;
@@ -22,6 +24,10 @@ public class Conversation {
     private Long lastProviderId;
     private String lastProviderName;
     private LocalDateTime handoffRequestedAt;
+    private Long humanAgentId;
+    private String humanAgentName;
+    private LocalDateTime humanStartedAt;
+    private LocalDateTime humanEndedAt;
     private String summary;
     private Long summaryUntilMessageId;
     private LocalDateTime summaryUpdatedAt;

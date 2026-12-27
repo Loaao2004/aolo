@@ -42,6 +42,8 @@ export interface PlatformConversationItem {
   messageCount: number
   lastProviderName?: string | null
   updatedAt?: string | null
+  humanAgentName?: string | null
+  humanStartedAt?: string | null
 }
 
 export interface PlatformMessage {
@@ -60,6 +62,7 @@ export interface PlatformMessage {
   sources?: { title: string; score?: number }[] | null
   feedback?: number | null
   feedbackReason?: string | null
+  operatorName?: string | null
 }
 
 export interface PlatformConversationDetail {
@@ -107,6 +110,33 @@ export function getConversationDetail(conversationNo: string) {
   })
 }
 
+/** 人工坐席开始接待：待人工会话转为“人工接待中”。 */
+export function acceptHumanConversation(conversationNo: string, operatorName?: string) {
+  return request<PlatformConversationDetail>({
+    url: `/platform/agent/conversations/${encodeURIComponent(conversationNo)}/human/accept`,
+    method: 'post',
+    data: { operatorName },
+  })
+}
+
+/** 人工坐席回复：待人工会话自动接入后回复，人工接待中直接回复。 */
+export function replyHumanConversation(conversationNo: string, content: string, operatorName?: string) {
+  return request<PlatformConversationDetail>({
+    url: `/platform/agent/conversations/${encodeURIComponent(conversationNo)}/human/messages`,
+    method: 'post',
+    data: { content, operatorName },
+  })
+}
+
+/** 人工坐席结束接待（或取消待人工）：会话恢复智能客服。 */
+export function endHumanConversation(conversationNo: string, operatorName?: string) {
+  return request<PlatformConversationDetail>({
+    url: `/platform/agent/conversations/${encodeURIComponent(conversationNo)}/human/end`,
+    method: 'post',
+    data: { operatorName },
+  })
+}
+
 // ==================== 运行总览 ====================
 
 export interface AgentToolStat {
@@ -127,6 +157,8 @@ export interface AgentWaitingItem {
   title: string
   handoffRequestedAt?: string | null
   updatedAt?: string | null
+  status?: string | null
+  humanAgentName?: string | null
 }
 
 export interface AgentRagMissStat {
@@ -205,6 +237,7 @@ export interface AgentOverview {
   providerFailureThreshold: number
   providerCooldownSeconds: number
   feedbackReasonStats: AgentFeedbackReasonStat[]
+  servingCount: number
 }
 
 export function getAgentOverview() {

@@ -74,6 +74,7 @@ public class AgentConsoleService {
         long messageTotal = count("SELECT COUNT(*) FROM agent_message WHERE role <> 'TOOL'");
         long messagesToday = count("SELECT COUNT(*) FROM agent_message WHERE role <> 'TOOL' AND created_at >= CURDATE()");
         long waitingCount = count("SELECT COUNT(*) FROM agent_conversation WHERE status = 'WAITING_HUMAN'");
+        long servingCount = count("SELECT COUNT(*) FROM agent_conversation WHERE status = 'HUMAN_SERVING'");
         long assistantCount = count("SELECT COUNT(*) FROM agent_message WHERE role = 'ASSISTANT'");
         Long avgLatencyMs = queryNullableLong(
                 "SELECT ROUND(AVG(latency_ms)) FROM agent_message WHERE role = 'ASSISTANT' AND latency_ms IS NOT NULL AND latency_ms > 0");
@@ -88,9 +89,9 @@ public class AgentConsoleService {
                 (rs, rowNum) -> new AgentConsoleDtos.ToolStat(rs.getString("tool_name"), rs.getLong("c")));
         List<AgentConsoleDtos.RagStat> ragStats = ragSourceStats();
         List<AgentConsoleDtos.WaitingItem> waiting = jdbc.query(
-                "SELECT conversation_no, buyer_id, guest_id, title, handoff_requested_at, updated_at "
-                        + "FROM agent_conversation WHERE status = 'WAITING_HUMAN' "
-                        + "ORDER BY handoff_requested_at DESC, id DESC LIMIT 5",
+                "SELECT conversation_no, buyer_id, guest_id, title, status, human_agent_name, handoff_requested_at, updated_at "
+                        + "FROM agent_conversation WHERE status IN ('WAITING_HUMAN', 'HUMAN_SERVING') "
+                        + "ORDER BY (status = 'WAITING_HUMAN') DESC, handoff_requested_at DESC, id DESC LIMIT 5",
                 (rs, rowNum) -> {
                     long buyerId = rs.getLong("buyer_id");
                     Long bid = rs.wasNull() ? null : buyerId;
@@ -101,7 +102,9 @@ public class AgentConsoleService {
                             rs.getString("guest_id"),
                             rs.getString("title"),
                             fmt(rs.getTimestamp("handoff_requested_at")),
-                            fmt(rs.getTimestamp("updated_at")));
+                            fmt(rs.getTimestamp("updated_at")),
+                            rs.getString("status"),
+                            rs.getString("human_agent_name"));
                 });
         List<AgentDtos.PlatformConversationItem> recent = agentRepository.listConversations(null, null, 0, 5).stream()
                 .map(row -> toPlatformItem(row.conversation(), row.messageCount()))
@@ -164,7 +167,8 @@ public class AgentConsoleService {
                 providerHealth,
                 properties.getProviderFailureThreshold(),
                 properties.getProviderCooldownSeconds(),
-                feedbackReasonStats);
+                feedbackReasonStats,
+                servingCount);
     }
 
     // ==================== 近 N 天趋势 ====================
@@ -462,7 +466,8 @@ public class AgentConsoleService {
         boolean buyer = c.getBuyerId() != null;
         return new AgentDtos.PlatformConversationItem(c.getConversationNo(), buyer ? "BUYER" : "GUEST",
                 c.getBuyerId(), c.getGuestId(), c.getTitle(), c.getStatus(),
-                formatLocal(c.getHandoffRequestedAt()), messageCount, c.getLastProviderName(), formatLocal(c.getUpdatedAt()));
+                formatLocal(c.getHandoffRequestedAt()), messageCount, c.getLastProviderName(), formatLocal(c.getUpdatedAt()),
+                c.getHumanAgentName(), formatLocal(c.getHumanStartedAt()));
     }
 
     private static String str(Object value, String fallback) {

@@ -8,12 +8,14 @@ import com.aolo.agent.web.R;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * 平台端智能客服会话监管（只读）：查看所有用户会话与提问，待人工会话带“用户已要求人工服务”标记。
+ * 平台端智能客服会话监管与人工坐席：查看所有用户会话与提问，接待“用户已要求人工服务”的会话并直接回复。
  */
 @RestController
 @RequestMapping("/api/platform/agent/conversations")
@@ -53,5 +55,45 @@ public class PlatformAgentConversationController {
     public R<AgentDtos.PlatformConversationDetail> detail(@PathVariable String conversationNo) {
         requirePermission();
         return R.ok(chatService.getConversationDetail(conversationNo));
+    }
+
+    public record HumanAcceptRequest(String operatorName) {
+    }
+
+    /** 人工坐席开始接待：待人工会话转为“人工接待中”。 */
+    @PostMapping("/{conversationNo}/human/accept")
+    public R<AgentDtos.PlatformConversationDetail> acceptHuman(
+            @PathVariable String conversationNo,
+            @RequestBody(required = false) HumanAcceptRequest request) {
+        requirePermission();
+        Long operatorId = platformStpLogic.getLoginIdAsLong();
+        return R.ok(chatService.acceptHuman(operatorId, request == null ? null : request.operatorName(), conversationNo));
+    }
+
+    public record HumanReplyRequest(String content, String operatorName) {
+    }
+
+    /** 人工坐席回复：待人工会话自动接入后回复，人工接待中直接回复。 */
+    @PostMapping("/{conversationNo}/human/messages")
+    public R<AgentDtos.PlatformConversationDetail> replyHuman(
+            @PathVariable String conversationNo,
+            @RequestBody(required = false) HumanReplyRequest request) {
+        requirePermission();
+        Long operatorId = platformStpLogic.getLoginIdAsLong();
+        return R.ok(chatService.replyAsHuman(operatorId, request == null ? null : request.operatorName(), conversationNo,
+                request == null ? null : request.content()));
+    }
+
+    public record HumanEndRequest(String operatorName) {
+    }
+
+    /** 人工坐席结束接待（或取消待人工）：会话恢复智能客服。 */
+    @PostMapping("/{conversationNo}/human/end")
+    public R<AgentDtos.PlatformConversationDetail> endHuman(
+            @PathVariable String conversationNo,
+            @RequestBody(required = false) HumanEndRequest request) {
+        requirePermission();
+        Long operatorId = platformStpLogic.getLoginIdAsLong();
+        return R.ok(chatService.endHuman(operatorId, request == null ? null : request.operatorName(), conversationNo));
     }
 }

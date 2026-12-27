@@ -872,6 +872,128 @@ try {
     check(resumed2.json?.data?.status === 'ACTIVE', '二次恢复失败');
   });
 
+  // 4.1 平台人工坐席接待与回复
+  await step('人工坐席：待人工会话接入 → 人工回复 → 买家增量轮询收到并状态为人工接待中', async () => {
+    const anon = await api('POST', `/api/platform/agent/conversations/${memberConvNo}/human/accept`, { body: {} });
+    check(anon.status === 401 || anon.json?.code === 401, `未登录接入人工应返回 401: ${anon.status}/${anon.text.slice(0, 80)}`);
+
+    // 智能客服接待中的会话不允许人工直接回复
+    const activeReply = await api('POST', `/api/platform/agent/conversations/${memberConvNo}/human/messages`, {
+      token: adminToken,
+      body: { content: '不应发送成功', operatorName: 'admin' },
+    });
+    check(activeReply.json?.code === 409, `智能客服接待中人工回复应返回 409: ${activeReply.text}`);
+
+    // 买家发起转人工
+    const handoff = await api('POST', `/api/agent/conversations/${memberConvNo}/handoff`, { token: buyerToken });
+    check(handoff.json?.data?.status === 'WAITING_HUMAN', `转人工失败: ${handoff.text}`);
+    const beforeDetail = await api('GET', `/api/platform/agent/conversations/${memberConvNo}`, { token: adminToken });
+    const beforeCount = beforeDetail.json.data.messages.length;
+
+    // 平台开始接待
+    const accepted = await api('POST', `/api/platform/agent/conversations/${memberConvNo}/human/accept`, {
+      token: adminToken,
+      body: { operatorName: 'admin' },
+    });
+    check(accepted.json?.code === 200 && accepted.json.data.conversation.status === 'HUMAN_SERVING',
+      `接入人工接待失败: ${accepted.text}`);
+    check(accepted.json.data.conversation.humanAgentName === 'admin', `坐席展示名异常: ${JSON.stringify(accepted.json.data.conversation)}`);
+    const acceptNotice = accepted.json.data.messages[accepted.json.data.messages.length - 1];
+    check(acceptNotice.role === 'SYSTEM' && String(acceptNotice.content).includes('人工客服 admin 已接入'),
+      `缺少接入系统提示: ${JSON.stringify(acceptNotice)}`);
+
+    // 平台端可按“人工接待中”筛选并看到坐席名
+    const servingList = await api('GET', '/api/platform/agent/conversations?status=HUMAN_SERVING&keyword=' + memberConvNo, { token: adminToken });
+    const servingItem = servingList.json?.data?.list?.find((c) => c.conversationNo === memberConvNo);
+    check(Boolean(servingItem) && servingItem.humanAgentName === 'admin', `人工接待中筛选异常: ${servingList.text.slice(0, 200)}`);
+
+    // 人工客服回复
+    const reply = await api('POST', `/api/platform/agent/conversations/${memberConvNo}/human/messages`, {
+      token: adminToken,
+      body: { content: '您好，我是人工客服，正在为您核实订单，请稍候。', operatorName: 'admin' },
+    });
+    check(reply.json?.code === 200, `人工回复失败: ${reply.text}`);
+    const humanMsg = reply.json.data.messages[reply.json.data.messages.length - 1];
+    check(humanMsg.role === 'HUMAN' && humanMsg.operatorName === 'admin' && humanMsg.content.includes('我是人工客服'),
+      `人工消息异常: ${JSON.stringify(humanMsg)}`);
+    check(reply.json.data.messages.length >= beforeCount + 2, '人工回复后消息数应增加（系统接入提示 + 人工消息）');
+
+    // 买家侧增量轮询：afterId=0 能拿到 SYSTEM 接入提示、人工回复与最新状态
+    const updates = await api('GET', `/api/agent/conversations/${memberConvNo}/updates?afterId=0`, { token: buyerToken });
+    check(updates.json?.code === 200 && updates.json.data.conversation.status === 'HUMAN_SERVING',
+      `买家增量轮询状态异常: ${updates.text}`);
+    check(updates.json.data.conversation.humanAgentName === 'admin', '买家增量轮询缺少坐席名');
+    const humanFromUpdates = updates.json.data.messages.filter((m) => m.role === 'HUMAN');
+    check(humanFromUpdates.length >= 1 && humanFromUpdates[0].operatorName === 'admin',
+      '买家增量轮询未收到人工客服消息');
+
+    // afterId 过滤：只返回最新一条之后的新消息
+    const lastId = Math.max(...updates.json.data.messages.map((m) => m.id));
+    const emptyUpdates = await api('GET', `/api/agent/conversations/${memberConvNo}/updates?afterId=${lastId}`, { token: buyerToken });
+    check(emptyUpdates.json?.code === 200 && emptyUpdates.json.data.messages.length === 0,
+      `afterId 过滤异常: ${JSON.stringify(emptyUpdates.json?.data?.messages)}`);
+
+    // 人工接待期间买家发消息：不调用模型，固定提示已发送给人工客服
+    const callsBefore = mockState.calls;
+    const buyerMsg = await chat({ token: buyerToken, conversationNo: memberConvNo, content: '好的，麻烦尽快' });
+    check(concatDelta(buyerMsg.events).includes('人工客服'), `人工接待期间买家消息回复异常: ${concatDelta(buyerMsg.events)}`);
+    const buyerDone = findEvents(buyerMsg.events, 'done')[0];
+    check(buyerDone?.data?.status === 'HUMAN_SERVING', `人工接待期间 done 状态异常: ${JSON.stringify(buyerDone?.data)}`);
+    check(typeof buyerDone?.data?.assistantMessageId === 'number',
+      '人工接待期间 done 事件应带 assistantMessageId（供买家端去重轮询结果）');
+    check(mockState.calls === callsBefore, '人工接待期间不应调用模型');
+
+    // 买家越权访问他人会话的增量接口仍返回 404
+    const cross = await api('GET', `/api/agent/conversations/${memberConvNo}/updates?afterId=0`, { guestId });
+    check(cross.json?.code === 404, `越权轮询应返回 404: ${cross.text}`);
+
+    // 运行总览体现人工接待中数量
+    const overview = await api('GET', '/api/platform/agent/overview', { token: adminToken });
+    check(overview.json?.data?.servingCount >= 1, `总览 servingCount 异常: ${overview.json?.data?.servingCount}`);
+    check((overview.json.data.waitingConversations || []).some((w) => w.conversationNo === memberConvNo && w.status === 'HUMAN_SERVING'),
+      '总览待人工列表缺少人工接待中的会话');
+  });
+
+  await step('人工坐席：买家结束人工 / 平台结束接待后恢复智能客服，平台端对接待中会话可自动接入', async () => {
+    // 买家点“结束人工” → ACTIVE + 系统提示
+    const resumed = await api('POST', `/api/agent/conversations/${memberConvNo}/resume`, { token: buyerToken });
+    check(resumed.json?.data?.status === 'ACTIVE', `买家结束人工失败: ${resumed.text}`);
+    const history = await api('GET', `/api/agent/conversations/${memberConvNo}/messages`, { token: buyerToken });
+    const lastMsg = history.json.data.messages[history.json.data.messages.length - 1];
+    check(lastMsg.role === 'SYSTEM' && String(lastMsg.content).includes('已恢复智能客服'), `缺少结束人工提示: ${JSON.stringify(lastMsg)}`);
+
+    // 再次转人工后，平台直接发回复（自动接入，无需先点“开始接待”）
+    const handoff = await api('POST', `/api/agent/conversations/${memberConvNo}/handoff`, { token: buyerToken });
+    check(handoff.json?.data?.status === 'WAITING_HUMAN', '再次转人工失败');
+    const autoReply = await api('POST', `/api/platform/agent/conversations/${memberConvNo}/human/messages`, {
+      token: adminToken,
+      body: { content: '已为您登记，稍后回复。', operatorName: '客服小王' },
+    });
+    check(autoReply.json?.code === 200 && autoReply.json.data.conversation.status === 'HUMAN_SERVING',
+      `待人工会话直接回复应自动接入: ${autoReply.text}`);
+    check(autoReply.json.data.conversation.humanAgentName === '客服小王', '自动接入坐席名异常');
+
+    // 平台结束人工接待 → ACTIVE + 系统提示
+    const ended = await api('POST', `/api/platform/agent/conversations/${memberConvNo}/human/end`, {
+      token: adminToken,
+      body: { operatorName: '客服小王' },
+    });
+    check(ended.json?.code === 200 && ended.json.data.conversation.status === 'ACTIVE', `平台结束人工失败: ${ended.text}`);
+    const lastAfterEnd = ended.json.data.messages[ended.json.data.messages.length - 1];
+    check(lastAfterEnd.role === 'SYSTEM' && String(lastAfterEnd.content).includes('人工客服已结束本次人工服务'),
+      `缺少平台结束人工提示: ${JSON.stringify(lastAfterEnd)}`);
+
+    // 已恢复智能客服后再次结束应返回 409；不存在会话返回 404
+    const endAgain = await api('POST', `/api/platform/agent/conversations/${memberConvNo}/human/end`, { token: adminToken, body: {} });
+    check(endAgain.json?.code === 409, `ACTIVE 会话结束人工应返回 409: ${endAgain.text}`);
+    const notFound = await api('POST', '/api/platform/agent/conversations/not-exists-no/human/accept', { token: adminToken, body: {} });
+    check(notFound.json?.code === 404, `不存在会话应返回 404: ${notFound.text}`);
+
+    // 恢复后智能客服可正常回答
+    const after = await chat({ token: buyerToken, conversationNo: memberConvNo, content: '我的订单到哪了' });
+    check(concatDelta(after.events).includes('MOCK_FINAL'), `恢复智能客服后回答异常: ${concatDelta(after.events)}`);
+  });
+
   // 5. 多厂商故障切换
   await step('分流：故障厂商先被选中并自动切换到健康厂商', async () => {
     const failing = await api('POST', '/api/platform/agent/providers', {

@@ -370,3 +370,19 @@ sequenceDiagram
     B->>G: POST .../messages/{id}/feedback
     G->>A: 更新 agent_message.feedback
 ```
+
+### 11.3 人工坐席状态机与轮询
+
+```mermaid
+stateDiagram-v2
+    [*] --> ACTIVE: 新建会话
+    ACTIVE --> WAITING_HUMAN: 买家点“转人工”/发送“转人工”
+    WAITING_HUMAN --> HUMAN_SERVING: 平台坐席“开始人工接待”或直接回复（自动接入）
+    HUMAN_SERVING --> ACTIVE: 平台“结束人工接待” / 买家“结束人工”
+    WAITING_HUMAN --> ACTIVE: 买家“继续智能客服” / 平台取消待人工
+    HUMAN_SERVING --> HUMAN_SERVING: 人工接待期间双方消息落库（不调用模型）
+```
+
+- 消息角色：`USER`（买家）、`ASSISTANT`（智能客服）、`HUMAN`（人工客服，带 `operator_id/operator_name`）、`SYSTEM`（系统提示）、`TOOL`（工具调用，不返回买家）。
+- 买家端在 `WAITING_HUMAN / HUMAN_SERVING` 且面板打开时每 2 秒调用 `GET /api/agent/conversations/{no}/updates?afterId=<当前最大消息ID>`，拿到最新会话状态与增量消息；切回 `ACTIVE` 或关闭面板停止轮询。
+- 平台端接口：`POST /api/platform/agent/conversations/{no}/human/accept|messages|end`，复用 `platform:agent:conversation:view` 权限；`ACTIVE` 会话人工回复返回 409，避免绕过转人工状态机。

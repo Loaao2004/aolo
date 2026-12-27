@@ -9,6 +9,7 @@ export interface AgentConversation {
   conversationNo: string
   title: string
   status: string
+  humanAgentName?: string | null
 }
 
 export interface AgentRagSource {
@@ -25,6 +26,7 @@ export interface AgentHistoryMessage {
   sources?: AgentRagSource[]
   feedback?: number | null
   feedbackReason?: string | null
+  operatorName?: string | null
 }
 
 export interface AgentFeedbackResult {
@@ -42,6 +44,12 @@ export interface AgentConversationItem {
 }
 
 export interface AgentHistory {
+  conversation: AgentConversation
+  messages: AgentHistoryMessage[]
+}
+
+/** 增量更新（人工接待期间轮询）：会话最新状态 + afterId 之后的新消息。 */
+export interface AgentUpdates {
   conversation: AgentConversation
   messages: AgentHistoryMessage[]
 }
@@ -104,6 +112,14 @@ export function listConversations(): Promise<AgentConversationItem[]> {
 
 export function fetchHistory(conversationNo: string): Promise<AgentHistory> {
   return apiJson<AgentHistory>('GET', `/api/agent/conversations/${encodeURIComponent(conversationNo)}/messages`)
+}
+
+/** 增量拉取会话状态与新消息（用于人工接待/等待接入时轮询人工客服回复）。 */
+export function fetchUpdates(conversationNo: string, afterId: number): Promise<AgentUpdates> {
+  return apiJson<AgentUpdates>(
+    'GET',
+    `/api/agent/conversations/${encodeURIComponent(conversationNo)}/updates?afterId=${Math.max(0, Math.floor(afterId))}`,
+  )
 }
 
 export function handoffConversation(conversationNo: string): Promise<AgentConversation> {

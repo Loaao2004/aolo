@@ -62,6 +62,17 @@ public class MemberAgentController {
         return R.ok(chatService.getHistory(identity, conversationNo));
     }
 
+    /** 增量轮询：返回会话最新状态与 afterId 之后的新消息（人工接待期间接收人工客服回复与状态变化）。 */
+    @GetMapping("/conversations/{conversationNo}/updates")
+    public R<AgentDtos.MemberUpdates> updates(
+            @PathVariable String conversationNo,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Guest-Id", required = false) String guestId,
+            @RequestParam(value = "afterId", defaultValue = "0") long afterId) {
+        ChatIdentity identity = identityResolver.resolve(authorization, guestId);
+        return R.ok(chatService.memberUpdates(identity, conversationNo, afterId));
+    }
+
     /**
      * 发送消息，响应为 text/event-stream（start / tool / delta / action / done / error）。
      * 首次 SSE 事件写出前发生业务错误时抛出异常，由全局异常处理按 {code,msg,data} JSON 返回。
