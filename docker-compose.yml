@@ -325,6 +325,46 @@ services:
       retries: 12
       start_period: 30s
 
+  # 电商智能 Agent 客服服务（多厂商模型接入与负载分流、工具调用循环、SSE 流式对话、转人工标记）
+  agent:
+    build:
+      context: .
+      dockerfile: docker/agent.Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      TZ: Asia/Shanghai
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USER: root
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:-aolo123456}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-aolo123456}
+      AGENT_MYSQL_DATABASE: ${AGENT_MYSQL_DATABASE:-aolo_agent}
+      # 工具通过网关调用现有业务接口（个人数据使用买家自己的 Token）
+      AOLO_AGENT_GATEWAY_BASE_URL: ${AOLO_AGENT_GATEWAY_BASE_URL:-http://gateway:8081}
+      AOLO_ACCOUNT_SERVICE_BASE_URL: ${AOLO_ACCOUNT_SERVICE_BASE_URL:-http://account:8084}
+      # API Key 加密密钥（生产请务必覆盖；变更后需在平台端重新填写已存厂商的 Key）
+      AOLO_AGENT_SECRET: ${AOLO_AGENT_SECRET:-aolo-dev-agent-secret-change-me}
+      AOLO_AGENT_RATE_LIMIT: ${AOLO_AGENT_RATE_LIMIT:-20}
+      AOLO_AGENT_MAX_TOOL_ROUNDS: ${AOLO_AGENT_MAX_TOOL_ROUNDS:-4}
+      AOLO_AGENT_MAX_STREAM_SECONDS: ${AOLO_AGENT_MAX_STREAM_SECONDS:-90}
+      AOLO_REGISTRY_NACOS_ENABLED: ${AOLO_REGISTRY_NACOS_ENABLED:-true}
+      AOLO_REGISTRY_NACOS_SERVER_ADDR: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:-nacos:8848}
+    ports:
+      - "${AGENT_PORT:-8087}:8087"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8087/actuator/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+
   # 方案 B 第二期：独立 API 网关（统一 REST 入口）；WS 仍由前端 Nginx /api/ws/ 直通 notify
   gateway:
     build:
@@ -339,6 +379,7 @@ services:
       AOLO_GATEWAY_ACCOUNT_URI: ${AOLO_GATEWAY_ACCOUNT_URI:-http://account:8084}
       AOLO_GATEWAY_PRODUCT_URI: ${AOLO_GATEWAY_PRODUCT_URI:-http://product:8085}
       AOLO_GATEWAY_TRADE_URI: ${AOLO_GATEWAY_TRADE_URI:-http://trade:8086}
+      AOLO_GATEWAY_AGENT_URI: ${AOLO_GATEWAY_AGENT_URI:-http://agent:8087}
       # Phase 4.1：网关统一鉴权读取三端共享 Sa-Token 会话（与各服务同一 Redis）；应急可设 AOLO_GATEWAY_AUTH_ENABLED=false
       REDIS_HOST: redis
       REDIS_PORT: ${REDIS_PORT:-6379}
@@ -360,6 +401,8 @@ services:
       backend:
         condition: service_healthy
       notify:
+        condition: service_healthy
+      agent:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health >/dev/null || exit 1"]

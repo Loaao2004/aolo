@@ -37,3 +37,9 @@ scrape_configs:
     metrics_path: /actuator/prometheus
     static_configs:
       - targets: ['gateway:8081']
+
+  # 智能客服服务（对话请求、厂商调用/故障切换指标 + HTTP 指标）
+  - job_name: aolo-agent
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ['agent:8087']

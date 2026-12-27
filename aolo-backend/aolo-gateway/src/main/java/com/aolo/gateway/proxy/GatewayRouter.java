@@ -28,7 +28,8 @@ public class GatewayRouter {
         TRADE("trade"),
         PRODUCT("product"),
         BACKEND("backend"),
-        NOTIFY("notify");
+        NOTIFY("notify"),
+        AGENT("agent");
 
         private final String tag;
 
@@ -43,6 +44,10 @@ public class GatewayRouter {
 
     private static final Pattern NOTIFY_REST = Pattern.compile("^/api/(member|merchant|platform)/notifications(/.*)?$");
     private static final Pattern NOTIFY_WS = Pattern.compile("^/api/ws(/.*)?$");
+
+    /** 智能客服：买家/游客对话（/api/agent/**）与平台端厂商/会话管理（/api/platform/agent/**）。 */
+    private static final Pattern AGENT_MEMBER = Pattern.compile("^/api/agent(/.*)?$");
+    private static final Pattern AGENT_PLATFORM = Pattern.compile("^/api/platform/agent(/.*)?$");
 
     private static final Pattern ACCOUNT_AUTH = Pattern.compile("^/api/(member|merchant|platform)/auth(/.*)?$");
     private static final Pattern ACCOUNT_PROFILE_PASSWORD = Pattern.compile("^/api/(member|merchant|platform)/(profile|password)$");
@@ -76,6 +81,9 @@ public class GatewayRouter {
             "^/api/merchant/(products|orders|after-sales|settlements)/export$");
 
     public Route route(String path) {
+        if (AGENT_MEMBER.matcher(path).matches() || AGENT_PLATFORM.matcher(path).matches()) {
+            return Route.AGENT;
+        }
         if (NOTIFY_REST.matcher(path).matches() || NOTIFY_WS.matcher(path).matches()) {
             return Route.NOTIFY;
         }

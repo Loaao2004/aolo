@@ -24,6 +24,7 @@ aolo:
     account-uri: http://127.0.0.1:8084
     product-uri: http://127.0.0.1:8085
     trade-uri: http://127.0.0.1:8086
+    agent-uri: http://127.0.0.1:8087
     connect-timeout: 3s
     request-timeout: 60s
     # Phase 4.1：网关统一鉴权（Sa-Token 共享 Redis 会话，前置粗粒度登录态校验；各服务仍保留自校验/RBAC）

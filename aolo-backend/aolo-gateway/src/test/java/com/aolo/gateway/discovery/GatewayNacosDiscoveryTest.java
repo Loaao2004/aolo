@@ -68,6 +68,7 @@ class GatewayNacosDiscoveryTest {
         assertEquals("aolo-trade-service", discovery.serviceName(GatewayRouter.Route.TRADE));
         assertEquals("aolo-backend", discovery.serviceName(GatewayRouter.Route.BACKEND));
         assertEquals("aolo-notify-service", discovery.serviceName(GatewayRouter.Route.NOTIFY));
+        assertEquals("aolo-agent-service", discovery.serviceName(GatewayRouter.Route.AGENT));
     }
 
     @Test

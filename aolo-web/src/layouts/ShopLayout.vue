@@ -10,6 +10,7 @@ import { useCategories } from '@/composables/useCategories'
 import { formatMoney } from '@/utils/format'
 import type { Cart, CartItem, Category } from '@/api/types'
 import Icon from '@/components/Icon.vue'
+import AgentChatWidget from '@/components/AgentChatWidget.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -28,6 +29,11 @@ const cartLoading = ref(false)
 const cartData = ref<Cart | null>(null)
 const scrolled = ref(false)
 const isMobile = ref(false)
+const agentWidget = ref<{ open: () => void } | null>(null)
+
+function openAgent() {
+  agentWidget.value?.open()
+}
 
 const navs = [
   { to: '/', label: '首页' },
@@ -302,7 +308,7 @@ onUnmounted(() => {
           <span><Icon name="truck" :size="14" />48 小时发货</span>
           <span><Icon name="refresh-ccw" :size="14" />7 天无理由</span>
         </div>
-        <a class="notice-link" href="javascript:void(0)">
+        <a class="notice-link" href="javascript:void(0)" @click.prevent="openAgent">
           <Icon name="headphones" :size="14" />
           客服中心
         </a>
@@ -471,7 +477,7 @@ onUnmounted(() => {
           <a href="javascript:void(0)">关于 Aolo</a>
           <a href="javascript:void(0)">帮助中心</a>
           <a href="javascript:void(0)">配送与退货</a>
-          <a href="javascript:void(0)">联系客服</a>
+          <a href="javascript:void(0)" @click.prevent="openAgent">联系客服</a>
         </div>
         <div class="footer-copy">© 2026 Aolo · 平台审核制商城</div>
       </div>
@@ -649,6 +655,9 @@ onUnmounted(() => {
         <span>{{ item.label }}</span>
       </button>
     </nav>
+
+    <!-- 智能客服（全局悬浮入口 + 对话抽屉） -->
+    <AgentChatWidget ref="agentWidget" />
   </div>
 </template>
 

@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
 import java.net.ConnectException;
 import java.net.NoRouteToHostException;
 import java.net.URI;
@@ -85,6 +87,10 @@ public class GatewayProxyController {
                 GatewayRouter.Route.NOTIFY, Timer.builder("aolo.gateway.proxy.duration")
                         .tag("route", GatewayRouter.Route.NOTIFY.tag())
                         .publishPercentileHistogram()
+                        .register(meterRegistry),
+                GatewayRouter.Route.AGENT, Timer.builder("aolo.gateway.proxy.duration")
+                        .tag("route", GatewayRouter.Route.AGENT.tag())
+                        .publishPercentileHistogram()
                         .register(meterRegistry));
         this.httpClient = HttpClient.newBuilder()
                 .connectTimeout(properties.getConnectTimeout())
@@ -118,15 +124,9 @@ public class GatewayProxyController {
                 String target = pool.uri(upstreamIndex) + path + querySuffix;
                 HttpRequest httpRequest = buildRequest(target, method, requestBody, headers);
                 try {
-                    HttpResponse<byte[]> upstream = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofByteArray());
+                    HttpResponse<InputStream> upstream = httpClient.send(httpRequest, HttpResponse.BodyHandlers.ofInputStream());
                     status = upstream.statusCode();
-                    copyResponseHeaders(upstream, response);
-                    response.setStatus(status);
-                    byte[] responseBody = upstream.body();
-                    if (responseBody != null && responseBody.length > 0) {
-                        response.setContentLength(responseBody.length);
-                        response.getOutputStream().write(responseBody);
-                    }
+                    writeUpstreamResponse(upstream, response);
                     return;
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
@@ -149,6 +149,10 @@ public class GatewayProxyController {
                     writeError(response, status, "网关转发超时");
                     return;
                 } catch (IOException e) {
+                    if (response.isCommitted()) {
+                        log.debug("流式响应已开始，忽略后续中断: {} {} -> {} ({})", method, path, target, e.toString());
+                        return;
+                    }
                     if (attempt < attempts - 1 && isConnectFailure(e)) {
                         recordFailover(route, method, path, target, e);
                         continue;
@@ -211,7 +215,40 @@ public class GatewayProxyController {
         return builder.build();
     }
 
-    private void copyResponseHeaders(HttpResponse<byte[]> upstream, HttpServletResponse response) {
+    /**
+     * 写回上游响应：SSE（text/event-stream）按输入流分块透传并 flush，其余仍整包缓冲写回。
+     */
+    private void writeUpstreamResponse(HttpResponse<InputStream> upstream, HttpServletResponse response) throws IOException {
+        String contentType = upstream.headers().firstValue("content-type").orElse("");
+        if (contentType.toLowerCase(Locale.ROOT).startsWith("text/event-stream")) {
+            copyResponseHeaders(upstream, response);
+            response.setStatus(upstream.statusCode());
+            response.setHeader("Cache-Control", "no-cache");
+            response.setHeader("X-Accel-Buffering", "no");
+            try (InputStream in = upstream.body()) {
+                OutputStream out = response.getOutputStream();
+                byte[] buffer = new byte[4096];
+                int read;
+                while ((read = in.read(buffer)) != -1) {
+                    out.write(buffer, 0, read);
+                    out.flush();
+                }
+            }
+            return;
+        }
+        byte[] responseBody;
+        try (InputStream in = upstream.body()) {
+            responseBody = in.readAllBytes();
+        }
+        copyResponseHeaders(upstream, response);
+        response.setStatus(upstream.statusCode());
+        if (responseBody.length > 0) {
+            response.setContentLength(responseBody.length);
+            response.getOutputStream().write(responseBody);
+        }
+    }
+
+    private void copyResponseHeaders(HttpResponse<?> upstream, HttpServletResponse response) {
         for (Map.Entry<String, List<String>> entry : upstream.headers().map().entrySet()) {
             if (SKIP_RESPONSE_HEADERS.contains(entry.getKey().toLowerCase(Locale.ROOT))) {
                 continue;
@@ -244,6 +281,9 @@ public class GatewayProxyController {
     }
 
     private void writeError(HttpServletResponse response, int status, String message) throws IOException {
+        if (response.isCommitted()) {
+            return;
+        }
         response.setStatus(status);
         response.setContentType("application/json;charset=UTF-8");
         byte[] body = ("{\"code\":" + status + ",\"msg\":\"" + message + "\",\"data\":null}")

@@ -1,0 +1,103 @@
+package com.aolo.agent.agent;
+
+import com.aolo.agent.web.R;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * 买家端 / 游客智能客服接口（经网关 /api/agent/** 转发；网关层放行，由本服务解析可选买家 Token 与游客标识）。
+ */
+@RestController
+@RequestMapping("/api/agent")
+public class MemberAgentController {
+
+    private final ChatService chatService;
+    private final IdentityResolver identityResolver;
+    private final ObjectMapper objectMapper;
+
+    public MemberAgentController(ChatService chatService, IdentityResolver identityResolver, ObjectMapper objectMapper) {
+        this.chatService = chatService;
+        this.identityResolver = identityResolver;
+        this.objectMapper = objectMapper;
+    }
+
+    public record MessageRequest(String content) {
+    }
+
+    @PostMapping("/conversations")
+    public R<AgentDtos.ConversationView> create(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Guest-Id", required = false) String guestId) {
+        ChatIdentity identity = identityResolver.resolve(authorization, guestId);
+        return R.ok(chatService.createConversation(identity));
+    }
+
+    @GetMapping("/conversations/{conversationNo}/messages")
+    public R<AgentDtos.MemberHistory> history(
+            @PathVariable String conversationNo,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Guest-Id", required = false) String guestId) {
+        ChatIdentity identity = identityResolver.resolve(authorization, guestId);
+        return R.ok(chatService.getHistory(identity, conversationNo));
+    }
+
+    /**
+     * 发送消息，响应为 text/event-stream（start / tool / delta / action / done / error）。
+     * 首次 SSE 事件写出前发生业务错误时抛出异常，由全局异常处理按 {code,msg,data} JSON 返回。
+     */
+    @PostMapping("/conversations/{conversationNo}/messages")
+    public void send(
+            @PathVariable String conversationNo,
+            @RequestBody(required = false) MessageRequest request,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Guest-Id", required = false) String guestId,
+            @RequestHeader(value = "X-Real-IP", required = false) String realIp,
+            @RequestHeader(value = "X-Forwarded-For", required = false) String forwardedFor,
+            HttpServletRequest servletRequest,
+            HttpServletResponse response) {
+        ChatIdentity identity = identityResolver.resolve(authorization, guestId);
+        String content = request == null ? "" : request.content();
+        String ip = resolveIp(realIp, forwardedFor, servletRequest);
+        ResponseSseSink sink = new ResponseSseSink(response, objectMapper);
+        chatService.streamChat(identity, conversationNo, content, ip, sink);
+    }
+
+    @PostMapping("/conversations/{conversationNo}/handoff")
+    public R<AgentDtos.ConversationView> handoff(
+            @PathVariable String conversationNo,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Guest-Id", required = false) String guestId) {
+        ChatIdentity identity = identityResolver.resolve(authorization, guestId);
+        return R.ok(chatService.handoff(identity, conversationNo));
+    }
+
+    @PostMapping("/conversations/{conversationNo}/resume")
+    public R<AgentDtos.ConversationView> resume(
+            @PathVariable String conversationNo,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Guest-Id", required = false) String guestId) {
+        ChatIdentity identity = identityResolver.resolve(authorization, guestId);
+        return R.ok(chatService.resume(identity, conversationNo));
+    }
+
+    private static String resolveIp(String realIp, String forwardedFor, HttpServletRequest request) {
+        if (realIp != null && !realIp.isBlank()) {
+            return realIp.trim();
+        }
+        if (forwardedFor != null && !forwardedFor.isBlank()) {
+            String first = forwardedFor.split(",")[0].trim();
+            if (!first.isEmpty()) {
+                return first;
+            }
+        }
+        return request.getRemoteAddr();
+    }
+}

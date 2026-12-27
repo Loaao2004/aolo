@@ -19,6 +19,7 @@ SCRIPTS=(
   "v3_sla_config.sql"
   "v4_notify_domain.sql"
   "v6_ops_monitor.sql"
+  "v7_agent.sql"
 )
 
 for file in "${SCRIPTS[@]}"; do

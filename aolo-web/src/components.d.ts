@@ -12,6 +12,7 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    AgentChatWidget: typeof import('./components/AgentChatWidget.vue')['default']
     ElButton: typeof import('element-plus/es')['ElButton']
     ElCarousel: typeof import('element-plus/es')['ElCarousel']
     ElCarouselItem: typeof import('element-plus/es')['ElCarouselItem']
@@ -49,6 +50,7 @@ declare module 'vue' {
 
 // For TSX support
 declare global {
+  const AgentChatWidget: typeof import('./components/AgentChatWidget.vue')['default']
   const ElButton: typeof import('element-plus/es')['ElButton']
   const ElCarousel: typeof import('element-plus/es')['ElCarousel']
   const ElCarouselItem: typeof import('element-plus/es')['ElCarouselItem']

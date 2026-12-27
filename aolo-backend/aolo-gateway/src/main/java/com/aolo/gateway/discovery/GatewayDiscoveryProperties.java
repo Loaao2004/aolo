@@ -48,4 +48,7 @@ public class GatewayDiscoveryProperties {
 
     /** 通知微服务在 Nacos 的注册名。 */
     private String notifyService = "aolo-notify-service";
+
+    /** 智能客服服务在 Nacos 的注册名。 */
+    private String agentService = "aolo-agent-service";
 }

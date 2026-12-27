@@ -22,6 +22,7 @@ public class UpstreamRegistry {
         routes.put(GatewayRouter.Route.PRODUCT, new RouteUpstreams(properties.getProductUri(), "http://127.0.0.1:8085"));
         routes.put(GatewayRouter.Route.BACKEND, new RouteUpstreams(properties.getBackendUri(), "http://127.0.0.1:8082"));
         routes.put(GatewayRouter.Route.NOTIFY, new RouteUpstreams(properties.getNotifyUri(), "http://127.0.0.1:8083"));
+        routes.put(GatewayRouter.Route.AGENT, new RouteUpstreams(properties.getAgentUri(), "http://127.0.0.1:8087"));
     }
 
     /** 当前生效上游池快照：Nacos 发现实例非空优先，否则静态回退池。 */

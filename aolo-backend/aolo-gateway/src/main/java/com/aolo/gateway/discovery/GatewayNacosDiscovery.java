@@ -178,6 +178,7 @@ public class GatewayNacosDiscovery {
             case PRODUCT -> properties.getProductService();
             case BACKEND -> properties.getBackendService();
             case NOTIFY -> properties.getNotifyService();
+            case AGENT -> properties.getAgentService();
         };
     }
 

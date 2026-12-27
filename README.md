@@ -19,6 +19,7 @@ Aolo 是多商户电商系统，包含买家端、商家端、平台端三个前
 - 网关统一鉴权，Nacos 服务发现，Nacos 不可用时回退静态上游。
 - 通知 Outbox 投递到 RabbitMQ，notify 服务幂等落库，支持重试与死信队列，可回退 Redis Stream。
 - WebSocket 实时通知。
+- 智能客服：买家端全局悬浮入口与对话抽屉，游客/买家均可提问，SSE 流式回答；Agent 只读调用商品、订单、售后、优惠券等工具并给出站内跳转。平台端可配置多个 OpenAI 兼容模型厂商（API Key 加密、掩码回显、按最少在途与权重分流、失败自动切换），并可查看全部会话与“用户已要求人工服务”提醒。
 - 库存原子预占、`requestId` 幂等下单、按店铺拆单。
 - Prometheus 指标、Grafana 中文看板与告警规则。
 
@@ -51,6 +52,7 @@ flowchart LR
     gw --> trade[aolo-trade-service :8086]
     gw --> admin[aolo-admin BFF :8082]
     gw --> notify[aolo-notify-service :8083]
+    gw --> agent[aolo-agent-service :8087]
     trade -->|notify_outbox| mq[(RabbitMQ)]
     mq --> notify
     notify -.->|WebSocket| web
@@ -64,9 +66,10 @@ flowchart LR
 | `aolo-trade-service` | 8086 | 购物车、订单、支付、售后、资金、优惠券、秒杀、评价收藏、通知 Outbox |
 | `aolo-admin` | 8082 | BFF，看板与导出聚合、运维监管代理 |
 | `aolo-notify-service` | 8083 | 通知接口、WebSocket 推送、RabbitMQ 消费 |
+| `aolo-agent-service` | 8087 | 智能客服：多厂商模型接入与分流、Agent 工具调用对话（SSE）、转人工标记、平台端会话监管 |
 | `aolo-web` / `aolo-merchant` / `aolo-platform` | 5173 / 5174 / 5175 | 三端 Nginx 站点，反代 `/api`、`/uploads`、`/demo` 到网关 |
 
-后端在 `aolo-backend` 下分为 14 个 Maven 模块：`common`、`registry`、`account`、`auth`、`account-service`、`product`、`product-service`、`trade`、`clients`、`integration`、`trade-service`、`notify-service`、`gateway`、`admin`。技术栈为 Java 17、Spring Boot 3.5、MyBatis-Plus、Sa-Token、SpringDoc、Spring WebSocket；前端为 Vue 3、Vite、TypeScript、Element Plus、Pinia、Vue Router、Axios。
+后端在 `aolo-backend` 下分为 15 个 Maven 模块：`common`、`registry`、`account`、`auth`、`account-service`、`product`、`product-service`、`trade`、`clients`、`integration`、`trade-service`、`notify-service`、`agent-service`、`gateway`、`admin`。技术栈为 Java 17、Spring Boot 3.5、MyBatis-Plus、Sa-Token、SpringDoc、Spring WebSocket；前端为 Vue 3、Vite、TypeScript、Element Plus、Pinia、Vue Router、Axios。
 
 中间件使用 MySQL 8、Redis 7、Nacos 2.4、RabbitMQ 3.13；可观测性使用 Prometheus 与 Grafana，通过 `--profile observability` 启动。
 
@@ -99,7 +102,7 @@ docker compose --profile observability up -d prometheus grafana
 | 平台管理员 | `admin` | `admin123` |
 | 写入测试账号 | `wbqa01` | `123456` |
 
-首次启动会执行 `db/` 下的脚本建表并导入演示数据。已有数据卷升级时需手动执行 `db/v5_domain_schemas.sql` 与 `db/v6_ops_monitor.sql`。
+首次启动会执行 `db/` 下的脚本建表并导入演示数据。已有数据卷升级时需手动执行 `db/v5_domain_schemas.sql`、`db/v6_ops_monitor.sql` 与 `db/v7_agent.sql`。
 
 默认端口冲突时可在 `.env` 修改 `*_PORT`。平台端口不是 5175 时，需要同时把 `AOLO_OPS_GRAFANA_ROOT_URL` 改为 `http://localhost:<PLATFORM_PORT>/api/ops/grafana/`。
 
@@ -136,6 +139,8 @@ npm run dev
 | `PLATFORM_ADMIN_PASSWORD` | `admin123` | 平台超管密码 |
 | `GATEWAY_PORT` / `BACKEND_PORT` / `ACCOUNT_PORT` / `PRODUCT_PORT` / `TRADE_PORT` / `NOTIFY_PORT` | `8081` / `8082` / `8084` / `8085` / `8086` / `8083` | 后端端口 |
 | `WEB_PORT` / `MERCHANT_PORT` / `PLATFORM_PORT` | `5173` / `5174` / `5175` | 前端端口 |
+| `AGENT_PORT` | `8087` | 智能客服服务端口 |
+| `AOLO_AGENT_SECRET` | `aolo-dev-agent-secret-change-me` | 模型厂商 API Key 加密密钥（生产请修改；修改后需重新填写已存 Key） |
 | `AOLO_NOTIFY_TRANSPORT` | `rabbitmq` | 通知通道，可设为 `redis-stream` 回退 |
 | `AOLO_GATEWAY_AUTH_ENABLED` | `true` | 网关登录校验开关 |
 | `AOLO_GATEWAY_DISCOVERY_ENABLED` | `true` | Nacos 服务发现开关 |
@@ -152,8 +157,9 @@ npm run dev
 - `aolo_trade`：购物车、订单、支付、售后、资金、营销、`notify_outbox`
 - `aolo_bff`：只读视图，供看板与导出查询
 - `aolo_notify`：通知
+- `aolo_agent`：智能客服模型厂商配置、会话与消息
 
-建表脚本在 `db/`。v1 为初始表结构，v2、v3 为业务增量，v4 拆出通知库，v5 拆出账户、商品、交易三域并建立 BFF 视图，v6 增加运维监管菜单与权限。旧的 `aolo` 库仅保留只读。
+建表脚本在 `db/`。v1 为初始表结构，v2、v3 为业务增量，v4 拆出通知库，v5 拆出账户、商品、交易三域并建立 BFF 视图，v6 增加运维监管菜单与权限，v7 创建智能客服库 `aolo_agent` 与平台端智能客服菜单/权限。旧的 `aolo` 库仅保留只读。
 
 ## 接口
 
@@ -161,6 +167,7 @@ npm run dev
 - `/api/public/**` 免登录；`/api/member/**`、`/api/merchant/**`、`/api/platform/**` 需要对应端 Token，请求头 `Authorization: Bearer <token>`
 - 响应格式 `{ code, msg, data }`，未登录返回 401，无权限返回 403
 - 金额为 number，时间为 ISO-8601，分页参数 `pageNum`、`pageSize`，响应头带 `X-Trace-Id`
+- 智能客服：买家/游客对话走 `/api/agent/**`（消息接口返回 `text/event-stream`）；平台端模型接入与会话记录走 `/api/platform/agent/**`
 
 ## 测试
 
@@ -175,8 +182,11 @@ node tests/api/security.mjs
 node tests/api/gateway-auth.mjs
 node tests/api/nacos-discovery.mjs
 node tests/api/rabbitmq-notify.mjs
+node tests/api/agent.mjs
 node tests/api/load.mjs
 ```
+
+`agent.mjs` 会自带一个 mock 的 OpenAI 兼容模型服务，覆盖厂商配置与掩码、工具调用、转人工标记与多厂商故障切换，无需真实 API Key。
 
 `--write` 会写入测试数据，对共享环境执行前先备份数据库。
 
@@ -211,6 +221,7 @@ node scripts/check-module-boundaries.mjs
 
 ## 注意事项
 
+- 智能客服需平台超管在「智能客服·模型接入」配置至少 1 个启用的 OpenAI 兼容模型厂商（Base URL 需包含 `/v1` 等版本前缀）后才能回答；未配置时买家端提示“智能客服暂未配置”。
 - 一商家一店铺，未接入真实微信支付，退款走 Mock 或支付宝沙箱；生产部署需要配置 `ALIPAY_NOTIFY_URL`。
 - 佣金只对新支付订单生成，历史订单无记录。
 - 公开目录缓存详情 60 秒、列表与店铺商品 2~5 分钟，下单和支付以实时库存为准。

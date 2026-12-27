@@ -31,6 +31,7 @@
         <module>aolo-integration</module>
         <module>aolo-trade-service</module>
         <module>aolo-notify-service</module>
+        <module>aolo-agent-service</module>
         <module>aolo-gateway</module>
         <module>aolo-admin</module>
     </modules>

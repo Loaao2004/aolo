@@ -1,0 +1,74 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: aolo-agent-service
+  profiles:
+    active: dev
+
+aolo:
+  # 智能客服独立数据源（schema aolo_agent，仅存放厂商配置、会话与消息）
+  agent:
+    datasource:
+      driver-class-name: com.mysql.cj.jdbc.Driver
+      jdbc-url: jdbc:mysql://${AGENT_MYSQL_HOST:localhost}:${AGENT_MYSQL_PORT:3306}/${AGENT_MYSQL_DATABASE:aolo_agent}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      username: ${AGENT_MYSQL_USER:root}
+      password: ${AGENT_MYSQL_PASSWORD:}
+      maximum-pool-size: 4
+      minimum-idle: 1
+      connection-timeout: 30000
+  # 工具通过网关调用现有业务接口（个人数据使用买家自己的 Token）
+  gateway:
+    base-url: ${AOLO_AGENT_GATEWAY_BASE_URL:http://127.0.0.1:8081}
+  # 账户服务内部 API（平台 RBAC 权限校验）
+  account-service:
+    base-url: ${AOLO_ACCOUNT_SERVICE_BASE_URL:http://127.0.0.1:8084}
+  # Nacos 单机自注册（默认关闭；Docker/CI 通过环境变量开启）
+  registry:
+    nacos:
+      enabled: ${AOLO_REGISTRY_NACOS_ENABLED:false}
+      server-addr: ${AOLO_REGISTRY_NACOS_SERVER_ADDR:127.0.0.1:8848}
+
+app:
+  agent:
+    # API Key 加密密钥（生产请通过 AOLO_AGENT_SECRET 覆盖，变更后需重新填写已存厂商的 Key）
+    secret: ${AOLO_AGENT_SECRET:aolo-dev-agent-secret-change-me}
+    rate-limit-per-minute: ${AOLO_AGENT_RATE_LIMIT:20}
+    max-tool-rounds: ${AOLO_AGENT_MAX_TOOL_ROUNDS:4}
+    history-limit: ${AOLO_AGENT_HISTORY_LIMIT:10}
+    max-content-length: ${AOLO_AGENT_MAX_CONTENT_LENGTH:2000}
+    max-stream-seconds: ${AOLO_AGENT_MAX_STREAM_SECONDS:90}
+
+sa-token:
+  token-name: Authorization
+  token-prefix: Bearer
+  timeout: 2592000
+  active-timeout: -1
+  is-concurrent: true
+  is-share: false
+  token-style: uuid
+  is-log: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: never
+  metrics:
+    tags:
+      application: aolo-agent-service
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      minimum-expected-value:
+        http.server.requests: 1ms
+      maximum-expected-value:
+        http.server.requests: 10s
+
+logging:
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [%X{traceId:-}] %logger{40} - %msg%n"
