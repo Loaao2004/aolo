@@ -1,16 +1,33 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { getAgentOverview, type AgentOverview, type AgentWaitingItem } from '@/api/agent'
+import { getAgentOverview, getAgentTrend, type AgentOverview, type AgentTrend, type AgentWaitingItem } from '@/api/agent'
+
+type TrendMetric = 'conversations' | 'messages' | 'assistantReplies' | 'toolCalls' | 'tokens'
+
+const TREND_METRICS: { key: TrendMetric; label: string }[] = [
+  { key: 'messages', label: '消息' },
+  { key: 'conversations', label: '会话' },
+  { key: 'assistantReplies', label: '助手回复' },
+  { key: 'toolCalls', label: '工具调用' },
+  { key: 'tokens', label: 'Token' },
+]
 
 const router = useRouter()
 const loading = ref(false)
 const data = ref<AgentOverview | null>(null)
+const trend = ref<AgentTrend | null>(null)
+const trendMetric = ref<TrendMetric>('messages')
+
+const trendMax = computed(() => Math.max(1, ...(trend.value?.points || []).map((p) => Number(p[trendMetric.value]) || 0)))
+const trendTotal = computed(() => (trend.value?.points || []).reduce((sum, p) => sum + (Number(p[trendMetric.value]) || 0), 0))
 
 async function load() {
   loading.value = true
   try {
-    data.value = await getAgentOverview()
+    const [overview, trendRes] = await Promise.all([getAgentOverview(), getAgentTrend(7)])
+    data.value = overview
+    trend.value = trendRes
   } finally {
     loading.value = false
   }
@@ -163,6 +180,38 @@ onMounted(load)
           <div class="stat-value">{{ data.ragMissCount }}</div>
           <div class="stat-sub">含领域词但未命中知识库，待补文档</div>
         </div>
+      </div>
+
+      <!-- 近 7 天趋势 -->
+      <div class="panel-card trend-card">
+        <div class="panel-head">
+          <b>近 7 天运行趋势</b>
+          <div class="trend-tabs">
+            <button
+              v-for="m in TREND_METRICS"
+              :key="m.key"
+              type="button"
+              class="trend-tab"
+              :class="{ active: trendMetric === m.key }"
+              @click="trendMetric = m.key"
+            >{{ m.label }}</button>
+            <span class="meta trend-total">7 天合计 {{ trendTotal.toLocaleString() }}</span>
+          </div>
+        </div>
+        <div v-if="trend && trend.points.length" class="trend-chart">
+          <div v-for="p in trend.points" :key="p.date" class="trend-col" :title="`${p.date}：${p.label} 数据`">
+            <div class="trend-value">{{ p[trendMetric] > 0 ? Number(p[trendMetric]).toLocaleString() : '' }}</div>
+            <div class="trend-bar-wrap">
+              <div
+                class="trend-bar"
+                :style="{ height: p[trendMetric] > 0 ? `${Math.max(4, (p[trendMetric] / trendMax) * 100)}%` : '0%' }"
+              ></div>
+            </div>
+            <div class="trend-date">{{ p.label }}</div>
+          </div>
+          <div v-if="trendTotal === 0" class="trend-empty">近 7 天暂无数据</div>
+        </div>
+        <div v-else class="empty-hint">暂无趋势数据</div>
       </div>
 
       <!-- 待人工 + 模型厂商 -->
@@ -378,6 +427,61 @@ onMounted(load)
 .stat-value { font-size: 24px; font-weight: 700; color: var(--ink, #15181c); line-height: 1.35; font-variant-numeric: tabular-nums; }
 .stat-card.danger .stat-value { color: #b42318; }
 .stat-sub { font-size: 11.5px; color: var(--muted); }
+
+.trend-card { margin-bottom: 14px; }
+.trend-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.trend-tab {
+  border: 1px solid var(--line, #e6e4df);
+  background: #fff;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 12px;
+  color: var(--muted);
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.trend-tab:hover { border-color: var(--ink, #15181c); color: var(--ink, #15181c); }
+.trend-tab.active { background: var(--ink, #15181c); border-color: var(--ink, #15181c); color: #fff; }
+.trend-total { margin-left: 4px; }
+.trend-chart {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 10px;
+  height: 148px;
+  padding: 2px 4px 0;
+}
+.trend-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  gap: 4px;
+  min-width: 0;
+}
+.trend-value { font-size: 11px; color: var(--muted); min-height: 14px; font-variant-numeric: tabular-nums; }
+.trend-bar-wrap { flex: 1; width: 100%; display: flex; align-items: flex-end; }
+.trend-bar {
+  width: 100%;
+  max-width: 46px;
+  margin: 0 auto;
+  border-radius: 6px 6px 2px 2px;
+  background: linear-gradient(180deg, #f07a4f, #e8552f);
+  transition: height 0.25s ease;
+}
+.trend-date { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.trend-empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--muted);
+  font-size: 12.5px;
+  background: rgba(255, 255, 255, 0.72);
+}
 
 .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
 .panel-card {

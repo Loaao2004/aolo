@@ -19,8 +19,11 @@ public class AgentProperties {
     /** Agent 单次回答最多执行的工具调用轮数。 */
     private int maxToolRounds = 4;
 
-    /** 每次请求模型时携带的历史消息条数。 */
-    private int historyLimit = 10;
+    /** 每次请求模型时携带的历史消息条数上限。 */
+    private int historyLimit = 20;
+
+    /** 每次请求模型时携带的历史消息估算 token 预算（超出时从最早的消息开始丢弃）。 */
+    private int historyTokenBudget = 2400;
 
     /** 单条用户消息最大长度。 */
     private int maxContentLength = 2000;
@@ -48,4 +51,7 @@ public class AgentProperties {
 
     /** 厂商熔断冷却时间（秒）。 */
     private int providerCooldownSeconds = 30;
+
+    /** MCP 端点每个身份（游客标识 / 登录凭证 / IP）每分钟最多请求次数。 */
+    private int mcpRateLimitPerMinute = 60;
 }

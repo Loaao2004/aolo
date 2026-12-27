@@ -10,7 +10,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 /**
  * 买家端 / 游客智能客服接口（经网关 /api/agent/** 转发；网关层放行，由本服务解析可选买家 Token 与游客标识）。
@@ -38,6 +41,16 @@ public class MemberAgentController {
             @RequestHeader(value = "X-Guest-Id", required = false) String guestId) {
         ChatIdentity identity = identityResolver.resolve(authorization, guestId);
         return R.ok(chatService.createConversation(identity));
+    }
+
+    /** 当前买家 / 游客自己的历史会话列表（按最近更新倒序）。 */
+    @GetMapping("/conversations")
+    public R<List<AgentDtos.MemberConversationItem>> list(
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Guest-Id", required = false) String guestId,
+            @RequestParam(value = "limit", defaultValue = "20") int limit) {
+        ChatIdentity identity = identityResolver.resolve(authorization, guestId);
+        return R.ok(chatService.listMyConversations(identity, limit));
     }
 
     @GetMapping("/conversations/{conversationNo}/messages")

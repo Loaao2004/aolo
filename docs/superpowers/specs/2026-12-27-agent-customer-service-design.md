@@ -315,3 +315,58 @@ SSE 事件（`event: <name>\ndata: <json>\n\n`）：
 2. 厂商管理与加密、ProviderRouter 分流与故障切换、模型调用 + 工具循环（含 mock 测试）。
 3. 买家端会话接口、转人工、限流；买家端聊天组件与入口接线。
 4. 平台端两页面与权限菜单；接口测试脚本、浏览器验证、README（中英文）更新。
+
+---
+
+## 11. 实现进展与架构链路（后续更新）
+
+> 说明：第 9 节“知识库/RAG 不在本期范围”是最初范围，后续已补齐 MCP、RAG、平台端运行总览/知识库、回答反馈、RAG 评测集、厂商健康度与熔断、上下文预算、近 7 天趋势、买家历史会话与 MCP 限流。以下为当前实现链路。
+
+### 11.1 总体链路
+
+```mermaid
+flowchart LR
+    Buyer[买家端 AgentChatWidget] -->|POST text/event-stream| GW[网关 /api/agent/**]
+    GW --> Agent[aolo-agent-service]
+    Agent --> Chat[ChatService 会话/限流/会话锁/转人工/SSE]
+    Chat --> RAG[KnowledgeBaseService 领域词典 + BM25]
+    RAG --> KB[(agent_kb_document / agent_kb_chunk)]
+    RAG --> Miss[(agent_rag_miss 未命中提问)]
+    Chat --> Router[ProviderRouter 最少在途 + 权重 + 熔断跳过]
+    Router --> Health[(Redis 厂商健康度 Hash)]
+    Router --> LLM[OpenAI 兼容厂商 / DeepSeek 等]
+    Chat --> GW2[ToolGateway]
+    GW2 -->|JSON-RPC 2.0 Streamable HTTP| MCP[MCP Server /api/agent/mcp 限流 60/min]
+    MCP --> Tool[ToolExecutor 10 个只读工具]
+    Tool -->|买家 Token 透传| GW
+    GW --> Biz[商品/交易/账户等业务服务]
+    Platform[平台端 运行总览/知识库/会话记录] -->|platform Token + RBAC| Console[PlatformAgentConsoleController]
+    Console --> DB[(aolo_agent)]
+    Console --> Health
+```
+
+### 11.2 一次对话的时序（含工具调用、RAG、分流/熔断与反馈）
+
+```mermaid
+sequenceDiagram
+    participant B as 买家端
+    participant G as 网关
+    participant A as ChatService
+    participant K as RAG 知识库
+    participant M as MCP Server / ToolExecutor
+    participant P as ProviderRouter + 厂商
+
+    B->>G: POST /api/agent/conversations/{no}/messages
+    G->>A: SSE 透传（分块 flush）
+    A->>A: 校验归属 / 限流 / 会话锁
+    A->>K: retrieve(问题) + 未命中记录
+    K-->>A: Top-K 片段（命中时下发 rag 事件）
+    A->>P: 选择厂商（跳过熔断冷却中的厂商）
+    P-->>A: 流式回答（delta 事件）；失败且未输出内容时切换下一家并记录健康度
+    A->>M: tool_calls → tools/call（透传买家身份）
+    M-->>A: resultForModel / rawResult / links
+    A->>P: 第二轮携带工具结果生成最终回答
+    A-->>B: done（assistantMessageId），买家可点赞/点踩
+    B->>G: POST .../messages/{id}/feedback
+    G->>A: 更新 agent_message.feedback
+```

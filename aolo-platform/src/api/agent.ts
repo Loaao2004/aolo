@@ -200,6 +200,25 @@ export function getAgentOverview() {
   return request<AgentOverview>({ url: '/platform/agent/overview', method: 'get' })
 }
 
+export interface AgentTrendPoint {
+  date: string
+  label: string
+  conversations: number
+  messages: number
+  assistantReplies: number
+  toolCalls: number
+  tokens: number
+}
+
+export interface AgentTrend {
+  days: number
+  points: AgentTrendPoint[]
+}
+
+export function getAgentTrend(days = 7) {
+  return request<AgentTrend>({ url: '/platform/agent/overview/trend', method: 'get', params: { days } })
+}
+
 // ==================== 知识库 ====================
 
 export interface KbDocument {

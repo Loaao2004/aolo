@@ -17,7 +17,9 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
+import java.sql.Date;
 import java.sql.Timestamp;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -161,6 +163,56 @@ public class AgentConsoleService {
                 providerHealth,
                 properties.getProviderFailureThreshold(),
                 properties.getProviderCooldownSeconds());
+    }
+
+    // ==================== 近 N 天趋势 ====================
+
+    /**
+     * 近 N 天（默认 7 天，最多 30 天）按天聚合的会话 / 消息 / 助手回复 / 工具调用 / Token 趋势，无数据的日期补 0。
+     */
+    public AgentConsoleDtos.Trend trend(int days) {
+        int span = days <= 0 ? 7 : Math.min(30, days);
+        LocalDate end = LocalDate.now();
+        LocalDate start = end.minusDays(span - 1L);
+        Timestamp from = Timestamp.valueOf(start.atStartOfDay());
+        Map<LocalDate, Long> conversations = countByDay(
+                "SELECT DATE(created_at) AS d, COUNT(*) AS c FROM agent_conversation WHERE created_at >= ? GROUP BY DATE(created_at)", from);
+        Map<LocalDate, Long> messages = countByDay(
+                "SELECT DATE(created_at) AS d, COUNT(*) AS c FROM agent_message WHERE role <> 'TOOL' AND created_at >= ? GROUP BY DATE(created_at)", from);
+        Map<LocalDate, Long> assistantReplies = countByDay(
+                "SELECT DATE(created_at) AS d, COUNT(*) AS c FROM agent_message WHERE role = 'ASSISTANT' AND created_at >= ? GROUP BY DATE(created_at)", from);
+        Map<LocalDate, Long> toolCalls = countByDay(
+                "SELECT DATE(created_at) AS d, COUNT(*) AS c FROM agent_message WHERE role = 'TOOL' AND created_at >= ? GROUP BY DATE(created_at)", from);
+        Map<LocalDate, Long> tokens = countByDay(
+                "SELECT DATE(created_at) AS d, COALESCE(SUM(COALESCE(prompt_tokens, 0) + COALESCE(completion_tokens, 0)), 0) AS c "
+                        + "FROM agent_message WHERE created_at >= ? GROUP BY DATE(created_at)", from);
+        List<AgentConsoleDtos.TrendPoint> points = new ArrayList<>(span);
+        for (LocalDate day = start; !day.isAfter(end); day = day.plusDays(1)) {
+            points.add(new AgentConsoleDtos.TrendPoint(
+                    day.toString(),
+                    day.format(DateTimeFormatter.ofPattern("MM-dd")),
+                    conversations.getOrDefault(day, 0L),
+                    messages.getOrDefault(day, 0L),
+                    assistantReplies.getOrDefault(day, 0L),
+                    toolCalls.getOrDefault(day, 0L),
+                    tokens.getOrDefault(day, 0L)));
+        }
+        return new AgentConsoleDtos.Trend(span, points);
+    }
+
+    private Map<LocalDate, Long> countByDay(String sql, Timestamp from) {
+        Map<LocalDate, Long> result = new HashMap<>();
+        try {
+            jdbc.query(sql, rs -> {
+                Date date = rs.getDate("d");
+                if (date != null) {
+                    result.put(date.toLocalDate(), rs.getLong("c"));
+                }
+            }, from);
+        } catch (Exception e) {
+            log.warn("按天趋势统计失败: {}", e.getMessage());
+        }
+        return result;
     }
 
     private List<AgentConsoleDtos.RagStat> ragSourceStats() {

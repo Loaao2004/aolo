@@ -92,6 +92,15 @@ public class ChatService {
 
     // ==================== 买家 / 游客接口 ====================
 
+    /** 买家 / 游客自己的历史会话列表（最多 50 条）。 */
+    public List<AgentDtos.MemberConversationItem> listMyConversations(ChatIdentity identity, int limit) {
+        int size = limit <= 0 ? 20 : Math.min(50, limit);
+        if (identity.buyerId() == null && (identity.guestId() == null || identity.guestId().isBlank())) {
+            return List.of();
+        }
+        return repository.listMemberConversations(identity.buyerId(), identity.guestId(), size);
+    }
+
     public AgentDtos.ConversationView createConversation(ChatIdentity identity) {
         Conversation c = new Conversation();
         c.setConversationNo(UUID.randomUUID().toString().replace("-", ""));
@@ -216,8 +225,14 @@ public class ChatService {
         List<AgentMessage> dialog = repository.listMessages(conversation.getId(), false).stream()
                 .filter(m -> AgentMessage.ROLE_USER.equals(m.getRole()) || AgentMessage.ROLE_ASSISTANT.equals(m.getRole()))
                 .toList();
-        int from = Math.max(0, dialog.size() - properties.getHistoryLimit());
-        for (AgentMessage m : dialog.subList(from, dialog.size())) {
+        // 上下文治理：按条数上限 + 估算 token 预算从最新消息向前保留，超出的早期消息不再发送给模型
+        ContextWindow.TrimResult window = ContextWindow.trim(dialog, properties.getHistoryLimit(), properties.getHistoryTokenBudget());
+        if (window.trimmed()) {
+            meterRegistry.counter("aolo.agent.context.trimmed").increment();
+            log.info("会话 {} 上下文超出预算，保留最近 {} 条（丢弃 {} 条，估算 {} tokens）",
+                    conversation.getConversationNo(), window.kept().size(), window.droppedCount(), window.estimatedTokens());
+        }
+        for (AgentMessage m : window.kept()) {
             String role = AgentMessage.ROLE_USER.equals(m.getRole()) ? "user" : "assistant";
             messages.add(Map.of("role", role, "content", truncate(m.getContent(), 2000)));
         }

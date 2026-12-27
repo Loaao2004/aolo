@@ -31,6 +31,14 @@ export interface AgentFeedbackResult {
   feedback: number | null
 }
 
+export interface AgentConversationItem {
+  conversationNo: string
+  title: string
+  status: string
+  messageCount: number
+  updatedAt?: string | null
+}
+
 export interface AgentHistory {
   conversation: AgentConversation
   messages: AgentHistoryMessage[]
@@ -85,6 +93,11 @@ async function apiJson<T>(method: string, url: string, body?: unknown): Promise<
 
 export function createConversation(): Promise<AgentConversation> {
   return apiJson<AgentConversation>('POST', '/api/agent/conversations')
+}
+
+/** 当前买家 / 游客自己的历史会话列表（按最近更新倒序）。 */
+export function listConversations(): Promise<AgentConversationItem[]> {
+  return apiJson<AgentConversationItem[]>('GET', '/api/agent/conversations')
 }
 
 export function fetchHistory(conversationNo: string): Promise<AgentHistory> {

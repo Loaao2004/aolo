@@ -70,6 +70,13 @@ public final class AgentConsoleDtos {
                                        String question, String answer, String providerName, String createdAt) {
     }
 
+    public record TrendPoint(String date, String label, long conversations, long messages,
+                             long assistantReplies, long toolCalls, long tokens) {
+    }
+
+    public record Trend(int days, List<TrendPoint> points) {
+    }
+
     public record ProviderHealthView(long providerId, String name, String model, boolean enabled, int weight,
                                      long successCount, long failureCount, long avgLatencyMs, int consecutiveFailures,
                                      boolean breakerOpen, long cooldownRemainingMs, String lastError, String lastErrorAt) {

@@ -12,6 +12,7 @@ import java.sql.Statement;
 import java.sql.Timestamp;
 import java.sql.Types;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -21,6 +22,8 @@ import java.util.Optional;
  */
 @Repository
 public class AgentRepository {
+
+    private static final DateTimeFormatter FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
 
     private static final RowMapper<Conversation> CONV_MAPPER = (rs, rowNum) -> {
         Conversation c = new Conversation();
@@ -205,6 +208,34 @@ public class AgentRepository {
                 ? "SELECT * FROM agent_message WHERE conversation_id = ? ORDER BY id ASC"
                 : "SELECT * FROM agent_message WHERE conversation_id = ? AND role <> 'TOOL' ORDER BY id ASC";
         return jdbc.query(sql, MSG_MAPPER, conversationId);
+    }
+
+    /**
+     * 买家 / 游客自己的历史会话列表（按最近更新时间倒序）：登录买家按 buyer_id 过滤，
+     * 游客按 guest_id 过滤且只匹配游客会话（buyer_id IS NULL），互相不可见。
+     */
+    public List<AgentDtos.MemberConversationItem> listMemberConversations(Long buyerId, String guestId, int limit) {
+        String sql;
+        Object[] args;
+        String base = "SELECT c.conversation_no, c.title, c.status, c.updated_at, "
+                + "(SELECT COUNT(*) FROM agent_message m WHERE m.conversation_id = c.id AND m.role <> 'TOOL') AS message_count "
+                + "FROM agent_conversation c ";
+        if (buyerId != null) {
+            sql = base + "WHERE c.buyer_id = ? ORDER BY c.updated_at DESC, c.id DESC LIMIT ?";
+            args = new Object[]{buyerId, limit};
+        } else {
+            sql = base + "WHERE c.buyer_id IS NULL AND c.guest_id = ? ORDER BY c.updated_at DESC, c.id DESC LIMIT ?";
+            args = new Object[]{guestId, limit};
+        }
+        return jdbc.query(sql, (rs, rowNum) -> {
+            Timestamp updated = rs.getTimestamp("updated_at");
+            return new AgentDtos.MemberConversationItem(
+                    rs.getString("conversation_no"),
+                    rs.getString("title"),
+                    rs.getString("status"),
+                    rs.getLong("message_count"),
+                    updated == null ? null : updated.toLocalDateTime().format(FMT));
+        }, args);
     }
 
     public List<ConversationListItem> listConversations(String status, String keyword, int offset, int limit) {

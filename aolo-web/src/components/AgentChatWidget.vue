@@ -8,11 +8,14 @@ import {
   fetchHistory,
   getGuestId,
   handoffConversation,
+  listConversations,
   resumeConversation,
   sendFeedback,
   sendMessageStream,
   type AgentConversation,
+  type AgentConversationItem,
   type AgentError,
+  type AgentHistoryMessage,
   type AgentLink,
   type AgentRagSource,
 } from '@/api/agent'
@@ -42,6 +45,20 @@ const errorNote = ref('')
 const conversation = ref<AgentConversation | null>(null)
 const messages = ref<ChatMessage[]>([])
 const bodyRef = ref<HTMLElement | null>(null)
+const historyOpen = ref(false)
+const historyLoading = ref(false)
+const historyList = ref<AgentConversationItem[]>([])
+
+function toChatMessages(list: AgentHistoryMessage[]): ChatMessage[] {
+  return list.map((m) => ({
+    id: m.id,
+    role: m.role === 'USER' ? 'USER' : m.role === 'SYSTEM' ? 'SYSTEM' : 'ASSISTANT',
+    content: m.content,
+    links: Array.isArray(m.links) ? m.links : [],
+    sources: Array.isArray(m.sources) ? m.sources : [],
+    feedback: m.feedback ?? null,
+  }))
+}
 
 /** 快捷问题池：每次展示其中 4 个，可“换一批”轮换，覆盖订单、售后、优惠券、活动、商品推荐与通用帮助。 */
 const QUICK_QUESTION_POOL = [
@@ -130,6 +147,7 @@ function scrollToBottom() {
 
 function openWidget() {
   open.value = true
+  historyOpen.value = false
   if (!conversation.value && !loadingHistory.value) {
     initConversation()
   } else {
@@ -147,14 +165,7 @@ async function initConversation() {
       try {
         const history = await fetchHistory(stored)
         conversation.value = history.conversation
-        messages.value = history.messages.map((m) => ({
-          id: m.id,
-          role: m.role === 'USER' ? 'USER' : m.role === 'SYSTEM' ? 'SYSTEM' : 'ASSISTANT',
-          content: m.content,
-          links: Array.isArray(m.links) ? m.links : [],
-          sources: Array.isArray(m.sources) ? m.sources : [],
-          feedback: m.feedback ?? null,
-        }))
+        messages.value = toChatMessages(history.messages)
         loadingHistory.value = false
         scrollToBottom()
         return
@@ -185,7 +196,55 @@ async function createNewConversation() {
   messages.value = []
   errorNote.value = ''
   toolStatus.value = ''
+  historyOpen.value = false
   pickQuickQuestions()
+}
+
+async function refreshHistoryList() {
+  historyLoading.value = true
+  try {
+    historyList.value = await listConversations()
+  } catch (e) {
+    errorNote.value = (e as Error)?.message || '加载历史会话失败'
+  } finally {
+    historyLoading.value = false
+  }
+}
+
+async function toggleHistory() {
+  if (sending.value) return
+  if (historyOpen.value) {
+    historyOpen.value = false
+    return
+  }
+  historyOpen.value = true
+  await refreshHistoryList()
+}
+
+async function switchConversation(item: AgentConversationItem) {
+  if (sending.value) return
+  historyOpen.value = false
+  if (conversation.value?.conversationNo === item.conversationNo) return
+  loadingHistory.value = true
+  errorNote.value = ''
+  try {
+    const history = await fetchHistory(item.conversationNo)
+    conversation.value = history.conversation
+    messages.value = toChatMessages(history.messages)
+    localStorage.setItem(convStorageKey(), item.conversationNo)
+    toolStatus.value = ''
+  } catch (e) {
+    const code = (e as AgentError)?.code
+    if (code === 404) {
+      errorNote.value = '该会话已失效，请刷新历史列表'
+      toggleHistory()
+    } else {
+      errorNote.value = (e as Error)?.message || '加载会话失败'
+    }
+  } finally {
+    loadingHistory.value = false
+    scrollToBottom()
+  }
 }
 
 async function startNewConversation() {
@@ -206,14 +265,7 @@ async function reloadHistory() {
   try {
     const history = await fetchHistory(conversation.value.conversationNo)
     conversation.value = history.conversation
-    messages.value = history.messages.map((m) => ({
-      id: m.id,
-      role: m.role === 'USER' ? 'USER' : m.role === 'SYSTEM' ? 'SYSTEM' : 'ASSISTANT',
-      content: m.content,
-      links: Array.isArray(m.links) ? m.links : [],
-      sources: Array.isArray(m.sources) ? m.sources : [],
-      feedback: m.feedback ?? null,
-    }))
+    messages.value = toChatMessages(history.messages)
     scrollToBottom()
   } catch (e) {
     errorNote.value = (e as Error)?.message || '刷新会话失败'
@@ -428,6 +480,14 @@ defineExpose({ open: openWidget })
             </div>
           </div>
           <div class="agent-head-actions">
+            <button
+              class="agent-text-btn"
+              :class="{ active: historyOpen }"
+              type="button"
+              :disabled="sending"
+              aria-label="历史会话"
+              @click="toggleHistory"
+            >历史</button>
             <button class="agent-text-btn" type="button" :disabled="sending" @click="startNewConversation">新对话</button>
             <button v-if="waiting" class="agent-text-btn" type="button" :disabled="sending" @click="resumeAgent">继续智能客服</button>
             <button v-else class="agent-text-btn" type="button" :disabled="sending" @click="requestHandoff">转人工</button>
@@ -436,6 +496,31 @@ defineExpose({ open: openWidget })
             </button>
           </div>
         </header>
+
+        <div v-if="historyOpen" class="agent-history" role="region" aria-label="历史会话列表">
+          <div class="agent-history-head">
+            <span>最近会话</span>
+            <button class="agent-refresh" type="button" :disabled="historyLoading" @click="refreshHistoryList">刷新</button>
+          </div>
+          <div v-if="historyLoading" class="agent-history-empty">加载中…</div>
+          <div v-else-if="historyList.length" class="agent-history-list">
+            <button
+              v-for="item in historyList"
+              :key="item.conversationNo"
+              type="button"
+              class="agent-history-item"
+              :class="{ current: item.conversationNo === conversation?.conversationNo }"
+              @click="switchConversation(item)"
+            >
+              <span class="agent-history-title">{{ item.title || '新对话' }}</span>
+              <span class="agent-history-meta">
+                <span v-if="item.status === 'WAITING_HUMAN'" class="agent-history-wait">待人工</span>
+                {{ item.messageCount }} 条 · {{ item.updatedAt || '' }}
+              </span>
+            </button>
+          </div>
+          <div v-else class="agent-history-empty">暂无历史会话</div>
+        </div>
 
         <div ref="bodyRef" class="agent-body">
           <div v-if="loadingHistory" class="agent-loading">正在加载会话…</div>
@@ -624,7 +709,63 @@ defineExpose({ open: openWidget })
   white-space: nowrap;
 }
 .agent-text-btn:hover { color: var(--accent); background: var(--accent-soft); }
+.agent-text-btn.active { color: var(--accent); background: var(--accent-soft); }
 .agent-text-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.agent-history {
+  flex: none;
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 8px 12px 10px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-2);
+}
+.agent-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 2px 6px;
+  font-size: 12px;
+  color: var(--meta);
+}
+.agent-history-list { display: flex; flex-direction: column; gap: 6px; }
+.agent-history-item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  text-align: left;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.agent-history-item:hover { border-color: var(--accent); background: var(--accent-soft); }
+.agent-history-item.current { border-color: var(--accent); background: var(--accent-soft); }
+.agent-history-title {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  color: var(--fg);
+}
+.agent-history-meta { font-size: 11.5px; color: var(--meta); }
+.agent-history-wait {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #fdecea;
+  color: #b42318;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+.agent-history-empty { padding: 10px 2px; text-align: center; font-size: 12px; color: var(--meta); }
 .agent-icon-btn {
   width: 30px;
   height: 30px;

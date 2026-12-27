@@ -401,6 +401,40 @@ try {
     check(unknown.json?.error?.code === -32602, `未知工具应返回 -32602: ${unknown.text}`);
   });
 
+  await step('MCP：协议错误码（-32601 / -32600 / -32700）与端点限流 429', async () => {
+    const unknownMethod = await api('POST', '/api/agent/mcp', {
+      guestId,
+      body: { jsonrpc: '2.0', id: 6, method: 'resources/list' },
+    });
+    check(unknownMethod.json?.error?.code === -32601, `未知方法应返回 -32601: ${unknownMethod.text}`);
+
+    const invalid = await api('POST', '/api/agent/mcp', { guestId, body: { jsonrpc: '2.0', id: 7 } });
+    check(invalid.json?.error?.code === -32600, `缺少 method 应返回 -32600: ${invalid.text}`);
+
+    const parseErr = await api('POST', '/api/agent/mcp', { guestId, body: [1, 2, 3] });
+    check(parseErr.json?.error?.code === -32700, `非对象请求应返回 -32700: ${parseErr.text}`);
+
+    // 限流：用独立游客身份连续 ping，超过每分钟上限后返回 HTTP 429 + JSON-RPC 错误
+    const limitGuest = 'guest-e2e-mcp-limit';
+    let rateLimited = false;
+    for (let i = 0; i < 70; i++) {
+      const res = await api('POST', '/api/agent/mcp', {
+        guestId: limitGuest,
+        body: { jsonrpc: '2.0', id: i + 1, method: 'ping' },
+      });
+      if (res.status === 429) {
+        check(res.json?.error?.code === -32000, `限流响应应为 JSON-RPC 错误: ${res.text}`);
+        rateLimited = true;
+        break;
+      }
+    }
+    check(rateLimited, 'MCP 端点超过每分钟限流后应返回 429');
+    // 其他身份不受影响
+    const other = await api('POST', '/api/agent/mcp', { guestId, body: { jsonrpc: '2.0', id: 100, method: 'ping' } });
+    check(other.status === 200 && other.json?.result && Object.keys(other.json.result).length === 0,
+      `其他身份不应被限流: ${other.status}/${other.text}`);
+  });
+
   // 2. 游客：通用问答（工具调用 + 跳转链接）
   let guestConvNo = null;
   let guestAssistantId = null;
@@ -507,6 +541,29 @@ try {
     const noHit = await api('POST', '/api/platform/agent/kb/search', { token: adminToken, body: { query: '推荐一款耳机' } });
     check(noHit.json?.code === 200 && noHit.json.data.hits.length === 0 && noHit.json.data.terms.length === 0,
       '商品推荐类问题不应命中知识库');
+  });
+
+  await step('平台端：近 7 天运行趋势按天聚合且缺失日期补 0', async () => {
+    const anon = await api('GET', '/api/platform/agent/overview/trend');
+    check(anon.status === 401 || anon.json?.code === 401, `未登录访问趋势应返回 401: ${anon.status}`);
+    const res = await api('GET', '/api/platform/agent/overview/trend?days=7', { token: adminToken });
+    check(res.json?.code === 200, `趋势接口失败: ${res.text}`);
+    const points = res.json.data.points || [];
+    check(points.length === 7, `趋势应返回 7 天数据，实际 ${points.length}`);
+    check(points.every((p) => /^\d{4}-\d{2}-\d{2}$/.test(p.date) && /^\d{2}-\d{2}$/.test(p.label)
+      && typeof p.conversations === 'number' && typeof p.messages === 'number'
+      && typeof p.assistantReplies === 'number' && typeof p.toolCalls === 'number' && typeof p.tokens === 'number'),
+      '趋势点字段异常');
+    check(points[0].date < points[6].date, '趋势日期应按时间升序');
+    const overview = (await api('GET', '/api/platform/agent/overview', { token: adminToken })).json.data;
+    const today = points[points.length - 1];
+    check(today.conversations >= 1 && today.messages >= 1, `今日趋势数据异常: ${JSON.stringify(today)}`);
+    check(today.conversations <= overview.conversationTotal && today.tokens <= overview.promptTokens + overview.completionTokens,
+      '今日趋势不应超过累计总数');
+    const sumConversations = points.reduce((sum, p) => sum + p.conversations, 0);
+    check(sumConversations >= overview.conversationsToday, `趋势会话合计应覆盖今日会话: ${sumConversations} vs ${overview.conversationsToday}`);
+    const month = await api('GET', '/api/platform/agent/overview/trend?days=30', { token: adminToken });
+    check(month.json?.code === 200 && month.json.data.points.length === 30, 'days 参数未生效（30 天应返回 30 个点）');
   });
 
   await step('平台端：RAG 评测集 Recall@3/MRR@3 与负例误召，未命中提问记录并展示在总览', async () => {
@@ -624,6 +681,28 @@ try {
     const done = findEvents(res.events, 'done')[0];
     check(typeof done?.data?.assistantMessageId === 'number', '买家回答 done 事件缺少 assistantMessageId');
     memberAssistantId = done.data.assistantMessageId;
+  });
+
+  await step('历史会话：买家/游客列表只返回自己的会话，含标题/状态/消息数', async () => {
+    const guestList = await api('GET', '/api/agent/conversations', { guestId });
+    check(guestList.json?.code === 200, `游客历史会话列表失败: ${guestList.text}`);
+    const guestItems = guestList.json.data;
+    check(Array.isArray(guestItems) && guestItems.some((c) => c.conversationNo === guestConvNo), '游客历史列表缺少自己的会话');
+    check(!guestItems.some((c) => c.conversationNo === memberConvNo), '游客历史列表不应包含买家会话');
+    const guestItem = guestItems.find((c) => c.conversationNo === guestConvNo);
+    check(typeof guestItem.title === 'string' && guestItem.title.length > 0 && guestItem.messageCount >= 2,
+      `历史会话字段异常: ${JSON.stringify(guestItem)}`);
+    check(typeof guestItem.updatedAt === 'string' && ['ACTIVE', 'WAITING_HUMAN'].includes(guestItem.status),
+      `历史会话状态/时间异常: ${JSON.stringify(guestItem)}`);
+
+    const buyerList = await api('GET', '/api/agent/conversations', { token: buyerToken });
+    check(buyerList.json?.code === 200, `买家历史会话列表失败: ${buyerList.text}`);
+    const buyerItems = buyerList.json.data;
+    check(buyerItems.some((c) => c.conversationNo === memberConvNo), '买家历史列表缺少自己的会话');
+    check(!buyerItems.some((c) => c.conversationNo === guestConvNo), '买家历史列表不应包含游客会话');
+
+    const anonymous = await api('GET', '/api/agent/conversations');
+    check(anonymous.json?.code === 400 || anonymous.status === 400, `缺少身份访问历史列表应拒绝: ${anonymous.status}/${anonymous.text.slice(0, 80)}`);
   });
 
   await step('安全：游客访问买家会话返回 404', async () => {

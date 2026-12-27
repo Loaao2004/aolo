@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -48,6 +49,12 @@ public class PlatformAgentConsoleController {
     public R<AgentConsoleDtos.Overview> overview() {
         requirePermission(PERM_OVERVIEW);
         return R.ok(consoleService.overview());
+    }
+
+    @GetMapping("/overview/trend")
+    public R<AgentConsoleDtos.Trend> trend(@RequestParam(value = "days", defaultValue = "7") int days) {
+        requirePermission(PERM_OVERVIEW);
+        return R.ok(consoleService.trend(days));
     }
 
     @GetMapping("/kb/documents")

@@ -26,6 +26,10 @@ public final class AgentDtos {
     public record MemberHistory(ConversationView conversation, List<MemberMessage> messages) {
     }
 
+    public record MemberConversationItem(String conversationNo, String title, String status,
+                                         long messageCount, String updatedAt) {
+    }
+
     public record FeedbackView(long messageId, Integer feedback) {
     }
 

@@ -19,7 +19,7 @@ Aolo 是多商户电商系统，包含买家端、商家端、平台端三个前
 - 网关统一鉴权，Nacos 服务发现，Nacos 不可用时回退静态上游。
 - 通知 Outbox 投递到 RabbitMQ，notify 服务幂等落库，支持重试与死信队列，可回退 Redis Stream。
 - WebSocket 实时通知。
-- 智能客服：买家端全局悬浮入口与对话抽屉，游客/买家均可提问，SSE 流式回答，回答下方可点赞/点踩反馈；Agent 只读调用商品、订单、售后、优惠券等工具并给出站内跳转。平台端可配置多个 OpenAI 兼容模型厂商（API Key 加密、掩码回显、按最少在途与权重分流、失败自动切换，并统计成功率/平均耗时，连续失败自动熔断冷却），并提供 **运行总览**（模型厂商健康度、MCP 工具、RAG 知识库、会话 / 待人工 / 工具调用 / Token 指标、回答满意度、点踩回答、RAG 未命中提问）、**模型接入**、**知识库**（24 篇规则/FAQ 文档、47 个分块，支持在线新增/编辑/恢复默认、重建索引、文档分块查看、检索测试与 RAG 评测集 Recall@3 / MRR@3）与 **会话记录**（“用户已要求人工服务”提醒）。工具按 MCP 协议（JSON-RPC 2.0 / Streamable HTTP，`initialize`、`tools/list`、`tools/call`）发现与调用，MCP 不可用时回退本地直连；RAG 采用文档切块 + 领域词典 + BM25 的轻量检索，命中片段注入提示词并在回答下方标注“参考规则”，规则类提问未命中时记录待补文档。
+- 智能客服：买家端全局悬浮入口与对话抽屉，游客/买家均可提问，SSE 流式回答，回答下方可点赞/点踩反馈，支持历史会话列表切换；Agent 只读调用商品、订单、售后、优惠券等工具并给出站内跳转。平台端可配置多个 OpenAI 兼容模型厂商（API Key 加密、掩码回显、按最少在途与权重分流、失败自动切换，并统计成功率/平均耗时，连续失败自动熔断冷却），并提供 **运行总览**（模型厂商健康度、MCP 工具、RAG 知识库、会话 / 待人工 / 工具调用 / Token 指标、回答满意度、点踩回答、RAG 未命中提问、近 7 天运行趋势）、**模型接入**、**知识库**（24 篇规则/FAQ 文档、47 个分块，支持在线新增/编辑/恢复默认、重建索引、文档分块查看、检索测试与 RAG 评测集 Recall@3 / MRR@3）与 **会话记录**（“用户已要求人工服务”提醒）。工具按 MCP 协议（JSON-RPC 2.0 / Streamable HTTP，`initialize`、`tools/list`、`tools/call`）发现与调用，MCP 不可用时回退本地直连；RAG 采用文档切块 + 领域词典 + BM25 的轻量检索，命中片段注入提示词并在回答下方标注“参考规则”，规则类提问未命中时记录待补文档；长对话按条数上限与 token 预算裁剪上下文；MCP 端点按游客身份 / 登录凭证 / IP 限流（默认 60 次/分钟）。
 - 库存原子预占、`requestId` 幂等下单、按店铺拆单。
 - Prometheus 指标、Grafana 中文看板与告警规则。
 
@@ -143,6 +143,7 @@ npm run dev
 | `AOLO_AGENT_SECRET` | `aolo-dev-agent-secret-change-me` | 模型厂商 API Key 加密密钥（生产请修改；修改后需重新填写已存 Key） |
 | `AOLO_AGENT_MCP_ENABLED` / `AOLO_AGENT_RAG_ENABLED` | `true` / `true` | 是否启用 MCP 工具协议与 RAG 知识库检索 |
 | `AOLO_AGENT_PROVIDER_FAILURE_THRESHOLD` / `AOLO_AGENT_PROVIDER_COOLDOWN_SECONDS` | `3` / `30` | 厂商连续失败熔断阈值（次）与冷却时间（秒） |
+| `AOLO_AGENT_HISTORY_LIMIT` / `AOLO_AGENT_HISTORY_TOKEN_BUDGET` / `AOLO_AGENT_MCP_RATE_LIMIT` | `20` / `2400` / `60` | 上下文历史条数上限、估算 token 预算与 MCP 端点每分钟限流 |
 | `AOLO_NOTIFY_TRANSPORT` | `rabbitmq` | 通知通道，可设为 `redis-stream` 回退 |
 | `AOLO_GATEWAY_AUTH_ENABLED` | `true` | 网关登录校验开关 |
 | `AOLO_GATEWAY_DISCOVERY_ENABLED` | `true` | Nacos 服务发现开关 |
@@ -169,7 +170,7 @@ npm run dev
 - `/api/public/**` 免登录；`/api/member/**`、`/api/merchant/**`、`/api/platform/**` 需要对应端 Token，请求头 `Authorization: Bearer <token>`
 - 响应格式 `{ code, msg, data }`，未登录返回 401，无权限返回 403
 - 金额为 number，时间为 ISO-8601，分页参数 `pageNum`、`pageSize`，响应头带 `X-Trace-Id`
-- 智能客服：买家/游客对话走 `/api/agent/**`（消息接口返回 `text/event-stream`）；MCP Server 端点为 `/api/agent/mcp`（JSON-RPC 2.0，支持 `initialize`、`tools/list`、`tools/call`）；买家点赞/点踩反馈 `POST /api/agent/conversations/{conversationNo}/messages/{messageId}/feedback`；平台端运行总览 `/api/platform/agent/overview`、知识库 `/api/platform/agent/kb/**`（文档增删改查、`POST /kb/reindex` 重建索引、`GET /kb/eval` RAG 评测、`POST /kb/search` 检索测试）、模型接入与会话记录走 `/api/platform/agent/**`
+- 智能客服：买家/游客对话走 `/api/agent/**`（消息接口返回 `text/event-stream`）；MCP Server 端点为 `/api/agent/mcp`（JSON-RPC 2.0，支持 `initialize`、`tools/list`、`tools/call`）；买家点赞/点踩反馈 `POST /api/agent/conversations/{conversationNo}/messages/{messageId}/feedback`，本人历史会话列表 `GET /api/agent/conversations`；平台端运行总览 `/api/platform/agent/overview`、近 7 天趋势 `GET /api/platform/agent/overview/trend?days=7`、知识库 `/api/platform/agent/kb/**`（文档增删改查、`POST /kb/reindex` 重建索引、`GET /kb/eval` RAG 评测、`POST /kb/search` 检索测试）、模型接入与会话记录走 `/api/platform/agent/**`；MCP 端点超过每分钟限流返回 HTTP 429 与 JSON-RPC 错误（-32000）
 
 ## 测试
 
@@ -188,7 +189,7 @@ node tests/api/agent.mjs
 node tests/api/load.mjs
 ```
 
-`agent.mjs` 会自带一个 mock 的 OpenAI 兼容模型服务，覆盖厂商配置与掩码、MCP 协议握手与工具调用、RAG 知识库召回与评测集/未命中记录、知识库在线新增/编辑/删除/恢复默认/重建索引、平台端运行总览（含厂商健康度熔断与反馈统计）、回答点赞/点踩、转人工标记、多厂商故障切换与连续失败熔断，无需真实 API Key。
+`agent.mjs` 会自带一个 mock 的 OpenAI 兼容模型服务，覆盖厂商配置与掩码、MCP 协议握手/工具调用/错误码/端点限流、RAG 知识库召回与评测集/未命中记录、知识库在线新增/编辑/删除/恢复默认/重建索引、平台端运行总览（含厂商健康度熔断、反馈统计与近 7 天趋势）、买家/游客历史会话列表、回答点赞/点踩、转人工标记、多厂商故障切换与连续失败熔断，无需真实 API Key。
 
 `--write` 会写入测试数据，对共享环境执行前先备份数据库。
 
@@ -215,6 +216,7 @@ node scripts/check-module-boundaries.mjs
 - [docs/t1215-funds-design.md](docs/t1215-funds-design.md)：资金闭环设计
 - [docs/t1216-ux-design.md](docs/t1216-ux-design.md)：售后 SLA 与通知中心
 - [docs/perf-report.md](docs/perf-report.md)：压测报告
+- [docs/superpowers/specs/2026-12-27-agent-customer-service-design.md](docs/superpowers/specs/2026-12-27-agent-customer-service-design.md)：智能客服 Agent 设计文档（含实现进展与总体链路 / 对话时序图）
 - [docs/architecture.html](docs/architecture.html)：架构说明
 - [docs/test-data.md](docs/test-data.md)：测试数据说明
 - [docs/apifox-sync.md](docs/apifox-sync.md)：Apifox 同步说明
