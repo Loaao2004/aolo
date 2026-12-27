@@ -44,6 +44,8 @@ app:
     rag-enabled: ${AOLO_AGENT_RAG_ENABLED:true}
     rag-top-k: ${AOLO_AGENT_RAG_TOP_K:3}
     rag-min-score: ${AOLO_AGENT_RAG_MIN_SCORE:0.9}
+    provider-failure-threshold: ${AOLO_AGENT_PROVIDER_FAILURE_THRESHOLD:3}
+    provider-cooldown-seconds: ${AOLO_AGENT_PROVIDER_COOLDOWN_SECONDS:30}
 
 sa-token:
   token-name: Authorization

@@ -10,12 +10,13 @@ import {
 
 const route = useRoute()
 const initialStatus = typeof route.query.status === 'string' ? route.query.status : 'ALL'
+const initialKeyword = typeof route.query.keyword === 'string' ? route.query.keyword : ''
 const rows = ref<PlatformConversationItem[]>([])
 const total = ref(0)
 const pageNum = ref(1)
 const pageSize = ref(10)
 const status = ref(['WAITING_HUMAN', 'ACTIVE'].includes(initialStatus) ? initialStatus : 'ALL')
-const keyword = ref('')
+const keyword = ref(initialKeyword)
 const loading = ref(false)
 
 const detail = reactive({
@@ -222,6 +223,9 @@ onMounted(load)
                     {{ m.providerName || '—' }} · {{ m.model || '—' }}
                     <template v-if="m.latencyMs != null"> · {{ m.latencyMs }} ms</template>
                     <template v-if="m.status === 'ERROR'"> · 回复异常</template>
+                    <span v-if="m.feedback" class="tl-feedback" :class="m.feedback > 0 ? 'up' : 'down'">
+                      · 用户反馈：{{ m.feedback > 0 ? '有用' : '没用' }}
+                    </span>
                   </div>
                 </div>
               </template>
@@ -299,6 +303,8 @@ onMounted(load)
 .tl-bubble.system { background: #f4f1eb; color: var(--muted); font-size: 12.5px; }
 .tl-text { white-space: pre-wrap; word-break: break-word; }
 .tl-usage { margin-top: 6px; font-size: 11.5px; color: var(--muted); }
+.tl-feedback.up { color: #067647; }
+.tl-feedback.down { color: #b42318; font-weight: 600; }
 .tl-links { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; }
 .tl-link {
   display: inline-block;

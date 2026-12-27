@@ -4,6 +4,7 @@ import com.aolo.agent.config.AgentProperties;
 import com.aolo.agent.llm.LlmClient;
 import com.aolo.agent.llm.LlmException;
 import com.aolo.agent.provider.Provider;
+import com.aolo.agent.provider.ProviderHealthTracker;
 import com.aolo.agent.provider.ProviderLoadTracker;
 import com.aolo.agent.provider.ProviderRouter;
 import com.aolo.agent.provider.ProviderService;
@@ -62,6 +63,7 @@ public class ChatService {
     private final ProviderService providerService;
     private final ProviderRouter providerRouter;
     private final ProviderLoadTracker loadTracker;
+    private final ProviderHealthTracker healthTracker;
     private final LlmClient llmClient;
     private final ToolGateway toolGateway;
     private final KnowledgeBaseService knowledgeBaseService;
@@ -71,13 +73,14 @@ public class ChatService {
     private final ObjectMapper objectMapper;
 
     public ChatService(AgentRepository repository, ProviderService providerService, ProviderRouter providerRouter,
-                       ProviderLoadTracker loadTracker, LlmClient llmClient, ToolGateway toolGateway,
+                       ProviderLoadTracker loadTracker, ProviderHealthTracker healthTracker, LlmClient llmClient, ToolGateway toolGateway,
                        KnowledgeBaseService knowledgeBaseService, AgentProperties properties, StringRedisTemplate redis,
                        MeterRegistry meterRegistry, ObjectMapper objectMapper) {
         this.repository = repository;
         this.providerService = providerService;
         this.providerRouter = providerRouter;
         this.loadTracker = loadTracker;
+        this.healthTracker = healthTracker;
         this.llmClient = llmClient;
         this.toolGateway = toolGateway;
         this.knowledgeBaseService = knowledgeBaseService;
@@ -104,9 +107,25 @@ public class ChatService {
         Conversation c = requireOwned(identity, conversationNo);
         List<AgentDtos.MemberMessage> messages = repository.listMessages(c.getId(), false).stream()
                 .map(m -> new AgentDtos.MemberMessage(m.getId(), m.getRole(), m.getContent(), fmt(m.getCreatedAt()),
-                        parseLinks(m.getLinksJson()), parseRagSources(m.getRagSourcesJson())))
+                        parseLinks(m.getLinksJson()), parseRagSources(m.getRagSourcesJson()), m.getFeedback()))
                 .toList();
         return new AgentDtos.MemberHistory(toView(c), messages);
+    }
+
+    /**
+     * 对某条智能客服回答点赞（1）/ 点踩（-1）/ 取消（0）；校验会话归属与消息归属。
+     */
+    public AgentDtos.FeedbackView giveFeedback(ChatIdentity identity, String conversationNo, long messageId, Integer value) {
+        if (value == null || (value != 1 && value != -1 && value != 0)) {
+            throw new BizException(400, "反馈值只能为 1（有用）、-1（没用）或 0（取消）");
+        }
+        Conversation c = requireOwned(identity, conversationNo);
+        Integer stored = value == 0 ? null : value;
+        int updated = repository.updateFeedback(messageId, c.getId(), stored);
+        if (updated == 0) {
+            throw new BizException(404, "消息不存在或不是智能客服回答");
+        }
+        return new AgentDtos.FeedbackView(messageId, stored);
     }
 
     public AgentDtos.ConversationView handoff(ChatIdentity identity, String conversationNo) {
@@ -182,8 +201,11 @@ public class ChatService {
 
     private void runAgentLoop(ChatIdentity identity, Conversation conversation, List<Provider> providers,
                               String userContent, SseSink sink) {
-        // RAG：检索平台规则/FAQ 知识库片段，命中时拼入系统提示词并下发来源
+        // RAG：检索平台规则/FAQ 知识库片段，命中时拼入系统提示词并下发来源；规则类提问未命中时记录待补文档
         List<RagHit> ragHits = knowledgeBaseService.retrieve(userContent);
+        if (ragHits.isEmpty()) {
+            knowledgeBaseService.recordMiss(userContent);
+        }
         List<AgentDtos.RagSourceView> ragSources = dedupeRagSources(ragHits);
         String systemContent = ragHits.isEmpty() ? SYSTEM_PROMPT : SYSTEM_PROMPT + "\n\n" + buildRagPrompt(ragHits);
         List<Map<String, Object>> messages = new ArrayList<>();
@@ -290,6 +312,9 @@ public class ChatService {
                 apiKey = providerService.decryptKey(provider);
             } catch (BizException e) {
                 log.warn("厂商 {} API Key 解密失败: {}", provider.getName(), e.getMessage());
+                if (healthTracker.recordFailure(provider.getId(), 0L, "API Key 解密失败")) {
+                    meterRegistry.counter("aolo.agent.provider.circuit", "provider", provider.getName()).increment();
+                }
                 continue;
             }
             loadTracker.increment(provider.getId());
@@ -306,11 +331,15 @@ public class ChatService {
                             sink.send("delta", Map.of("text", delta));
                         }, deadline);
                 long latency = (System.nanoTime() - started) / 1_000_000;
+                healthTracker.recordSuccess(provider.getId(), latency);
                 return new CallOutcome(result, provider, latency);
             } catch (LlmException e) {
                 log.warn("模型厂商调用失败: provider={}, model={}, err={}", provider.getName(), provider.getModel(), e.getMessage());
                 meterRegistry.counter("aolo.agent.provider.calls", "provider", provider.getName(), "result", "error").increment();
                 long latency = (System.nanoTime() - started) / 1_000_000;
+                if (healthTracker.recordFailure(provider.getId(), latency, e.getMessage())) {
+                    meterRegistry.counter("aolo.agent.provider.circuit", "provider", provider.getName()).increment();
+                }
                 if (emitted[0]) {
                     throw new PartialStreamException(e.getMessage(), streamedText.toString(), provider, latency);
                 }
@@ -343,7 +372,7 @@ public class ChatService {
                 .map(m -> new AgentDtos.PlatformMessage(m.getId(), m.getRole(), m.getContent(), m.getToolName(),
                         m.getToolArgs(), m.getToolResult(), m.getProviderName(), m.getModel(), m.getLatencyMs(),
                         m.getStatus(), fmt(m.getCreatedAt()), parseLinks(m.getLinksJson()),
-                        parseRagSources(m.getRagSourcesJson())))
+                        parseRagSources(m.getRagSourcesJson()), m.getFeedback()))
                 .toList();
         long count = messages.stream().filter(m -> !AgentMessage.ROLE_TOOL.equals(m.role())).count();
         return new AgentDtos.PlatformConversationDetail(toPlatformItem(c, count), messages);

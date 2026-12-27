@@ -14,7 +14,7 @@ public final class AgentDtos {
     }
 
     public record MemberMessage(Long id, String role, String content, String createdAt,
-                                List<ActionLinkView> links, List<RagSourceView> sources) {
+                                List<ActionLinkView> links, List<RagSourceView> sources, Integer feedback) {
     }
 
     public record ActionLinkView(String label, String url) {
@@ -26,6 +26,9 @@ public final class AgentDtos {
     public record MemberHistory(ConversationView conversation, List<MemberMessage> messages) {
     }
 
+    public record FeedbackView(long messageId, Integer feedback) {
+    }
+
     public record PlatformConversationItem(String conversationNo, String userType, Long buyerId, String guestId,
                                            String title, String status, String handoffRequestedAt,
                                            long messageCount, String lastProviderName, String updatedAt) {
@@ -34,7 +37,7 @@ public final class AgentDtos {
     public record PlatformMessage(Long id, String role, String content, String toolName, String toolArgs,
                                   String toolResult, String providerName, String model, Integer latencyMs,
                                   String status, String createdAt, List<ActionLinkView> links,
-                                  List<RagSourceView> sources) {
+                                  List<RagSourceView> sources, Integer feedback) {
     }
 
     public record PlatformConversationDetail(PlatformConversationItem conversation, List<PlatformMessage> messages) {

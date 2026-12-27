@@ -34,5 +34,7 @@ public class AgentMessage {
     private String status;
     private String linksJson;
     private String ragSourcesJson;
+    private Integer feedback;
+    private LocalDateTime feedbackAt;
     private LocalDateTime createdAt;
 }

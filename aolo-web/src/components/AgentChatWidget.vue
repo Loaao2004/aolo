@@ -9,6 +9,7 @@ import {
   getGuestId,
   handoffConversation,
   resumeConversation,
+  sendFeedback,
   sendMessageStream,
   type AgentConversation,
   type AgentError,
@@ -22,6 +23,7 @@ interface ChatMessage {
   content: string
   links?: AgentLink[]
   sources?: AgentRagSource[]
+  feedback?: number | null
   pending?: boolean
 }
 
@@ -34,6 +36,7 @@ const loadingHistory = ref(false)
 const sending = ref(false)
 const streaming = ref(false)
 const toolStatus = ref('')
+const feedbackBusyId = ref<number | null>(null)
 const input = ref('')
 const errorNote = ref('')
 const conversation = ref<AgentConversation | null>(null)
@@ -150,6 +153,7 @@ async function initConversation() {
           content: m.content,
           links: Array.isArray(m.links) ? m.links : [],
           sources: Array.isArray(m.sources) ? m.sources : [],
+          feedback: m.feedback ?? null,
         }))
         loadingHistory.value = false
         scrollToBottom()
@@ -208,6 +212,7 @@ async function reloadHistory() {
       content: m.content,
       links: Array.isArray(m.links) ? m.links : [],
       sources: Array.isArray(m.sources) ? m.sources : [],
+      feedback: m.feedback ?? null,
     }))
     scrollToBottom()
   } catch (e) {
@@ -256,6 +261,7 @@ async function sendMessage(preset?: string) {
       } else if (event === 'done') {
         toolStatus.value = ''
         assistant.pending = false
+        if (typeof data?.assistantMessageId === 'number') assistant.id = data.assistantMessageId
         if (data?.status && conversation.value) conversation.value.status = data.status
       } else if (event === 'rag') {
         assistant.sources = Array.isArray(data?.sources) ? data.sources : []
@@ -322,6 +328,20 @@ async function resumeAgent() {
     errorNote.value = (e as Error)?.message || '操作失败，请稍后再试'
   } finally {
     sending.value = false
+  }
+}
+
+async function rateMessage(m: ChatMessage, value: 1 | -1) {
+  if (!conversation.value || !m.id || feedbackBusyId.value != null) return
+  const next: 1 | -1 | 0 = m.feedback === value ? 0 : value
+  feedbackBusyId.value = m.id
+  try {
+    const res = await sendFeedback(conversation.value.conversationNo, m.id, next)
+    m.feedback = res.feedback ?? null
+  } catch (e) {
+    errorNote.value = (e as Error)?.message || '反馈提交失败，请稍后再试'
+  } finally {
+    feedbackBusyId.value = null
   }
 }
 
@@ -467,6 +487,33 @@ defineExpose({ open: openWidget })
                   </div>
                   <div v-if="m.sources && m.sources.length" class="agent-sources">
                     参考规则：{{ m.sources.map((s) => s.title).join('、') }}
+                  </div>
+                  <div v-if="m.role === 'ASSISTANT' && !m.pending && m.id && m.content" class="agent-feedback">
+                    <span class="agent-feedback-tip">这个回答对您有帮助吗？</span>
+                    <button
+                      type="button"
+                      class="agent-rate"
+                      :class="{ active: m.feedback === 1 }"
+                      :disabled="feedbackBusyId === m.id"
+                      :aria-label="m.feedback === 1 ? '取消有用反馈' : '标记为有用'"
+                      title="有用"
+                      @click="rateMessage(m, 1)"
+                    >
+                      <Icon name="thumbs-up" :size="13" />
+                    </button>
+                    <button
+                      type="button"
+                      class="agent-rate"
+                      :class="{ active: m.feedback === -1 }"
+                      :disabled="feedbackBusyId === m.id"
+                      :aria-label="m.feedback === -1 ? '取消没用反馈' : '标记为没用'"
+                      title="没用"
+                      @click="rateMessage(m, -1)"
+                    >
+                      <Icon name="thumbs-down" :size="13" />
+                    </button>
+                    <span v-if="m.feedback === 1" class="agent-feedback-done">感谢反馈</span>
+                    <span v-else-if="m.feedback === -1" class="agent-feedback-done">已记录，我们会继续改进</span>
                   </div>
                 </div>
               </template>
@@ -748,6 +795,34 @@ defineExpose({ open: openWidget })
 }
 .agent-link:hover { border-color: var(--accent); background: var(--accent-soft); }
 .agent-sources { margin-top: 6px; font-size: 11.5px; color: var(--meta); line-height: 1.5; }
+.agent-feedback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--border);
+}
+.agent-feedback-tip { font-size: 11.5px; color: var(--meta); }
+.agent-rate {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--muted);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.agent-rate:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.agent-rate.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.agent-rate:disabled { opacity: 0.55; cursor: not-allowed; }
+.agent-feedback-done { font-size: 11px; color: var(--meta); }
 .agent-error { color: #b42318; font-size: 12.5px; text-align: center; padding: 2px 6px; }
 
 .agent-foot { border-top: 1px solid var(--border); background: #fff; padding: 12px 14px 10px; }

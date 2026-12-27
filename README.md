@@ -19,7 +19,7 @@ Aolo 是多商户电商系统，包含买家端、商家端、平台端三个前
 - 网关统一鉴权，Nacos 服务发现，Nacos 不可用时回退静态上游。
 - 通知 Outbox 投递到 RabbitMQ，notify 服务幂等落库，支持重试与死信队列，可回退 Redis Stream。
 - WebSocket 实时通知。
-- 智能客服：买家端全局悬浮入口与对话抽屉，游客/买家均可提问，SSE 流式回答；Agent 只读调用商品、订单、售后、优惠券等工具并给出站内跳转。平台端可配置多个 OpenAI 兼容模型厂商（API Key 加密、掩码回显、按最少在途与权重分流、失败自动切换），并提供 **运行总览**（模型接入、MCP 工具、RAG 知识库、会话 / 工具调用 / Token 指标）、**模型接入**、**知识库**（24 篇规则/FAQ 文档、46 个分块、文档分块查看与检索测试）与 **会话记录**（“用户已要求人工服务”提醒）。工具按 MCP 协议（JSON-RPC 2.0 / Streamable HTTP，`initialize`、`tools/list`、`tools/call`）发现与调用，MCP 不可用时回退本地直连；RAG 采用文档切块 + 领域词典 + BM25 的轻量检索，命中片段注入提示词并在回答下方标注“参考规则”。
+- 智能客服：买家端全局悬浮入口与对话抽屉，游客/买家均可提问，SSE 流式回答，回答下方可点赞/点踩反馈；Agent 只读调用商品、订单、售后、优惠券等工具并给出站内跳转。平台端可配置多个 OpenAI 兼容模型厂商（API Key 加密、掩码回显、按最少在途与权重分流、失败自动切换，并统计成功率/平均耗时，连续失败自动熔断冷却），并提供 **运行总览**（模型厂商健康度、MCP 工具、RAG 知识库、会话 / 待人工 / 工具调用 / Token 指标、回答满意度、点踩回答、RAG 未命中提问）、**模型接入**、**知识库**（24 篇规则/FAQ 文档、47 个分块，支持在线新增/编辑/恢复默认、重建索引、文档分块查看、检索测试与 RAG 评测集 Recall@3 / MRR@3）与 **会话记录**（“用户已要求人工服务”提醒）。工具按 MCP 协议（JSON-RPC 2.0 / Streamable HTTP，`initialize`、`tools/list`、`tools/call`）发现与调用，MCP 不可用时回退本地直连；RAG 采用文档切块 + 领域词典 + BM25 的轻量检索，命中片段注入提示词并在回答下方标注“参考规则”，规则类提问未命中时记录待补文档。
 - 库存原子预占、`requestId` 幂等下单、按店铺拆单。
 - Prometheus 指标、Grafana 中文看板与告警规则。
 
@@ -102,7 +102,7 @@ docker compose --profile observability up -d prometheus grafana
 | 平台管理员 | `admin` | `admin123` |
 | 写入测试账号 | `wbqa01` | `123456` |
 
-首次启动会执行 `db/` 下的脚本建表并导入演示数据。已有数据卷升级时需手动执行 `db/v5_domain_schemas.sql`、`db/v6_ops_monitor.sql`、`db/v7_agent.sql`、`db/v8_agent_rag_mcp.sql` 与 `db/v9_agent_console.sql`。
+首次启动会执行 `db/` 下的脚本建表并导入演示数据。已有数据卷升级时需手动执行 `db/v5_domain_schemas.sql`、`db/v6_ops_monitor.sql`、`db/v7_agent.sql`、`db/v8_agent_rag_mcp.sql`、`db/v9_agent_console.sql` 与 `db/v10_agent_improvements.sql`。
 
 默认端口冲突时可在 `.env` 修改 `*_PORT`。平台端口不是 5175 时，需要同时把 `AOLO_OPS_GRAFANA_ROOT_URL` 改为 `http://localhost:<PLATFORM_PORT>/api/ops/grafana/`。
 
@@ -142,6 +142,7 @@ npm run dev
 | `AGENT_PORT` | `8087` | 智能客服服务端口 |
 | `AOLO_AGENT_SECRET` | `aolo-dev-agent-secret-change-me` | 模型厂商 API Key 加密密钥（生产请修改；修改后需重新填写已存 Key） |
 | `AOLO_AGENT_MCP_ENABLED` / `AOLO_AGENT_RAG_ENABLED` | `true` / `true` | 是否启用 MCP 工具协议与 RAG 知识库检索 |
+| `AOLO_AGENT_PROVIDER_FAILURE_THRESHOLD` / `AOLO_AGENT_PROVIDER_COOLDOWN_SECONDS` | `3` / `30` | 厂商连续失败熔断阈值（次）与冷却时间（秒） |
 | `AOLO_NOTIFY_TRANSPORT` | `rabbitmq` | 通知通道，可设为 `redis-stream` 回退 |
 | `AOLO_GATEWAY_AUTH_ENABLED` | `true` | 网关登录校验开关 |
 | `AOLO_GATEWAY_DISCOVERY_ENABLED` | `true` | Nacos 服务发现开关 |
@@ -158,9 +159,9 @@ npm run dev
 - `aolo_trade`：购物车、订单、支付、售后、资金、营销、`notify_outbox`
 - `aolo_bff`：只读视图，供看板与导出查询
 - `aolo_notify`：通知
-- `aolo_agent`：智能客服模型厂商配置、会话与消息、RAG 知识库文档与分块
+- `aolo_agent`：智能客服模型厂商配置、会话与消息（含回答反馈）、RAG 知识库文档与分块、未命中提问记录
 
-建表脚本在 `db/`。v1 为初始表结构，v2、v3 为业务增量，v4 拆出通知库，v5 拆出账户、商品、交易三域并建立 BFF 视图，v6 增加运维监管菜单与权限，v7 创建智能客服库 `aolo_agent` 与平台端智能客服菜单/权限，v8 增加知识库文档/分块表与消息的 RAG 来源列，v9 增加智能客服“运行总览”“知识库”平台菜单与权限。旧的 `aolo` 库仅保留只读。
+建表脚本在 `db/`。v1 为初始表结构，v2、v3 为业务增量，v4 拆出通知库，v5 拆出账户、商品、交易三域并建立 BFF 视图，v6 增加运维监管菜单与权限，v7 创建智能客服库 `aolo_agent` 与平台端智能客服菜单/权限，v8 增加知识库文档/分块表与消息的 RAG 来源列，v9 增加智能客服“运行总览”“知识库”平台菜单与权限，v10 增加回答反馈列、RAG 未命中提问表与知识库在线编辑字段。旧的 `aolo` 库仅保留只读。
 
 ## 接口
 
@@ -168,7 +169,7 @@ npm run dev
 - `/api/public/**` 免登录；`/api/member/**`、`/api/merchant/**`、`/api/platform/**` 需要对应端 Token，请求头 `Authorization: Bearer <token>`
 - 响应格式 `{ code, msg, data }`，未登录返回 401，无权限返回 403
 - 金额为 number，时间为 ISO-8601，分页参数 `pageNum`、`pageSize`，响应头带 `X-Trace-Id`
-- 智能客服：买家/游客对话走 `/api/agent/**`（消息接口返回 `text/event-stream`）；MCP Server 端点为 `/api/agent/mcp`（JSON-RPC 2.0，支持 `initialize`、`tools/list`、`tools/call`）；平台端运行总览 `/api/platform/agent/overview`、知识库 `/api/platform/agent/kb/**`、模型接入与会话记录走 `/api/platform/agent/**`
+- 智能客服：买家/游客对话走 `/api/agent/**`（消息接口返回 `text/event-stream`）；MCP Server 端点为 `/api/agent/mcp`（JSON-RPC 2.0，支持 `initialize`、`tools/list`、`tools/call`）；买家点赞/点踩反馈 `POST /api/agent/conversations/{conversationNo}/messages/{messageId}/feedback`；平台端运行总览 `/api/platform/agent/overview`、知识库 `/api/platform/agent/kb/**`（文档增删改查、`POST /kb/reindex` 重建索引、`GET /kb/eval` RAG 评测、`POST /kb/search` 检索测试）、模型接入与会话记录走 `/api/platform/agent/**`
 
 ## 测试
 
@@ -187,7 +188,7 @@ node tests/api/agent.mjs
 node tests/api/load.mjs
 ```
 
-`agent.mjs` 会自带一个 mock 的 OpenAI 兼容模型服务，覆盖厂商配置与掩码、MCP 协议握手与工具调用、RAG 知识库召回、平台端运行总览与知识库文档/分块/检索测试、转人工标记与多厂商故障切换，无需真实 API Key。
+`agent.mjs` 会自带一个 mock 的 OpenAI 兼容模型服务，覆盖厂商配置与掩码、MCP 协议握手与工具调用、RAG 知识库召回与评测集/未命中记录、知识库在线新增/编辑/删除/恢复默认/重建索引、平台端运行总览（含厂商健康度熔断与反馈统计）、回答点赞/点踩、转人工标记、多厂商故障切换与连续失败熔断，无需真实 API Key。
 
 `--write` 会写入测试数据，对共享环境执行前先备份数据库。
 
@@ -223,7 +224,7 @@ node scripts/check-module-boundaries.mjs
 ## 注意事项
 
 - 智能客服需平台超管在「智能客服·模型接入」配置至少 1 个启用的 OpenAI 兼容模型厂商（Base URL 需包含 `/v1` 等版本前缀）后才能回答；未配置时买家端提示“智能客服暂未配置”。
-- RAG 知识库文档在 `aolo-backend/aolo-agent-service/src/main/resources/kb/` 下（Markdown，当前 24 篇、46 个分块），`agent` 服务启动时按段落/长度切块并计算内容哈希幂等入库；修改文档或切块上限后重启即可重新分块。平台超管可在「智能客服 · 知识库」查看全部文档与分块并做检索测试，在「智能客服 · 运行总览」查看 Agent 运行状态与指标。
+- RAG 知识库文档在 `aolo-backend/aolo-agent-service/src/main/resources/kb/` 下（Markdown，当前 24 篇、47 个分块），`agent` 服务启动时按段落/长度切块并计算内容哈希幂等入库。平台超管可在「智能客服 · 知识库」在线新增/编辑/删除文档、恢复内置文档默认内容、点击“重建索引”重新同步内置 Markdown、查看分块、做检索测试并查看 RAG 评测集（Recall@3 / MRR@3，评测集在 `src/main/resources/kb-eval/cases.json`）；人工编辑过的内置文档不会被重建索引覆盖。在「智能客服 · 运行总览」可查看 Agent 运行指标、模型厂商健康度与熔断状态、回答满意度、点踩回答与 RAG 未命中提问；买家可在每条回答下方点赞/点踩。
 - 一商家一店铺，未接入真实微信支付，退款走 Mock 或支付宝沙箱；生产部署需要配置 `ALIPAY_NOTIFY_URL`。
 - 佣金只对新支付订单生成，历史订单无记录。
 - 公开目录缓存详情 60 秒、列表与店铺商品 2~5 分钟，下单和支付以实时库存为准。

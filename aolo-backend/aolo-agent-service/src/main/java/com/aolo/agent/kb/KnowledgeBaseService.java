@@ -1,6 +1,7 @@
 package com.aolo.agent.kb;
 
 import com.aolo.agent.config.AgentProperties;
+import com.aolo.agent.web.BizException;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -21,19 +22,25 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 /**
- * RAG 知识库：启动时把 classpath:kb/*.md 按段落切块入库（内容哈希不变则跳过），
- * 对话时用 BM25 检索 Top-K 片段，注入系统提示词并回传来源标题。
+ * RAG 知识库：启动/重建索引时把 classpath:kb/*.md 按段落切块入库（内容哈希不变则跳过），
+ * 支持平台端在线新增/编辑/恢复默认与记录未命中提问；对话时用 BM25 检索 Top-K 片段，注入系统提示词并回传来源标题。
  */
 @Slf4j
 @Service
 public class KnowledgeBaseService {
 
     private static final int CHUNK_MAX_CHARS = 160;
+    public static final String SOURCE_BUILTIN = "BUILTIN";
+    public static final String SOURCE_CUSTOM = "CUSTOM";
 
     private final JdbcTemplate jdbc;
     private final AgentProperties properties;
@@ -43,24 +50,36 @@ public class KnowledgeBaseService {
         this.properties = properties;
     }
 
+    public record IngestSummary(int updatedDocuments, int removedDocuments, int skippedManual,
+                                int totalDocuments, int totalChunks) {
+    }
+
+    record ParsedDoc(String title, String body) {
+    }
+
     @PostConstruct
     public void ingestOnStartup() {
         try {
-            int changed = ingest();
-            log.info("知识库初始化完成，更新文档 {} 篇", changed);
+            IngestSummary summary = ingest();
+            log.info("知识库初始化完成：更新文档 {} 篇，移除 {} 篇，跳过人工编辑 {} 篇，当前共 {} 篇 / {} 个分块",
+                    summary.updatedDocuments(), summary.removedDocuments(), summary.skippedManual(),
+                    summary.totalDocuments(), summary.totalChunks());
         } catch (Exception e) {
-            log.warn("知识库初始化失败（请确认已执行 db/v8_agent_rag_mcp.sql）: {}", e.getMessage());
+            log.warn("知识库初始化失败（请确认已执行 db/v8_agent_rag_mcp.sql、db/v10_agent_improvements.sql）: {}", e.getMessage());
         }
     }
 
     /**
-     * 扫描并入库知识库文档：按内容哈希幂等更新，每次更新会重新切块。
+     * 扫描并入库 classpath:kb/*.md 内置文档：按内容哈希幂等更新，内容变化时重新切块；
+     * 平台端人工编辑过的内置文档（manual_edited=1）跳过不覆盖；classpath 中已不存在的内置文档会被移除。
      */
-    public synchronized int ingest() throws Exception {
+    public synchronized IngestSummary ingest() throws Exception {
         PathMatchingResourcePatternResolver resolver = new PathMatchingResourcePatternResolver();
         Resource[] resources = resolver.getResources("classpath*:kb/*.md");
         Arrays.sort(resources, Comparator.comparing(r -> String.valueOf(r.getFilename())));
         int updated = 0;
+        int skippedManual = 0;
+        Set<String> scannedKeys = new HashSet<>();
         for (Resource resource : resources) {
             String filename = resource.getFilename();
             if (filename == null) {
@@ -71,36 +90,48 @@ public class KnowledgeBaseService {
             try (InputStream in = resource.getInputStream()) {
                 raw = new String(in.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n").trim();
             }
-            String title = sourceKey;
-            String body = raw;
-            if (raw.startsWith("# ")) {
-                int lineEnd = raw.indexOf('\n');
-                title = lineEnd > 0 ? raw.substring(2, lineEnd).trim() : raw.substring(2).trim();
-                body = lineEnd > 0 ? raw.substring(lineEnd + 1).trim() : "";
-            }
+            scannedKeys.add(sourceKey);
+            ParsedDoc parsed = parseMarkdown(raw);
+            String title = parsed.title().isEmpty() ? sourceKey : parsed.title();
             String category = categoryOf(sourceKey);
             // 哈希包含切块参数：内容或切块策略变化时都会触发重新分块入库
-            String hash = sha256(raw + "\n#chunk=" + CHUNK_MAX_CHARS);
-            List<Map<String, Object>> existing = jdbc.queryForList(
-                    "SELECT id, content_hash FROM agent_kb_document WHERE source_key = ?", sourceKey);
-            if (!existing.isEmpty() && hash.equals(String.valueOf(existing.get(0).get("content_hash")))) {
+            String hash = contentHash(raw);
+            Map<String, Object> existing = findDocBySourceKey(sourceKey);
+            LocalDateTime now = LocalDateTime.now();
+            if (existing == null) {
+                List<String> chunks = splitChunks(parsed.body());
+                long docId = insertDocument(sourceKey, title, category, SOURCE_BUILTIN, false, raw, hash, chunks.size(), now);
+                insertChunks(docId, title, chunks, now);
+                updated++;
                 continue;
             }
-            List<String> chunks = splitChunks(body);
-            LocalDateTime now = LocalDateTime.now();
-            if (existing.isEmpty()) {
-                long docId = insertDocument(sourceKey, title, category, hash, chunks.size(), now);
-                insertChunks(docId, title, chunks, now);
-            } else {
-                long docId = ((Number) existing.get(0).get("id")).longValue();
-                jdbc.update("DELETE FROM agent_kb_chunk WHERE document_id = ?", docId);
-                jdbc.update("UPDATE agent_kb_document SET title = ?, category = ?, content_hash = ?, chunk_count = ?, updated_at = ? WHERE id = ?",
-                        title, category, hash, chunks.size(), Timestamp.valueOf(now), docId);
-                insertChunks(docId, title, chunks, now);
+            long docId = ((Number) existing.get("id")).longValue();
+            if (toFlag(existing.get("manual_edited"))) {
+                skippedManual++;
+                continue;
             }
+            if (hash.equals(String.valueOf(existing.get("content_hash")))) {
+                if (existing.get("raw_content") == null) {
+                    jdbc.update("UPDATE agent_kb_document SET raw_content = ? WHERE id = ?", raw, docId);
+                }
+                continue;
+            }
+            replaceChunks(docId, title, category, SOURCE_BUILTIN, false, raw, hash, parsed.body(), now);
             updated++;
         }
-        return updated;
+        int removed = 0;
+        List<Map<String, Object>> builtins = jdbc.queryForList(
+                "SELECT id, source_key FROM agent_kb_document WHERE source_type = ? AND manual_edited = 0", SOURCE_BUILTIN);
+        for (Map<String, Object> row : builtins) {
+            if (scannedKeys.contains(String.valueOf(row.get("source_key")))) {
+                continue;
+            }
+            long docId = ((Number) row.get("id")).longValue();
+            jdbc.update("DELETE FROM agent_kb_chunk WHERE document_id = ?", docId);
+            jdbc.update("DELETE FROM agent_kb_document WHERE id = ?", docId);
+            removed++;
+        }
+        return new IngestSummary(updated, removed, skippedManual, documentCount(), chunkCount());
     }
 
     /**
@@ -133,6 +164,29 @@ public class KnowledgeBaseService {
         }
     }
 
+    /**
+     * 记录规则类提问未命中：仅当问题包含领域词但检索无结果时记录（普通闲聊、商品推荐类问题不计入）。
+     */
+    public void recordMiss(String query) {
+        if (!properties.isRagEnabled() || query == null || query.isBlank()) {
+            return;
+        }
+        try {
+            List<String> terms = Bm25Retriever.extractQueryTerms(query);
+            if (terms.isEmpty()) {
+                return;
+            }
+            String normalized = query.replaceAll("\\s+", " ").trim();
+            if (normalized.length() > 200) {
+                normalized = normalized.substring(0, 200);
+            }
+            jdbc.update("INSERT INTO agent_rag_miss (query, terms, created_at) VALUES (?, ?, ?)",
+                    normalized, String.join(",", terms), Timestamp.valueOf(LocalDateTime.now()));
+        } catch (Exception e) {
+            log.warn("记录 RAG 未命中失败: {}", e.getMessage());
+        }
+    }
+
     public int chunkCount() {
         try {
             Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM agent_kb_chunk", Integer.class);
@@ -154,7 +208,8 @@ public class KnowledgeBaseService {
     /** 平台端知识库文档列表（按分类、序号排序）。 */
     public List<Map<String, Object>> listDocuments() {
         try {
-            return jdbc.queryForList("SELECT id, source_key, title, category, chunk_count, updated_at FROM agent_kb_document ORDER BY id ASC");
+            return jdbc.queryForList("SELECT id, source_key, title, category, source_type, manual_edited, chunk_count, updated_at "
+                    + "FROM agent_kb_document ORDER BY id ASC");
         } catch (Exception e) {
             log.warn("查询知识库文档失败: {}", e.getMessage());
             return List.of();
@@ -171,12 +226,142 @@ public class KnowledgeBaseService {
         }
     }
 
+    /** 平台端查看文档详情（含正文内容，去掉 `# 标题` 行）。 */
+    public Map<String, Object> documentDetail(long documentId) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT id, source_key, title, category, source_type, manual_edited, chunk_count, raw_content, updated_at "
+                        + "FROM agent_kb_document WHERE id = ?", documentId);
+        if (rows.isEmpty()) {
+            throw new BizException(404, "知识库文档不存在");
+        }
+        Map<String, Object> row = new HashMap<>(rows.get(0));
+        String raw = row.get("raw_content") == null ? "" : String.valueOf(row.get("raw_content"));
+        row.put("content", parseMarkdown(raw).body());
+        return row;
+    }
+
+    /** 平台端新增自定义文档：标题、分类、正文（Markdown 纯文本），立即切块生效。 */
+    public synchronized long createCustomDocument(String title, String category, String content) {
+        String t = validateTitle(title);
+        String c = validateCategory(category);
+        String body = validateContent(content);
+        String raw = buildRaw(t, body);
+        String sourceKey = "custom-" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+        String hash = contentHash(raw);
+        List<String> chunks = splitChunks(body);
+        LocalDateTime now = LocalDateTime.now();
+        long docId = insertDocument(sourceKey, t, c, SOURCE_CUSTOM, false, raw, hash, chunks.size(), now);
+        insertChunks(docId, t, chunks, now);
+        return docId;
+    }
+
+    /**
+     * 平台端编辑文档并立即重新切块生效：
+     * 内置文档被编辑后标记 manual_edited=1（重启/重建索引不会覆盖），自定义文档直接更新。
+     */
+    public synchronized void updateDocument(long documentId, String title, String category, String content) {
+        String t = validateTitle(title);
+        String c = validateCategory(category);
+        String body = validateContent(content);
+        Map<String, Object> doc = requireDocument(documentId);
+        boolean builtin = SOURCE_BUILTIN.equals(String.valueOf(doc.get("source_type")));
+        String raw = buildRaw(t, body);
+        replaceChunks(documentId, t, c, builtin ? SOURCE_BUILTIN : SOURCE_CUSTOM, builtin, raw, contentHash(raw), body, LocalDateTime.now());
+    }
+
+    /** 内置文档恢复默认：清除人工编辑标记并按 classpath 原文重新入库。 */
+    public synchronized void resetBuiltinDocument(long documentId) throws Exception {
+        Map<String, Object> doc = requireDocument(documentId);
+        if (!SOURCE_BUILTIN.equals(String.valueOf(doc.get("source_type")))) {
+            throw new BizException(400, "仅内置文档支持恢复默认");
+        }
+        jdbc.update("UPDATE agent_kb_document SET manual_edited = 0 WHERE id = ?", documentId);
+        ingest();
+    }
+
+    /** 删除自定义文档（内置文档不可删除）。 */
+    public synchronized void deleteCustomDocument(long documentId) {
+        Map<String, Object> doc = requireDocument(documentId);
+        if (SOURCE_BUILTIN.equals(String.valueOf(doc.get("source_type")))) {
+            throw new BizException(400, "内置文档不可删除，可对其编辑或恢复默认");
+        }
+        jdbc.update("DELETE FROM agent_kb_chunk WHERE document_id = ?", documentId);
+        jdbc.update("DELETE FROM agent_kb_document WHERE id = ?", documentId);
+    }
+
     /** 平台端检索测试：返回抽取的领域词与命中片段（与实际对话检索口径一致）。 */
     public List<String> extractTerms(String query) {
         return Bm25Retriever.extractQueryTerms(query);
     }
 
-    // ==================== 切块与入库 ====================
+    // ==================== 解析、校验与入库辅助 ====================
+
+    static ParsedDoc parseMarkdown(String raw) {
+        String value = raw == null ? "" : raw.replace("\r\n", "\n").trim();
+        if (value.startsWith("# ")) {
+            int lineEnd = value.indexOf('\n');
+            String title = lineEnd > 0 ? value.substring(2, lineEnd).trim() : value.substring(2).trim();
+            String body = lineEnd > 0 ? value.substring(lineEnd + 1).trim() : "";
+            return new ParsedDoc(title, body);
+        }
+        return new ParsedDoc("", value);
+    }
+
+    private static String buildRaw(String title, String body) {
+        return "# " + title + "\n\n" + body;
+    }
+
+    private static String validateTitle(String title) {
+        String value = title == null ? "" : title.trim();
+        if (value.isEmpty() || value.length() > 60) {
+            throw new BizException(400, "标题需为 1～60 个字符");
+        }
+        return value;
+    }
+
+    private static String validateCategory(String category) {
+        String value = category == null ? "" : category.trim();
+        if (value.isEmpty() || value.length() > 20) {
+            throw new BizException(400, "分类需为 1～20 个字符");
+        }
+        return value;
+    }
+
+    private static String validateContent(String content) {
+        String value = content == null ? "" : content.replace("\r\n", "\n").trim();
+        if (value.length() < 5) {
+            throw new BizException(400, "正文至少 5 个字符");
+        }
+        if (value.length() > 20000) {
+            throw new BizException(400, "正文最多 20000 个字符");
+        }
+        return value;
+    }
+
+    private Map<String, Object> requireDocument(long documentId) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT id, source_key, source_type, manual_edited FROM agent_kb_document WHERE id = ?", documentId);
+        if (rows.isEmpty()) {
+            throw new BizException(404, "知识库文档不存在");
+        }
+        return rows.get(0);
+    }
+
+    private Map<String, Object> findDocBySourceKey(String sourceKey) {
+        List<Map<String, Object>> rows = jdbc.queryForList(
+                "SELECT id, content_hash, source_type, manual_edited, raw_content FROM agent_kb_document WHERE source_key = ?", sourceKey);
+        return rows.isEmpty() ? null : rows.get(0);
+    }
+
+    private void replaceChunks(long docId, String title, String category, String sourceType, boolean manualEdited,
+                               String raw, String hash, String body, LocalDateTime now) {
+        List<String> chunks = splitChunks(body);
+        jdbc.update("DELETE FROM agent_kb_chunk WHERE document_id = ?", docId);
+        jdbc.update("UPDATE agent_kb_document SET title = ?, category = ?, source_type = ?, manual_edited = ?, raw_content = ?, "
+                        + "content_hash = ?, chunk_count = ?, updated_at = ? WHERE id = ?",
+                title, category, sourceType, manualEdited ? 1 : 0, raw, hash, chunks.size(), Timestamp.valueOf(now), docId);
+        insertChunks(docId, title, chunks, now);
+    }
 
     static List<String> splitChunks(String body) {
         List<String> chunks = new ArrayList<>();
@@ -239,19 +424,24 @@ public class KnowledgeBaseService {
         }
     }
 
-    private long insertDocument(String sourceKey, String title, String category, String hash, int chunkCount, LocalDateTime now) {
+    private long insertDocument(String sourceKey, String title, String category, String sourceType, boolean manualEdited,
+                                String raw, String hash, int chunkCount, LocalDateTime now) {
         KeyHolder keyHolder = new GeneratedKeyHolder();
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement(
-                    "INSERT INTO agent_kb_document (source_key, title, category, content_hash, chunk_count, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    "INSERT INTO agent_kb_document (source_key, title, category, source_type, manual_edited, raw_content, "
+                            + "content_hash, chunk_count, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     Statement.RETURN_GENERATED_KEYS);
             ps.setString(1, sourceKey);
             ps.setString(2, title);
             ps.setString(3, category);
-            ps.setString(4, hash);
-            ps.setInt(5, chunkCount);
-            ps.setTimestamp(6, Timestamp.valueOf(now));
-            ps.setTimestamp(7, Timestamp.valueOf(now));
+            ps.setString(4, sourceType);
+            ps.setInt(5, manualEdited ? 1 : 0);
+            ps.setString(6, raw);
+            ps.setString(7, hash);
+            ps.setInt(8, chunkCount);
+            ps.setTimestamp(9, Timestamp.valueOf(now));
+            ps.setTimestamp(10, Timestamp.valueOf(now));
             return ps;
         }, keyHolder);
         Number key = keyHolder.getKey();
@@ -263,6 +453,27 @@ public class KnowledgeBaseService {
             String content = chunks.get(i);
             jdbc.update("INSERT INTO agent_kb_chunk (document_id, chunk_index, title, content, char_count, created_at) VALUES (?, ?, ?, ?, ?, ?)",
                     docId, i, title, content, content.length(), Timestamp.valueOf(now));
+        }
+    }
+
+    private static boolean toFlag(Object value) {
+        if (value == null) {
+            return false;
+        }
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        if (value instanceof Number n) {
+            return n.intValue() != 0;
+        }
+        return "1".equals(String.valueOf(value)) || "true".equalsIgnoreCase(String.valueOf(value));
+    }
+
+    private static String contentHash(String raw) {
+        try {
+            return sha256(raw + "\n#chunk=" + CHUNK_MAX_CHARS);
+        } catch (Exception e) {
+            throw new IllegalStateException("计算知识库内容哈希失败", e);
         }
     }
 

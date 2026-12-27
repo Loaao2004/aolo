@@ -23,6 +23,12 @@ export interface AgentHistoryMessage {
   createdAt?: string
   links?: AgentLink[]
   sources?: AgentRagSource[]
+  feedback?: number | null
+}
+
+export interface AgentFeedbackResult {
+  messageId: number
+  feedback: number | null
 }
 
 export interface AgentHistory {
@@ -91,6 +97,15 @@ export function handoffConversation(conversationNo: string): Promise<AgentConver
 
 export function resumeConversation(conversationNo: string): Promise<AgentConversation> {
   return apiJson<AgentConversation>('POST', `/api/agent/conversations/${encodeURIComponent(conversationNo)}/resume`)
+}
+
+/** 对某条智能客服回答反馈：1 有用 / -1 没用 / 0 取消反馈。 */
+export function sendFeedback(conversationNo: string, messageId: number, value: 1 | -1 | 0): Promise<AgentFeedbackResult> {
+  return apiJson<AgentFeedbackResult>(
+    'POST',
+    `/api/agent/conversations/${encodeURIComponent(conversationNo)}/messages/${messageId}/feedback`,
+    { value },
+  )
 }
 
 export type AgentStreamHandler = (event: string, data: Record<string, any>) => void

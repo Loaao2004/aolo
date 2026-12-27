@@ -58,6 +58,7 @@ export interface PlatformMessage {
   createdAt?: string | null
   links?: { label: string; url: string }[] | null
   sources?: { title: string; score?: number }[] | null
+  feedback?: number | null
 }
 
 export interface PlatformConversationDetail {
@@ -126,6 +127,38 @@ export interface AgentWaitingItem {
   updatedAt?: string | null
 }
 
+export interface AgentRagMissStat {
+  query: string
+  count: number
+  lastAt?: string | null
+}
+
+export interface AgentNegativeFeedback {
+  messageId: number
+  conversationNo: string
+  conversationTitle?: string | null
+  question?: string | null
+  answer?: string | null
+  providerName?: string | null
+  createdAt?: string | null
+}
+
+export interface AgentProviderHealth {
+  providerId: number
+  name: string
+  model: string
+  enabled: boolean
+  weight: number
+  successCount: number
+  failureCount: number
+  avgLatencyMs: number
+  consecutiveFailures: number
+  breakerOpen: boolean
+  cooldownRemainingMs: number
+  lastError?: string | null
+  lastErrorAt?: string | null
+}
+
 export interface AgentOverview {
   providerCount: number
   enabledProviderCount: number
@@ -152,6 +185,15 @@ export interface AgentOverview {
   ragTopK: number
   ragMinScore: number
   recentConversations: PlatformConversationItem[]
+  feedbackUp: number
+  feedbackDown: number
+  feedbackRate?: number | null
+  negativeFeedbacks: AgentNegativeFeedback[]
+  ragMissCount: number
+  ragMissTop: AgentRagMissStat[]
+  providerHealth: AgentProviderHealth[]
+  providerFailureThreshold: number
+  providerCooldownSeconds: number
 }
 
 export function getAgentOverview() {
@@ -165,6 +207,8 @@ export interface KbDocument {
   sourceKey: string
   title: string
   category: string
+  sourceType: 'BUILTIN' | 'CUSTOM' | string
+  manualEdited: boolean
   chunkCount: number
   updatedAt?: string | null
 }
@@ -173,6 +217,63 @@ export interface KbDocumentList {
   documents: KbDocument[]
   totalDocuments: number
   totalChunks: number
+}
+
+export interface KbDocumentDetail {
+  id: number
+  sourceKey: string
+  title: string
+  category: string
+  sourceType: 'BUILTIN' | 'CUSTOM' | string
+  manualEdited: boolean
+  chunkCount: number
+  updatedAt?: string | null
+  content: string
+}
+
+export interface KbDocumentPayload {
+  title: string
+  category: string
+  content: string
+}
+
+export interface KbReindexResult {
+  updatedDocuments: number
+  removedDocuments: number
+  skippedManual: number
+  totalDocuments: number
+  totalChunks: number
+  reindexedAt: string
+}
+
+export interface KbEvalHit {
+  sourceKey: string
+  title: string
+  score: number
+}
+
+export interface KbEvalItem {
+  query: string
+  expected?: string | null
+  expectedTitle?: string | null
+  negative: boolean
+  passed: boolean
+  terms: string[]
+  hits: KbEvalHit[]
+}
+
+export interface KbEvalResult {
+  cases: number
+  positiveCases: number
+  negativeCases: number
+  positiveHits: number
+  recallAt3: number
+  mrrAt3: number
+  negativeFalsePositives: number
+  topK: number
+  minScore: number
+  evaluatedAt: string
+  items: KbEvalItem[]
 }
 
 export interface KbChunk {
@@ -208,4 +309,32 @@ export function listKbChunks(id: number) {
 
 export function searchKb(query: string) {
   return request<KbSearchResult>({ url: '/platform/agent/kb/search', method: 'post', data: { query } })
+}
+
+export function getKbDocument(id: number) {
+  return request<KbDocumentDetail>({ url: `/platform/agent/kb/documents/${id}`, method: 'get' })
+}
+
+export function createKbDocument(data: KbDocumentPayload) {
+  return request<KbDocumentDetail>({ url: '/platform/agent/kb/documents', method: 'post', data })
+}
+
+export function updateKbDocument(id: number, data: KbDocumentPayload) {
+  return request<KbDocumentDetail>({ url: `/platform/agent/kb/documents/${id}`, method: 'put', data })
+}
+
+export function resetKbDocument(id: number) {
+  return request<KbDocumentDetail>({ url: `/platform/agent/kb/documents/${id}/reset`, method: 'post' })
+}
+
+export function deleteKbDocument(id: number) {
+  return request<void>({ url: `/platform/agent/kb/documents/${id}`, method: 'delete' })
+}
+
+export function reindexKb() {
+  return request<KbReindexResult>({ url: '/platform/agent/kb/reindex', method: 'post' })
+}
+
+export function runKbEval() {
+  return request<KbEvalResult>({ url: '/platform/agent/kb/eval', method: 'get' })
 }

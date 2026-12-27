@@ -88,6 +88,23 @@ public class MemberAgentController {
         return R.ok(chatService.resume(identity, conversationNo));
     }
 
+    public record FeedbackRequest(Integer value) {
+    }
+
+    /**
+     * 对某条智能客服回答点赞（1）/ 点踩（-1）/ 取消（0）。
+     */
+    @PostMapping("/conversations/{conversationNo}/messages/{messageId}/feedback")
+    public R<AgentDtos.FeedbackView> feedback(
+            @PathVariable String conversationNo,
+            @PathVariable long messageId,
+            @RequestBody(required = false) FeedbackRequest request,
+            @RequestHeader(value = "Authorization", required = false) String authorization,
+            @RequestHeader(value = "X-Guest-Id", required = false) String guestId) {
+        ChatIdentity identity = identityResolver.resolve(authorization, guestId);
+        return R.ok(chatService.giveFeedback(identity, conversationNo, messageId, request == null ? null : request.value()));
+    }
+
     private static String resolveIp(String realIp, String forwardedFor, HttpServletRequest request) {
         if (realIp != null && !realIp.isBlank()) {
             return realIp.trim();

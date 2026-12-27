@@ -4,7 +4,9 @@
  * - 游客商品推荐（工具调用 searchProducts + action 链接）、游客问订单（NEED_LOGIN + 去登录按钮）
  * - 登录买家查订单（工具调用 listMyOrders + 真实订单链接）、越权访问他人会话 404
  * - 转人工（按钮/关键词）→ 平台端“用户已要求人工服务”标记与筛选 → 买家恢复智能客服
- * - 多厂商故障切换（高权重故障厂商先被选中、失败后自动切到健康 mock）、无启用厂商提示
+ * - 多厂商故障切换（高权重故障厂商先被选中、失败后自动切到健康 mock）与连续失败熔断冷却
+ * - 回答点赞/点踩反馈闭环、知识库在线新增/编辑/删除/恢复默认/重建索引、RAG 评测集与未命中记录
+ * - 无启用厂商提示
  * 运行：node tests/api/agent.mjs
  */
 import http from 'node:http';
@@ -250,6 +252,22 @@ async function cleanupTestProviders(adminToken) {
   }
 }
 
+/** 清理测试期间对知识库的改动：删除 E2E 自定义文档，并还原被人工编辑过的内置文档。 */
+async function cleanupTestKb(adminToken) {
+  if (!adminToken) return;
+  const docs = await api('GET', '/api/platform/agent/kb/documents', { token: adminToken });
+  const rows = docs.json?.data?.documents;
+  if (!Array.isArray(rows)) return;
+  for (const row of rows) {
+    if (row.sourceType === 'CUSTOM' && String(row.title || '').startsWith('运费补贴补充规则')) {
+      await api('DELETE', `/api/platform/agent/kb/documents/${row.id}`, { token: adminToken }).catch(() => {});
+    }
+    if (row.sourceKey === 'invoice-rules' && row.manualEdited) {
+      await api('POST', `/api/platform/agent/kb/documents/${row.id}/reset`, { token: adminToken }).catch(() => {});
+    }
+  }
+}
+
 /** 测试期间临时停用其他真实厂商，避免请求被随机分流到真实模型导致断言不稳定；测试结束恢复启用。 */
 async function pauseOtherProviders(adminToken) {
   const listed = await api('GET', '/api/platform/agent/providers', { token: adminToken });
@@ -385,6 +403,8 @@ try {
 
   // 2. 游客：通用问答（工具调用 + 跳转链接）
   let guestConvNo = null;
+  let guestAssistantId = null;
+  let memberAssistantId = null;
   await step('游客：新建会话并询问商品推荐（工具调用 + action 商品链接）', async () => {
     const created = await api('POST', '/api/agent/conversations', { guestId });
     check(created.json?.code === 200, `游客建会话失败: ${created.text}`);
@@ -399,6 +419,8 @@ try {
     const done = findEvents(res.events, 'done')[0];
     check(done?.data?.status === 'ACTIVE', 'done 事件状态异常');
     check(done?.data?.providerName === 'E2E Mock 主力', `done 厂商异常: ${JSON.stringify(done?.data)}`);
+    check(typeof done?.data?.assistantMessageId === 'number', 'done 事件缺少 assistantMessageId');
+    guestAssistantId = done.data.assistantMessageId;
     const links = allLinks(res.events);
     check(links.some((l) => String(l.url).startsWith('/products')), `缺少商品跳转链接: ${JSON.stringify(links)}`);
     check(mockState.calls - before >= 2, '应至少调用模型两轮（工具调用 + 总结）');
@@ -463,6 +485,10 @@ try {
     check(Array.isArray(o.providers) && o.providers.length >= 1, '总览缺少厂商列表');
     check(o.conversationTotal >= 3 && o.assistantCount >= 1, '总览会话/回复统计异常');
     check(Array.isArray(o.recentConversations) && o.recentConversations.length > 0, '总览缺少最近会话');
+    check(Array.isArray(o.providerHealth) && o.providerHealth.length >= 1, '总览缺少厂商健康度');
+    check(typeof o.providerFailureThreshold === 'number' && typeof o.providerCooldownSeconds === 'number', '总览缺少熔断配置');
+    check(typeof o.feedbackUp === 'number' && typeof o.feedbackDown === 'number', '总览缺少反馈统计');
+    check(typeof o.ragMissCount === 'number' && Array.isArray(o.ragMissTop), '总览缺少 RAG 未命中统计');
 
     const docs = await api('GET', '/api/platform/agent/kb/documents', { token: adminToken });
     check(docs.json?.code === 200 && docs.json.data.documents.length >= 24, `知识库文档接口异常: ${docs.text.slice(0, 120)}`);
@@ -481,6 +507,94 @@ try {
     const noHit = await api('POST', '/api/platform/agent/kb/search', { token: adminToken, body: { query: '推荐一款耳机' } });
     check(noHit.json?.code === 200 && noHit.json.data.hits.length === 0 && noHit.json.data.terms.length === 0,
       '商品推荐类问题不应命中知识库');
+  });
+
+  await step('平台端：RAG 评测集 Recall@3/MRR@3 与负例误召，未命中提问记录并展示在总览', async () => {
+    const evalRes = await api('GET', '/api/platform/agent/kb/eval', { token: adminToken });
+    check(evalRes.json?.code === 200, `RAG 评测接口失败: ${evalRes.text}`);
+    const ev = evalRes.json.data;
+    check(ev.cases >= 24 && ev.positiveCases >= 20 && ev.negativeCases >= 3,
+      `评测集规模异常: ${JSON.stringify({ cases: ev.cases, positive: ev.positiveCases, negative: ev.negativeCases })}`);
+    check(ev.recallAt3 >= 0.85, `Recall@3 过低: ${ev.recallAt3}`);
+    check(ev.mrrAt3 > 0.5, `MRR@3 过低: ${ev.mrrAt3}`);
+    check(ev.negativeFalsePositives === 0, `负例误召回应为 0: ${ev.negativeFalsePositives}`);
+    check(Array.isArray(ev.items) && ev.items.length === ev.cases, '评测明细数量与用例数不一致');
+    check(ev.items.some((i) => i.negative && i.passed), '缺少通过的负例用例');
+    check(ev.items.every((i) => Array.isArray(i.terms) && Array.isArray(i.hits)), '评测明细字段异常');
+
+    const before = (await api('GET', '/api/platform/agent/overview', { token: adminToken })).json.data;
+    const missQuery = '待支付是什么意思';
+    const missGuest = 'guest-e2e-miss';
+    const created = await api('POST', '/api/agent/conversations', { guestId: missGuest });
+    const convNo = created.json.data.conversationNo;
+    const res = await chat({ guestId: missGuest, conversationNo: convNo, content: missQuery });
+    check(findEvents(res.events, 'rag').length === 0, '未命中的问题不应下发 rag 事件');
+    const after = (await api('GET', '/api/platform/agent/overview', { token: adminToken })).json.data;
+    check(after.ragMissCount >= before.ragMissCount + 1,
+      `规则类未命中提问未记录: before=${before.ragMissCount} after=${after.ragMissCount}`);
+    check((after.ragMissTop || []).some((m) => m.query === missQuery),
+      `未命中排行缺少该问题: ${JSON.stringify(after.ragMissTop)}`);
+  });
+
+  await step('平台端：知识库在线新增/编辑/删除、内置编辑与恢复默认、重建索引', async () => {
+    // 1) 新增自定义文档并验证检索立即生效
+    const customContent = '活动期间，符合条件的订单可享受运费补贴。运费补贴每个订单仅限一次，运费补贴不能与其他运费优惠叠加。如需了解运费补贴进度，可查看订单详情。';
+    const created = await api('POST', '/api/platform/agent/kb/documents', {
+      token: adminToken,
+      body: { title: '运费补贴补充规则', category: '发货', content: customContent },
+    });
+    check(created.json?.code === 200 && created.json.data.sourceType === 'CUSTOM', `新增自定义文档失败: ${created.text}`);
+    const customId = created.json.data.id;
+    check(created.json.data.content.includes('运费补贴'), '新增文档详情缺少正文');
+    check(created.json.data.chunkCount >= 1, '新增文档未切块');
+    let search = await api('POST', '/api/platform/agent/kb/search', { token: adminToken, body: { query: '运费补贴补充规则' } });
+    check(search.json?.data?.hits?.some((h) => h.title === '运费补贴补充规则'),
+      `新增文档未被检索命中: ${search.text.slice(0, 200)}`);
+
+    // 2) 编辑再删除自定义文档
+    const updated = await api('PUT', `/api/platform/agent/kb/documents/${customId}`, {
+      token: adminToken,
+      body: { title: '运费补贴补充规则', category: '发货', content: customContent.replace('如需了解运费补贴进度，可查看订单详情。', '') },
+    });
+    check(updated.json?.code === 200 && updated.json.data.manualEdited === false, `编辑自定义文档失败: ${updated.text}`);
+    const deleted = await api('DELETE', `/api/platform/agent/kb/documents/${customId}`, { token: adminToken });
+    check(deleted.json?.code === 200, `删除自定义文档失败: ${deleted.text}`);
+    search = await api('POST', '/api/platform/agent/kb/search', { token: adminToken, body: { query: '运费补贴补充规则' } });
+    check(!search.json?.data?.hits?.some((h) => h.title === '运费补贴补充规则'), '删除后仍命中自定义文档');
+
+    // 3) 内置文档编辑 -> 标记人工编辑 -> 重建索引跳过 -> 恢复默认
+    const docs = await api('GET', '/api/platform/agent/kb/documents', { token: adminToken });
+    const invoice = docs.json.data.documents.find((d) => d.sourceKey === 'invoice-rules');
+    check(Boolean(invoice), '缺少内置发票文档');
+    const detail = await api('GET', `/api/platform/agent/kb/documents/${invoice.id}`, { token: adminToken });
+    check(detail.json?.code === 200 && detail.json.data.manualEdited === false, `读取内置文档详情失败: ${detail.text}`);
+    const originalContent = detail.json.data.content;
+    const edited = await api('PUT', `/api/platform/agent/kb/documents/${invoice.id}`, {
+      token: adminToken,
+      body: {
+        title: invoice.title,
+        category: invoice.category,
+        content: `E2E 临时补充：发票问题可优先查看订单详情页开票说明。\n\n${originalContent}`,
+      },
+    });
+    check(edited.json?.code === 200 && edited.json.data.manualEdited === true, `编辑内置文档失败: ${edited.text}`);
+    search = await api('POST', '/api/platform/agent/kb/search', { token: adminToken, body: { query: '怎么申请开发票' } });
+    check(search.json?.data?.hits?.some((h) => String(h.content).includes('E2E 临时补充')),
+      '编辑后的内置文档未立即生效于检索');
+
+    const reindexed = await api('POST', '/api/platform/agent/kb/reindex', { token: adminToken });
+    check(reindexed.json?.code === 200, `重建索引失败: ${reindexed.text}`);
+    check(reindexed.json.data.skippedManual >= 1, `重建索引应跳过人工编辑文档: ${JSON.stringify(reindexed.json.data)}`);
+    check(reindexed.json.data.totalDocuments >= 24, `重建索引文档总数异常: ${reindexed.json.data.totalDocuments}`);
+    search = await api('POST', '/api/platform/agent/kb/search', { token: adminToken, body: { query: '怎么申请开发票' } });
+    check(search.json?.data?.hits?.some((h) => String(h.content).includes('E2E 临时补充')), '重建索引不应覆盖人工编辑内容');
+
+    const restored = await api('POST', `/api/platform/agent/kb/documents/${invoice.id}/reset`, { token: adminToken });
+    check(restored.json?.code === 200 && restored.json.data.manualEdited === false, `恢复默认失败: ${restored.text}`);
+    check(!String(restored.json.data.content).includes('E2E 临时补充'), '恢复默认后仍包含人工编辑内容');
+
+    const delBuiltin = await api('DELETE', `/api/platform/agent/kb/documents/${invoice.id}`, { token: adminToken });
+    check(delBuiltin.json?.code === 400, `内置文档删除应返回 400: ${delBuiltin.text}`);
   });
 
   // 3. 登录买家：查询本人订单
@@ -507,6 +621,9 @@ try {
     if (firstOrderNo) {
       check(links.some((l) => l.url === `/orders/${firstOrderNo}`), `缺少订单详情链接 ${firstOrderNo}: ${JSON.stringify(links)}`);
     }
+    const done = findEvents(res.events, 'done')[0];
+    check(typeof done?.data?.assistantMessageId === 'number', '买家回答 done 事件缺少 assistantMessageId');
+    memberAssistantId = done.data.assistantMessageId;
   });
 
   await step('安全：游客访问买家会话返回 404', async () => {
@@ -532,6 +649,51 @@ try {
     const assistant = messages.find((m) => m.role === 'ASSISTANT');
     check(assistant?.providerName === 'E2E Mock 主力', '助手消息缺少厂商信息');
     check(assistant?.model === 'mock-chat', '助手消息缺少模型信息');
+  });
+
+  await step('反馈：买家点赞/取消/再点赞与游客点踩，历史回显并计入平台总览与详情', async () => {
+    check(Boolean(memberAssistantId), '缺少买家助手消息 ID');
+    const fbUrl = `/api/agent/conversations/${memberConvNo}/messages/${memberAssistantId}/feedback`;
+    // 1) 点赞
+    const up = await api('POST', fbUrl, { token: buyerToken, body: { value: 1 } });
+    check(up.json?.code === 200 && up.json.data.feedback === 1, `点赞失败: ${up.text}`);
+    let history = await api('GET', `/api/agent/conversations/${memberConvNo}/messages`, { token: buyerToken });
+    let target = history.json.data.messages.find((m) => m.id === memberAssistantId);
+    check(target?.feedback === 1, `历史未回显点赞: ${JSON.stringify(target?.feedback)}`);
+    // 2) 取消反馈
+    const cancel = await api('POST', fbUrl, { token: buyerToken, body: { value: 0 } });
+    check(cancel.json?.code === 200 && cancel.json.data.feedback === null, `取消反馈失败: ${cancel.text}`);
+    history = await api('GET', `/api/agent/conversations/${memberConvNo}/messages`, { token: buyerToken });
+    target = history.json.data.messages.find((m) => m.id === memberAssistantId);
+    check(target?.feedback == null, '取消反馈后历史应为空');
+    // 3) 再次点赞
+    const again = await api('POST', fbUrl, { token: buyerToken, body: { value: 1 } });
+    check(again.json?.code === 200 && again.json.data.feedback === 1, `再次点赞失败: ${again.text}`);
+    // 4) 非法值 / 越权 / 不存在的消息
+    const bad = await api('POST', fbUrl, { token: buyerToken, body: { value: 2 } });
+    check(bad.json?.code === 400, `非法反馈值应返回 400: ${bad.text}`);
+    const cross = await api('POST', fbUrl, { guestId, body: { value: -1 } });
+    check(cross.json?.code === 404, `越权反馈应返回 404: ${cross.text}`);
+    const missing = await api('POST', `/api/agent/conversations/${memberConvNo}/messages/99999999/feedback`, { token: buyerToken, body: { value: 1 } });
+    check(missing.json?.code === 404, `不存在的消息应返回 404: ${missing.text}`);
+    // 5) 游客对商品推荐回答点踩
+    check(Boolean(guestAssistantId), '缺少游客助手消息 ID');
+    const down = await api('POST', `/api/agent/conversations/${guestConvNo}/messages/${guestAssistantId}/feedback`, {
+      guestId,
+      body: { value: -1 },
+    });
+    check(down.json?.code === 200 && down.json.data.feedback === -1, `游客点踩失败: ${down.text}`);
+    // 6) 平台端总览统计与点踩列表、详情回显
+    const overview = await api('GET', '/api/platform/agent/overview', { token: adminToken });
+    const o = overview.json?.data;
+    check(o?.feedbackUp >= 1 && o?.feedbackDown >= 1, `总览反馈统计异常: up=${o?.feedbackUp} down=${o?.feedbackDown}`);
+    check(typeof o?.feedbackRate === 'number' && o.feedbackRate > 0 && o.feedbackRate <= 100, `满意度异常: ${o?.feedbackRate}`);
+    check(Array.isArray(o?.negativeFeedbacks)
+      && o.negativeFeedbacks.some((n) => n.conversationNo === guestConvNo && String(n.question || '').includes('推荐')),
+      `总览点踩列表缺少游客会话: ${JSON.stringify(o?.negativeFeedbacks)}`);
+    const detail = await api('GET', `/api/platform/agent/conversations/${memberConvNo}`, { token: adminToken });
+    const memberMsg = detail.json.data.messages.find((m) => m.id === memberAssistantId);
+    check(memberMsg?.feedback === 1, `平台会话详情未回显反馈: ${memberMsg?.feedback}`);
   });
 
   // 4. 转人工：按钮 / 关键词 / 等待期固定回复 / 恢复
@@ -599,6 +761,40 @@ try {
     check(detail.json?.data?.conversation?.lastProviderName === 'E2E Mock 主力', '平台记录最近厂商不正确');
   });
 
+  await step('熔断：故障厂商连续失败 3 次进入冷却，冷却期内分流跳过并展示在运行总览', async () => {
+    const guest = 'guest-e2e-failover';
+    const created = await api('POST', '/api/agent/conversations', { guestId: guest });
+    const convNo = created.json.data.conversationNo;
+    // 上一步已失败 1 次，再失败 2 次触发熔断（阈值默认 3）
+    for (let i = 0; i < 2; i++) {
+      const res = await chat({ guestId: guest, conversationNo: convNo, content: '你好' });
+      check(concatDelta(res.events).includes('MOCK_ANSWER'), `触发熔断前应能故障切换到健康厂商: ${concatDelta(res.events)}`);
+    }
+    const overview = await api('GET', '/api/platform/agent/overview', { token: adminToken });
+    const healthRows = overview.json?.data?.providerHealth || [];
+    const broken = healthRows.find((p) => p.name === 'E2E Mock 故障');
+    check(Boolean(broken), '总览缺少故障厂商健康度');
+    check(broken.failureCount >= 3 && broken.consecutiveFailures >= 3, `故障厂商失败计数异常: ${JSON.stringify(broken)}`);
+    check(broken.breakerOpen === true && broken.cooldownRemainingMs > 0, `故障厂商应处于熔断冷却期: ${JSON.stringify(broken)}`);
+    const healthy = healthRows.find((p) => p.name === 'E2E Mock 主力');
+    check(Boolean(healthy) && healthy.successCount >= 1 && healthy.breakerOpen === false, `健康厂商统计异常: ${JSON.stringify(healthy)}`);
+    check(typeof healthy.avgLatencyMs === 'number' && healthy.avgLatencyMs >= 0, '健康厂商缺少平均耗时');
+    check(overview.json.data.providerFailureThreshold === 3 && overview.json.data.providerCooldownSeconds >= 1,
+      '总览缺少熔断阈值/冷却配置');
+
+    // 冷却期内再发消息：故障厂商被路由跳过，失败次数不再增加，只由健康厂商回答
+    const res = await chat({ guestId: guest, conversationNo: convNo, content: '你好' });
+    check(concatDelta(res.events).includes('MOCK_ANSWER'), '熔断期间回答异常');
+    const done = findEvents(res.events, 'done')[0];
+    check(done?.data?.providerName === 'E2E Mock 主力', `熔断期间应由健康厂商回答: ${done?.data?.providerName}`);
+    const after = (await api('GET', '/api/platform/agent/overview', { token: adminToken })).json.data;
+    const brokenAfter = (after.providerHealth || []).find((p) => p.name === 'E2E Mock 故障');
+    check(brokenAfter && brokenAfter.failureCount === broken.failureCount,
+      `熔断冷却期内不应继续尝试故障厂商: failureCount ${broken.failureCount} -> ${brokenAfter?.failureCount}`);
+    const healthyAfter = (after.providerHealth || []).find((p) => p.name === 'E2E Mock 主力');
+    check(healthyAfter && healthyAfter.successCount > healthy.successCount, '健康厂商成功次数未增加');
+  });
+
   // 6. 清理厂商 & 无启用厂商提示
   await step('平台端：删除本脚本创建的厂商；无启用厂商时买家收到明确提示', async () => {
     for (const id of [...createdProviderIds]) {
@@ -620,6 +816,7 @@ try {
   results.push({ name: 'FATAL', status: 'FAIL', message: String(error?.message ?? error) });
 } finally {
   await cleanupTestProviders(adminToken).catch(() => {});
+  await cleanupTestKb(adminToken).catch(() => {});
   await restorePausedProviders(adminToken).catch(() => {});
   if (mockServer) await new Promise((resolve) => mockServer.close(resolve));
   try {

@@ -18,11 +18,14 @@ public class ProviderService {
     private final ProviderRepository repository;
     private final ApiKeyCipher apiKeyCipher;
     private final LlmClient llmClient;
+    private final ProviderHealthTracker healthTracker;
 
-    public ProviderService(ProviderRepository repository, ApiKeyCipher apiKeyCipher, LlmClient llmClient) {
+    public ProviderService(ProviderRepository repository, ApiKeyCipher apiKeyCipher, LlmClient llmClient,
+                           ProviderHealthTracker healthTracker) {
         this.repository = repository;
         this.apiKeyCipher = apiKeyCipher;
         this.llmClient = llmClient;
+        this.healthTracker = healthTracker;
     }
 
     public List<ProviderView> list() {
@@ -57,18 +60,21 @@ public class ProviderService {
             p.setApiKeyLast4(ApiKeyCipher.last4(apiKey));
         }
         repository.update(p);
+        healthTracker.reset(id);
         return ProviderView.from(require(id));
     }
 
     public ProviderView toggle(long id) {
         Provider p = require(id);
         repository.updateEnabled(id, !p.isEnabled());
+        healthTracker.reset(id);
         return ProviderView.from(require(id));
     }
 
     public void delete(long id) {
         require(id);
         repository.delete(id);
+        healthTracker.reset(id);
     }
 
     public LlmClient.TestResult test(long id) {

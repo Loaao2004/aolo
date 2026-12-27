@@ -20,6 +20,19 @@ const maxToolCount = computed(() => Math.max(1, ...(data.value?.toolStats || [])
 const maxRagCount = computed(() => Math.max(1, ...(data.value?.ragSourceStats || []).map((i) => i.count)))
 const totalTokens = computed(() => (data.value ? data.value.promptTokens + data.value.completionTokens : 0))
 
+function successRate(p: { successCount: number; failureCount: number }): string {
+  const total = p.successCount + p.failureCount
+  return total === 0 ? '—' : `${Math.round((p.successCount * 1000) / total) / 10}%`
+}
+
+function cooldownText(ms: number): string {
+  return `${Math.max(1, Math.ceil(ms / 1000))}s`
+}
+
+function goConversation(keyword: string) {
+  router.push({ path: '/agent/conversations', query: { keyword } })
+}
+
 function userLabel(item: { userType: string; buyerId?: number | null; guestId?: string | null }): string {
   if (item.userType === 'BUYER' || item.buyerId != null) return `买家 #${item.buyerId}`
   const gid = item.guestId || ''
@@ -140,6 +153,16 @@ onMounted(load)
           <div class="stat-value">{{ totalTokens.toLocaleString() }}</div>
           <div class="stat-sub">输入 {{ data.promptTokens.toLocaleString() }} / 输出 {{ data.completionTokens.toLocaleString() }}</div>
         </div>
+        <div class="stat-card">
+          <div class="stat-label">回答满意度</div>
+          <div class="stat-value">{{ data.feedbackRate != null ? `${data.feedbackRate}%` : '—' }}</div>
+          <div class="stat-sub">有用 {{ data.feedbackUp }} · 没用 {{ data.feedbackDown }}（用户点赞 / 点踩）</div>
+        </div>
+        <div class="stat-card" :class="{ warn: data.ragMissCount > 0 }">
+          <div class="stat-label">规则类提问未命中</div>
+          <div class="stat-value">{{ data.ragMissCount }}</div>
+          <div class="stat-sub">含领域词但未命中知识库，待补文档</div>
+        </div>
       </div>
 
       <!-- 待人工 + 模型厂商 -->
@@ -164,25 +187,40 @@ onMounted(load)
 
         <div class="panel-card">
           <div class="panel-head">
-            <b>模型厂商状态</b>
+            <b>模型厂商健康度</b>
             <button class="link" @click="goProviders">模型接入 →</button>
           </div>
-          <el-table v-if="data.providers.length" :data="data.providers" size="small">
-            <el-table-column label="名称" min-width="110">
-              <template #default="{ row }"><span class="title">{{ row.name }}</span></template>
-            </el-table-column>
-            <el-table-column label="模型" min-width="120">
-              <template #default="{ row }"><span class="mono">{{ row.model }}</span></template>
-            </el-table-column>
-            <el-table-column label="权重" width="60">
-              <template #default="{ row }"><span class="mono">{{ row.weight }}</span></template>
-            </el-table-column>
-            <el-table-column label="状态" width="85">
+          <el-table v-if="data.providerHealth.length" :data="data.providerHealth" size="small">
+            <el-table-column label="名称 / 模型" min-width="130">
               <template #default="{ row }">
-                <span class="status-pill" :class="row.enabled ? 'ok' : 'draft'">{{ row.enabled ? '已启用' : '已停用' }}</span>
+                <div class="title">{{ row.name }}</div>
+                <div class="meta mono">{{ row.model }} · 权重 {{ row.weight }}</div>
+              </template>
+            </el-table-column>
+            <el-table-column label="成功 / 失败" width="92">
+              <template #default="{ row }"><span class="mono">{{ row.successCount }} / {{ row.failureCount }}</span></template>
+            </el-table-column>
+            <el-table-column label="成功率" width="70">
+              <template #default="{ row }"><span class="mono">{{ successRate(row) }}</span></template>
+            </el-table-column>
+            <el-table-column label="平均耗时" width="82">
+              <template #default="{ row }">
+                <span class="mono">{{ row.avgLatencyMs > 0 ? `${row.avgLatencyMs} ms` : '—' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="状态" width="132">
+              <template #default="{ row }">
+                <span v-if="!row.enabled" class="status-pill draft">已停用</span>
+                <span v-else-if="row.breakerOpen" class="breaker-pill" :title="row.lastError || ''">
+                  熔断中 · 剩余 {{ cooldownText(row.cooldownRemainingMs) }}
+                </span>
+                <span v-else class="status-pill ok">正常</span>
               </template>
             </el-table-column>
           </el-table>
+          <div v-if="data.providerHealth.length" class="panel-tip">
+            连续失败 {{ data.providerFailureThreshold }} 次触发熔断，冷却 {{ data.providerCooldownSeconds }} 秒；冷却期内分流自动跳过该厂商，全部厂商熔断时兜底放行。
+          </div>
           <div v-else class="empty-hint">尚未配置模型厂商</div>
         </div>
       </div>
@@ -214,6 +252,46 @@ onMounted(load)
             </div>
           </template>
           <div v-else class="empty-hint">暂无 RAG 命中记录</div>
+        </div>
+      </div>
+
+      <!-- RAG 未命中提问 + 点踩回答 -->
+      <div class="two-col">
+        <div class="panel-card">
+          <div class="panel-head">
+            <b>RAG 未命中提问</b>
+            <span class="meta">有领域词但未命中知识库，共 {{ data.ragMissCount }} 次</span>
+          </div>
+          <div v-if="data.ragMissTop.length" class="miss-list">
+            <div v-for="item in data.ragMissTop" :key="item.query" class="miss-item">
+              <div class="miss-main">
+                <div class="miss-query">{{ item.query }}</div>
+                <div class="meta">最近一次：{{ item.lastAt || '—' }}</div>
+              </div>
+              <span class="miss-count">×{{ item.count }}</span>
+            </div>
+          </div>
+          <div v-else class="empty-hint">暂无未命中提问，规则类问题都能命中知识库</div>
+          <div class="panel-foot"><button class="link" @click="goKnowledge">去知识库补充文档 →</button></div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head">
+            <b>点踩回答</b>
+            <span class="meta">用户反馈“没用”的回答（最近 {{ data.negativeFeedbacks.length }} 条）</span>
+          </div>
+          <div v-if="data.negativeFeedbacks.length" class="neg-list">
+            <div v-for="item in data.negativeFeedbacks" :key="item.messageId" class="neg-item">
+              <div class="neg-top">
+                <span class="neg-pill">没用</span>
+                <span class="meta">{{ item.createdAt || '—' }}{{ item.providerName ? ` · ${item.providerName}` : '' }}</span>
+                <button class="link" @click="goConversation(item.conversationNo)">查看会话 →</button>
+              </div>
+              <div class="neg-q">问：{{ item.question || '（未找到对应提问）' }}</div>
+              <div class="neg-a">答：{{ item.answer || '' }}</div>
+            </div>
+          </div>
+          <div v-else class="empty-hint">暂无点踩回答</div>
         </div>
       </div>
 
@@ -287,7 +365,7 @@ onMounted(load)
 .cap-chip.off { color: var(--muted); text-decoration: line-through; }
 .cap-foot { font-size: 12px; margin-top: auto; }
 
-.stat-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
 .stat-card {
   padding: 12px 14px;
   border: 1px solid var(--line, #e6e4df);
@@ -295,6 +373,7 @@ onMounted(load)
   background: #fff;
 }
 .stat-card.danger { border-color: #f5c2bd; background: #fef4f2; }
+.stat-card.warn { border-color: #f0d9b5; background: #fffaf0; }
 .stat-label { font-size: 12px; color: var(--muted); }
 .stat-value { font-size: 24px; font-weight: 700; color: var(--ink, #15181c); line-height: 1.35; font-variant-numeric: tabular-nums; }
 .stat-card.danger .stat-value { color: #b42318; }
@@ -338,10 +417,65 @@ onMounted(load)
 .bar-fill.rag { background: #e8552f; opacity: 0.8; }
 .bar-count { text-align: right; color: var(--ink, #15181c); font-variant-numeric: tabular-nums; }
 
+.breaker-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fff4e5;
+  color: #b54708;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.panel-tip { margin-top: 8px; font-size: 11.5px; color: var(--muted); line-height: 1.6; }
+.panel-foot { margin-top: 8px; font-size: 12px; }
+
+.miss-list { display: flex; flex-direction: column; gap: 8px; }
+.miss-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--line, #e6e4df);
+  border-radius: 8px;
+  background: var(--surface-2, #fbfaf8);
+}
+.miss-main { min-width: 0; }
+.miss-query { font-size: 13px; color: var(--ink, #15181c); word-break: break-word; }
+.miss-count { flex: none; font-size: 12px; font-weight: 700; color: #b54708; font-variant-numeric: tabular-nums; }
+
+.neg-list { display: flex; flex-direction: column; gap: 10px; }
+.neg-item { padding: 9px 11px; border: 1px solid #f5c2bd; border-radius: 8px; background: #fef7f6; }
+.neg-top { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+.neg-top .link { margin-left: auto; }
+.neg-pill {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fdecea;
+  color: #b42318;
+  font-size: 11.5px;
+  font-weight: 600;
+  flex: none;
+}
+.neg-q { font-size: 12.5px; color: var(--ink, #15181c); font-weight: 600; line-height: 1.55; word-break: break-word; }
+.neg-a {
+  margin-top: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  word-break: break-word;
+}
+
 .empty-hint { padding: 16px 4px; text-align: center; color: var(--muted); font-size: 12.5px; }
 
 @media (max-width: 1280px) {
-  .stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .cap-grid { grid-template-columns: 1fr; }
 }
 </style>

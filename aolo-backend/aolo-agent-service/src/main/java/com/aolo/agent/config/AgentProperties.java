@@ -42,4 +42,10 @@ public class AgentProperties {
 
     /** RAG 片段召回的最低 BM25 分数阈值，低于该值不注入提示词。 */
     private double ragMinScore = 0.9;
+
+    /** 厂商连续失败达到该次数后触发熔断（进入冷却期，期间路由不再选择该厂商）。 */
+    private int providerFailureThreshold = 3;
+
+    /** 厂商熔断冷却时间（秒）。 */
+    private int providerCooldownSeconds = 30;
 }

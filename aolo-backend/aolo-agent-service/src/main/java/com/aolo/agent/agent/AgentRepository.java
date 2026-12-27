@@ -65,6 +65,10 @@ public class AgentRepository {
         m.setStatus(rs.getString("status"));
         m.setLinksJson(rs.getString("links_json"));
         m.setRagSourcesJson(rs.getString("rag_sources_json"));
+        int feedback = rs.getInt("feedback");
+        m.setFeedback(rs.wasNull() ? null : feedback);
+        Timestamp feedbackAt = rs.getTimestamp("feedback_at");
+        m.setFeedbackAt(feedbackAt == null ? null : feedbackAt.toLocalDateTime());
         Timestamp created = rs.getTimestamp("created_at");
         m.setCreatedAt(created == null ? null : created.toLocalDateTime());
         return m;
@@ -180,6 +184,20 @@ public class AgentRepository {
         }, keyHolder);
         Number key = keyHolder.getKey();
         return key == null ? 0L : key.longValue();
+    }
+
+    /**
+     * 更新助手消息的用户反馈（仅允许 ASSISTANT 角色）；feedback 为 null 表示取消反馈。
+     * 返回受影响行数，0 表示消息不存在或不属于该会话。
+     */
+    public int updateFeedback(long messageId, long conversationId, Integer feedback) {
+        if (feedback == null) {
+            return jdbc.update("UPDATE agent_message SET feedback = NULL, feedback_at = NULL "
+                    + "WHERE id = ? AND conversation_id = ? AND role = 'ASSISTANT'", messageId, conversationId);
+        }
+        return jdbc.update("UPDATE agent_message SET feedback = ?, feedback_at = ? "
+                        + "WHERE id = ? AND conversation_id = ? AND role = 'ASSISTANT'",
+                feedback, Timestamp.valueOf(LocalDateTime.now()), messageId, conversationId);
     }
 
     public List<AgentMessage> listMessages(long conversationId, boolean includeTool) {
