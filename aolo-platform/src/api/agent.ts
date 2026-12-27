@@ -65,6 +65,7 @@ export interface PlatformMessage {
 export interface PlatformConversationDetail {
   conversation: PlatformConversationItem
   messages: PlatformMessage[]
+  summary?: string | null
 }
 
 export function listProviders() {

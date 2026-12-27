@@ -45,6 +45,7 @@ public final class AgentDtos {
                                   List<RagSourceView> sources, Integer feedback, String feedbackReason) {
     }
 
-    public record PlatformConversationDetail(PlatformConversationItem conversation, List<PlatformMessage> messages) {
+    public record PlatformConversationDetail(PlatformConversationItem conversation, List<PlatformMessage> messages,
+                                             String summary) {
     }
 }

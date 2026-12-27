@@ -38,6 +38,7 @@ app:
     max-tool-rounds: ${AOLO_AGENT_MAX_TOOL_ROUNDS:4}
     history-limit: ${AOLO_AGENT_HISTORY_LIMIT:20}
     history-token-budget: ${AOLO_AGENT_HISTORY_TOKEN_BUDGET:2400}
+    summary-enabled: ${AOLO_AGENT_SUMMARY_ENABLED:true}
     max-content-length: ${AOLO_AGENT_MAX_CONTENT_LENGTH:2000}
     max-stream-seconds: ${AOLO_AGENT_MAX_STREAM_SECONDS:90}
     mcp-enabled: ${AOLO_AGENT_MCP_ENABLED:true}

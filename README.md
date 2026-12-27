@@ -19,7 +19,7 @@ Aolo 是多商户电商系统，包含买家端、商家端、平台端三个前
 - 网关统一鉴权，Nacos 服务发现，Nacos 不可用时回退静态上游。
 - 通知 Outbox 投递到 RabbitMQ，notify 服务幂等落库，支持重试与死信队列，可回退 Redis Stream。
 - WebSocket 实时通知。
-- 智能客服：买家端全局悬浮入口与对话抽屉，游客/买家均可提问，SSE 流式回答，回答下方可点赞/点踩并选择原因（答非所问 / 信息不准 / 没查到 / 其他），点踩后可一键转人工，支持历史会话列表切换；Agent 只读调用商品、订单、售后、优惠券等工具并给出站内跳转。平台端可配置多个 OpenAI 兼容模型厂商（API Key 加密、掩码回显、按最少在途与权重分流、失败自动切换，并统计成功率/平均耗时，连续失败自动熔断冷却），并提供 **运行总览**（模型厂商健康度、MCP 工具、RAG 知识库、会话 / 待人工 / 工具调用 / Token 指标、回答满意度、点踩原因分布与待优化问题列表、RAG 未命中提问、近 7 天运行趋势）、**模型接入**、**知识库**（24 篇规则/FAQ 文档、47 个分块，支持在线新增/编辑/恢复默认、重建索引、文档分块查看、检索测试与 RAG 评测集 Recall@3 / MRR@3）与 **会话记录**（“用户已要求人工服务”提醒）。工具按 MCP 协议（JSON-RPC 2.0 / Streamable HTTP，`initialize`、`tools/list`、`tools/call`）发现与调用，MCP 不可用时回退本地直连；RAG 采用文档切块 + 领域词典 + BM25 的轻量检索，命中片段注入提示词并在回答下方标注“参考规则”，规则类提问未命中时记录待补文档；长对话按条数上限与 token 预算裁剪上下文；MCP 端点按游客身份 / 登录凭证 / IP 限流（默认 60 次/分钟）。
+- 智能客服：买家端全局悬浮入口与对话抽屉，游客/买家均可提问，SSE 流式回答，回答下方可点赞/点踩并选择原因（答非所问 / 信息不准 / 没查到 / 其他），点踩后可一键转人工，支持历史会话列表切换；Agent 只读调用商品、订单、售后、优惠券等工具并给出站内跳转。平台端可配置多个 OpenAI 兼容模型厂商（API Key 加密、掩码回显、按最少在途与权重分流、失败自动切换，并统计成功率/平均耗时，连续失败自动熔断冷却），并提供 **运行总览**（模型厂商健康度、MCP 工具、RAG 知识库、会话 / 待人工 / 工具调用 / Token 指标、回答满意度、点踩原因分布与待优化问题列表、RAG 未命中提问、近 7 天运行趋势）、**模型接入**、**知识库**（24 篇规则/FAQ 文档、47 个分块，支持在线新增/编辑/恢复默认、重建索引、文档分块查看、检索测试与 RAG 评测集 Recall@3 / MRR@3）与 **会话记录**（“用户已要求人工服务”提醒）。工具按 MCP 协议（JSON-RPC 2.0 / Streamable HTTP，`initialize`、`tools/list`、`tools/call`）发现与调用，MCP 不可用时回退本地直连；RAG 采用文档切块 + 领域词典 + BM25 的轻量检索，命中片段注入提示词并在回答下方标注“参考规则”，规则类提问未命中时记录待补文档；长对话按条数上限与 token 预算裁剪上下文，滑出窗口的更早消息自动压缩为滚动摘要（模型失败时退回提取式摘要）存入会话并注入后续请求；MCP 端点按游客身份 / 登录凭证 / IP 限流（默认 60 次/分钟）。
 - 库存原子预占、`requestId` 幂等下单、按店铺拆单。
 - Prometheus 指标、Grafana 中文看板与告警规则。
 
@@ -102,7 +102,7 @@ docker compose --profile observability up -d prometheus grafana
 | 平台管理员 | `admin` | `admin123` |
 | 写入测试账号 | `wbqa01` | `123456` |
 
-首次启动会执行 `db/` 下的脚本建表并导入演示数据。已有数据卷升级时需手动执行 `db/v5_domain_schemas.sql`、`db/v6_ops_monitor.sql`、`db/v7_agent.sql`、`db/v8_agent_rag_mcp.sql`、`db/v9_agent_console.sql`、`db/v10_agent_improvements.sql` 与 `db/v11_agent_feedback_reason.sql`。
+首次启动会执行 `db/` 下的脚本建表并导入演示数据。已有数据卷升级时需手动执行 `db/v5_domain_schemas.sql`、`db/v6_ops_monitor.sql`、`db/v7_agent.sql`、`db/v8_agent_rag_mcp.sql`、`db/v9_agent_console.sql`、`db/v10_agent_improvements.sql`、`db/v11_agent_feedback_reason.sql` 与 `db/v12_agent_conversation_summary.sql`。
 
 默认端口冲突时可在 `.env` 修改 `*_PORT`。平台端口不是 5175 时，需要同时把 `AOLO_OPS_GRAFANA_ROOT_URL` 改为 `http://localhost:<PLATFORM_PORT>/api/ops/grafana/`。
 
@@ -144,6 +144,7 @@ npm run dev
 | `AOLO_AGENT_MCP_ENABLED` / `AOLO_AGENT_RAG_ENABLED` | `true` / `true` | 是否启用 MCP 工具协议与 RAG 知识库检索 |
 | `AOLO_AGENT_PROVIDER_FAILURE_THRESHOLD` / `AOLO_AGENT_PROVIDER_COOLDOWN_SECONDS` | `3` / `30` | 厂商连续失败熔断阈值（次）与冷却时间（秒） |
 | `AOLO_AGENT_HISTORY_LIMIT` / `AOLO_AGENT_HISTORY_TOKEN_BUDGET` / `AOLO_AGENT_MCP_RATE_LIMIT` | `20` / `2400` / `60` | 上下文历史条数上限、估算 token 预算与 MCP 端点每分钟限流 |
+| `AOLO_AGENT_SUMMARY_ENABLED` | `true` | 上下文超出预算时是否把更早对话压缩为会话摘要并注入上下文 |
 | `AOLO_NOTIFY_TRANSPORT` | `rabbitmq` | 通知通道，可设为 `redis-stream` 回退 |
 | `AOLO_GATEWAY_AUTH_ENABLED` | `true` | 网关登录校验开关 |
 | `AOLO_GATEWAY_DISCOVERY_ENABLED` | `true` | Nacos 服务发现开关 |
@@ -162,7 +163,7 @@ npm run dev
 - `aolo_notify`：通知
 - `aolo_agent`：智能客服模型厂商配置、会话与消息（含回答反馈）、RAG 知识库文档与分块、未命中提问记录
 
-建表脚本在 `db/`。v1 为初始表结构，v2、v3 为业务增量，v4 拆出通知库，v5 拆出账户、商品、交易三域并建立 BFF 视图，v6 增加运维监管菜单与权限，v7 创建智能客服库 `aolo_agent` 与平台端智能客服菜单/权限，v8 增加知识库文档/分块表与消息的 RAG 来源列，v9 增加智能客服“运行总览”“知识库”平台菜单与权限，v10 增加回答反馈列、RAG 未命中提问表与知识库在线编辑字段，v11 增加点踩原因列。旧的 `aolo` 库仅保留只读。
+建表脚本在 `db/`。v1 为初始表结构，v2、v3 为业务增量，v4 拆出通知库，v5 拆出账户、商品、交易三域并建立 BFF 视图，v6 增加运维监管菜单与权限，v7 创建智能客服库 `aolo_agent` 与平台端智能客服菜单/权限，v8 增加知识库文档/分块表与消息的 RAG 来源列，v9 增加智能客服“运行总览”“知识库”平台菜单与权限，v10 增加回答反馈列、RAG 未命中提问表与知识库在线编辑字段，v11 增加点踩原因列，v12 增加会话滚动摘要字段（`summary`、`summary_until_message_id`、`summary_updated_at`）。旧的 `aolo` 库仅保留只读。
 
 ## 接口
 
@@ -170,7 +171,7 @@ npm run dev
 - `/api/public/**` 免登录；`/api/member/**`、`/api/merchant/**`、`/api/platform/**` 需要对应端 Token，请求头 `Authorization: Bearer <token>`
 - 响应格式 `{ code, msg, data }`，未登录返回 401，无权限返回 403
 - 金额为 number，时间为 ISO-8601，分页参数 `pageNum`、`pageSize`，响应头带 `X-Trace-Id`
-- 智能客服：买家/游客对话走 `/api/agent/**`（消息接口返回 `text/event-stream`）；MCP Server 端点为 `/api/agent/mcp`（JSON-RPC 2.0，支持 `initialize`、`tools/list`、`tools/call`）；买家点赞/点踩反馈 `POST /api/agent/conversations/{conversationNo}/messages/{messageId}/feedback`（body：`{value: 1|-1|0, reason?: WRONG_INTENT|INACCURATE|NOT_FOUND|OTHER}`，点赞/取消会清空点踩原因），本人历史会话列表 `GET /api/agent/conversations`；平台端运行总览 `/api/platform/agent/overview`、近 7 天趋势 `GET /api/platform/agent/overview/trend?days=7`、知识库 `/api/platform/agent/kb/**`（文档增删改查、`POST /kb/reindex` 重建索引、`GET /kb/eval` RAG 评测、`POST /kb/search` 检索测试）、模型接入与会话记录走 `/api/platform/agent/**`；MCP 端点超过每分钟限流返回 HTTP 429 与 JSON-RPC 错误（-32000）
+- 智能客服：买家/游客对话走 `/api/agent/**`（消息接口返回 `text/event-stream`）；MCP Server 端点为 `/api/agent/mcp`（JSON-RPC 2.0，支持 `initialize`、`tools/list`、`tools/call`）；买家点赞/点踩反馈 `POST /api/agent/conversations/{conversationNo}/messages/{messageId}/feedback`（body：`{value: 1|-1|0, reason?: WRONG_INTENT|INACCURATE|NOT_FOUND|OTHER}`，点赞/取消会清空点踩原因），本人历史会话列表 `GET /api/agent/conversations`；平台端运行总览 `/api/platform/agent/overview`、近 7 天趋势 `GET /api/platform/agent/overview/trend?days=7`、会话详情 `GET /api/platform/agent/conversations/{no}`（含 `summary` 上下文摘要）、知识库 `/api/platform/agent/kb/**`（文档增删改查、`POST /kb/reindex` 重建索引、`GET /kb/eval` RAG 评测、`POST /kb/search` 检索测试）、模型接入与会话记录走 `/api/platform/agent/**`；MCP 端点超过每分钟限流返回 HTTP 429 与 JSON-RPC 错误（-32000）
 
 ## 测试
 
@@ -189,7 +190,7 @@ node tests/api/agent.mjs
 node tests/api/load.mjs
 ```
 
-`agent.mjs` 会自带一个 mock 的 OpenAI 兼容模型服务，覆盖厂商配置与掩码、MCP 协议握手/工具调用/错误码/端点限流、RAG 知识库召回与评测集/未命中记录、知识库在线新增/编辑/删除/恢复默认/重建索引、平台端运行总览（含厂商健康度熔断、反馈统计/点踩原因分布与近 7 天趋势）、买家/游客历史会话列表、回答点赞/点踩与点踩原因、转人工标记、多厂商故障切换与连续失败熔断，无需真实 API Key。
+`agent.mjs` 会自带一个 mock 的 OpenAI 兼容模型服务，覆盖厂商配置与掩码、MCP 协议握手/工具调用/错误码/端点限流、RAG 知识库召回与评测集/未命中记录、知识库在线新增/编辑/删除/恢复默认/重建索引、平台端运行总览（含厂商健康度熔断、反馈统计/点踩原因分布与近 7 天趋势）、长对话滚动摘要与摘要注入、买家/游客历史会话列表、回答点赞/点踩与点踩原因、转人工标记、多厂商故障切换与连续失败熔断，无需真实 API Key。
 
 `--write` 会写入测试数据，对共享环境执行前先备份数据库。
 

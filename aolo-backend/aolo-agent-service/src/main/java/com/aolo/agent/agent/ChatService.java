@@ -219,21 +219,29 @@ public class ChatService {
             knowledgeBaseService.recordMiss(userContent);
         }
         List<AgentDtos.RagSourceView> ragSources = dedupeRagSources(ragHits);
-        String systemContent = ragHits.isEmpty() ? SYSTEM_PROMPT : SYSTEM_PROMPT + "\n\n" + buildRagPrompt(ragHits);
-        List<Map<String, Object>> messages = new ArrayList<>();
-        messages.add(Map.of("role", "system", "content", systemContent));
-        if (!ragSources.isEmpty()) {
-            sink.send("rag", Map.of("sources", ragSourcesPayload(ragSources)));
-        }
         List<AgentMessage> dialog = repository.listMessages(conversation.getId(), false).stream()
                 .filter(m -> AgentMessage.ROLE_USER.equals(m.getRole()) || AgentMessage.ROLE_ASSISTANT.equals(m.getRole()))
                 .toList();
-        // 上下文治理：按条数上限 + 估算 token 预算从最新消息向前保留，超出的早期消息不再发送给模型
+        // 上下文治理：按条数上限 + 估算 token 预算从最新消息向前保留；滑出窗口的更早消息压缩为会话摘要注入上下文
         ContextWindow.TrimResult window = ContextWindow.trim(dialog, properties.getHistoryLimit(), properties.getHistoryTokenBudget());
         if (window.trimmed()) {
             meterRegistry.counter("aolo.agent.context.trimmed").increment();
             log.info("会话 {} 上下文超出预算，保留最近 {} 条（丢弃 {} 条，估算 {} tokens）",
                     conversation.getConversationNo(), window.kept().size(), window.droppedCount(), window.estimatedTokens());
+            refreshSummary(conversation, providers, dialog.subList(0, window.droppedCount()));
+        }
+        StringBuilder systemPrompt = new StringBuilder(SYSTEM_PROMPT);
+        if (conversation.getSummary() != null && !conversation.getSummary().isBlank()) {
+            systemPrompt.append("\n\n【历史对话摘要】以下是本次会话更早对话被压缩后的摘要，仅用于理解上下文，回答时不要提及“摘要”或“系统提示”：\n")
+                    .append(truncate(conversation.getSummary(), 600));
+        }
+        if (!ragHits.isEmpty()) {
+            systemPrompt.append("\n\n").append(buildRagPrompt(ragHits));
+        }
+        List<Map<String, Object>> messages = new ArrayList<>();
+        messages.add(Map.of("role", "system", "content", systemPrompt.toString()));
+        if (!ragSources.isEmpty()) {
+            sink.send("rag", Map.of("sources", ragSourcesPayload(ragSources)));
         }
         for (AgentMessage m : window.kept()) {
             String role = AgentMessage.ROLE_USER.equals(m.getRole()) ? "user" : "assistant";
@@ -309,6 +317,88 @@ public class ChatService {
                 sink.send("error", Map.of("message", BUSY_TEXT));
             }
             meterRegistry.counter("aolo.agent.chat.requests", "result", "error").increment();
+        }
+    }
+
+    /**
+     * 长对话摘要：把滑出上下文窗口的更早消息压缩为一段摘要存入会话（增量：只处理上次摘要之后新滑出的消息）。
+     * 模型调用失败或返回空时退回提取式摘要，不阻塞正常回答。
+     */
+    private void refreshSummary(Conversation conversation, List<Provider> providers, List<AgentMessage> dropped) {
+        if (!properties.isSummaryEnabled() || dropped == null || dropped.isEmpty()) {
+            return;
+        }
+        long untilId = conversation.getSummaryUntilMessageId() == null ? 0L : conversation.getSummaryUntilMessageId();
+        List<AgentMessage> fresh = new ArrayList<>();
+        long newUntilId = untilId;
+        for (AgentMessage m : dropped) {
+            if (m.getId() != null && m.getId() > untilId) {
+                fresh.add(m);
+                newUntilId = Math.max(newUntilId, m.getId());
+            }
+        }
+        if (fresh.isEmpty() || newUntilId <= untilId) {
+            return;
+        }
+        String previous = conversation.getSummary();
+        long started = System.nanoTime();
+        String updated = summarizeWithModel(providers, previous, fresh);
+        if (updated != null) {
+            meterRegistry.counter("aolo.agent.context.summarized").increment();
+        } else {
+            updated = ConversationSummary.extractiveFallback(previous, fresh);
+            meterRegistry.counter("aolo.agent.context.summary_fallback").increment();
+            if (updated == null) {
+                return;
+            }
+        }
+        try {
+            repository.updateSummary(conversation.getId(), updated, newUntilId);
+            conversation.setSummary(updated);
+            conversation.setSummaryUntilMessageId(newUntilId);
+            log.info("会话 {} 更新上下文摘要：覆盖到消息 {}，长度 {} 字，耗时 {} ms",
+                    conversation.getConversationNo(), newUntilId, updated.length(), (System.nanoTime() - started) / 1_000_000);
+        } catch (Exception e) {
+            log.warn("保存会话摘要失败: {}", e.getMessage());
+        }
+    }
+
+    /** 调用模型生成滚动摘要；无可用厂商或调用失败返回 null（由调用方走提取式兜底）。 */
+    private String summarizeWithModel(List<Provider> providers, String previousSummary, List<AgentMessage> freshMessages) {
+        Optional<Provider> selected = providerRouter.select(providers, new HashSet<>());
+        if (selected.isEmpty()) {
+            return null;
+        }
+        Provider provider = selected.get();
+        String apiKey;
+        try {
+            apiKey = providerService.decryptKey(provider);
+        } catch (BizException e) {
+            log.warn("生成会话摘要失败：厂商 {} API Key 解密失败", provider.getName());
+            healthTracker.recordFailure(provider.getId(), 0L, "API Key 解密失败");
+            return null;
+        }
+        List<Map<String, Object>> summaryMessages = new ArrayList<>();
+        summaryMessages.add(Map.of("role", "system", "content", ConversationSummary.SYSTEM_PROMPT));
+        summaryMessages.add(Map.of("role", "user", "content", ConversationSummary.buildUserPrompt(previousSummary, freshMessages)));
+        loadTracker.increment(provider.getId());
+        long started = System.nanoTime();
+        try {
+            long deadline = started + TimeUnit.SECONDS.toNanos(20);
+            StringBuilder content = new StringBuilder();
+            llmClient.streamChat(provider, apiKey, summaryMessages, List.of(), delta -> content.append(delta), deadline);
+            long latency = (System.nanoTime() - started) / 1_000_000;
+            healthTracker.recordSuccess(provider.getId(), latency);
+            meterRegistry.counter("aolo.agent.provider.calls", "provider", provider.getName(), "result", "ok").increment();
+            return ConversationSummary.sanitize(content.toString());
+        } catch (Exception e) {
+            long latency = (System.nanoTime() - started) / 1_000_000;
+            log.warn("生成会话摘要失败，将使用提取式兜底摘要: provider={}, err={}", provider.getName(), e.getMessage());
+            healthTracker.recordFailure(provider.getId(), latency, e.getMessage());
+            meterRegistry.counter("aolo.agent.provider.calls", "provider", provider.getName(), "result", "error").increment();
+            return null;
+        } finally {
+            loadTracker.decrement(provider.getId());
         }
     }
 
@@ -393,7 +483,7 @@ public class ChatService {
                         parseRagSources(m.getRagSourcesJson()), m.getFeedback(), m.getFeedbackReason()))
                 .toList();
         long count = messages.stream().filter(m -> !AgentMessage.ROLE_TOOL.equals(m.role())).count();
-        return new AgentDtos.PlatformConversationDetail(toPlatformItem(c, count), messages);
+        return new AgentDtos.PlatformConversationDetail(toPlatformItem(c, count), messages, c.getSummary());
     }
 
     // ==================== 内部辅助 ====================

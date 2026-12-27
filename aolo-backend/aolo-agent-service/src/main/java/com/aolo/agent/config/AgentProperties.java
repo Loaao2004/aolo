@@ -25,6 +25,9 @@ public class AgentProperties {
     /** 每次请求模型时携带的历史消息估算 token 预算（超出时从最早的消息开始丢弃）。 */
     private int historyTokenBudget = 2400;
 
+    /** 是否在上下文超出预算时把更早的对话压缩成摘要并注入上下文（模型失败时退回提取式摘要）。 */
+    private boolean summaryEnabled = true;
+
     /** 单条用户消息最大长度。 */
     private int maxContentLength = 2000;
 

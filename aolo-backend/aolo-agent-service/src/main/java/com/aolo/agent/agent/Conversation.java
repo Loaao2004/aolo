@@ -22,6 +22,9 @@ public class Conversation {
     private Long lastProviderId;
     private String lastProviderName;
     private LocalDateTime handoffRequestedAt;
+    private String summary;
+    private Long summaryUntilMessageId;
+    private LocalDateTime summaryUpdatedAt;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

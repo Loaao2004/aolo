@@ -45,7 +45,7 @@ async function step(name, fn) {
 
 // ==================== mock OpenAI 兼容服务 ====================
 
-const mockState = { calls: 0, authHeaders: [] };
+const mockState = { calls: 0, authHeaders: [], summaryInjected: 0 };
 
 function startMockProvider() {
   const server = http.createServer(async (req, res) => {
@@ -93,6 +93,19 @@ function startMockProvider() {
     };
     const messages = Array.isArray(body.messages) ? body.messages : [];
     const last = messages[messages.length - 1] || {};
+    const systemText = String((messages[0] && messages[0].role === 'system' ? messages[0].content : '') || '');
+
+    // 长对话摘要请求：系统提示词带【摘要任务】标记，返回固定摘要文本
+    if (systemText.includes('【摘要任务】')) {
+      const summaryText = 'MOCK_SUMMARY：用户此前咨询过平台规则与售后问题，客服已给出指引。';
+      send({ choices: [{ index: 0, delta: { role: 'assistant', content: '' } }] });
+      send({ choices: [{ index: 0, delta: { content: summaryText } }] });
+      finish();
+      return;
+    }
+    if (systemText.includes('【历史对话摘要】')) {
+      mockState.summaryInjected += 1;
+    }
 
     if (last.role === 'tool') {
       const text = 'MOCK_FINAL：已根据查询结果为您解答，请点击下方按钮查看详情。';
@@ -703,6 +716,35 @@ try {
 
     const anonymous = await api('GET', '/api/agent/conversations');
     check(anonymous.json?.code === 400 || anonymous.status === 400, `缺少身份访问历史列表应拒绝: ${anonymous.status}/${anonymous.text.slice(0, 80)}`);
+  });
+
+  await step('上下文摘要：长对话超出 token 预算时生成滚动摘要并注入后续对话，平台详情可见', async () => {
+    const guest = 'guest-e2e-summary';
+    const created = await api('POST', '/api/agent/conversations', { guestId: guest });
+    const convNo = created.json.data.conversationNo;
+    const longText = '你好，' + '咨询平台规则'.repeat(250); // 约 1500 字 ≈ 1500 tokens，两条即超出 2400 预算
+    const first = await chat({ guestId: guest, conversationNo: convNo, content: longText });
+    check(concatDelta(first.events).includes('MOCK_ANSWER'), '摘要场景第一轮回答异常');
+    let detail = await api('GET', `/api/platform/agent/conversations/${convNo}`, { token: adminToken });
+    check(detail.json?.data && detail.json.data.summary == null,
+      `未超出预算时不应生成摘要: ${JSON.stringify(detail.json?.data?.summary)}`);
+
+    const second = await chat({ guestId: guest, conversationNo: convNo, content: longText });
+    check(concatDelta(second.events).includes('MOCK_ANSWER'), '摘要场景第二轮回答异常');
+    detail = await api('GET', `/api/platform/agent/conversations/${convNo}`, { token: adminToken });
+    const summary = detail.json?.data?.summary;
+    check(typeof summary === 'string' && summary.includes('MOCK_SUMMARY'),
+      `超出 token 预算后未生成模型摘要: ${JSON.stringify(summary)}`);
+    const userMessages = detail.json.data.messages.filter((m) => m.role === 'USER');
+    check(userMessages.length === 2, `摘要不应影响历史消息保存: ${userMessages.length}`);
+
+    // 后续轮次请求模型的系统提示词里应带上【历史对话摘要】
+    const injectedBefore = mockState.summaryInjected;
+    const third = await chat({ guestId: guest, conversationNo: convNo, content: '谢谢' });
+    check(concatDelta(third.events).includes('MOCK_ANSWER'), '摘要场景第三轮回答异常');
+    check(mockState.summaryInjected > injectedBefore, '后续对话请求未把会话摘要注入系统提示词');
+    detail = await api('GET', `/api/platform/agent/conversations/${convNo}`, { token: adminToken });
+    check(detail.json?.data?.summary === summary, '未新增滑出消息时摘要不应被重复生成或清空');
   });
 
   await step('安全：游客访问买家会话返回 404', async () => {

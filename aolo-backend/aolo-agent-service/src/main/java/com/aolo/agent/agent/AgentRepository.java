@@ -39,6 +39,11 @@ public class AgentRepository {
         c.setLastProviderName(rs.getString("last_provider_name"));
         Timestamp handoff = rs.getTimestamp("handoff_requested_at");
         c.setHandoffRequestedAt(handoff == null ? null : handoff.toLocalDateTime());
+        c.setSummary(rs.getString("summary"));
+        long summaryUntil = rs.getLong("summary_until_message_id");
+        c.setSummaryUntilMessageId(rs.wasNull() ? 0L : summaryUntil);
+        Timestamp summaryAt = rs.getTimestamp("summary_updated_at");
+        c.setSummaryUpdatedAt(summaryAt == null ? null : summaryAt.toLocalDateTime());
         Timestamp created = rs.getTimestamp("created_at");
         Timestamp updated = rs.getTimestamp("updated_at");
         c.setCreatedAt(created == null ? null : created.toLocalDateTime());
@@ -137,6 +142,13 @@ public class AgentRepository {
     public void touch(long id) {
         jdbc.update("UPDATE agent_conversation SET updated_at = ? WHERE id = ?",
                 Timestamp.valueOf(LocalDateTime.now()), id);
+    }
+
+    /** 更新会话滚动摘要及已覆盖到的最大消息 ID。 */
+    public void updateSummary(long conversationId, String summary, long untilMessageId) {
+        LocalDateTime now = LocalDateTime.now();
+        jdbc.update("UPDATE agent_conversation SET summary = ?, summary_until_message_id = ?, summary_updated_at = ?, updated_at = ? WHERE id = ?",
+                summary, untilMessageId, Timestamp.valueOf(now), Timestamp.valueOf(now), conversationId);
     }
 
     public void updateLastProvider(long id, Long providerId, String providerName) {

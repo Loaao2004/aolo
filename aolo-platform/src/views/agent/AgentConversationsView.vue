@@ -203,6 +203,11 @@ onMounted(load)
             <div><span class="k">消息数</span><span class="v">{{ detail.data.conversation.messageCount }}</span></div>
           </div>
 
+          <div v-if="detail.data.summary" class="detail-summary">
+            <span class="k">上下文摘要</span>
+            <p>{{ detail.data.summary }}</p>
+          </div>
+
           <div class="timeline">
             <div v-for="m in detail.data.messages" :key="m.id" class="tl-item" :class="m.role.toLowerCase()">
               <div class="tl-head">
@@ -295,6 +300,16 @@ onMounted(load)
 .detail-meta > div { display: flex; gap: 8px; font-size: 12.5px; min-width: 0; }
 .detail-meta .k { color: var(--muted); flex: none; width: 56px; }
 .detail-meta .v { color: var(--ink, #15181c); word-break: break-all; }
+.detail-summary {
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border: 1px solid #f0d9b5;
+  border-radius: 10px;
+  background: #fffaf0;
+}
+.detail-summary .k { font-size: 12px; color: #b54708; font-weight: 600; }
+.detail-summary p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.65; color: var(--ink, #15181c); word-break: break-word; }
+
 .timeline { display: flex; flex-direction: column; gap: 12px; }
 .tl-item { display: flex; flex-direction: column; gap: 4px; }
 .tl-item.user { align-items: flex-end; }
