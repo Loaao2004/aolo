@@ -450,6 +450,39 @@ try {
     check(findEvents(productRes.events, 'tool').some((e) => e.data?.name === 'searchProducts'), '商品推荐应走工具调用');
   });
 
+  await step('平台端：Agent 运行总览、知识库文档/分块查看与检索测试', async () => {
+    const anon = await api('GET', '/api/platform/agent/overview');
+    check(anon.status === 401 || anon.json?.code === 401, `未登录访问运行总览应返回 401: ${anon.status}/${anon.text.slice(0, 80)}`);
+
+    const overview = await api('GET', '/api/platform/agent/overview', { token: adminToken });
+    check(overview.json?.code === 200, `运行总览接口失败: ${overview.text}`);
+    const o = overview.json.data;
+    check(o.kbDocumentCount >= 24, `知识库文档数应 >= 24，实际 ${o.kbDocumentCount}`);
+    check(o.kbChunkCount >= 30, `知识库分块数应 >= 30，实际 ${o.kbChunkCount}`);
+    check(o.toolCount === 10 && o.mcpEnabled === true && o.ragEnabled === true, '总览 Agent 能力字段异常');
+    check(Array.isArray(o.providers) && o.providers.length >= 1, '总览缺少厂商列表');
+    check(o.conversationTotal >= 3 && o.assistantCount >= 1, '总览会话/回复统计异常');
+    check(Array.isArray(o.recentConversations) && o.recentConversations.length > 0, '总览缺少最近会话');
+
+    const docs = await api('GET', '/api/platform/agent/kb/documents', { token: adminToken });
+    check(docs.json?.code === 200 && docs.json.data.documents.length >= 24, `知识库文档接口异常: ${docs.text.slice(0, 120)}`);
+    check(docs.json.data.totalChunks >= 30, `知识库分块总数异常: ${docs.json.data.totalChunks}`);
+    const afterSaleDoc = docs.json.data.documents.find((d) => d.sourceKey === 'after-sale-policy');
+    check(Boolean(afterSaleDoc) && afterSaleDoc.chunkCount >= 1, '知识库缺少售后政策文档');
+    const chunks = await api('GET', `/api/platform/agent/kb/documents/${afterSaleDoc.id}/chunks`, { token: adminToken });
+    check(chunks.json?.code === 200 && chunks.json.data.length === afterSaleDoc.chunkCount, '知识库分块接口异常');
+    check(String(chunks.json.data[0].content).includes('售后'), '分块内容异常');
+
+    const search = await api('POST', '/api/platform/agent/kb/search', { token: adminToken, body: { query: '怎么申请退款或退货' } });
+    check(search.json?.code === 200 && search.json.data.hits.length > 0, `知识库检索测试未命中: ${search.text.slice(0, 200)}`);
+    check(search.json.data.terms.includes('退款') && search.json.data.terms.includes('退货'), `检索测试领域词异常: ${JSON.stringify(search.json.data.terms)}`);
+    check(search.json.data.hits.some((h) => h.title.includes('售后')), '检索命中标题异常');
+
+    const noHit = await api('POST', '/api/platform/agent/kb/search', { token: adminToken, body: { query: '推荐一款耳机' } });
+    check(noHit.json?.code === 200 && noHit.json.data.hits.length === 0 && noHit.json.data.terms.length === 0,
+      '商品推荐类问题不应命中知识库');
+  });
+
   // 3. 登录买家：查询本人订单
   const buyerLogin = await api('POST', '/api/member/auth/login', { body: { username: 'buyer01', password: '123456' } });
   const buyerToken = buyerLogin.json?.data?.token;

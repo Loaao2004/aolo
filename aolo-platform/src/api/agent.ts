@@ -103,3 +103,109 @@ export function getConversationDetail(conversationNo: string) {
     method: 'get',
   })
 }
+
+// ==================== 运行总览 ====================
+
+export interface AgentToolStat {
+  toolName: string
+  count: number
+}
+
+export interface AgentRagStat {
+  title: string
+  count: number
+}
+
+export interface AgentWaitingItem {
+  conversationNo: string
+  userType: string
+  buyerId?: number | null
+  guestId?: string | null
+  title: string
+  handoffRequestedAt?: string | null
+  updatedAt?: string | null
+}
+
+export interface AgentOverview {
+  providerCount: number
+  enabledProviderCount: number
+  providers: AgentProvider[]
+  conversationTotal: number
+  conversationsToday: number
+  messageTotal: number
+  messagesToday: number
+  waitingCount: number
+  waitingConversations: AgentWaitingItem[]
+  assistantCount: number
+  avgLatencyMs?: number | null
+  promptTokens: number
+  completionTokens: number
+  toolCallCount: number
+  toolStats: AgentToolStat[]
+  ragReplyCount: number
+  ragSourceStats: AgentRagStat[]
+  kbDocumentCount: number
+  kbChunkCount: number
+  mcpEnabled: boolean
+  ragEnabled: boolean
+  toolCount: number
+  ragTopK: number
+  ragMinScore: number
+  recentConversations: PlatformConversationItem[]
+}
+
+export function getAgentOverview() {
+  return request<AgentOverview>({ url: '/platform/agent/overview', method: 'get' })
+}
+
+// ==================== 知识库 ====================
+
+export interface KbDocument {
+  id: number
+  sourceKey: string
+  title: string
+  category: string
+  chunkCount: number
+  updatedAt?: string | null
+}
+
+export interface KbDocumentList {
+  documents: KbDocument[]
+  totalDocuments: number
+  totalChunks: number
+}
+
+export interface KbChunk {
+  id: number
+  documentId: number
+  chunkIndex: number
+  title: string
+  content: string
+  charCount: number
+}
+
+export interface KbSearchHit {
+  title: string
+  score: number
+  content: string
+}
+
+export interface KbSearchResult {
+  query: string
+  terms: string[]
+  topK: number
+  minScore: number
+  hits: KbSearchHit[]
+}
+
+export function listKbDocuments() {
+  return request<KbDocumentList>({ url: '/platform/agent/kb/documents', method: 'get' })
+}
+
+export function listKbChunks(id: number) {
+  return request<KbChunk[]>({ url: `/platform/agent/kb/documents/${id}/chunks`, method: 'get' })
+}
+
+export function searchKb(query: string) {
+  return request<KbSearchResult>({ url: '/platform/agent/kb/search', method: 'post', data: { query } })
+}

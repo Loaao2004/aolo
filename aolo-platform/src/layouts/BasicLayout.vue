@@ -27,7 +27,7 @@ const GROUPS: { key: string; label: string; paths: string[] }[] = [
   { key: 'governance', label: '治理', paths: ['/dashboard', '/merchants', '/merchant-accounts', '/product-audits', '/penalties', '/audit-history'] },
   { key: 'trade', label: '交易', paths: ['/orders', '/after-sales', '/settlements', '/withdrawals', '/commissions'] },
   { key: 'ops', label: '运营', paths: ['/categories', '/coupons', '/banners', '/seckill'] },
-  { key: 'agent', label: '智能客服', paths: ['/agent/providers', '/agent/conversations'] },
+  { key: 'agent', label: '智能客服', paths: ['/agent/overview', '/agent/providers', '/agent/knowledge', '/agent/conversations'] },
   { key: 'rbac', label: '权限', paths: ['/roles', '/platform-accounts', '/audit-logs'] },
   { key: 'monitor', label: '运维', paths: ['/ops'] },
 ]
@@ -52,7 +52,9 @@ const FALLBACK_LABELS: Record<string, string> = {
   '/platform-accounts': '平台账号',
   '/audit-logs': '审计日志',
   '/ops': '运维监管',
+  '/agent/overview': '智能客服·运行总览',
   '/agent/providers': '智能客服·模型接入',
+  '/agent/knowledge': '智能客服·知识库',
   '/agent/conversations': '智能客服·会话记录',
 }
 
@@ -76,7 +78,9 @@ const ICONS: Record<string, string> = {
   '/platform-accounts': 'users',
   '/audit-logs': 'shield',
   '/ops': 'monitor',
+  '/agent/overview': 'dashboard',
   '/agent/providers': 'monitor',
+  '/agent/knowledge': 'clipboard',
   '/agent/conversations': 'inbox',
 }
 

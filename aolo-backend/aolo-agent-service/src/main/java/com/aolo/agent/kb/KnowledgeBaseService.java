@@ -142,6 +142,40 @@ public class KnowledgeBaseService {
         }
     }
 
+    public int documentCount() {
+        try {
+            Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM agent_kb_document", Integer.class);
+            return count == null ? 0 : count;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** 平台端知识库文档列表（按分类、序号排序）。 */
+    public List<Map<String, Object>> listDocuments() {
+        try {
+            return jdbc.queryForList("SELECT id, source_key, title, category, chunk_count, updated_at FROM agent_kb_document ORDER BY id ASC");
+        } catch (Exception e) {
+            log.warn("查询知识库文档失败: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    /** 平台端查看某篇文档的全部分块。 */
+    public List<Map<String, Object>> listChunks(long documentId) {
+        try {
+            return jdbc.queryForList("SELECT id, document_id, chunk_index, title, content, char_count FROM agent_kb_chunk WHERE document_id = ? ORDER BY chunk_index ASC", documentId);
+        } catch (Exception e) {
+            log.warn("查询知识库分块失败: {}", e.getMessage());
+            return List.of();
+        }
+    }
+
+    /** 平台端检索测试：返回抽取的领域词与命中片段（与实际对话检索口径一致）。 */
+    public List<String> extractTerms(String query) {
+        return Bm25Retriever.extractQueryTerms(query);
+    }
+
     // ==================== 切块与入库 ====================
 
     static List<String> splitChunks(String body) {
@@ -233,13 +267,20 @@ public class KnowledgeBaseService {
     }
 
     private static String categoryOf(String sourceKey) {
-        if (sourceKey.startsWith("after-sale")) return "售后";
-        if (sourceKey.startsWith("shipping")) return "发货";
+        if (sourceKey.startsWith("after-sale") || sourceKey.startsWith("refund")) return "售后";
+        if (sourceKey.startsWith("shipping") || sourceKey.startsWith("delivery")) return "发货";
         if (sourceKey.startsWith("coupon")) return "优惠券";
-        if (sourceKey.startsWith("seckill")) return "活动";
+        if (sourceKey.startsWith("seckill") || sourceKey.startsWith("promotion")) return "活动";
         if (sourceKey.startsWith("order")) return "订单";
+        if (sourceKey.startsWith("payment")) return "支付";
+        if (sourceKey.startsWith("invoice")) return "发票";
         if (sourceKey.startsWith("human")) return "人工客服";
         if (sourceKey.startsWith("account")) return "账号安全";
+        if (sourceKey.startsWith("privacy")) return "隐私保护";
+        if (sourceKey.startsWith("platform") || sourceKey.startsWith("consumer")) return "平台治理";
+        if (sourceKey.startsWith("review")) return "评价";
+        if (sourceKey.startsWith("cart")) return "购物";
+        if (sourceKey.startsWith("ai-assistant")) return "使用指南";
         return "常见问题";
     }
 

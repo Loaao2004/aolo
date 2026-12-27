@@ -140,10 +140,22 @@ const routes: RouteRecordRaw[] = [
         meta: { title: '运维监管', permission: 'platform:ops:view' },
       },
       {
+        path: 'agent/overview',
+        name: 'agent-overview',
+        component: () => import('@/views/agent/AgentOverviewView.vue'),
+        meta: { title: '智能客服·运行总览', permission: 'platform:agent:overview:view' },
+      },
+      {
         path: 'agent/providers',
         name: 'agent-providers',
         component: () => import('@/views/agent/AgentProvidersView.vue'),
         meta: { title: '智能客服·模型接入', permission: 'platform:agent:provider:manage' },
+      },
+      {
+        path: 'agent/knowledge',
+        name: 'agent-knowledge',
+        component: () => import('@/views/agent/AgentKnowledgeView.vue'),
+        meta: { title: '智能客服·知识库', permission: 'platform:agent:kb:view' },
       },
       {
         path: 'agent/conversations',

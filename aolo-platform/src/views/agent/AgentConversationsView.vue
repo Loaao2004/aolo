@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, reactive, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import {
   getConversationDetail,
   listConversations,
@@ -7,11 +8,13 @@ import {
   type PlatformConversationItem,
 } from '@/api/agent'
 
+const route = useRoute()
+const initialStatus = typeof route.query.status === 'string' ? route.query.status : 'ALL'
 const rows = ref<PlatformConversationItem[]>([])
 const total = ref(0)
 const pageNum = ref(1)
 const pageSize = ref(10)
-const status = ref('ALL')
+const status = ref(['WAITING_HUMAN', 'ACTIVE'].includes(initialStatus) ? initialStatus : 'ALL')
 const keyword = ref('')
 const loading = ref(false)
 

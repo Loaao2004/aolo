@@ -21,6 +21,7 @@ SCRIPTS=(
   "v6_ops_monitor.sql"
   "v7_agent.sql"
   "v8_agent_rag_mcp.sql"
+  "v9_agent_console.sql"
 )
 
 for file in "${SCRIPTS[@]}"; do
