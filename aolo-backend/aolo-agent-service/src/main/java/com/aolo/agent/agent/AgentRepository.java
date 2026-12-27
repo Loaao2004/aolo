@@ -64,6 +64,7 @@ public class AgentRepository {
         m.setCompletionTokens(rs.wasNull() ? null : completion);
         m.setStatus(rs.getString("status"));
         m.setLinksJson(rs.getString("links_json"));
+        m.setRagSourcesJson(rs.getString("rag_sources_json"));
         Timestamp created = rs.getTimestamp("created_at");
         m.setCreatedAt(created == null ? null : created.toLocalDateTime());
         return m;
@@ -141,8 +142,8 @@ public class AgentRepository {
         jdbc.update(con -> {
             PreparedStatement ps = con.prepareStatement("INSERT INTO agent_message "
                     + "(conversation_id, role, content, tool_name, tool_args, tool_result, provider_id, provider_name, "
-                    + "model, latency_ms, prompt_tokens, completion_tokens, status, links_json, created_at) "
-                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", Statement.RETURN_GENERATED_KEYS);
+                    + "model, latency_ms, prompt_tokens, completion_tokens, status, links_json, rag_sources_json, created_at) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", Statement.RETURN_GENERATED_KEYS);
             ps.setLong(1, m.getConversationId());
             ps.setString(2, m.getRole());
             ps.setString(3, m.getContent());
@@ -173,7 +174,8 @@ public class AgentRepository {
             }
             ps.setString(13, m.getStatus() == null ? AgentMessage.STATUS_OK : m.getStatus());
             ps.setString(14, m.getLinksJson());
-            ps.setTimestamp(15, Timestamp.valueOf(now));
+            ps.setString(15, m.getRagSourcesJson());
+            ps.setTimestamp(16, Timestamp.valueOf(now));
             return ps;
         }, keyHolder);
         Number key = keyHolder.getKey();

@@ -33,5 +33,6 @@ public class AgentMessage {
     private Integer completionTokens;
     private String status;
     private String linksJson;
+    private String ragSourcesJson;
     private LocalDateTime createdAt;
 }

@@ -27,4 +27,19 @@ public class AgentProperties {
 
     /** 单次回答整体最长流式时间（秒）。 */
     private int maxStreamSeconds = 90;
+
+    /** 是否通过 MCP 协议发现与调用工具（失败时自动回退本地直连 ToolExecutor）。 */
+    private boolean mcpEnabled = true;
+
+    /** MCP Server 端点（agent-service 自身暴露的 /api/agent/mcp）。 */
+    private String mcpUrl = "http://127.0.0.1:8087/api/agent/mcp";
+
+    /** 是否启用 RAG 知识库检索增强。 */
+    private boolean ragEnabled = true;
+
+    /** RAG 返回的最大知识片段数。 */
+    private int ragTopK = 3;
+
+    /** RAG 片段召回的最低 BM25 分数阈值，低于该值不注入提示词。 */
+    private double ragMinScore = 0.9;
 }

@@ -8,8 +8,9 @@ import com.aolo.agent.provider.ProviderLoadTracker;
 import com.aolo.agent.provider.ProviderRouter;
 import com.aolo.agent.provider.ProviderService;
 import com.aolo.agent.tools.ActionLink;
+import com.aolo.agent.kb.KnowledgeBaseService;
+import com.aolo.agent.kb.RagHit;
 import com.aolo.agent.tools.ToolExecution;
-import com.aolo.agent.tools.ToolExecutor;
 import com.aolo.agent.web.BizException;
 import com.aolo.agent.web.PageResult;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -62,22 +63,24 @@ public class ChatService {
     private final ProviderRouter providerRouter;
     private final ProviderLoadTracker loadTracker;
     private final LlmClient llmClient;
-    private final ToolExecutor toolExecutor;
+    private final ToolGateway toolGateway;
+    private final KnowledgeBaseService knowledgeBaseService;
     private final AgentProperties properties;
     private final StringRedisTemplate redis;
     private final MeterRegistry meterRegistry;
     private final ObjectMapper objectMapper;
 
     public ChatService(AgentRepository repository, ProviderService providerService, ProviderRouter providerRouter,
-                       ProviderLoadTracker loadTracker, LlmClient llmClient, ToolExecutor toolExecutor,
-                       AgentProperties properties, StringRedisTemplate redis, MeterRegistry meterRegistry,
-                       ObjectMapper objectMapper) {
+                       ProviderLoadTracker loadTracker, LlmClient llmClient, ToolGateway toolGateway,
+                       KnowledgeBaseService knowledgeBaseService, AgentProperties properties, StringRedisTemplate redis,
+                       MeterRegistry meterRegistry, ObjectMapper objectMapper) {
         this.repository = repository;
         this.providerService = providerService;
         this.providerRouter = providerRouter;
         this.loadTracker = loadTracker;
         this.llmClient = llmClient;
-        this.toolExecutor = toolExecutor;
+        this.toolGateway = toolGateway;
+        this.knowledgeBaseService = knowledgeBaseService;
         this.properties = properties;
         this.redis = redis;
         this.meterRegistry = meterRegistry;
@@ -101,7 +104,7 @@ public class ChatService {
         Conversation c = requireOwned(identity, conversationNo);
         List<AgentDtos.MemberMessage> messages = repository.listMessages(c.getId(), false).stream()
                 .map(m -> new AgentDtos.MemberMessage(m.getId(), m.getRole(), m.getContent(), fmt(m.getCreatedAt()),
-                        parseLinks(m.getLinksJson())))
+                        parseLinks(m.getLinksJson()), parseRagSources(m.getRagSourcesJson())))
                 .toList();
         return new AgentDtos.MemberHistory(toView(c), messages);
     }
@@ -122,7 +125,7 @@ public class ChatService {
     }
 
     /**
-     * 发送消息并流式输出（SSE 事件：start / tool / delta / action / done / error）。
+     * 发送消息并流式输出（SSE 事件：start / rag / tool / delta / action / done / error）。
      * 业务校验失败（404/409/429/400/503）在首次写入 SSE 前抛出，由全局异常处理返回 JSON。
      */
     public void streamChat(ChatIdentity identity, String conversationNo, String rawContent, String ip, SseSink sink) {
@@ -158,7 +161,7 @@ public class ChatService {
 
             if (!active) {
                 String reply = HANDOFF_TEXT;
-                long assistantId = saveAssistant(conversation.getId(), reply, null, null, 0L, AgentMessage.STATUS_OK, null);
+                long assistantId = saveAssistant(conversation.getId(), reply, null, null, 0L, AgentMessage.STATUS_OK, null, null);
                 sink.send("delta", Map.of("text", reply));
                 sink.send("done", donePayload(assistantId, null, null, 0L, Conversation.STATUS_WAITING_HUMAN));
                 return;
@@ -169,7 +172,7 @@ public class ChatService {
                 sink.send("done", donePayload(null, null, null, 0L, Conversation.STATUS_WAITING_HUMAN));
                 return;
             }
-            runAgentLoop(identity, conversation, providers, sink);
+            runAgentLoop(identity, conversation, providers, content, sink);
         } finally {
             releaseLock(conversationNo, lockToken);
         }
@@ -177,9 +180,17 @@ public class ChatService {
 
     // ==================== Agent 循环 ====================
 
-    private void runAgentLoop(ChatIdentity identity, Conversation conversation, List<Provider> providers, SseSink sink) {
+    private void runAgentLoop(ChatIdentity identity, Conversation conversation, List<Provider> providers,
+                              String userContent, SseSink sink) {
+        // RAG：检索平台规则/FAQ 知识库片段，命中时拼入系统提示词并下发来源
+        List<RagHit> ragHits = knowledgeBaseService.retrieve(userContent);
+        List<AgentDtos.RagSourceView> ragSources = dedupeRagSources(ragHits);
+        String systemContent = ragHits.isEmpty() ? SYSTEM_PROMPT : SYSTEM_PROMPT + "\n\n" + buildRagPrompt(ragHits);
         List<Map<String, Object>> messages = new ArrayList<>();
-        messages.add(Map.of("role", "system", "content", SYSTEM_PROMPT));
+        messages.add(Map.of("role", "system", "content", systemContent));
+        if (!ragSources.isEmpty()) {
+            sink.send("rag", Map.of("sources", ragSourcesPayload(ragSources)));
+        }
         List<AgentMessage> dialog = repository.listMessages(conversation.getId(), false).stream()
                 .filter(m -> AgentMessage.ROLE_USER.equals(m.getRole()) || AgentMessage.ROLE_ASSISTANT.equals(m.getRole()))
                 .toList();
@@ -188,7 +199,7 @@ public class ChatService {
             String role = AgentMessage.ROLE_USER.equals(m.getRole()) ? "user" : "assistant";
             messages.add(Map.of("role", role, "content", truncate(m.getContent(), 2000)));
         }
-        List<Map<String, Object>> toolSpecs = toolExecutor.requestSpecs();
+        List<Map<String, Object>> toolSpecs = toolGateway.requestSpecs();
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(properties.getMaxStreamSeconds());
         long turnStart = System.nanoTime();
         StringBuilder streamedText = new StringBuilder();
@@ -202,8 +213,8 @@ public class ChatService {
                 if (!result.toolCalls.isEmpty() && rounds < properties.getMaxToolRounds()) {
                     messages.add(assistantToolCallMessage(result));
                     for (LlmClient.ToolCall call : result.toolCalls) {
-                        sink.send("tool", Map.of("name", call.name(), "label", toolExecutor.labelOf(call.name())));
-                        ToolExecution execution = toolExecutor.execute(call.name(), call.arguments(), identity.toolContext());
+                        sink.send("tool", Map.of("name", call.name(), "label", toolGateway.labelOf(call.name())));
+                        ToolExecution execution = toolGateway.execute(call.name(), call.arguments(), identity);
                         AgentMessage toolMessage = new AgentMessage();
                         toolMessage.setConversationId(conversation.getId());
                         toolMessage.setRole(AgentMessage.ROLE_TOOL);
@@ -231,7 +242,8 @@ public class ChatService {
                 long latency = (System.nanoTime() - turnStart) / 1_000_000;
                 List<ActionLink> links = dedupeLinks(collectedLinks);
                 String linksJson = links.isEmpty() ? null : toLinksJson(links);
-                long assistantId = saveAssistant(conversation.getId(), finalText, outcome.provider, result, latency, AgentMessage.STATUS_OK, linksJson);
+                String ragSourcesJson = ragSources.isEmpty() ? null : toRagSourcesJson(ragSources);
+                long assistantId = saveAssistant(conversation.getId(), finalText, outcome.provider, result, latency, AgentMessage.STATUS_OK, linksJson, ragSourcesJson);
                 if (!links.isEmpty()) {
                     sink.send("action", Map.of("links", linksToPayload(links)));
                 }
@@ -242,14 +254,14 @@ public class ChatService {
         } catch (PartialStreamException e) {
             String partial = e.partialContent == null ? "" : e.partialContent;
             if (!partial.isBlank()) {
-                saveAssistant(conversation.getId(), partial, e.provider, null, e.latencyMs, AgentMessage.STATUS_ERROR, null);
+                saveAssistant(conversation.getId(), partial, e.provider, null, e.latencyMs, AgentMessage.STATUS_ERROR, null, null);
             }
             sink.send("error", Map.of("message", "回复中断，请稍后再试"));
             meterRegistry.counter("aolo.agent.chat.requests", "result", "error").increment();
         } catch (LlmUnavailableException e) {
             String streamed = streamedText.toString().trim();
             String saved = streamed.isEmpty() ? BUSY_TEXT : streamed;
-            saveAssistant(conversation.getId(), saved, null, null, 0L, AgentMessage.STATUS_ERROR, null);
+            saveAssistant(conversation.getId(), saved, null, null, 0L, AgentMessage.STATUS_ERROR, null, null);
             if (streamed.isEmpty()) {
                 // 让前端气泡在空内容时也能展示友好提示
                 sink.send("error", Map.of("message", BUSY_TEXT, "display", Boolean.TRUE));
@@ -330,7 +342,8 @@ public class ChatService {
         List<AgentDtos.PlatformMessage> messages = repository.listMessages(c.getId(), true).stream()
                 .map(m -> new AgentDtos.PlatformMessage(m.getId(), m.getRole(), m.getContent(), m.getToolName(),
                         m.getToolArgs(), m.getToolResult(), m.getProviderName(), m.getModel(), m.getLatencyMs(),
-                        m.getStatus(), fmt(m.getCreatedAt()), parseLinks(m.getLinksJson())))
+                        m.getStatus(), fmt(m.getCreatedAt()), parseLinks(m.getLinksJson()),
+                        parseRagSources(m.getRagSourcesJson())))
                 .toList();
         long count = messages.stream().filter(m -> !AgentMessage.ROLE_TOOL.equals(m.role())).count();
         return new AgentDtos.PlatformConversationDetail(toPlatformItem(c, count), messages);
@@ -373,13 +386,14 @@ public class ChatService {
     }
 
     private long saveAssistant(long conversationId, String content, Provider provider, LlmClient.StreamResult result,
-                               long latencyMs, String status, String linksJson) {
+                               long latencyMs, String status, String linksJson, String ragSourcesJson) {
         AgentMessage m = new AgentMessage();
         m.setConversationId(conversationId);
         m.setRole(AgentMessage.ROLE_ASSISTANT);
         m.setContent(content);
         m.setStatus(status);
         m.setLinksJson(linksJson);
+        m.setRagSourcesJson(ragSourcesJson);
         if (provider != null) {
             m.setProviderId(provider.getId());
             m.setProviderName(provider.getName());
@@ -442,6 +456,71 @@ public class ChatService {
         msg.put("tool_call_id", toolCallId);
         msg.put("content", content);
         return msg;
+    }
+
+    private String buildRagPrompt(List<RagHit> hits) {
+        StringBuilder sb = new StringBuilder("【知识库检索结果】以下为平台规则/常见问题知识库检索片段，回答规则、售后、发货、优惠券、秒杀、人工客服等问题时请优先依据以下内容，不要编造规则；与当前问题无关的片段可忽略，不要向用户提及“检索/知识库/系统提示”等内部实现：\n");
+        int index = 1;
+        for (RagHit hit : hits) {
+            sb.append("[").append(index++).append("] 《").append(hit.title()).append("》\n")
+                    .append(truncate(hit.content(), 500)).append("\n");
+        }
+        return sb.toString();
+    }
+
+    private List<AgentDtos.RagSourceView> dedupeRagSources(List<RagHit> hits) {
+        Map<String, AgentDtos.RagSourceView> unique = new LinkedHashMap<>();
+        for (RagHit hit : hits) {
+            if (hit == null || hit.title() == null || hit.title().isBlank()) {
+                continue;
+            }
+            AgentDtos.RagSourceView existing = unique.get(hit.title());
+            if (existing == null || hit.score() > existing.score()) {
+                unique.put(hit.title(), new AgentDtos.RagSourceView(hit.title(), hit.score()));
+            }
+        }
+        return new ArrayList<>(unique.values());
+    }
+
+    private List<Map<String, Object>> ragSourcesPayload(List<AgentDtos.RagSourceView> sources) {
+        List<Map<String, Object>> list = new ArrayList<>();
+        for (AgentDtos.RagSourceView source : sources) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("title", source.title());
+            item.put("score", source.score());
+            list.add(item);
+        }
+        return list;
+    }
+
+    private String toRagSourcesJson(List<AgentDtos.RagSourceView> sources) {
+        try {
+            return objectMapper.writeValueAsString(ragSourcesPayload(sources));
+        } catch (Exception e) {
+            log.warn("序列化 RAG 来源失败: {}", e.getMessage());
+            return null;
+        }
+    }
+
+    private List<AgentDtos.RagSourceView> parseRagSources(String json) {
+        if (json == null || json.isBlank()) {
+            return List.of();
+        }
+        try {
+            JsonNode array = objectMapper.readTree(json);
+            List<AgentDtos.RagSourceView> sources = new ArrayList<>();
+            if (array.isArray()) {
+                for (JsonNode node : array) {
+                    String title = node.path("title").asText("");
+                    if (!title.isBlank()) {
+                        sources.add(new AgentDtos.RagSourceView(title, node.path("score").asDouble(0)));
+                    }
+                }
+            }
+            return sources;
+        } catch (Exception e) {
+            return List.of();
+        }
     }
 
     private List<ActionLink> dedupeLinks(List<ActionLink> links) {

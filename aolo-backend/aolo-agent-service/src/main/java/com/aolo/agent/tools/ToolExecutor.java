@@ -70,6 +70,23 @@ public class ToolExecutor {
         return def == null ? name : def.label();
     }
 
+    public boolean hasTool(String name) {
+        return tools.containsKey(name);
+    }
+
+    /** MCP tools/list 返回的工具定义（name / description / inputSchema）。 */
+    public List<Map<String, Object>> mcpToolDefinitions() {
+        List<Map<String, Object>> definitions = new ArrayList<>();
+        for (ToolDef def : tools.values()) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("name", def.name());
+            item.put("description", def.description());
+            item.put("inputSchema", def.parameters());
+            definitions.add(item);
+        }
+        return definitions;
+    }
+
     public ToolExecution execute(String name, String argsJson, ToolContext ctx) {
         ToolDef def = tools.get(name);
         if (def == null) {

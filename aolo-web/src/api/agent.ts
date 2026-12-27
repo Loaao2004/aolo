@@ -11,12 +11,18 @@ export interface AgentConversation {
   status: string
 }
 
+export interface AgentRagSource {
+  title: string
+  score?: number
+}
+
 export interface AgentHistoryMessage {
   id: number
   role: string
   content: string
   createdAt?: string
   links?: AgentLink[]
+  sources?: AgentRagSource[]
 }
 
 export interface AgentHistory {

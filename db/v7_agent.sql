@@ -55,6 +55,7 @@ CREATE TABLE IF NOT EXISTS `aolo_agent`.`agent_message` (
     `completion_tokens` INT          NULL,
     `status`            VARCHAR(16)  NOT NULL DEFAULT 'OK' COMMENT 'OK / ERROR',
     `links_json`        TEXT         NULL COMMENT '助手消息附带的跳转按钮 JSON',
+    `rag_sources_json`  TEXT         NULL COMMENT 'RAG 命中的知识库来源 JSON',
     `created_at`        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (`id`),
     KEY `idx_agent_message_conv` (`conversation_id`, `id`)

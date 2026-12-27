@@ -212,6 +212,9 @@ onMounted(load)
                   <div v-if="m.links && m.links.length" class="tl-links">
                     <span v-for="l in m.links" :key="l.url" class="tl-link">{{ l.label }}（{{ l.url }}）</span>
                   </div>
+                  <div v-if="m.sources && m.sources.length" class="tl-sources">
+                    参考知识库：{{ m.sources.map((s) => s.title).join('、') }}
+                  </div>
                   <div v-if="m.role === 'ASSISTANT' && (m.providerName || m.model)" class="tl-usage">
                     {{ m.providerName || '—' }} · {{ m.model || '—' }}
                     <template v-if="m.latencyMs != null"> · {{ m.latencyMs }} ms</template>
@@ -302,6 +305,7 @@ onMounted(load)
   color: var(--muted);
   font-size: 11.5px;
 }
+.tl-sources { margin-top: 5px; font-size: 11.5px; color: var(--muted); }
 .tl-item.tool { width: 100%; }
 .tool-collapse { width: 100%; border: 1px dashed var(--line, #e6e4df); border-radius: 8px; background: #fbfaf8; }
 .tool-collapse :deep(.el-collapse-item__header) { background: transparent; font-size: 12.5px; color: var(--muted); padding: 0 10px; height: 34px; line-height: 34px; }

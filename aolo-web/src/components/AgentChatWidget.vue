@@ -13,6 +13,7 @@ import {
   type AgentConversation,
   type AgentError,
   type AgentLink,
+  type AgentRagSource,
 } from '@/api/agent'
 
 interface ChatMessage {
@@ -20,6 +21,7 @@ interface ChatMessage {
   role: 'USER' | 'ASSISTANT' | 'SYSTEM'
   content: string
   links?: AgentLink[]
+  sources?: AgentRagSource[]
   pending?: boolean
 }
 
@@ -147,6 +149,7 @@ async function initConversation() {
           role: m.role === 'USER' ? 'USER' : m.role === 'SYSTEM' ? 'SYSTEM' : 'ASSISTANT',
           content: m.content,
           links: Array.isArray(m.links) ? m.links : [],
+          sources: Array.isArray(m.sources) ? m.sources : [],
         }))
         loadingHistory.value = false
         scrollToBottom()
@@ -204,6 +207,7 @@ async function reloadHistory() {
       role: m.role === 'USER' ? 'USER' : m.role === 'SYSTEM' ? 'SYSTEM' : 'ASSISTANT',
       content: m.content,
       links: Array.isArray(m.links) ? m.links : [],
+      sources: Array.isArray(m.sources) ? m.sources : [],
     }))
     scrollToBottom()
   } catch (e) {
@@ -253,6 +257,8 @@ async function sendMessage(preset?: string) {
         toolStatus.value = ''
         assistant.pending = false
         if (data?.status && conversation.value) conversation.value.status = data.status
+      } else if (event === 'rag') {
+        assistant.sources = Array.isArray(data?.sources) ? data.sources : []
       } else if (event === 'error') {
         toolStatus.value = ''
         assistant.pending = false
@@ -458,6 +464,9 @@ defineExpose({ open: openWidget })
                       {{ link.label }}
                       <Icon name="arrow-right" :size="13" />
                     </a>
+                  </div>
+                  <div v-if="m.sources && m.sources.length" class="agent-sources">
+                    参考规则：{{ m.sources.map((s) => s.title).join('、') }}
                   </div>
                 </div>
               </template>
@@ -738,6 +747,7 @@ defineExpose({ open: openWidget })
   text-decoration: none;
 }
 .agent-link:hover { border-color: var(--accent); background: var(--accent-soft); }
+.agent-sources { margin-top: 6px; font-size: 11.5px; color: var(--meta); line-height: 1.5; }
 .agent-error { color: #b42318; font-size: 12.5px; text-align: center; padding: 2px 6px; }
 
 .agent-foot { border-top: 1px solid var(--border); background: #fff; padding: 12px 14px 10px; }

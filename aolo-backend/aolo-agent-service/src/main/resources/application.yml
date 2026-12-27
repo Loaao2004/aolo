@@ -39,6 +39,11 @@ app:
     history-limit: ${AOLO_AGENT_HISTORY_LIMIT:10}
     max-content-length: ${AOLO_AGENT_MAX_CONTENT_LENGTH:2000}
     max-stream-seconds: ${AOLO_AGENT_MAX_STREAM_SECONDS:90}
+    mcp-enabled: ${AOLO_AGENT_MCP_ENABLED:true}
+    mcp-url: ${AOLO_AGENT_MCP_URL:http://127.0.0.1:8087/api/agent/mcp}
+    rag-enabled: ${AOLO_AGENT_RAG_ENABLED:true}
+    rag-top-k: ${AOLO_AGENT_RAG_TOP_K:3}
+    rag-min-score: ${AOLO_AGENT_RAG_MIN_SCORE:0.9}
 
 sa-token:
   token-name: Authorization

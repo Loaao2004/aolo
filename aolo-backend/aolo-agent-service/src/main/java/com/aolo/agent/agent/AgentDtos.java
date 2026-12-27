@@ -13,10 +13,14 @@ public final class AgentDtos {
     public record ConversationView(String conversationNo, String title, String status) {
     }
 
-    public record MemberMessage(Long id, String role, String content, String createdAt, List<ActionLinkView> links) {
+    public record MemberMessage(Long id, String role, String content, String createdAt,
+                                List<ActionLinkView> links, List<RagSourceView> sources) {
     }
 
     public record ActionLinkView(String label, String url) {
+    }
+
+    public record RagSourceView(String title, double score) {
     }
 
     public record MemberHistory(ConversationView conversation, List<MemberMessage> messages) {
@@ -29,7 +33,8 @@ public final class AgentDtos {
 
     public record PlatformMessage(Long id, String role, String content, String toolName, String toolArgs,
                                   String toolResult, String providerName, String model, Integer latencyMs,
-                                  String status, String createdAt, List<ActionLinkView> links) {
+                                  String status, String createdAt, List<ActionLinkView> links,
+                                  List<RagSourceView> sources) {
     }
 
     public record PlatformConversationDetail(PlatformConversationItem conversation, List<PlatformMessage> messages) {

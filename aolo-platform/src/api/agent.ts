@@ -57,6 +57,7 @@ export interface PlatformMessage {
   status?: string | null
   createdAt?: string | null
   links?: { label: string; url: string }[] | null
+  sources?: { title: string; score?: number }[] | null
 }
 
 export interface PlatformConversationDetail {

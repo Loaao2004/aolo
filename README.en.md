@@ -19,7 +19,7 @@ Aolo is a multi-vendor e-commerce system with three separate frontends (buyer, m
 - Gateway-level authentication and Nacos service discovery, falling back to static upstreams when Nacos is unavailable.
 - Notifications are written to an Outbox table, delivered through RabbitMQ and idempotently stored by the notify service, with retry and dead-letter queues and a Redis Stream fallback.
 - Real-time notifications over WebSocket.
-- AI customer service: a global floating entry and chat drawer on the buyer portal; guests and signed-in buyers can ask questions and receive streamed SSE answers, while the agent calls read-only tools for products, orders, after-sales and coupons and returns in-app links. Platform admins can configure multiple OpenAI-compatible providers (encrypted API keys, masked display, least-in-flight plus weighted routing with automatic failover) and review all conversations with a "user requested human support" alert.
+- AI customer service: a global floating entry and chat drawer on the buyer portal; guests and signed-in buyers can ask questions and receive streamed SSE answers, while the agent calls read-only tools for products, orders, after-sales and coupons and returns in-app links. Platform admins can configure multiple OpenAI-compatible providers (encrypted API keys, masked display, least-in-flight plus weighted routing with automatic failover) and review all conversations with a "user requested human support" alert. Tools are discovered and invoked via MCP (JSON-RPC 2.0 over Streamable HTTP: `initialize`, `tools/list`, `tools/call`) with local fallback when MCP is unavailable; platform rules/FAQ use lightweight RAG (document chunking + domain lexicon + BM25) that injects matched snippets into the prompt and labels "参考规则" under answers.
 - Atomic stock reservation, idempotent order placement with `requestId`, and order splitting by shop.
 - Prometheus metrics, Grafana dashboards (in Chinese) and alerting rules.
 
@@ -102,7 +102,7 @@ Demo accounts:
 | Platform admin | `admin` | `admin123` |
 | Write-test account | `wbqa01` | `123456` |
 
-On first startup, the scripts under `db/` create the tables and import demo data. When upgrading an existing data volume, run `db/v5_domain_schemas.sql`, `db/v6_ops_monitor.sql` and `db/v7_agent.sql` manually.
+On first startup, the scripts under `db/` create the tables and import demo data. When upgrading an existing data volume, run `db/v5_domain_schemas.sql`, `db/v6_ops_monitor.sql`, `db/v7_agent.sql` and `db/v8_agent_rag_mcp.sql` manually.
 
 If the default ports are taken, change `*_PORT` in `.env`. If the platform portal does not run on 5175, also set `AOLO_OPS_GRAFANA_ROOT_URL` to `http://localhost:<PLATFORM_PORT>/api/ops/grafana/`.
 
@@ -141,6 +141,7 @@ See [`docker/env.example`](docker/env.example) for the full list of variables.
 | `WEB_PORT` / `MERCHANT_PORT` / `PLATFORM_PORT` | `5173` / `5174` / `5175` | Frontend ports |
 | `AGENT_PORT` | `8087` | AI customer service port |
 | `AOLO_AGENT_SECRET` | `aolo-dev-agent-secret-change-me` | Encryption secret for provider API keys (change in production; re-enter stored keys after changing) |
+| `AOLO_AGENT_MCP_ENABLED` / `AOLO_AGENT_RAG_ENABLED` | `true` / `true` | Enable MCP tool protocol and RAG knowledge base retrieval |
 | `AOLO_NOTIFY_TRANSPORT` | `rabbitmq` | Notification transport; set to `redis-stream` for fallback |
 | `AOLO_GATEWAY_AUTH_ENABLED` | `true` | Gateway login check toggle |
 | `AOLO_GATEWAY_DISCOVERY_ENABLED` | `true` | Nacos service discovery toggle |
@@ -157,9 +158,9 @@ Five schemas are used:
 - `aolo_trade`: cart, orders, payments, after-sales, finance, marketing, `notify_outbox`
 - `aolo_bff`: read-only views for dashboard and export queries
 - `aolo_notify`: notifications
-- `aolo_agent`: AI customer service provider configuration, conversations and messages
+- `aolo_agent`: AI customer service provider configuration, conversations and messages, RAG knowledge documents and chunks
 
-Table creation scripts live in `db/`. v1 is the initial schema, v2 and v3 are business increments, v4 splits out the notification database, v5 splits accounts, products and trade into three domains and creates the BFF views, v6 adds the operations monitoring menu and permissions, and v7 creates `aolo_agent` plus the platform AI customer service menus and permissions. The old `aolo` database is kept read-only.
+Table creation scripts live in `db/`. v1 is the initial schema, v2 and v3 are business increments, v4 splits out the notification database, v5 splits accounts, products and trade into three domains and creates the BFF views, v6 adds the operations monitoring menu and permissions, v7 creates `aolo_agent` plus the platform AI customer service menus and permissions, and v8 adds knowledge base document/chunk tables and the RAG source column on messages. The old `aolo` database is kept read-only.
 
 ## API
 
@@ -167,7 +168,7 @@ Table creation scripts live in `db/`. v1 is the initial schema, v2 and v3 are bu
 - `/api/public/**` requires no login; `/api/member/**`, `/api/merchant/**` and `/api/platform/**` require the token of the matching portal via `Authorization: Bearer <token>`
 - Responses use `{ code, msg, data }`; 401 when not logged in, 403 when not allowed
 - Amounts are numbers, timestamps are ISO-8601, pagination uses `pageNum` and `pageSize`, and responses include `X-Trace-Id`
-- AI customer service: buyer/guest chat uses `/api/agent/**` (the message endpoint returns `text/event-stream`); platform provider management and conversation records use `/api/platform/agent/**`
+- AI customer service: buyer/guest chat uses `/api/agent/**` (the message endpoint returns `text/event-stream`); the MCP Server endpoint is `/api/agent/mcp` (JSON-RPC 2.0: `initialize`, `tools/list`, `tools/call`); platform provider management and conversation records use `/api/platform/agent/**`
 
 ## Testing
 
@@ -186,7 +187,7 @@ node tests/api/agent.mjs
 node tests/api/load.mjs
 ```
 
-`agent.mjs` starts a built-in mock OpenAI-compatible provider that covers provider configuration and key masking, tool calls, human-handoff flags and multi-provider failover, so no real API key is required.
+`agent.mjs` starts a built-in mock OpenAI-compatible provider that covers provider configuration and key masking, the MCP handshake and tool calls, RAG knowledge retrieval, human-handoff flags and multi-provider failover, so no real API key is required.
 
 `--write` writes test data, so back up the database before running it against a shared environment.
 
@@ -222,6 +223,7 @@ Visual design files for the three portals are in `design/buyer-v4`, `design/merc
 ## Notes
 
 - AI customer service requires at least one enabled OpenAI-compatible provider configured by the platform super admin under "智能客服·模型接入" (the Base URL must include the version prefix such as `/v1`); otherwise buyers see "智能客服暂未配置".
+- RAG knowledge documents live under `aolo-backend/aolo-agent-service/src/main/resources/kb/` (Markdown). The `agent` service splits them by paragraph/length and ingests idempotently by content hash at startup; edit documents or the chunk limit and restart to re-chunk.
 - One merchant owns one shop. Real WeChat Pay is not integrated; refunds use Mock or the Alipay sandbox. For production deployment, configure `ALIPAY_NOTIFY_URL`.
 - Commission is only generated for newly paid orders; historical orders have no records.
 - The public catalog cache keeps detail pages for 60 seconds and lists and shop products for 2–5 minutes. Orders and payments always use live stock.

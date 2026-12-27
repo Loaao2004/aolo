@@ -324,6 +324,65 @@ try {
     check(typeof tested.json.data.latencyMs === 'number', '缺少 latencyMs');
   });
 
+  // MCP Server 协议测试（JSON-RPC 2.0 over Streamable HTTP）
+  await step('MCP：initialize / notifications/initialized / tools/list 握手与工具发现', async () => {
+    const init = await api('POST', '/api/agent/mcp', {
+      guestId,
+      body: {
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'initialize',
+        params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'e2e-test', version: '1.0.0' } },
+      },
+    });
+    check(init.json?.jsonrpc === '2.0' && init.json?.result?.serverInfo?.name === 'aolo-mcp-server', `initialize 异常: ${init.text}`);
+    check(init.json.result.protocolVersion === '2025-06-18', 'protocolVersion 未协商');
+    check(Boolean(init.json.result.capabilities?.tools), 'capabilities 缺少 tools');
+
+    const notif = await fetch(`${baseUrl}/api/agent/mcp`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Guest-Id': guestId },
+      body: JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' }),
+    });
+    check(notif.status === 202, `notifications/initialized 应返回 202，实际 ${notif.status}`);
+
+    const listed = await api('POST', '/api/agent/mcp', {
+      guestId,
+      body: { jsonrpc: '2.0', id: 2, method: 'tools/list', params: {} },
+    });
+    const tools = listed.json?.result?.tools || [];
+    check(tools.length === 10, `MCP 工具数应为 10，实际 ${tools.length}`);
+    const search = tools.find((t) => t.name === 'searchProducts');
+    check(Boolean(search?.inputSchema?.properties), 'tools/list 缺少 inputSchema');
+    check(tools.some((t) => t.name === 'listMyOrders'), 'tools/list 缺少 listMyOrders');
+  });
+
+  await step('MCP：tools/call 游客商品搜索与未登录 NEED_LOGIN', async () => {
+    const searched = await api('POST', '/api/agent/mcp', {
+      guestId,
+      body: { jsonrpc: '2.0', id: 3, method: 'tools/call', params: { name: 'searchProducts', arguments: { keyword: '耳机' } } },
+    });
+    const structured = searched.json?.result?.structuredContent;
+    check(structured?.needLogin === false, `商品搜索 structuredContent 异常: ${searched.text.slice(0, 200)}`);
+    check(String(structured?.resultForModel).includes('items'), '商品搜索结果缺少 items');
+    check(Array.isArray(searched.json.result.content) && searched.json.result.content[0].type === 'text', 'MCP content 格式异常');
+    check(Array.isArray(structured.links) && structured.links.some((l) => String(l.url).startsWith('/products')), 'MCP 结果缺少商品链接');
+
+    const orders = await api('POST', '/api/agent/mcp', {
+      guestId,
+      body: { jsonrpc: '2.0', id: 4, method: 'tools/call', params: { name: 'listMyOrders', arguments: {} } },
+    });
+    const orderStructured = orders.json?.result?.structuredContent;
+    check(orderStructured?.needLogin === true, '游客调用订单工具应返回 needLogin=true');
+    check(String(orderStructured?.resultForModel).includes('NEED_LOGIN'), '未登录结果缺少 NEED_LOGIN');
+
+    const unknown = await api('POST', '/api/agent/mcp', {
+      guestId,
+      body: { jsonrpc: '2.0', id: 5, method: 'tools/call', params: { name: 'notExistsTool', arguments: {} } },
+    });
+    check(unknown.json?.error?.code === -32602, `未知工具应返回 -32602: ${unknown.text}`);
+  });
+
   // 2. 游客：通用问答（工具调用 + 跳转链接）
   let guestConvNo = null;
   await step('游客：新建会话并询问商品推荐（工具调用 + action 商品链接）', async () => {
@@ -364,6 +423,31 @@ try {
     const withLinks = history.json.data.messages.find((m) => m.role === 'ASSISTANT' && Array.isArray(m.links) && m.links.length > 0);
     check(Boolean(withLinks), '历史消息应保留助手回答的跳转链接');
     check(withLinks.links.some((l) => String(l.url).startsWith('/products')), '历史跳转链接缺少商品路径');
+  });
+
+  await step('RAG：规则类问题命中知识库来源并随消息与历史返回；商品推荐不误召回', async () => {
+    const created = await api('POST', '/api/agent/conversations', { guestId });
+    const convNo = created.json.data.conversationNo;
+    const res = await chat({ guestId, conversationNo: convNo, content: '平台规则里售后是怎么规定的' });
+    const rag = findEvents(res.events, 'rag')[0];
+    check(Boolean(rag), '规则类问题未收到 rag 事件');
+    const titles = (rag.data?.sources || []).map((s) => s.title);
+    check(titles.includes('售后与退款规则'), `RAG 来源异常: ${JSON.stringify(titles)}`);
+    check(concatDelta(res.events).includes('MOCK_ANSWER'), 'RAG 对话回答异常');
+
+    const historyRes = await api('GET', `/api/agent/conversations/${convNo}/messages`, { guestId });
+    const lastAssistant = [...historyRes.json.data.messages].reverse().find((m) => m.role === 'ASSISTANT');
+    check(Array.isArray(lastAssistant?.sources) && lastAssistant.sources.some((s) => s.title === '售后与退款规则'),
+      '买家历史消息未保留 RAG 来源');
+
+    const detail = await api('GET', `/api/platform/agent/conversations/${convNo}`, { token: adminToken });
+    const platformAssistant = [...detail.json.data.messages].reverse().find((m) => m.role === 'ASSISTANT');
+    check(Array.isArray(platformAssistant?.sources) && platformAssistant.sources.some((s) => s.title === '售后与退款规则'),
+      '平台端会话详情缺少 RAG 来源');
+
+    const productRes = await chat({ guestId, conversationNo: convNo, content: '推荐一款耳机' });
+    check(findEvents(productRes.events, 'rag').length === 0, '商品推荐问题不应命中规则知识库');
+    check(findEvents(productRes.events, 'tool').some((e) => e.data?.name === 'searchProducts'), '商品推荐应走工具调用');
   });
 
   // 3. 登录买家：查询本人订单
